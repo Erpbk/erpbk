@@ -254,7 +254,7 @@ $historyPrintMeta = [
           </table>
         </div>
         <div class="mt-4">
-          {{ $statusHistories->appends(['tab' => 'status'])->withQueryString()->links() }}
+          <x-global-pagination :paginator="$statusHistories->appends(['tab' => 'status'])->withQueryString()" item-label="entries" />
         </div>
         @endif
       </div>
@@ -319,7 +319,7 @@ $historyPrintMeta = [
           </table>
         </div>
         <div class="mt-4">
-          {{ $simHistories->appends(['tab' => 'sim'])->withQueryString()->links() }}
+          <x-global-pagination :paginator="$simHistories->appends(['tab' => 'sim'])->withQueryString()" item-label="entries" />
         </div>
         @endif
       </div>
@@ -385,7 +385,7 @@ $historyPrintMeta = [
           </table>
         </div>
         <div class="mt-4">
-          {{ $bikeHistories->appends(['tab' => 'bike'])->withQueryString()->links() }}
+          <x-global-pagination :paginator="$bikeHistories->appends(['tab' => 'bike'])->withQueryString()" item-label="entries" />
         </div>
         @endif
       </div>
@@ -448,7 +448,7 @@ $historyPrintMeta = [
           </table>
         </div>
         <div class="mt-4">
-          {{ $fuelHistories->appends(['tab' => 'fuel'])->withQueryString()->links() }}
+          <x-global-pagination :paginator="$fuelHistories->appends(['tab' => 'fuel'])->withQueryString()" item-label="entries" />
         </div>
         @endif
       </div>
@@ -538,7 +538,7 @@ $historyPrintMeta = [
           </table>
         </div>
         <div class="mt-4">
-          {{ $inventoryHistories->appends(['tab' => 'inventory'])->withQueryString()->links() }}
+          <x-global-pagination :paginator="$inventoryHistories->appends(['tab' => 'inventory'])->withQueryString()" item-label="entries" />
         </div>
         @endif
       </div>

@@ -113,19 +113,27 @@
     position: relative;
     display: inline-flex;
     align-items: center;
+    height: 34px;
   }
   .rider-prof .rider-inv-search-wrap .rider-field {
     padding-right: 36px;
     width: 210px;
+    height: 34px;
+    min-height: 34px;
+    max-height: 34px;
   }
   .rider-prof .rider-inv-search-wrap i {
     position: absolute;
     right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
     color: #64748B;
     pointer-events: none;
   }
-  .rider-prof .rider-inv-pager {
-    margin-top: 12px;
+  .rider-prof .rider-mbar > form .rider-field {
+    height: 34px;
+    min-height: 34px;
+    max-height: 34px;
   }
   .rider-prof .rider-inv-pager .dataTables_length,
   .rider-prof .rider-inv-pager .dataTables_info {

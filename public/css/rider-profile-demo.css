@@ -1331,13 +1331,17 @@
 }
 
 .rider-prof .rider-field {
-  height: 40px;
+  box-sizing: border-box;
+  height: 34px;
+  min-height: 34px;
+  max-height: 34px;
   background: #fff;
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: 11px;
-  box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.28);
-  font-size: 14px;
+  padding: 0 12px;
+  border: 1px solid #93C5FD;
+  border-radius: 9px;
+  box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
+  font-size: 13.5px;
+  line-height: 1.25;
   color: #1F2937;
   outline: 0;
   width: 210px;
@@ -1461,6 +1465,176 @@
 .rider-prof .rider-mbody nav[role="navigation"],
 .rider-prof .rider-mbody .mt-4 {
   margin-top: 14px !important;
+}
+
+/*
+ * Demo pager bar (matches riders list):
+ * [Showing 1-50 of N …] [50▾] ………… [‹ Previous] [1] [2] […] [N] [Next ›]
+ */
+.rider-prof .rider-inv-pager,
+.rider-prof .dataTables_wrapper .row.rider-inv-pager,
+.rider-prof .rider-demo-pager {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin: 14px 0 0 !important;
+  padding: 10px 14px !important;
+  background: #fff !important;
+  border: 1px solid #D7E3F4 !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+
+.rider-prof .rider-inv-pager > [class*="col-"],
+.rider-prof .dataTables_wrapper .row.rider-inv-pager > [class*="col-"] {
+  width: auto !important;
+  max-width: none !important;
+  flex: 0 1 auto !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  float: none !important;
+}
+
+.rider-prof .rider-inv-pager .dataTables_info,
+.rider-prof .rider-inv-pager .dataTables_length,
+.rider-prof .rider-demo-pager .info {
+  float: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  color: #64748B !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  white-space: nowrap;
+}
+
+.rider-prof .rider-inv-pager .dataTables_length label {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 0;
+  margin: 0 !important;
+  font-size: 0 !important;
+  color: transparent !important;
+}
+
+.rider-prof .rider-inv-pager .dataTables_length select,
+.rider-prof .rider-demo-pager .rl-per-page,
+.rider-prof .rider-inv-pager select {
+  height: 34px !important;
+  min-width: 64px;
+  width: auto !important;
+  padding: 0 28px 0 10px !important;
+  border: 1px solid #C9D7EA !important;
+  border-radius: 8px !important;
+  background-color: #fff !important;
+  color: #1E3A8A !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+  display: inline-block !important;
+}
+
+.rider-prof .rider-inv-pager .dataTables_paginate,
+.rider-prof .rider-demo-pager .rl-pages {
+  float: none !important;
+  margin: 0 0 0 auto !important;
+  padding: 0 !important;
+  text-align: right !important;
+}
+
+.rider-prof .rider-inv-pager .dataTables_paginate .pagination,
+.rider-prof .rider-mbody .pagination,
+.rider-prof .rider-demo-pager .rl-pages {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+
+/* Wrapper <li> must stay invisible — only the inner .page-link is the chip */
+.rider-prof .rider-inv-pager .paginate_button,
+.rider-prof .rider-inv-pager .page-item,
+.rider-prof .rider-mbody .page-item {
+  margin: 0 !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  float: none !important;
+}
+
+.rider-prof .rider-inv-pager .paginate_button > a,
+.rider-prof .rider-inv-pager .paginate_button > span,
+.rider-prof .rider-inv-pager .page-link,
+.rider-prof .rider-inv-pager a.paginate_button,
+.rider-prof .rider-inv-pager span.paginate_button,
+.rider-prof .rider-mbody .page-link,
+.rider-prof .rider-demo-pager .rl-pg {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 12px !important;
+  margin: 0 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  background: #fff !important;
+  color: #1E3A8A !important;
+  border: 1px solid #D5DEE9 !important;
+  border-radius: 8px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+  text-decoration: none !important;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.rider-prof .rider-inv-pager .paginate_button.current > a,
+.rider-prof .rider-inv-pager .paginate_button.current > span,
+.rider-prof .rider-inv-pager a.paginate_button.current,
+.rider-prof .rider-inv-pager span.paginate_button.current,
+.rider-prof .rider-inv-pager .page-item.active .page-link,
+.rider-prof .rider-mbody .page-item.active .page-link,
+.rider-prof .rider-demo-pager .rl-pg.cur {
+  background: #1E3A8A !important;
+  border-color: #1E3A8A !important;
+  color: #fff !important;
+}
+
+.rider-prof .rider-inv-pager .paginate_button.disabled > a,
+.rider-prof .rider-inv-pager .paginate_button.disabled > span,
+.rider-prof .rider-inv-pager a.paginate_button.disabled,
+.rider-prof .rider-inv-pager span.paginate_button.disabled,
+.rider-prof .rider-inv-pager .page-item.disabled .page-link,
+.rider-prof .rider-mbody .page-item.disabled .page-link,
+.rider-prof .rider-demo-pager .rl-pg.disabled {
+  color: #94A3B8 !important;
+  background: #fff !important;
+  border-color: #E2E8F0 !important;
+  cursor: default !important;
+  pointer-events: none !important;
+  opacity: 1 !important;
+}
+
+.rider-prof .rider-inv-pager .paginate_button:not(.disabled):not(.current):hover > a,
+.rider-prof .rider-inv-pager a.paginate_button:not(.disabled):not(.current):hover,
+.rider-prof .rider-inv-pager .page-item:not(.disabled):not(.active) .page-link:hover,
+.rider-prof .rider-mbody .page-item:not(.disabled):not(.active) .page-link:hover,
+.rider-prof .rider-demo-pager .rl-pg:hover:not(.disabled):not(.cur) {
+  background: #F1F5F9 !important;
+  color: #1E3A8A !important;
+  border-color: #CBD5E1 !important;
 }
 
 /* Status pills */

@@ -28,7 +28,7 @@ $entityLabel = $entityLabel ?? 'riders';
   <div class="d-flex align-items-center gap-2 flex-wrap">
     <span class="info" id="rlPagerInfo">
       @if($total > 0)
-        Showing {{ $from }}–{{ $to }} of {{ $total }} {{ $entityLabel }}
+        Showing {{ $from }}-{{ $to }} of {{ $total }} {{ $entityLabel }}
       @else
         0 {{ $entityLabel }}
       @endif

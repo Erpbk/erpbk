@@ -66,22 +66,24 @@ class RiderEmailsDataTable extends DataTable
             ->addAction(['width' => '90px', 'printable' => false, 'title' => 'Action'])
             ->parameters([
                 'dom' => "<'row'<'col-md-12'tr>>" .
-                    "<'row'<'col-md-5'i><'col-md-7'p>>",
+                    "<'row rider-inv-pager mt-3'<'col-md-5'il><'col-md-7'p>>",
                 'stateSave' => false,
                 'ordering' => true,
                 'order' => [[2, 'desc']],
-                'pageLength' => 25,
+                'pageLength' => 50,
+                'lengthMenu' => [[20, 50, 100, -1], [20, 50, 100, 'All']],
                 'autoWidth' => false,
                 'buttons' => [],
                 'language' => [
                     'processing' => '<div class="loading-overlay"><div class="spinner-border text-primary" role="status"></div></div>',
                     'emptyTable' => 'No emails sent for this rider yet',
                     'zeroRecords' => 'No matching emails found',
-                    'info' => 'Showing _START_ to _END_ of _TOTAL_ emails',
+                    'lengthMenu' => '_MENU_',
+                    'info' => 'Showing _START_-_END_ of _TOTAL_ emails',
                     'infoEmpty' => 'Showing 0 emails',
                     'paginate' => [
-                        'previous' => 'Prev',
-                        'next' => 'Next',
+                        'previous' => '‹ Previous',
+                        'next' => 'Next ›',
                     ],
                 ],
                 'initComplete' => 'function () {

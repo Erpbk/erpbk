@@ -23,7 +23,7 @@ if ($currentPerPage === 'all' || $currentPerPage === -1 || $currentPerPage === '
 
 $fromItem = $paginator->firstItem() ?? 0;
 $toItem = $paginator->lastItem() ?? 0;
-$showingLabel = 'Showing ' . $fromItem . '-' . $toItem . ' of ' . $paginator->total() . ' ' . $itemLabel;
+$showingLabel = 'Showing ' . $fromItem . '-' . $toItem . ' of ' . number_format($paginator->total()) . ' ' . $itemLabel;
 
 $perPageSelectId = 'perPageSelect_' . uniqid();
 @endphp
@@ -190,8 +190,8 @@ $perPageSelectId = 'perPageSelect_' . uniqid();
         border: 1px solid #C9D7EA;
         border-radius: 8px;
         font-size: 13px;
-        font-weight: 600;
-        color: #1E293B;
+        font-weight: 700;
+        color: #1E3A8A;
         background-color: #fff;
         box-shadow: none;
     }
@@ -217,7 +217,7 @@ $perPageSelectId = 'perPageSelect_' . uniqid();
         align-items: center;
         justify-content: center;
         background: #fff;
-        color: #64748B;
+        color: #1E3A8A;
         border: 1px solid #D5DEE9;
         border-radius: 8px;
         font-size: 13px;
@@ -229,15 +229,15 @@ $perPageSelectId = 'perPageSelect_' . uniqid();
 
     .pagination-links .page-link:hover {
         background: #F1F5F9;
-        color: #334155;
+        color: #1E3A8A;
         border-color: #CBD5E1;
     }
 
     .pagination-links .page-item.active .page-link {
-        background: #2F6BFF;
-        border-color: #2F6BFF;
+        background: #1E3A8A;
+        border-color: #1E3A8A;
         color: #fff;
-        box-shadow: 0 0 0 2px rgba(47, 107, 255, 0.18);
+        box-shadow: none;
     }
 
     .pagination-links .page-item.disabled .page-link {

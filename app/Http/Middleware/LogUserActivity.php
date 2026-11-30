@@ -158,6 +158,7 @@ class LogUserActivity
             'settings-panel.trash.index',
             'settings-panel.trash.stats',
             'settings-panel.trash.show',
+            'user-table-settings.',
             'login',
             'logout',
             'register',

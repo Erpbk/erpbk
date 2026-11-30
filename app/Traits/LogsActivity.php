@@ -2,11 +2,25 @@
 
 namespace App\Traits;
 
+use App\Models\liveactivities;
+use App\Models\RiderActivities;
+use App\Models\UserTableSettings;
 use App\Services\ActivityLogger;
 use Illuminate\Database\Eloquent\Model;
 
 trait LogsActivity
 {
+    /**
+     * High-churn / low-audit-value models — never write activity_logs rows.
+     *
+     * @var list<class-string>
+     */
+    protected static array $activityLogSkipModels = [
+        liveactivities::class,
+        RiderActivities::class,
+        UserTableSettings::class,
+    ];
+
     /**
      * Boot the trait and set up model event listeners.
      */
@@ -21,48 +35,30 @@ trait LogsActivity
 
         // Log when a model is updated
         static::updated(function (Model $model) {
-            if (static::shouldLogActivity()) {
-                // Get the original attributes before the update
-                $oldData = $model->getOriginal();
-
-                // Only log if there are actual changes
-                if ($model->wasChanged()) {
-                    ActivityLogger::updated(static::getModuleName(), $model, $oldData);
-                }
+            if (!static::shouldLogActivity()) {
+                return;
             }
-        });
 
-        // if (in_array('Illuminate\Database\Eloquent\SoftDeletes', class_uses_recursive(static::class))) {
-        //     static::forceDeleting(function (Model $model) {
-        //         if (auth()->check()) {
-        //             ActivityLogger::custom('force_deleted', static::getModuleName(), $model);
-        //         }
-        //     });
-        // }
+            if (!$model->wasChanged()) {
+                return;
+            }
+
+            // Ignore timestamp-only touches
+            $changes = $model->getChanges();
+            unset($changes['updated_at'], $changes['created_at']);
+            if ($changes === []) {
+                return;
+            }
+
+            ActivityLogger::updated(static::getModuleName(), $model, $model->getOriginal());
+        });
 
         // Keep the original deleting event for soft/regular deletes
         static::deleting(function (Model $model) {
             if (static::shouldLogActivity()) {
-                // // Skip if this is a force delete (handled above)
-                // $isForceDelete = false;
-                // if (in_array('Illuminate\Database\Eloquent\SoftDeletes', class_uses_recursive(static::class))) {
-                //     $isForceDelete = $model->isForceDeleting();
-                // }
-                // 
-                // if (!$isForceDelete) {
-                    ActivityLogger::deleted(static::getModuleName(), $model);
-                // }
+                ActivityLogger::deleted(static::getModuleName(), $model);
             }
         });
-
-        // Log when a model is restored (for soft deletes) - only if model uses soft deletes
-        // if (in_array('Illuminate\Database\Eloquent\SoftDeletes', class_uses_recursive(static::class))) {
-        //     static::restored(function (Model $model) {
-        //         if (auth()->check()) {
-        //             ActivityLogger::custom('restored', static::getModuleName(), $model);
-        //         }
-        //     });
-        // }
     }
 
     /**
@@ -70,6 +66,14 @@ trait LogsActivity
      */
     protected static function shouldLogActivity(): bool
     {
+        if (ActivityLogger::isSuppressed()) {
+            return false;
+        }
+
+        if (in_array(static::class, static::$activityLogSkipModels, true)) {
+            return false;
+        }
+
         return auth()->guard('web')->check() || auth()->guard('admin')->check();
     }
 

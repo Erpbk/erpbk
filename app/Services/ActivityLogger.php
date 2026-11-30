@@ -13,6 +13,11 @@ class ActivityLogger
     protected static bool $loggedThisRequest = false;
 
     /**
+     * Nested suppress depth so bulk imports can nest withoutLogging safely.
+     */
+    protected static int $suppressDepth = 0;
+
+    /**
      * Reset the per-request logging flag (called at the start of each HTTP request).
      */
     public static function resetRequestFlag(): void
@@ -26,6 +31,32 @@ class ActivityLogger
     public static function wasLoggedThisRequest(): bool
     {
         return static::$loggedThisRequest;
+    }
+
+    /**
+     * Whether activity logging is currently suppressed (e.g. inside a bulk import).
+     */
+    public static function isSuppressed(): bool
+    {
+        return static::$suppressDepth > 0;
+    }
+
+    /**
+     * Run a callback with activity logging disabled (model + ActivityLogger::log*).
+     *
+     * @template T
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public static function withoutLogging(callable $callback): mixed
+    {
+        static::$suppressDepth++;
+
+        try {
+            return $callback();
+        } finally {
+            static::$suppressDepth = max(0, static::$suppressDepth - 1);
+        }
     }
 
     /**
@@ -45,16 +76,70 @@ class ActivityLogger
     }
 
     /**
+     * Build a diff-only changes payload for updates (changed keys only).
+     *
+     * @param  array<string, mixed>  $oldData
+     * @return array{old: array<string, mixed>, new: array<string, mixed>}|null  Null when nothing meaningful changed
+     */
+    public static function diffChanges($model, array $oldData): ?array
+    {
+        $ignore = ['updated_at', 'created_at'];
+        $old = [];
+        $new = [];
+
+        $eloquentChanges = method_exists($model, 'getChanges') ? $model->getChanges() : [];
+
+        if ($eloquentChanges !== []) {
+            foreach ($eloquentChanges as $key => $newVal) {
+                if (in_array($key, $ignore, true)) {
+                    continue;
+                }
+                $old[$key] = $oldData[$key] ?? null;
+                $new[$key] = $newVal;
+            }
+        } else {
+            $newData = method_exists($model, 'attributesToArray')
+                ? $model->attributesToArray()
+                : (method_exists($model, 'toArray') ? $model->toArray() : []);
+
+            foreach ($newData as $key => $value) {
+                if (in_array($key, $ignore, true)) {
+                    continue;
+                }
+                if (!array_key_exists($key, $oldData)) {
+                    $old[$key] = null;
+                    $new[$key] = $value;
+                    continue;
+                }
+                if ($oldData[$key] != $value) {
+                    $old[$key] = $oldData[$key];
+                    $new[$key] = $value;
+                }
+            }
+        }
+
+        if ($old === [] && $new === []) {
+            return null;
+        }
+
+        return ['old' => $old, 'new' => $new];
+    }
+
+    /**
      * Log an activity to the activity_logs table.
      *
      * @param string $action The action performed (e.g., 'created', 'updated', 'deleted')
      * @param string $moduleName The module name (e.g., 'invoices', 'users', 'payments')
      * @param mixed $model The model instance that was affected (optional)
      * @param array|null $changes Array containing 'old' and 'new' values (optional)
-     * @return ActivityLog
+     * @return ActivityLog|null
      */
-    public static function log(string $action, string $moduleName, $model = null, $changes = null): ActivityLog
+    public static function log(string $action, string $moduleName, $model = null, $changes = null): ?ActivityLog
     {
+        if (self::isSuppressed()) {
+            return null;
+        }
+
         static::$loggedThisRequest = true;
 
         return ActivityLog::create([
@@ -73,27 +158,30 @@ class ActivityLogger
      *
      * @param string $moduleName
      * @param mixed $model
-     * @return ActivityLog
+     * @return ActivityLog|null
      */
-    public static function created(string $moduleName, $model): ActivityLog
+    public static function created(string $moduleName, $model): ?ActivityLog
     {
         return self::log('created', $moduleName, $model, ['new' => $model->toArray()]);
     }
 
     /**
-     * Log an updated action.
+     * Log an updated action (changed fields only).
      *
      * @param string $moduleName
      * @param mixed $model
      * @param array $oldData
-     * @return ActivityLog
+     * @return ActivityLog|null
      */
-    public static function updated(string $moduleName, $model, array $oldData): ActivityLog
+    public static function updated(string $moduleName, $model, array $oldData): ?ActivityLog
     {
-        return self::log('updated', $moduleName, $model, [
-            'old' => $oldData,
-            'new' => $model->toArray()
-        ]);
+        $diff = self::diffChanges($model, $oldData);
+
+        if ($diff === null) {
+            return null;
+        }
+
+        return self::log('updated', $moduleName, $model, $diff);
     }
 
     /**
@@ -101,9 +189,9 @@ class ActivityLogger
      *
      * @param string $moduleName
      * @param mixed $model
-     * @return ActivityLog
+     * @return ActivityLog|null
      */
-    public static function deleted(string $moduleName, $model): ActivityLog
+    public static function deleted(string $moduleName, $model): ?ActivityLog
     {
         return self::log('deleted', $moduleName, $model, ['old' => $model->toArray()]);
     }
@@ -112,9 +200,9 @@ class ActivityLogger
      * Log a login action.
      *
      * @param mixed $user
-     * @return ActivityLog
+     * @return ActivityLog|null
      */
-    public static function login($user): ActivityLog
+    public static function login($user): ?ActivityLog
     {
         return self::log('logged_in', 'authentication', $user);
     }
@@ -123,9 +211,9 @@ class ActivityLogger
      * Log a logout action.
      *
      * @param mixed $user
-     * @return ActivityLog
+     * @return ActivityLog|null
      */
-    public static function logout($user): ActivityLog
+    public static function logout($user): ?ActivityLog
     {
         return self::log('logged_out', 'authentication', $user);
     }
@@ -137,9 +225,9 @@ class ActivityLogger
      * @param string $moduleName
      * @param mixed $model
      * @param array|null $changes
-     * @return ActivityLog
+     * @return ActivityLog|null
      */
-    public static function custom(string $action, string $moduleName, $model = null, $changes = null): ActivityLog
+    public static function custom(string $action, string $moduleName, $model = null, $changes = null): ?ActivityLog
     {
         return self::log($action, $moduleName, $model, $changes);
     }
@@ -155,6 +243,10 @@ class ActivityLogger
      */
     public static function logAsync(string $action, string $moduleName, $model = null, $changes = null): void
     {
+        if (self::isSuppressed()) {
+            return;
+        }
+
         static::$loggedThisRequest = true;
 
         LogActivity::dispatch(
@@ -181,7 +273,7 @@ class ActivityLogger
     }
 
     /**
-     * Log an updated action asynchronously.
+     * Log an updated action asynchronously (changed fields only).
      *
      * @param string $moduleName
      * @param mixed $model
@@ -190,10 +282,13 @@ class ActivityLogger
      */
     public static function updatedAsync(string $moduleName, $model, array $oldData): void
     {
-        self::logAsync('updated', $moduleName, $model, [
-            'old' => $oldData,
-            'new' => $model->toArray()
-        ]);
+        $diff = self::diffChanges($model, $oldData);
+
+        if ($diff === null) {
+            return;
+        }
+
+        self::logAsync('updated', $moduleName, $model, $diff);
     }
 
     /**

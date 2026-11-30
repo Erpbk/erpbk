@@ -8,6 +8,7 @@ use App\Models\Riders;
 use App\Models\BikeHistory;
 use App\Models\BikeRentCompany;
 use App\Models\FailedSalikImport;
+use App\Services\ActivityLogger;
 use App\Support\ExcelDate;
 use App\Support\ExcelSlashDateFormat;
 use Illuminate\Support\Collection;
@@ -160,6 +161,16 @@ class SalikImport extends DefaultValueBinder implements ToCollection, WithCustom
     }
 
     public function collection(Collection $rows)
+    {
+        return ActivityLogger::withoutLogging(function () use ($rows) {
+            return $this->importCollection($rows);
+        });
+    }
+
+    /**
+     * Import rows with activity logging suppressed (bulk create/update noise).
+     */
+    protected function importCollection(Collection $rows)
     {
         DB::beginTransaction();
 

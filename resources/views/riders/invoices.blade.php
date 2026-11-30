@@ -166,7 +166,7 @@
     </form>
     <div class="rider-acts">
       <button type="button" class="rider-btn" id="rider-inv-print"><i class="ti ti-printer"></i>Print</button>
-      <button type="button" class="rider-btn" id="rider-inv-pdf"><i class="ti ti-file-type-pdf"></i>PDF</button>
+      <button type="button" class="rider-btn" id="rider-inv-pdf"><i class="fas fa-file-pdf"></i>PDF</button>
       <div class="rider-inv-search-wrap">
         <input type="search" id="rider-inv-search" class="rider-field" placeholder="Quick Search..." autocomplete="off">
         <i class="ti ti-search"></i>

@@ -10,27 +10,27 @@ $historyBikesById = $historyBikesById ?? collect();
 $historyBikesByNumber = $historyBikesByNumber ?? collect();
 $historyStats = [];
 if ($statusHistories !== null) {
-  $historyStats[] = ['value' => (int) $projectChangeCount, 'label' => 'Project changes', 'color' => '#8B5CF6', 'tab' => 'status', 'tab_id' => 'rider-status-history-tab'];
+$historyStats[] = ['value' => (int) $projectChangeCount, 'label' => 'Project changes', 'color' => '#8B5CF6', 'tab' => 'status', 'tab_id' => 'rider-status-history-tab'];
 }
 if ($simHistories !== null) {
-  $historyStats[] = ['value' => (int) ($simHistoryCount ?? 0), 'label' => 'SIM', 'color' => '#0891B2', 'tab' => 'sim', 'tab_id' => 'rider-sim-history-tab'];
+$historyStats[] = ['value' => (int) ($simHistoryCount ?? 0), 'label' => 'SIM', 'color' => '#0891B2', 'tab' => 'sim', 'tab_id' => 'rider-sim-history-tab'];
 }
 if ($bikeHistories !== null) {
-  $historyStats[] = ['value' => (int) ($bikeHistoryCount ?? 0), 'label' => 'Bike', 'color' => '#3B82F6', 'tab' => 'bike', 'tab_id' => 'rider-bike-history-tab'];
+$historyStats[] = ['value' => (int) ($bikeHistoryCount ?? 0), 'label' => 'Bike', 'color' => '#3B82F6', 'tab' => 'bike', 'tab_id' => 'rider-bike-history-tab'];
 }
 if ($fuelHistories !== null) {
-  $historyStats[] = ['value' => (int) ($fuelHistoryCount ?? 0), 'label' => 'Fuel', 'color' => '#D97706', 'tab' => 'fuel', 'tab_id' => 'rider-fuel-history-tab'];
+$historyStats[] = ['value' => (int) ($fuelHistoryCount ?? 0), 'label' => 'Fuel', 'color' => '#D97706', 'tab' => 'fuel', 'tab_id' => 'rider-fuel-history-tab'];
 }
 if ($inventoryHistories !== null) {
-  $historyStats[] = ['value' => (int) ($inventoryHistoryCount ?? 0), 'label' => 'Inventory', 'color' => '#059669', 'tab' => 'inventory', 'tab_id' => 'rider-inventory-history-tab'];
+$historyStats[] = ['value' => (int) ($inventoryHistoryCount ?? 0), 'label' => 'Inventory', 'color' => '#059669', 'tab' => 'inventory', 'tab_id' => 'rider-inventory-history-tab'];
 }
 
 $companyModel = view()->shared('currentCompany') ?? null;
 $printCompanyName = trim((string) (
-  $companyModel->name
-  ?? \App\Helpers\Common::getSetting('company_name')
-  ?? config('app.name')
-  ?? 'Company'
+$companyModel->name
+?? \App\Helpers\Common::getSetting('company_name')
+?? config('app.name')
+?? 'Company'
 ));
 $printCompanyTrn = trim((string) (\App\Helpers\Common::getSetting('vat_number') ?? $companyModel->ntn_number ?? ''));
 $printCompanyTel = trim((string) (\App\Helpers\Common::getSetting('company_phone') ?? ''));
@@ -40,54 +40,54 @@ $printRiderName = trim((string) ($riders->name ?? ''));
 $printRiderCode = trim((string) ($riders->rider_id ?? $riders->id ?? ''));
 $printProject = trim((string) (optional($riders->customer)->name ?? '—'));
 $assignedBike = method_exists($riders, 'bikes')
-  ? $riders->bikes()->orderByDesc('id')->first()
-  : null;
+? $riders->bikes()->orderByDesc('id')->first()
+: null;
 $printBike = trim((string) (
-  optional($assignedBike)->plate
-  ?: (optional($assignedBike)->bike_code ?: ($riders->bike_number ?? '—'))
+optional($assignedBike)->plate
+?: (optional($assignedBike)->bike_code ?: ($riders->bike_number ?? '—'))
 ));
 $printNationality = '—';
 if (!empty($riders->nationality_name)) {
-  $printNationality = trim((string) $riders->nationality_name);
+$printNationality = trim((string) $riders->nationality_name);
 } elseif (!empty($riders->nationality)) {
-  $printNationality = trim((string) (company_table('countries')->where('id', $riders->nationality)->value('name') ?? '—'));
+$printNationality = trim((string) (company_table('countries')->where('id', $riders->nationality)->value('name') ?? '—'));
 }
 $printDoj = !empty($riders->doj) ? \App\Helpers\General::DateFormat($riders->doj) : '—';
 $printPhone = trim((string) ($riders->personal_contact ?? $riders->company_contact ?? '—'));
 $printCounts = [
-  'status' => (int) ($projectChangeCount ?? 0),
-  'sim' => (int) ($simHistoryCount ?? 0),
-  'bike' => (int) ($bikeHistoryCount ?? 0),
-  'fuel' => (int) ($fuelHistoryCount ?? 0),
-  'inventory' => (int) ($inventoryHistoryCount ?? 0),
+'status' => (int) ($projectChangeCount ?? 0),
+'sim' => (int) ($simHistoryCount ?? 0),
+'bike' => (int) ($bikeHistoryCount ?? 0),
+'fuel' => (int) ($fuelHistoryCount ?? 0),
+'inventory' => (int) ($inventoryHistoryCount ?? 0),
 ];
 $printLabels = [
-  'status' => 'Project changes',
-  'sim' => 'SIM',
-  'bike' => 'Bike',
-  'fuel' => 'Fuel',
-  'inventory' => 'Inventory',
+'status' => 'Project changes',
+'sim' => 'SIM',
+'bike' => 'Bike',
+'fuel' => 'Fuel',
+'inventory' => 'Inventory',
 ];
 $historyPrintMeta = [
-  'company' => [
-    'name' => $printCompanyName,
-    'trn' => $printCompanyTrn,
-    'tel' => $printCompanyTel,
-    'email' => $printCompanyEmail,
-    'address' => $printCompanyAddr,
-  ],
-  'rider' => [
-    'name' => $printRiderName,
-    'id' => $printRiderCode,
-    'project' => $printProject !== '' ? $printProject : '—',
-    'bike' => $printBike !== '' ? $printBike : '—',
-    'nationality' => $printNationality !== '' ? $printNationality : '—',
-    'doj' => $printDoj,
-    'phone' => $printPhone !== '' ? $printPhone : '—',
-  ],
-  'counts' => $printCounts,
-  'labels' => $printLabels,
-  'issued' => now()->format('d-M-Y'),
+'company' => [
+'name' => $printCompanyName,
+'trn' => $printCompanyTrn,
+'tel' => $printCompanyTel,
+'email' => $printCompanyEmail,
+'address' => $printCompanyAddr,
+],
+'rider' => [
+'name' => $printRiderName,
+'id' => $printRiderCode,
+'project' => $printProject !== '' ? $printProject : '—',
+'bike' => $printBike !== '' ? $printBike : '—',
+'nationality' => $printNationality !== '' ? $printNationality : '—',
+'doj' => $printDoj,
+'phone' => $printPhone !== '' ? $printPhone : '—',
+],
+'counts' => $printCounts,
+'labels' => $printLabels,
+'issued' => now()->format('d-M-Y'),
 ];
 @endphp
 <div class="card card-action rider-mcard mb-6">
@@ -105,8 +105,7 @@ $historyPrintMeta = [
         class="rider-stat rider-stat-link"
         style="--c: {{ $stat['color'] }}"
         data-history-tab="{{ $stat['tab_id'] }}"
-        title="Open {{ $stat['label'] }}"
-      >
+        title="Open {{ $stat['label'] }}">
         <b>{{ $stat['value'] }}</b>
         <em>{{ $stat['label'] }}</em>
       </button>
@@ -115,10 +114,10 @@ $historyPrintMeta = [
     @endif
   </div>
   <ul class="nav nav-tabs rider-subtabs flex-nowrap overflow-auto" role="tablist"
-      id="rider-history-subtabs"
-      data-print-meta='@json($historyPrintMeta)'
-      data-rider-name="{{ $printRiderName }}"
-      data-rider-id="{{ $printRiderCode }}">
+    id="rider-history-subtabs"
+    data-print-meta='@json($historyPrintMeta)'
+    data-rider-name="{{ $printRiderName }}"
+    data-rider-id="{{ $printRiderCode }}">
     <li class="nav-item" role="presentation">
       <button class="nav-link {{ $activeTab === 'status' ? 'active' : '' }}" id="rider-status-history-tab" data-bs-toggle="tab"
         data-bs-target="#rider-status-history-pane" type="button" role="tab"
@@ -159,12 +158,12 @@ $historyPrintMeta = [
         <i class="ti ti-printer"></i>Print
       </button>
       <button type="button" class="rider-btn" id="rider-history-pdf" title="Save current history tab as PDF">
-        <i class="ti ti-file-type-pdf"></i>PDF
+        <i class="fas fa-file-pdf"></i>PDF
       </button>
     </li>
   </ul>
-  <div class="card-body rider-mbody pt-3">
-    <div class="tab-content">
+  <div class="card-body rider-mbody">
+    <div class="tab-content p-0">
       {{-- Status history --}}
       <div class="tab-pane fade {{ $activeTab === 'status' ? 'show active' : '' }}" id="rider-status-history-pane" role="tabpanel"
         aria-labelledby="rider-status-history-tab">
@@ -205,8 +204,8 @@ $historyPrintMeta = [
               $bikeId = (int) ($meta['bike_id'] ?? 0);
               $bikeNumber = trim((string) ($row->bike_number ?? ''));
               $linkedBike = $bikeId > 0
-                ? ($historyBikesById->get($bikeId) ?? null)
-                : ($bikeNumber !== '' ? ($historyBikesByNumber->get($bikeNumber) ?? null) : null);
+              ? ($historyBikesById->get($bikeId) ?? null)
+              : ($bikeNumber !== '' ? ($historyBikesByNumber->get($bikeNumber) ?? null) : null);
               $branchName = $row->branch->name ?? ($row->branch_id ? (string) $row->branch_id : null);
               @endphp
               <tr>
@@ -484,22 +483,22 @@ $historyPrintMeta = [
               @php
               $rowNum = ($inventoryHistories->currentPage() - 1) * $inventoryHistories->perPage() + $loop->iteration;
               $statusLabel = match ($row->status) {
-                \App\Models\RiderInventoryAssignment::STATUS_ASSIGNED => 'Assigned',
-                \App\Models\RiderInventoryAssignment::STATUS_RETURNED => 'Returned',
-                \App\Models\RiderInventoryAssignment::STATUS_RETURNED_TO_CUSTOMER => 'Returned to Customer',
-                \App\Models\RiderInventoryAssignment::STATUS_LOST => 'Lost',
-                default => ucfirst(str_replace('_', ' ', (string) $row->status)),
+              \App\Models\RiderInventoryAssignment::STATUS_ASSIGNED => 'Assigned',
+              \App\Models\RiderInventoryAssignment::STATUS_RETURNED => 'Returned',
+              \App\Models\RiderInventoryAssignment::STATUS_RETURNED_TO_CUSTOMER => 'Returned to Customer',
+              \App\Models\RiderInventoryAssignment::STATUS_LOST => 'Lost',
+              default => ucfirst(str_replace('_', ' ', (string) $row->status)),
               };
               $statusBadge = match ($row->status) {
-                'assigned' => 'rider-pill p-blue',
-                'returned' => 'rider-pill p-green',
-                'returned_to_customer' => 'rider-pill p-cyan',
-                'lost' => 'rider-pill p-red',
-                default => 'rider-pill p-grey',
+              'assigned' => 'rider-pill p-blue',
+              'returned' => 'rider-pill p-green',
+              'returned_to_customer' => 'rider-pill p-cyan',
+              'lost' => 'rider-pill p-red',
+              default => 'rider-pill p-grey',
               };
               $handledBy = $row->status === 'lost'
-                ? ($row->lostByUser->name ?? '—')
-                : (in_array($row->status, ['returned', 'returned_to_customer'], true) ? ($row->returnedByUser->name ?? '—') : '—');
+              ? ($row->lostByUser->name ?? '—')
+              : (in_array($row->status, ['returned', 'returned_to_customer'], true) ? ($row->returnedByUser->name ?? '—') : '—');
               @endphp
               <tr>
                 <td>{{ $rowNum }}</td>
@@ -556,9 +555,11 @@ $historyPrintMeta = [
     text-align: left;
     color: inherit;
   }
+
   .rider-prof .rider-stat.rider-stat-link:hover {
     background: rgba(255, 255, 255, 0.3);
   }
+
   .rider-prof .rider-stat.rider-stat-link:focus-visible {
     outline: 2px solid #fff;
     outline-offset: 2px;
@@ -576,7 +577,9 @@ $historyPrintMeta = [
       'rider-fuel-history-tab': 'fuel',
       'rider-inventory-history-tab': 'inventory'
     };
-    const tabButtons = document.querySelectorAll(Object.keys(tabMap).map(function(id) { return '#' + id; }).join(', '));
+    const tabButtons = document.querySelectorAll(Object.keys(tabMap).map(function(id) {
+      return '#' + id;
+    }).join(', '));
     tabButtons.forEach(function(btn) {
       btn.addEventListener('shown.bs.tab', function(e) {
         const tab = tabMap[e.target.id] || 'status';
@@ -607,7 +610,11 @@ $historyPrintMeta = [
     function getPrintMeta() {
       const el = document.getElementById('rider-history-subtabs');
       if (!el) return null;
-      try { return JSON.parse(el.getAttribute('data-print-meta') || '{}'); } catch (e) { return null; }
+      try {
+        return JSON.parse(el.getAttribute('data-print-meta') || '{}');
+      } catch (e) {
+        return null;
+      }
     }
 
     function activeHistoryMeta() {
@@ -618,14 +625,18 @@ $historyPrintMeta = [
         .replace('rider-', '')
         .replace('-history-tab', '') || 'status';
       const tabLabel = activeBtn ? activeBtn.textContent.replace(/\s+/g, ' ').trim() : 'Status';
-      return { pane: pane, tabKey: tabKey, tabLabel: tabLabel };
+      return {
+        pane: pane,
+        tabKey: tabKey,
+        tabLabel: tabLabel
+      };
     }
 
     function extractPeriod(table) {
       if (!table) return '';
       const rows = Array.from(table.querySelectorAll('tbody tr'));
       const dates = [];
-      rows.forEach(function (tr) {
+      rows.forEach(function(tr) {
         const tds = tr.querySelectorAll('td');
         if (tds.length > 1) {
           const t = (tds[1].textContent || '').trim();
@@ -641,16 +652,16 @@ $historyPrintMeta = [
         return '<p style="text-align:center;color:#6B7280;padding:24px 0">No records to print.</p>';
       }
       const clone = sourceTable.cloneNode(true);
-      clone.querySelectorAll('a').forEach(function (a) {
+      clone.querySelectorAll('a').forEach(function(a) {
         const span = document.createElement('span');
         span.textContent = a.textContent;
         a.replaceWith(span);
       });
-      const thead = Array.from(clone.querySelectorAll('thead th')).map(function (th) {
+      const thead = Array.from(clone.querySelectorAll('thead th')).map(function(th) {
         return '<th>' + escHtml(th.textContent.trim()) + '</th>';
       }).join('');
-      const bodyRows = Array.from(clone.querySelectorAll('tbody tr')).map(function (tr) {
-        const cells = Array.from(tr.querySelectorAll('td')).map(function (td, i) {
+      const bodyRows = Array.from(clone.querySelectorAll('tbody tr')).map(function(tr) {
+        const cells = Array.from(tr.querySelectorAll('td')).map(function(td, i) {
           const cls = i === 1 ? ' class="nw"' : '';
           return '<td' + cls + '>' + td.innerHTML + '</td>';
         }).join('');
@@ -676,9 +687,9 @@ $historyPrintMeta = [
       const countLabel = labels[meta.tabKey] || meta.tabLabel;
       const countValue = counts[meta.tabKey] != null ? counts[meta.tabKey] : '';
       const period = extractPeriod(sourceTable);
-      const tableHtml = sourceTable
-        ? buildVatTableHtml(sourceTable)
-        : ('<p style="text-align:center;color:#6B7280;padding:24px 0">' + escHtml(emptyMsg ? emptyMsg.textContent : 'No records to print.') + '</p>');
+      const tableHtml = sourceTable ?
+        buildVatTableHtml(sourceTable) :
+        ('<p style="text-align:center;color:#6B7280;padding:24px 0">' + escHtml(emptyMsg ? emptyMsg.textContent : 'No records to print.') + '</p>');
 
       const coBits = [];
       if (company.trn) coBits.push('TRN: ' + company.trn);
@@ -686,47 +697,47 @@ $historyPrintMeta = [
       if (company.email) coBits.push(company.email);
       const coLine2 = company.address || '';
 
-      const html = ''
-        + '<div class="doc">'
-        + '<div class="head"><div class="lg"><b>EXPRESS</b><small>FAST DELIVERY</small></div>'
-        + '<div class="co"><h1>' + escHtml(company.name || 'Company') + '</h1>'
-        + '<div>' + escHtml(coBits.join(' · ')) + (coLine2 ? '<br>' + escHtml(coLine2) : '') + '</div></div><div></div></div>'
-        + '<div class="top"><table class="sum">'
-        + '<tr><td>Rider Name</td><td>' + escHtml(rider.name || '—') + '</td></tr>'
-        + '<tr><td>Rider ID</td><td>' + escHtml(rider.id || '—') + '</td></tr>'
-        + '<tr><td>Project / Client</td><td>' + escHtml(rider.project || '—') + '</td></tr>'
-        + '<tr><td>Bike Number</td><td>' + escHtml(rider.bike || '—') + '</td></tr>'
-        + '<tr><td>' + escHtml(countLabel) + '</td><td>' + escHtml(String(countValue)) + '</td></tr>'
-        + '</table><table>'
-        + '<tr><td>Date Issued:</td><td>' + escHtml(cfg.issued || '') + '</td></tr>'
-        + '<tr><td>Report Type:</td><td>RIDER HISTORY</td></tr>'
-        + '<tr><td>Section:</td><td>' + escHtml((meta.tabLabel || '').toUpperCase()) + '</td></tr>'
-        + (period ? '<tr><td>Period:</td><td>' + escHtml(period) + '</td></tr>' : '')
-        + '<tr><td>Nationality:</td><td>' + escHtml(rider.nationality || '—') + '</td></tr>'
-        + '<tr><td>Date of Joining:</td><td>' + escHtml(rider.doj || '—') + '</td></tr>'
-        + '<tr><td>Phone:</td><td>' + escHtml(rider.phone || '—') + '</td></tr>'
-        + '</table></div>'
-        + '<div class="title"><span></span><h2>' + escHtml(sectionTitle) + '</h2><span></span></div>'
-        + tableHtml
-        + '<div class="foot">Generated from FleetValue · ' + escHtml(rider.name || '') + ' (' + escHtml(rider.id || '') + ')</div>'
-        + '</div>';
+      const html = '' +
+        '<div class="doc">' +
+        '<div class="head"><div class="lg"><b>EXPRESS</b><small>FAST DELIVERY</small></div>' +
+        '<div class="co"><h1>' + escHtml(company.name || 'Company') + '</h1>' +
+        '<div>' + escHtml(coBits.join(' · ')) + (coLine2 ? '<br>' + escHtml(coLine2) : '') + '</div></div><div></div></div>' +
+        '<div class="top"><table class="sum">' +
+        '<tr><td>Rider Name</td><td>' + escHtml(rider.name || '—') + '</td></tr>' +
+        '<tr><td>Rider ID</td><td>' + escHtml(rider.id || '—') + '</td></tr>' +
+        '<tr><td>Project / Client</td><td>' + escHtml(rider.project || '—') + '</td></tr>' +
+        '<tr><td>Bike Number</td><td>' + escHtml(rider.bike || '—') + '</td></tr>' +
+        '<tr><td>' + escHtml(countLabel) + '</td><td>' + escHtml(String(countValue)) + '</td></tr>' +
+        '</table><table>' +
+        '<tr><td>Date Issued:</td><td>' + escHtml(cfg.issued || '') + '</td></tr>' +
+        '<tr><td>Report Type:</td><td>RIDER HISTORY</td></tr>' +
+        '<tr><td>Section:</td><td>' + escHtml((meta.tabLabel || '').toUpperCase()) + '</td></tr>' +
+        (period ? '<tr><td>Period:</td><td>' + escHtml(period) + '</td></tr>' : '') +
+        '<tr><td>Nationality:</td><td>' + escHtml(rider.nationality || '—') + '</td></tr>' +
+        '<tr><td>Date of Joining:</td><td>' + escHtml(rider.doj || '—') + '</td></tr>' +
+        '<tr><td>Phone:</td><td>' + escHtml(rider.phone || '—') + '</td></tr>' +
+        '</table></div>' +
+        '<div class="title"><span></span><h2>' + escHtml(sectionTitle) + '</h2><span></span></div>' +
+        tableHtml +
+        '<div class="foot">Generated from FleetValue · ' + escHtml(rider.name || '') + ' (' + escHtml(rider.id || '') + ')</div>' +
+        '</div>';
 
-      const css = ''
-        + '*{box-sizing:border-box}body{margin:0;font-family:Public Sans,Inter,Arial,sans-serif;color:#1F2937;background:#fff}'
-        + '.lg b{display:block;font-weight:900;font-style:italic;color:#1E3A8A;font-size:24px;line-height:1}'
-        + '.lg small{display:block;font-size:8px;letter-spacing:3px;font-weight:700;color:#111;margin-top:2px}'
-        + '.doc{padding:14px 12px}.head{display:grid;grid-template-columns:180px 1fr 180px;align-items:center;padding-bottom:14px;border-bottom:3px solid #2563EB}'
-        + '.co{text-align:center}.co h1{margin:0 0 6px;color:#2563EB;font-size:24px}.co div{color:#4B5563;font-size:13px;line-height:1.7}'
-        + '.top{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:18px 0 20px}.top table{width:100%;border-collapse:collapse;font-size:13px}'
-        + '.top td{padding:5px 12px;border-bottom:1px solid #E5E7EB;line-height:1.35}.top td:last-child{text-align:right;font-weight:600}.top tr:last-child td{border-bottom:2px solid #111}'
-        + '.title{display:flex;align-items:center;gap:20px;margin:4px 0 14px}.title span{width:80px;height:5px;background:#F2C200}.title h2{margin:0;font-size:22px;font-weight:600}'
-        + '.tbl{width:100%;border-collapse:collapse;font-size:12.5px}.tbl th{padding:9px 7px;border-bottom:2px solid #111;text-align:left;white-space:nowrap}'
-        + '.tbl td{padding:8px 7px;border-bottom:1px solid #E5E7EB;vertical-align:top}.tbl .nw{white-space:nowrap}'
-        + '.rider-pill,.badge{display:inline-block;border-radius:20px;padding:3px 10px;font-weight:700;font-size:11px}'
-        + '.p-blue,.bg-label-primary{background:#DBEAFE;color:#1D4ED8}.p-green,.bg-label-success{background:#DCFCE7;color:#15803D}'
-        + '.p-grey,.bg-label-secondary{background:#F1F5F9;color:#64748B}.p-red,.bg-label-danger{background:#FEE2E2;color:#B91C1C}'
-        + '.p-cyan,.bg-label-info{background:#CFFAFE;color:#0E7490}.foot{margin-top:16px;color:#6B7280;font-size:10.5px;text-align:center}'
-        + '@page{size:A4 landscape;margin:10mm}@media print{.doc{padding:0}}';
+      const css = '' +
+        '*{box-sizing:border-box}body{margin:0;font-family:Public Sans,Inter,Arial,sans-serif;color:#1F2937;background:#fff}' +
+        '.lg b{display:block;font-weight:900;font-style:italic;color:#1E3A8A;font-size:24px;line-height:1}' +
+        '.lg small{display:block;font-size:8px;letter-spacing:3px;font-weight:700;color:#111;margin-top:2px}' +
+        '.doc{padding:14px 12px}.head{display:grid;grid-template-columns:180px 1fr 180px;align-items:center;padding-bottom:14px;border-bottom:3px solid #2563EB}' +
+        '.co{text-align:center}.co h1{margin:0 0 6px;color:#2563EB;font-size:24px}.co div{color:#4B5563;font-size:13px;line-height:1.7}' +
+        '.top{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:18px 0 20px}.top table{width:100%;border-collapse:collapse;font-size:13px}' +
+        '.top td{padding:5px 12px;border-bottom:1px solid #E5E7EB;line-height:1.35}.top td:last-child{text-align:right;font-weight:600}.top tr:last-child td{border-bottom:2px solid #111}' +
+        '.title{display:flex;align-items:center;gap:20px;margin:4px 0 14px}.title span{width:80px;height:5px;background:#F2C200}.title h2{margin:0;font-size:22px;font-weight:600}' +
+        '.tbl{width:100%;border-collapse:collapse;font-size:12.5px}.tbl th{padding:9px 7px;border-bottom:2px solid #111;text-align:left;white-space:nowrap}' +
+        '.tbl td{padding:8px 7px;border-bottom:1px solid #E5E7EB;vertical-align:top}.tbl .nw{white-space:nowrap}' +
+        '.rider-pill,.badge{display:inline-block;border-radius:20px;padding:3px 10px;font-weight:700;font-size:11px}' +
+        '.p-blue,.bg-label-primary{background:#DBEAFE;color:#1D4ED8}.p-green,.bg-label-success{background:#DCFCE7;color:#15803D}' +
+        '.p-grey,.bg-label-secondary{background:#F1F5F9;color:#64748B}.p-red,.bg-label-danger{background:#FEE2E2;color:#B91C1C}' +
+        '.p-cyan,.bg-label-info{background:#CFFAFE;color:#0E7490}.foot{margin-top:16px;color:#6B7280;font-size:10.5px;text-align:center}' +
+        '@page{size:A4 landscape;margin:10mm}@media print{.doc{padding:0}}';
 
       if (window.RiderProfileUI && typeof window.RiderProfileUI.openPrintPreview === 'function') {
         window.RiderProfileUI.openPrintPreview({
@@ -742,8 +753,12 @@ $historyPrintMeta = [
 
     const printBtn = document.getElementById('rider-history-print');
     const pdfBtn = document.getElementById('rider-history-pdf');
-    if (printBtn) printBtn.addEventListener('click', function() { openHistoryPrint('print'); });
-    if (pdfBtn) pdfBtn.addEventListener('click', function() { openHistoryPrint('pdf'); });
+    if (printBtn) printBtn.addEventListener('click', function() {
+      openHistoryPrint('print');
+    });
+    if (pdfBtn) pdfBtn.addEventListener('click', function() {
+      openHistoryPrint('pdf');
+    });
   });
 </script>
 @endpush

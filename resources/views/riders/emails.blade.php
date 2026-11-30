@@ -50,7 +50,7 @@
         <i class="ti ti-printer"></i>Print
       </button>
       <button type="button" class="rider-btn" data-rider-pdf data-print-root="#rider-emails-card" data-print-title="Rider Email Log">
-        <i class="ti ti-file-type-pdf"></i>PDF
+        <i class="fas fa-file-pdf"></i>PDF
       </button>
       @can('email_create')
       <a href="javascript:void(0);"

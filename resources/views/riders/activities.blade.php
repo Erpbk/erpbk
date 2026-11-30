@@ -198,7 +198,7 @@
       </a>
       <a href="{{ route('riders.activities.pdf', ['id' => $filters['rider_id'], 'month' => request('month') ?? date('Y-m')]) }}"
         class="rider-btn" target="_blank">
-        <i class="ti ti-file-type-pdf"></i> PDF
+        <i class="fas fa-file-pdf"></i> PDF
       </a>
     </div>
   </div>

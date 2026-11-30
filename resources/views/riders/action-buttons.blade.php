@@ -104,8 +104,10 @@ $visibleProfileVoucherTypes[$code] = $label;
         flex-wrap: wrap;
         gap: 10px;
         align-items: center;
-        width: auto;
+        justify-content: flex-end;
+        width: 100%;
         max-width: 100%;
+        margin-left: auto;
     }
 
     .rider-profile-actions-grid > .rider-btn,
@@ -115,53 +117,66 @@ $visibleProfileVoucherTypes[$code] = $label;
         min-width: 0;
     }
 
-    /* Raised outline buttons (solid bottom edge) */
+    /* Match profile tab chip style */
     .rider-prof .rider-profile-actions-grid .rider-btn,
     .rider-profile-actions-grid .rider-btn {
+        position: relative !important;
         display: inline-flex !important;
         align-items: center;
         justify-content: center;
-        gap: 7px;
-        height: 38px;
-        padding: 0 16px;
-        border: 1.5px solid #A8B6F0 !important;
-        border-radius: 10px !important;
-        background: #fff !important;
-        color: #3B4FD8 !important;
-        font-weight: 600;
-        font-size: 13.5px;
+        gap: 5px;
+        height: auto !important;
+        min-height: 0 !important;
+        padding: 7px 12px !important;
+        border: 1px solid #C9DAFB !important;
+        border-radius: 9px !important;
+        background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
+        color: #0B2A5B !important;
+        font-weight: 700 !important;
+        font-size: 13.5px !important;
         white-space: nowrap;
         text-decoration: none;
-        line-height: 1;
+        line-height: 1.25;
         cursor: pointer;
-        box-shadow: 0 3px 0 0 #1E3A8A !important;
-        transform: translateY(0);
-        transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease;
+        box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
+    }
+
+    .rider-prof .rider-profile-actions-grid .rider-btn::after,
+    .rider-profile-actions-grid .rider-btn::after {
+        content: "" !important;
+        display: block !important;
+        position: absolute;
+        left: -1px;
+        right: -1px;
+        bottom: -1px;
+        height: 9px;
+        border: 0;
+        border-bottom: 4px solid #1E4B8E;
+        border-left: 1.5px solid #1E4B8E;
+        border-right: 1.5px solid #1E4B8E;
+        border-radius: 0 0 10px 10px;
+        pointer-events: none;
     }
 
     .rider-prof .rider-profile-actions-grid .rider-btn:hover,
-    .rider-profile-actions-grid .rider-btn:hover {
-        background: #F5F7FF !important;
-        color: #2F3FC4 !important;
-        border-color: #8FA0EA !important;
-    }
-
-    .rider-prof .rider-profile-actions-grid .rider-btn:active,
+    .rider-profile-actions-grid .rider-btn:hover,
     .rider-prof .rider-profile-actions-grid .rider-btn.open,
-    .rider-profile-actions-grid .rider-btn:active,
-    .rider-profile-actions-grid .rider-btn.open {
-        transform: translateY(3px);
-        box-shadow: 0 0 0 0 #1E3A8A !important;
-        background: #EEF1FF !important;
-        color: #2F3FC4 !important;
-        border-color: #8FA0EA !important;
+    .rider-profile-actions-grid .rider-btn.open,
+    .rider-prof .rider-profile-actions-grid .rider-btn:active,
+    .rider-profile-actions-grid .rider-btn:active {
+        background: #EFF6FF !important;
+        color: #0B2A5B !important;
+        border-color: #C9DAFB !important;
+        box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
+        transform: none;
     }
 
     .rider-prof .rider-profile-actions-grid .rider-btn i,
     .rider-profile-actions-grid .rider-btn i {
-        font-size: 16px;
+        font-size: 15px;
         margin: 0;
         line-height: 1;
+        color: inherit;
     }
 
     /* Keep menu above page cards; fixed positioning avoids footer overflow clipping */

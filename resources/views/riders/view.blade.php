@@ -3,7 +3,7 @@
 
 @section('content')
 @include('partials.entity_profile_styles')
-<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}?v=20261130j">
+<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}?v=20261130u">
 @include('riders.partials.design_modals')
 <style>
   .myform .required:after {
@@ -318,7 +318,8 @@
   .rider-view-nav-scroll {
     /* Both axes must be non-visible; otherwise CSS computes overflow-y to auto and shows a scrollbar. */
     overflow: hidden !important;
-    flex: 0 1 auto; /* grow with tabs only — don't stretch and leave a gap before ⋯ */
+    flex: 0 1 auto;
+    /* grow with tabs only — don't stretch and leave a gap before ⋯ */
     width: auto;
     max-width: calc(100% - 2.35rem);
     min-width: 0;
@@ -328,6 +329,7 @@
     scrollbar-width: none;
     -ms-overflow-style: none;
   }
+
   .rider-view-nav-scroll::-webkit-scrollbar {
     display: none;
     width: 0;
@@ -402,17 +404,18 @@
   }
 
   /* Inline overflow dots — same row as tabs */
-  .rider-view-nav-inner > .rider-nav-overflow-dropdown {
+  .rider-view-nav-inner>.rider-nav-overflow-dropdown {
     flex: 0 0 auto;
     align-self: center;
-    margin-top: 0.55rem; /* align with tab text under badge padding */
+    margin-top: 0.55rem;
+    /* align with tab text under badge padding */
   }
 
-  .rider-view-nav-inner > .rider-nav-overflow-dropdown[hidden] {
+  .rider-view-nav-inner>.rider-nav-overflow-dropdown[hidden] {
     display: none !important;
   }
 
-  .rider-view-nav-inner > .rider-nav-overflow-dropdown:not([hidden]) {
+  .rider-view-nav-inner>.rider-nav-overflow-dropdown:not([hidden]) {
     display: inline-flex !important;
   }
 
@@ -601,11 +604,11 @@
   }
 
   /* Notification-style badges: float on top-right of each tab. */
-  .rider-profile-tabs #mainNavigation .nav-link > .rider-tab-badges,
-  .rider-profile-tabs #mainNavigation .nav-link > .rider-tab-count-badge,
-  .rider-profile-tabs #mainNavigation .nav-link > .rider-inventory-count-badge,
-  .rider-profile-tabs #mainNavigation .nav-link > .rider-expired-count-dot,
-  .rider-profile-tabs #mainNavigation .nav-link > .rider-expired-docs-bubble {
+  .rider-profile-tabs #mainNavigation .nav-link>.rider-tab-badges,
+  .rider-profile-tabs #mainNavigation .nav-link>.rider-tab-count-badge,
+  .rider-profile-tabs #mainNavigation .nav-link>.rider-inventory-count-badge,
+  .rider-profile-tabs #mainNavigation .nav-link>.rider-expired-count-dot,
+  .rider-profile-tabs #mainNavigation .nav-link>.rider-expired-docs-bubble {
     position: absolute !important;
     top: -0.55rem !important;
     right: -0.15rem !important;
@@ -699,11 +702,11 @@
       min-width: 1rem;
     }
 
-    .rider-profile-tabs #mainNavigation .nav-link > .rider-tab-badges,
-    .rider-profile-tabs #mainNavigation .nav-link > .rider-tab-count-badge,
-    .rider-profile-tabs #mainNavigation .nav-link > .rider-inventory-count-badge,
-    .rider-profile-tabs #mainNavigation .nav-link > .rider-expired-count-dot,
-    .rider-profile-tabs #mainNavigation .nav-link > .rider-expired-docs-bubble {
+    .rider-profile-tabs #mainNavigation .nav-link>.rider-tab-badges,
+    .rider-profile-tabs #mainNavigation .nav-link>.rider-tab-count-badge,
+    .rider-profile-tabs #mainNavigation .nav-link>.rider-inventory-count-badge,
+    .rider-profile-tabs #mainNavigation .nav-link>.rider-expired-count-dot,
+    .rider-profile-tabs #mainNavigation .nav-link>.rider-expired-docs-bubble {
       top: -0.45rem !important;
       right: -0.1rem !important;
     }
@@ -784,7 +787,7 @@
   }
 
   /* Last odd card spans full width (e.g. Travel Ban) */
-  .entity-view-card #rider-status-cards .rider-status-group-grid > .status-card:last-child:nth-child(odd) {
+  .entity-view-card #rider-status-cards .rider-status-group-grid>.status-card:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
 
@@ -940,7 +943,7 @@
       grid-template-columns: 1fr;
     }
 
-    .entity-view-card #rider-status-cards .rider-status-group-grid > .status-card:last-child:nth-child(odd) {
+    .entity-view-card #rider-status-cards .rider-status-group-grid>.status-card:last-child:nth-child(odd) {
       grid-column: auto;
     }
   }
@@ -1018,8 +1021,8 @@
    * (no shrink/ellipsis), so the next field wraps to the next row.
    */
   .rider-info-section .rider-info-fields,
-  .rider-info-section .rider-info-group .card-body:not(.edit-form) > .row,
-  .rider-info-section [data-rfp-entity="rider"] > .card > .card-body:not(.edit-form) > .row {
+  .rider-info-section .rider-info-group .card-body:not(.edit-form)>.row,
+  .rider-info-section [data-rfp-entity="rider"]>.card>.card-body:not(.edit-form)>.row {
     --rider-info-gap-x: 0.75rem;
     display: flex;
     flex-wrap: wrap;
@@ -1030,8 +1033,8 @@
   }
 
   .rider-info-section .rider-info-field,
-  .rider-info-section .rider-info-group .card-body:not(.edit-form) > .row > .form-group,
-  .rider-info-section [data-rfp-entity="rider"] > .card > .card-body:not(.edit-form) > .row > .form-group {
+  .rider-info-section .rider-info-group .card-body:not(.edit-form)>.row>.form-group,
+  .rider-info-section [data-rfp-entity="rider"]>.card>.card-body:not(.edit-form)>.row>.form-group {
     flex: 1 1 calc((100% - (3 * var(--rider-info-gap-x))) / 4);
     width: auto;
     max-width: 100%;
@@ -1044,8 +1047,8 @@
 
   .rider-info-section .rider-info-field.is-multiline,
   .rider-info-section .rider-info-field.is-full-row,
-  .rider-info-section .rider-info-group .card-body:not(.edit-form) > .row > .form-group.col-md-12,
-  .rider-info-section [data-rfp-entity="rider"] > .card > .card-body:not(.edit-form) > .row > .form-group.col-md-12 {
+  .rider-info-section .rider-info-group .card-body:not(.edit-form)>.row>.form-group.col-md-12,
+  .rider-info-section [data-rfp-entity="rider"]>.card>.card-body:not(.edit-form)>.row>.form-group.col-md-12 {
     flex: 1 1 100%;
     width: 100%;
     max-width: 100%;
@@ -1053,17 +1056,19 @@
   }
 
   @media (max-width: 991.98px) {
+
     .rider-info-section .rider-info-field:not(.is-full-row):not(.is-multiline),
-    .rider-info-section .rider-info-group .card-body:not(.edit-form) > .row > .form-group:not(.col-md-12),
-    .rider-info-section [data-rfp-entity="rider"] > .card > .card-body:not(.edit-form) > .row > .form-group:not(.col-md-12) {
+    .rider-info-section .rider-info-group .card-body:not(.edit-form)>.row>.form-group:not(.col-md-12),
+    .rider-info-section [data-rfp-entity="rider"]>.card>.card-body:not(.edit-form)>.row>.form-group:not(.col-md-12) {
       flex-basis: calc((100% - var(--rider-info-gap-x)) / 2);
     }
   }
 
   @media (max-width: 575.98px) {
+
     .rider-info-section .rider-info-field,
-    .rider-info-section .rider-info-group .card-body:not(.edit-form) > .row > .form-group,
-    .rider-info-section [data-rfp-entity="rider"] > .card > .card-body:not(.edit-form) > .row > .form-group {
+    .rider-info-section .rider-info-group .card-body:not(.edit-form)>.row>.form-group,
+    .rider-info-section [data-rfp-entity="rider"]>.card>.card-body:not(.edit-form)>.row>.form-group {
       flex-basis: 100%;
       width: 100%;
       min-width: 100%;
@@ -1082,7 +1087,7 @@
   }
 
   .rider-info-field-value,
-  .rider-info-section .card-body:not(.edit-form) .form-group > p {
+  .rider-info-section .card-body:not(.edit-form) .form-group>p {
     display: flex;
     align-items: center;
     width: 100%;
@@ -1107,7 +1112,7 @@
 
   .rider-info-field.is-multiline .rider-info-field-value,
   .rider-info-field.is-full-row .rider-info-field-value,
-  .rider-info-section .card-body:not(.edit-form) .form-group.col-md-12 > p {
+  .rider-info-section .card-body:not(.edit-form) .form-group.col-md-12>p {
     width: 100%;
     min-width: 0;
     white-space: normal;
@@ -1116,7 +1121,7 @@
   }
 
   .rider-info-field-value .rider-doc-expiry-badge,
-  .rider-info-section .card-body:not(.edit-form) .form-group > p .rider-doc-expiry-badge {
+  .rider-info-section .card-body:not(.edit-form) .form-group>p .rider-doc-expiry-badge {
     white-space: nowrap;
   }
 </style>
@@ -1171,60 +1176,62 @@ $riderVisaExpiringCount = $visaExpiryCounts['expiring'];
 
 @endphp
 @php
-  $printMetaRider = $riders ?? null;
-  if (!$printMetaRider && isset($result) && is_array($result)) {
-    $printMetaRider = (object) $result;
-  }
-  $printMetaCompany = view()->shared('currentCompany') ?? null;
-  $printMetaBike = '—';
-  if ($printMetaRider) {
-    $printMetaBike = trim((string) ($printMetaRider->bike_number ?? ''));
-    if ($printMetaBike === '' && is_object($printMetaRider) && method_exists($printMetaRider, 'bikes')) {
-      $assignedPrintBike = $printMetaRider->bikes()->orderByDesc('id')->first();
-      $printMetaBike = trim((string) (
-        optional($assignedPrintBike)->plate
-        ?: (optional($assignedPrintBike)->bike_code ?: '')
-      ));
-    }
-    if ($printMetaBike === '') {
-      $printMetaBike = '—';
-    }
-  }
-  $printMetaNationality = trim((string) ($printMetaRider->nationality_name ?? ''));
-  if ($printMetaNationality === '' && !empty($printMetaRider->nationality)) {
-    $printMetaNationality = trim((string) (company_table('countries')->where('id', $printMetaRider->nationality)->value('name') ?? ''));
-  }
-  if ($printMetaNationality === '') {
-    $printMetaNationality = '—';
-  }
-  $printMetaProject = trim((string) (optional($printMetaRider->customer ?? null)->name ?? ($result['customer_name'] ?? '')));
-  if ($printMetaProject === '' && isset($result['customer_id'])) {
-    $printMetaProject = trim((string) (company_table('customers')->where('id', $result['customer_id'])->value('name') ?? ''));
-  }
-  if ($printMetaProject === '') {
-    $printMetaProject = '—';
-  }
-  $riderPrintMeta = [
-    'company' => [
-      'name' => trim((string) ($printMetaCompany->name ?? \App\Helpers\Common::getSetting('company_name') ?? config('app.name') ?? 'Company')),
-      'trn' => trim((string) (\App\Helpers\Common::getSetting('vat_number') ?? $printMetaCompany->ntn_number ?? '')),
-      'tel' => trim((string) (\App\Helpers\Common::getSetting('company_phone') ?? '')),
-      'email' => trim((string) (\App\Helpers\Common::getSetting('company_email') ?? '')),
-      'address' => trim((string) (\App\Helpers\Common::getSetting('company_address') ?? '')),
-    ],
-    'rider' => [
-      'name' => trim((string) ($printMetaRider->name ?? '')),
-      'id' => trim((string) ($printMetaRider->rider_id ?? $printMetaRider->id ?? '')),
-      'project' => $printMetaProject,
-      'bike' => $printMetaBike,
-      'nationality' => $printMetaNationality,
-      'doj' => !empty($printMetaRider->doj) ? \App\Helpers\General::DateFormat($printMetaRider->doj) : '—',
-      'phone' => trim((string) ($printMetaRider->personal_contact ?? $printMetaRider->company_contact ?? '—')) ?: '—',
-    ],
-    'issued' => now()->format('d-M-Y'),
-  ];
+$printMetaRider = $riders ?? null;
+if (!$printMetaRider && isset($result) && is_array($result)) {
+$printMetaRider = (object) $result;
+}
+$printMetaCompany = view()->shared('currentCompany') ?? null;
+$printMetaBike = '—';
+if ($printMetaRider) {
+$printMetaBike = trim((string) ($printMetaRider->bike_number ?? ''));
+if ($printMetaBike === '' && is_object($printMetaRider) && method_exists($printMetaRider, 'bikes')) {
+$assignedPrintBike = $printMetaRider->bikes()->orderByDesc('id')->first();
+$printMetaBike = trim((string) (
+optional($assignedPrintBike)->plate
+?: (optional($assignedPrintBike)->bike_code ?: '')
+));
+}
+if ($printMetaBike === '') {
+$printMetaBike = '—';
+}
+}
+$printMetaNationality = trim((string) ($printMetaRider->nationality_name ?? ''));
+if ($printMetaNationality === '' && !empty($printMetaRider->nationality)) {
+$printMetaNationality = trim((string) (company_table('countries')->where('id', $printMetaRider->nationality)->value('name') ?? ''));
+}
+if ($printMetaNationality === '') {
+$printMetaNationality = '—';
+}
+$printMetaProject = trim((string) (optional($printMetaRider->customer ?? null)->name ?? ($result['customer_name'] ?? '')));
+if ($printMetaProject === '' && isset($result['customer_id'])) {
+$printMetaProject = trim((string) (company_table('customers')->where('id', $result['customer_id'])->value('name') ?? ''));
+}
+if ($printMetaProject === '') {
+$printMetaProject = '—';
+}
+$riderPrintMeta = [
+'company' => [
+'name' => trim((string) ($printMetaCompany->name ?? \App\Helpers\Common::getSetting('company_name') ?? config('app.name') ?? 'Company')),
+'trn' => trim((string) (\App\Helpers\Common::getSetting('vat_number') ?? $printMetaCompany->ntn_number ?? '')),
+'tel' => trim((string) (\App\Helpers\Common::getSetting('company_phone') ?? '')),
+'email' => trim((string) (\App\Helpers\Common::getSetting('company_email') ?? '')),
+'address' => trim((string) (\App\Helpers\Common::getSetting('company_address') ?? '')),
+],
+'rider' => [
+'name' => trim((string) ($printMetaRider->name ?? '')),
+'id' => trim((string) ($printMetaRider->rider_id ?? $printMetaRider->id ?? '')),
+'project' => $printMetaProject,
+'bike' => $printMetaBike,
+'nationality' => $printMetaNationality,
+'doj' => !empty($printMetaRider->doj) ? \App\Helpers\General::DateFormat($printMetaRider->doj) : '—',
+'phone' => trim((string) ($printMetaRider->personal_contact ?? $printMetaRider->company_contact ?? '—')) ?: '—',
+],
+'issued' => now()->format('d-M-Y'),
+];
 @endphp
-<script type="application/json" id="rider-print-meta">@json($riderPrintMeta)</script>
+<script type="application/json" id="rider-print-meta">
+  @json($riderPrintMeta)
+</script>
 <div class="row mb-5 rider-view-layout rider-prof">
   <div class="col-xl-3 col-md-5 col-lg-5 order-1">
     @isset($result)
@@ -1248,10 +1255,10 @@ $riderVisaExpiringCount = $visaExpiryCounts['expiring'];
     $image_name = storage_url($profile->type .'/'. $profile->type_id .'/'. $profile->file_name);
     }
     $riderInitials = collect(preg_split('/\s+/', trim((string) ($result['name'] ?? ''))))
-        ->filter()
-        ->take(2)
-        ->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))
-        ->implode('') ?: 'R';
+    ->filter()
+    ->take(2)
+    ->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))
+    ->implode('') ?: 'R';
     $riderTopViewCategories = \App\Models\RiderTopCategory::with(['options' => function ($q) {
     $q->where('is_active', 1)->orderBy('display_order')->orderBy('id');
     }])->where('show_in_view_cards', 1)->orderBy('display_order')->orderBy('id')->get()
@@ -1601,13 +1608,13 @@ $riderVisaExpiringCount = $visaExpiryCounts['expiring'];
                   ->first();
                   @endphp
                   @if($visaExpenseAccount)
-                  <li class="nav-item nav-priority-5" @if(($riderVisaExpiredCount ?? 0) > 0 || ($riderVisaExpiringCount ?? 0) > 0) style="z-index: 5;" @endif>
+                  <li class="nav-item nav-priority-5" @if(($riderVisaExpiredCount ?? 0)> 0 || ($riderVisaExpiringCount ?? 0) > 0) style="z-index: 5;" @endif>
                     <a class="nav-link rider-expired-count-link @if(Route::is('VisaExpense.generatentries')) active @endif"
                       href="{{ \App\Support\VisaRenewalCategoryService::generatentriesUrl($visaExpenseAccount->id, $visaExpenseAccount->rider_id ?? $result['id']) }}">
                       <i class="ti ti-file-invoice ti-sm me-1_5"></i>Visa Expense
                       @include('riders._document_status_badges', [
-                        'expiredCount' => $riderVisaExpiredCount ?? 0,
-                        'expiringCount' => $riderVisaExpiringCount ?? 0,
+                      'expiredCount' => $riderVisaExpiredCount ?? 0,
+                      'expiringCount' => $riderVisaExpiringCount ?? 0,
                       ])
                     </a>
                   </li>
@@ -1742,9 +1749,9 @@ $riderVisaExpiringCount = $visaExpiryCounts['expiring'];
 
         // Observe the outer bar (stable width) — not the scroll wrap that shrinks when ⋯ appears.
         if (typeof ResizeObserver !== 'undefined') {
-          const observeTarget = this.mainNav.closest('.rider-view-nav-inner')
-            || this.mainNav.closest('.rider-view-nav-card')
-            || this.mainNav.parentElement;
+          const observeTarget = this.mainNav.closest('.rider-view-nav-inner') ||
+            this.mainNav.closest('.rider-view-nav-card') ||
+            this.mainNav.parentElement;
           if (observeTarget) {
             this.resizeObserver = new ResizeObserver(scheduleResize);
             this.resizeObserver.observe(observeTarget);

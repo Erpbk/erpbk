@@ -322,7 +322,7 @@
       }
       if (printGo) {
         printGo.innerHTML = mode === 'pdf'
-          ? '<i class="ti ti-file-type-pdf"></i> Download PDF'
+          ? '<i class="fas fa-file-pdf"></i> Download PDF'
           : '<i class="ti ti-printer"></i> Print';
       }
       if (printFrame) {

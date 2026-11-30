@@ -349,16 +349,14 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
       </div>
 
       <div class="rider-mbar rider-visa-bar">
-        <div class="d-flex gap-2 flex-wrap">
-          @can('visa_expense_installments_create')
-          <a class="rider-btn show-modal"
-            href="javascript:void(0);"
-            data-action="{{ route('Installments.createInstallmentPlanForm', $account->id) }}"
-            data-size="lg"
-            data-title="Create Installment Entry">
-            <i class="ti ti-plus"></i>Installment Plan
-          </a>
-          @endcan
+        <div></div>
+        <div class="rider-acts rider-visa-acts">
+          <button type="button" class="rider-btn" data-rider-print data-print-root="#rider-visa-installments-card" data-print-title="Visa Installments">
+            <i class="ti ti-printer"></i>Print
+          </button>
+          <button type="button" class="rider-btn" data-rider-pdf data-print-root="#rider-visa-installments-card" data-print-title="Visa Installments">
+            <i class="fas fa-file-pdf"></i>PDF
+          </button>
           @if(isset($installmentData) && $installmentData->count() > 0)
           <a href="javascript:void(0);"
             class="rider-btn show-modal-right"
@@ -368,14 +366,15 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
             <i class="ti ti-file-invoice"></i>Invoice
           </a>
           @endif
-        </div>
-        <div class="rider-acts rider-visa-acts">
-          <button type="button" class="rider-btn" data-rider-print data-print-root="#rider-visa-installments-card" data-print-title="Visa Installments">
-            <i class="ti ti-printer"></i>Print
-          </button>
-          <button type="button" class="rider-btn" data-rider-pdf data-print-root="#rider-visa-installments-card" data-print-title="Visa Installments">
-            <i class="fas fa-file-pdf"></i>PDF
-          </button>
+          @can('visa_expense_installments_create')
+          <a class="rider-btn show-modal"
+            href="javascript:void(0);"
+            data-action="{{ route('Installments.createInstallmentPlanForm', $account->id) }}"
+            data-size="lg"
+            data-title="Create Installment Entry">
+            <i class="ti ti-plus"></i>Installments
+          </a>
+          @endcan
         </div>
       </div>
 
@@ -481,7 +480,7 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
             data-action="{{ route('LicenseExpense.createInstallmentPlanForm', $licenseAccount->id) }}"
             data-size="lg"
             data-title="Create License Installment Plan">
-            <i class="fa fa-plus me-1"></i> Installment Plan
+            <i class="fa fa-plus me-1"></i> Installments
           </a>
           @endif
           @if($licInstallmentData->count() > 0)

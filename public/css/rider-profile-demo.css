@@ -1379,21 +1379,51 @@
   color: #fff !important;
 }
 
-.rider-prof .rider-btn.green {
-  background: #16A34A;
-  border-color: #16A34A;
-  color: #fff;
+.rider-prof .rider-btn.green,
+.rider-prof a.rider-btn.green {
+  background: #16A34A !important;
+  border-color: #16A34A !important;
+  color: #fff !important;
   font-weight: 700;
   box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+  text-decoration: none !important;
 }
 
 .rider-prof .rider-btn.green::after {
   display: none;
 }
 
-.rider-prof .rider-btn.green:hover {
-  background: #15803d;
-  color: #fff;
+.rider-prof .rider-btn.green > i,
+.rider-prof .rider-btn.green > .ti,
+.rider-prof .rider-btn.green > .fa,
+.rider-prof .rider-btn.green > .fas,
+.rider-prof .rider-btn.green > i::before,
+.rider-prof .rider-btn.green > .ti::before,
+.rider-prof .rider-btn.green > .fa::before,
+.rider-prof .rider-btn.green > .fas::before,
+.rider-prof a.rider-btn.green > i,
+.rider-prof a.rider-btn.green > .ti,
+.rider-prof a.rider-btn.green > i::before,
+.rider-prof a.rider-btn.green > .ti::before {
+  color: #fff !important;
+}
+
+.rider-prof .rider-btn.green:hover,
+.rider-prof a.rider-btn.green:hover {
+  background: #15803d !important;
+  border-color: #15803d !important;
+  color: #fff !important;
+}
+
+.rider-prof .rider-btn.green:hover > i,
+.rider-prof .rider-btn.green:hover > .ti,
+.rider-prof .rider-btn.green:hover > i::before,
+.rider-prof .rider-btn.green:hover > .ti::before,
+.rider-prof a.rider-btn.green:hover > i,
+.rider-prof a.rider-btn.green:hover > .ti,
+.rider-prof a.rider-btn.green:hover > i::before,
+.rider-prof a.rider-btn.green:hover > .ti::before {
+  color: #fff !important;
 }
 
 .rider-prof .rider-field {

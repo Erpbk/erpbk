@@ -1,0 +1,365 @@
+/**
+ * Cheques add/edit form — FleetValue redesign (matches cheques-demo).
+ * Scoped under .chq-form so other modals stay untouched.
+ */
+.chq-form {
+  --chq-b: #3b3fd8;
+  --chq-navy: #1f4788;
+  --chq-ink: #1e293b;
+  --chq-ink2: #64748b;
+  --chq-lbl: #1e4b8f;
+  --chq-bd: #b9cbe8;
+  --chq-edge: #bfdbfe;
+  color: var(--chq-ink);
+  font-size: 13px;
+}
+
+.chq-form .chq-mh {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 4px 8px 10px;
+  margin-bottom: 6px;
+}
+
+.chq-form .chq-mh .lic {
+  position: absolute;
+  left: 4px;
+  top: 6px;
+  color: #334155;
+  font-size: 18px;
+}
+
+.chq-form .chq-mh h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--chq-lbl);
+}
+
+.chq-form .chq-mh small {
+  color: #2563eb;
+  font-size: 0.875rem;
+  margin-top: 4px;
+}
+
+.chq-form .chq-mh .rt {
+  position: absolute;
+  right: 4px;
+  top: 6px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--chq-lbl);
+}
+
+.chq-form .chq-typesel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 10px 0 4px;
+}
+
+.chq-form .chq-typesel label {
+  border: 1px solid var(--chq-bd);
+  border-radius: 12px;
+  padding: 26px 16px;
+  text-align: center;
+  cursor: pointer;
+  margin: 0;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+  background: #fff;
+}
+
+.chq-form .chq-typesel label:hover,
+.chq-form .chq-typesel label.is-on {
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px #dbeafe;
+}
+
+.chq-form .chq-typesel input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chq-form .chq-typesel i {
+  font-size: 24px;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.chq-form .chq-typesel b {
+  display: block;
+  font-size: 16px;
+  color: var(--chq-ink);
+}
+
+.chq-form .chq-typesel small {
+  color: var(--chq-ink2);
+  font-size: 12.5px;
+}
+
+.chq-form label.fl {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--chq-lbl);
+  margin-bottom: 7px;
+}
+
+.chq-form label.fl .r {
+  color: #ef4444;
+}
+
+.chq-form .fc,
+.chq-form .form-control,
+.chq-form .select2-container .select2-selection--single {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--chq-bd) !important;
+  border-radius: 6px !important;
+  padding: 0 14px;
+  font-size: 14.5px;
+  color: var(--chq-ink);
+  background: #fff;
+  box-shadow: none !important;
+}
+
+.chq-form .form-control:focus,
+.chq-form .fc:focus {
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 3px #dbeafe !important;
+}
+
+.chq-form textarea.form-control,
+.chq-form textarea.fc {
+  min-height: 90px;
+  padding: 12px 14px;
+  height: auto;
+}
+
+.chq-form .select2-container .select2-selection--single {
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+}
+
+.chq-form .select2-container .select2-selection__rendered {
+  padding-left: 6px !important;
+  line-height: 42px !important;
+}
+
+.chq-form .select2-container .select2-selection__arrow {
+  height: 42px !important;
+}
+
+.chq-form .ig {
+  display: flex;
+  width: 100%;
+}
+
+.chq-form .ig > span {
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  border: 1px solid var(--chq-bd);
+  border-right: 0;
+  border-radius: 6px 0 0 6px;
+  background: #f1f5f9;
+  font-weight: 700;
+  color: var(--chq-lbl);
+  white-space: nowrap;
+}
+
+.chq-form .ig .form-control,
+.chq-form .ig .fc {
+  border-radius: 0 6px 6px 0 !important;
+}
+
+.chq-form .ro,
+.chq-form .form-control[readonly] {
+  background: #f1f5f9 !important;
+  font-weight: 700;
+  color: var(--chq-lbl);
+}
+
+.chq-form .seccard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--chq-bd);
+  border-radius: 8px;
+  padding: 12px 16px;
+  cursor: pointer;
+  background: #fff;
+  user-select: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.chq-form .seccard.on {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.chq-form .seccard .sw {
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  position: relative;
+  flex: 0 0 40px;
+  transition: 0.2s;
+}
+
+.chq-form .seccard .sw::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: 0.2s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.chq-form .seccard.on .sw {
+  background: #f59e0b;
+}
+
+.chq-form .seccard.on .sw::after {
+  left: 21px;
+}
+
+.chq-form .seccard b {
+  font-size: 14px;
+  color: var(--chq-lbl);
+  display: block;
+}
+
+.chq-form .seccard small {
+  font-size: 12.5px;
+  color: var(--chq-ink2);
+}
+
+.chq-form .chq-h2 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--chq-lbl);
+  margin: 8px 0 12px;
+}
+
+.chq-form .chq-att {
+  height: 100%;
+  background: #fff;
+  border: 1.5px solid #dbe4f0;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.chq-form .chq-att .document-scan-field--dropzone .document-scan-dropzone {
+  min-height: 170px;
+  border: 2px dashed #c7d2fe;
+  background: #f8faff;
+  border-radius: 12px;
+}
+
+.chq-form .chq-att .document-scan-field--dropzone .document-scan-dropzone:hover,
+.chq-form .chq-att .document-scan-field--dropzone .document-scan-dropzone:focus {
+  border-color: var(--chq-navy);
+  background: #eef2ff;
+}
+
+.chq-form .chq-sum {
+  margin: 12px 0 0 auto;
+  width: 512px;
+  max-width: 100%;
+  border: 1px solid var(--chq-bd);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.chq-form .chq-sum .r {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 18px;
+  font-size: 16px;
+  color: #334155;
+  margin: 0;
+}
+
+.chq-form .chq-sum .tot {
+  background: #e8f0fb;
+  justify-content: flex-end;
+  gap: 8px;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--chq-lbl);
+  padding: 16px 18px;
+}
+
+.chq-form .chq-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.chq-form .chq-bk {
+  background: #fff;
+  color: #1d4ed8;
+  border: 1px solid #1d4ed8;
+  border-radius: 6px;
+  font-weight: 500;
+  font-size: 16px;
+  height: 44px;
+  padding: 0 24px;
+  cursor: pointer;
+}
+
+.chq-form .chq-sv {
+  background: var(--chq-navy);
+  color: #fff;
+  border: 1px solid var(--chq-navy);
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 16px;
+  height: 44px;
+  padding: 0 24px;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(31, 71, 136, 0.3);
+}
+
+.chq-form .chq-sv:hover {
+  color: #fff;
+  filter: brightness(1.05);
+}
+
+.chq-form .chq-bk:hover {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.chq-form .form-control.is-invalid,
+.chq-form .fc.bad {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 0 3px #fee2e2 !important;
+}
+
+.chq-form .mb-field {
+  margin-bottom: 16px;
+}
+
+@media (max-width: 991.98px) {
+  .chq-form .chq-typesel {
+    grid-template-columns: 1fr;
+  }
+
+  .chq-form .chq-mh .rt {
+    position: static;
+    margin-top: 8px;
+  }
+}

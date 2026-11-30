@@ -3,7 +3,7 @@
 
 @section('content')
 @include('partials.entity_profile_styles')
-<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}?v=20261130ac">
+<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}?v=20261130ai">
 @include('riders.partials.design_modals')
 <style>
   .myform .required:after {
@@ -343,7 +343,7 @@
     justify-content: flex-start;
     width: max-content;
     max-width: 100%;
-    gap: 0 !important;
+    gap: 2px !important;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -362,17 +362,89 @@
     margin: 0 !important;
   }
 
-  .rider-view-nav-scroll #mainNavigation .nav-link {
-    width: auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.35rem 0.55rem !important;
-    font-size: 0.8125rem !important;
+  /*
+   * Profile tabs: inactive = plain blue text; hover = soft blue; active = raised chip.
+   * Match the Files active chip look only on .active.
+   */
+  .rider-prof .rider-profile-tabs #mainNavigation .nav-link,
+  .rider-prof .rider-view-nav-scroll #mainNavigation .nav-link,
+  .rider-prof .rider-profile-tabs .nav-pills .nav-link {
+    position: relative !important;
+    width: auto !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    padding: 7px 12px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
     line-height: 1.25 !important;
-    white-space: nowrap;
-    overflow: visible;
-    gap: 0.35rem;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    color: #2563EB !important;
+    background: none !important;
+    border: 1px solid transparent !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+    text-decoration: none !important;
+  }
+
+  .rider-prof .rider-profile-tabs #mainNavigation .nav-link::after,
+  .rider-prof .rider-view-nav-scroll #mainNavigation .nav-link::after,
+  .rider-prof .rider-profile-tabs .nav-pills .nav-link::after {
+    content: none !important;
+    display: none !important;
+  }
+
+  .rider-prof .rider-profile-tabs #mainNavigation .nav-link:hover,
+  .rider-prof .rider-view-nav-scroll #mainNavigation .nav-link:hover,
+  .rider-prof .rider-profile-tabs .nav-pills .nav-link:hover {
+    color: #2563EB !important;
+    background: #EFF6FF !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .rider-prof .rider-profile-tabs #mainNavigation .nav-link.active,
+  .rider-prof .rider-view-nav-scroll #mainNavigation .nav-link.active,
+  .rider-prof .rider-profile-tabs .nav-pills .nav-link.active,
+  .rider-prof .rider-profile-tabs #mainNavigation .nav-link.active:hover,
+  .rider-prof .rider-view-nav-scroll #mainNavigation .nav-link.active:hover,
+  .rider-prof .rider-profile-tabs .nav-pills .nav-link.active:hover {
+    color: #2563EB !important;
+    font-weight: 700 !important;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
+    border: 1px solid #C9DAFB !important;
+    box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
+  }
+
+  .rider-prof .rider-profile-tabs #mainNavigation .nav-link.active::after,
+  .rider-prof .rider-view-nav-scroll #mainNavigation .nav-link.active::after,
+  .rider-prof .rider-profile-tabs .nav-pills .nav-link.active::after,
+  .rider-prof .rider-profile-tabs #mainNavigation .nav-link.active:hover::after,
+  .rider-prof .rider-view-nav-scroll #mainNavigation .nav-link.active:hover::after,
+  .rider-prof .rider-profile-tabs .nav-pills .nav-link.active:hover::after {
+    content: "" !important;
+    display: block !important;
+    position: absolute !important;
+    left: -1px !important;
+    right: -1px !important;
+    bottom: -1px !important;
+    height: 9px !important;
+    border: 0 !important;
+    border-bottom: 4px solid #1E4B8E !important;
+    border-left: 1.5px solid #1E4B8E !important;
+    border-right: 1.5px solid #1E4B8E !important;
+    border-radius: 0 0 10px 10px !important;
+    pointer-events: none !important;
+    background: none !important;
+  }
+
+  .rider-prof .rider-profile-tabs #mainNavigation .nav-link i,
+  .rider-prof .rider-view-nav-scroll #mainNavigation .nav-link i,
+  .rider-prof .rider-profile-tabs #mainNavigation .nav-link i::before,
+  .rider-prof .rider-view-nav-scroll #mainNavigation .nav-link i::before {
+    color: inherit !important;
   }
 
   /* Keep icons readable and consistent; overflow JS moves tabs to dropdown when space is tight. */
@@ -527,39 +599,7 @@
     }
 
     .rider-profile-tabs #mainNavigation {
-      gap: 0 !important;
-    }
-
-    .rider-prof .rider-profile-tabs .nav-pills .nav-link,
-    .rider-prof .rider-profile-tabs #mainNavigation .nav-link {
-      padding: 7px 12px !important;
-      font-size: 13px !important;
-      font-weight: 600;
-      border-radius: 9px !important;
-      color: #2563EB !important;
-      background: none !important;
-      border: 1px solid transparent !important;
-      box-shadow: none !important;
-    }
-
-    .rider-prof .rider-profile-tabs .nav-pills .nav-link:hover,
-    .rider-prof .rider-profile-tabs #mainNavigation .nav-link:hover {
-      color: #2563EB !important;
-      background: #EFF6FF !important;
-      border-color: transparent !important;
-    }
-
-    .rider-prof .rider-profile-tabs .nav-pills .nav-link.active,
-    .rider-prof .rider-profile-tabs #mainNavigation .nav-link.active {
-      color: #0B2A5B !important;
-      background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
-      border: 1px solid #C9DAFB !important;
-      box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
-    }
-
-    .rider-profile-tabs #mainNavigation .nav-link i {
-      opacity: 0.95;
-      font-size: 1rem !important;
+      gap: 2px !important;
     }
 
     .rider-nav-more-btn {
@@ -944,19 +984,7 @@
     }
   }
 
-  .rider-profile-tabs .nav-pills .nav-link {
-    background: transparent !important;
-    border-radius: 0;
-    color: #6c757d;
-    border-bottom: 3px solid transparent;
-    box-shadow: none !important;
-  }
-
-  .rider-profile-tabs .nav-pills .nav-link.active {
-    color: #1e4b8e !important;
-    background: transparent !important;
-    border-bottom-color: #1e4b8e;
-  }
+  /* Nav tab colors live in rider-profile-demo.css (Upload blue chip style). */
 
   .rider-info-section.card {
     background: transparent;

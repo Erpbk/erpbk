@@ -665,13 +665,19 @@
   .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-edit,
   .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-edit > i,
   .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-edit > i::before {
-    color: #D97706 !important;
+    color: #2563EB !important;
   }
 
   .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-delete,
   .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-delete > i,
   .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-delete > i::before {
     color: #DC2626 !important;
+  }
+
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn:hover,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn:hover > i,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn:hover > i::before {
+    color: #fff !important;
   }
 
   .rider-docs-actions .rider-docs-ico-btn > i {

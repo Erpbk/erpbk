@@ -277,11 +277,12 @@ $initialShow = 6;
     border-radius: 9px;
     background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
     border: 1px solid #C9DAFB;
-    color: #0B2A5B;
+    color: #2563EB;
     font: 700 13.5px Public Sans, system-ui, sans-serif;
     cursor: pointer;
     line-height: 1.25;
     box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
   }
 
   .rt-btn::after {
@@ -292,21 +293,23 @@ $initialShow = 6;
     bottom: -1px;
     height: 9px;
     border: 0;
-    border-bottom: 4px solid #1E4B8E;
-    border-left: 1.5px solid #1E4B8E;
-    border-right: 1.5px solid #1E4B8E;
+    border-bottom: 4px solid #2563EB;
+    border-left: 1.5px solid #2563EB;
+    border-right: 1.5px solid #2563EB;
     border-radius: 0 0 10px 10px;
     pointer-events: none;
   }
 
   .rt-btn:hover {
-    background: #EFF6FF;
+    background: #2563EB;
+    border-color: #2563EB;
+    color: #fff;
   }
 
   .rt-btn[aria-pressed="true"] {
-    background: #EFF6FF;
-    border-color: #93C5FD;
-    color: #0B2A5B;
+    background: #2563EB;
+    border-color: #2563EB;
+    color: #fff;
   }
 
   .rt-filters-acts .rider-btn {
@@ -316,14 +319,15 @@ $initialShow = 6;
     gap: 5px;
     height: auto;
     padding: 7px 12px;
-    border: 1px solid #C9DAFB;
+    border: 1px solid #93C5FD;
     border-radius: 9px;
     background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
-    color: #0B2A5B;
+    color: #2563EB;
     font: 700 13.5px Public Sans, system-ui, sans-serif;
     box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
     text-decoration: none;
     cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
   }
 
   .rt-filters-acts .rider-btn::after {
@@ -334,16 +338,22 @@ $initialShow = 6;
     bottom: -1px;
     height: 9px;
     border: 0;
-    border-bottom: 4px solid #1E4B8E;
-    border-left: 1.5px solid #1E4B8E;
-    border-right: 1.5px solid #1E4B8E;
+    border-bottom: 4px solid #2563EB;
+    border-left: 1.5px solid #2563EB;
+    border-right: 1.5px solid #2563EB;
     border-radius: 0 0 10px 10px;
     pointer-events: none;
   }
 
   .rt-filters-acts .rider-btn:hover {
-    background: #EFF6FF;
-    color: #0B2A5B;
+    background: #2563EB;
+    border-color: #2563EB;
+    color: #fff;
+  }
+
+  .rt-filters-acts .rider-btn:hover > i,
+  .rt-filters-acts .rider-btn:hover > i::before {
+    color: #fff !important;
   }
 
   .rt-day {

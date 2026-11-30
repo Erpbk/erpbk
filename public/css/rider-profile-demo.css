@@ -511,7 +511,7 @@
 }
 
 .rider-prof .rider-view-nav-scroll #mainNavigation {
-  gap: 0 !important;
+  gap: 2px !important;
 }
 
 .rider-prof .rider-profile-tabs .nav-pills .nav-link,
@@ -523,38 +523,47 @@
   padding: 7px 12px !important;
   height: auto !important;
   min-height: 0 !important;
-  color: var(--link) !important;
+  color: #2563EB !important;
   font-weight: 600 !important;
   font-size: 13.5px !important;
   line-height: 1.25 !important;
   background: none !important;
   border: 1px solid transparent !important;
-  border-radius: 8px !important;
-  border-bottom: 1px solid transparent !important;
+  border-radius: 9px !important;
   box-shadow: none !important;
   white-space: nowrap !important;
   text-decoration: none !important;
 }
 
+.rider-prof .rider-profile-tabs .nav-pills .nav-link::after,
+.rider-prof .rider-view-nav-scroll #mainNavigation .nav-link::after {
+  content: none !important;
+  display: none !important;
+}
+
 .rider-prof .rider-profile-tabs .nav-pills .nav-link:hover,
 .rider-prof .rider-view-nav-scroll #mainNavigation .nav-link:hover {
   background: #EFF6FF !important;
-  color: var(--link) !important;
+  color: #2563EB !important;
   border-color: transparent !important;
 }
 
 .rider-prof .rider-profile-tabs .nav-pills .nav-link.active,
-.rider-prof .rider-view-nav-scroll #mainNavigation .nav-link.active {
+.rider-prof .rider-view-nav-scroll #mainNavigation .nav-link.active,
+.rider-prof .rider-profile-tabs .nav-pills .nav-link.active:hover,
+.rider-prof .rider-view-nav-scroll #mainNavigation .nav-link.active:hover {
   background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
   border: 1px solid #C9DAFB !important;
   border-radius: 9px !important;
-  color: #0B2A5B !important;
+  color: #2563EB !important;
   font-weight: 700 !important;
   box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
 }
 
 .rider-prof .rider-profile-tabs .nav-pills .nav-link.active::after,
-.rider-prof .rider-view-nav-scroll #mainNavigation .nav-link.active::after {
+.rider-prof .rider-view-nav-scroll #mainNavigation .nav-link.active::after,
+.rider-prof .rider-profile-tabs .nav-pills .nav-link.active:hover::after,
+.rider-prof .rider-view-nav-scroll #mainNavigation .nav-link.active:hover::after {
   content: "" !important;
   display: block !important;
   position: absolute;
@@ -568,6 +577,13 @@
   border-right: 1.5px solid #1E4B8E;
   border-radius: 0 0 10px 10px;
   pointer-events: none;
+}
+
+.rider-prof .rider-profile-tabs .nav-pills .nav-link i,
+.rider-prof .rider-view-nav-scroll #mainNavigation .nav-link i,
+.rider-prof .rider-profile-tabs .nav-pills .nav-link i::before,
+.rider-prof .rider-view-nav-scroll #mainNavigation .nav-link i::before {
+  color: inherit !important;
 }
 
 /* Badge wrapper only positions — never paint its own red capsule */
@@ -625,7 +641,7 @@
   .rider-prof .rider-profile-tabs .nav-pills .nav-link,
   .rider-prof .rider-profile-tabs #mainNavigation .nav-link {
     background: none !important;
-    color: var(--link) !important;
+    color: #2563EB !important;
     border: 1px solid transparent !important;
     height: auto !important;
     min-height: 0 !important;
@@ -636,7 +652,7 @@
   .rider-prof .rider-profile-tabs #mainNavigation .nav-link.active {
     background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
     border: 1px solid #C9DAFB !important;
-    color: #0B2A5B !important;
+    color: #2563EB !important;
     box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
   }
 }
@@ -1108,9 +1124,9 @@
   /* keep demo action buttons from inheriting subtab button resets */
   position: relative !important;
   background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
-  border: 1px solid #C9DAFB !important;
+  border: 1px solid #93C5FD !important;
   border-radius: 9px !important;
-  color: #0B2A5B !important;
+  color: #2563EB !important;
   font-weight: 700 !important;
   height: auto !important;
   min-height: 0 !important;
@@ -1119,9 +1135,9 @@
 }
 
 .rider-prof .rider-subtabs .rider-subtabs-acts .rider-btn:hover {
-  background: #EFF6FF !important;
-  border-color: #C9DAFB !important;
-  color: #0B2A5B !important;
+  background: #2563EB !important;
+  border-color: #2563EB !important;
+  color: #fff !important;
 }
 
 .rider-prof .rider-subtabs .rider-subtabs-acts .rider-btn::after {
@@ -1207,7 +1223,7 @@
 }
 
 
-/* Buttons match active tab chip style */
+/* Buttons match active tab chip style — same blue as Upload */
 .rider-prof .rider-btn {
   position: relative;
   display: inline-flex;
@@ -1216,10 +1232,10 @@
   gap: 5px;
   height: auto;
   padding: 7px 12px;
-  border: 1px solid #C9DAFB;
+  border: 1px solid #93C5FD;
   border-radius: 9px;
   background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
-  color: #0B2A5B;
+  color: #2563EB;
   font-weight: 700;
   font-size: 13.5px;
   line-height: 1.25;
@@ -1227,6 +1243,7 @@
   text-decoration: none;
   box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
   cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
 }
 
 .rider-prof .rider-btn > i,
@@ -1239,6 +1256,14 @@
   opacity: 1 !important;
   visibility: visible !important;
   flex-shrink: 0;
+  color: #2563EB !important;
+}
+
+.rider-prof .rider-btn > i::before,
+.rider-prof .rider-btn > .ti::before,
+.rider-prof .rider-btn > .fa::before,
+.rider-prof .rider-btn > .fas::before {
+  color: #2563EB !important;
 }
 
 .rider-prof .rider-subtabs .rider-subtabs-acts .rider-btn > i,
@@ -1246,6 +1271,7 @@
 .rider-prof .rider-subtabs .rider-subtabs-acts .rider-btn > .fa,
 .rider-prof .rider-subtabs .rider-subtabs-acts .rider-btn > .fas {
   font-size: 18px !important;
+  color: #2563EB !important;
 }
 
 .rider-prof .rider-btn::after {
@@ -1256,17 +1282,35 @@
   bottom: -1px;
   height: 9px;
   border: 0;
-  border-bottom: 4px solid #1E4B8E;
-  border-left: 1.5px solid #1E4B8E;
-  border-right: 1.5px solid #1E4B8E;
+  border-bottom: 4px solid #2563EB;
+  border-left: 1.5px solid #2563EB;
+  border-right: 1.5px solid #2563EB;
   border-radius: 0 0 10px 10px;
   pointer-events: none;
+  transition: border-color .15s ease;
 }
 
 .rider-prof .rider-btn:hover {
-  background: #EFF6FF;
-  border-color: #C9DAFB;
-  color: #0B2A5B;
+  background: #2563EB !important;
+  border-color: #2563EB !important;
+  color: #fff !important;
+}
+
+.rider-prof .rider-btn:hover::after {
+  border-bottom-color: #1D4ED8;
+  border-left-color: #1D4ED8;
+  border-right-color: #1D4ED8;
+}
+
+.rider-prof .rider-btn:hover > i,
+.rider-prof .rider-btn:hover > .ti,
+.rider-prof .rider-btn:hover > .fa,
+.rider-prof .rider-btn:hover > .fas,
+.rider-prof .rider-btn:hover > i::before,
+.rider-prof .rider-btn:hover > .ti::before,
+.rider-prof .rider-btn:hover > .fa::before,
+.rider-prof .rider-btn:hover > .fas::before {
+  color: #fff !important;
 }
 
 .rider-prof .rider-btn.green {

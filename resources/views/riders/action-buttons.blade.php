@@ -117,7 +117,7 @@ $visibleProfileVoucherTypes[$code] = $label;
         min-width: 0;
     }
 
-    /* Match profile tab chip style */
+    /* Same Upload blue chip style */
     .rider-prof .rider-profile-actions-grid .rider-btn,
     .rider-profile-actions-grid .rider-btn {
         position: relative !important;
@@ -128,10 +128,10 @@ $visibleProfileVoucherTypes[$code] = $label;
         height: auto !important;
         min-height: 0 !important;
         padding: 7px 12px !important;
-        border: 1px solid #C9DAFB !important;
+        border: 1px solid #93C5FD !important;
         border-radius: 9px !important;
         background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
-        color: #0B2A5B !important;
+        color: #2563EB !important;
         font-weight: 700 !important;
         font-size: 13.5px !important;
         white-space: nowrap;
@@ -139,6 +139,7 @@ $visibleProfileVoucherTypes[$code] = $label;
         line-height: 1.25;
         cursor: pointer;
         box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
+        transition: background .15s ease, border-color .15s ease, color .15s ease;
     }
 
     .rider-prof .rider-profile-actions-grid .rider-btn::after,
@@ -151,9 +152,9 @@ $visibleProfileVoucherTypes[$code] = $label;
         bottom: -1px;
         height: 9px;
         border: 0;
-        border-bottom: 4px solid #1E4B8E;
-        border-left: 1.5px solid #1E4B8E;
-        border-right: 1.5px solid #1E4B8E;
+        border-bottom: 4px solid #2563EB;
+        border-left: 1.5px solid #2563EB;
+        border-right: 1.5px solid #2563EB;
         border-radius: 0 0 10px 10px;
         pointer-events: none;
     }
@@ -164,19 +165,41 @@ $visibleProfileVoucherTypes[$code] = $label;
     .rider-profile-actions-grid .rider-btn.open,
     .rider-prof .rider-profile-actions-grid .rider-btn:active,
     .rider-profile-actions-grid .rider-btn:active {
-        background: #EFF6FF !important;
-        color: #0B2A5B !important;
-        border-color: #C9DAFB !important;
+        background: #2563EB !important;
+        color: #fff !important;
+        border-color: #2563EB !important;
         box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
         transform: none;
     }
 
+    .rider-prof .rider-profile-actions-grid .rider-btn:hover::after,
+    .rider-profile-actions-grid .rider-btn:hover::after,
+    .rider-prof .rider-profile-actions-grid .rider-btn.open::after,
+    .rider-profile-actions-grid .rider-btn.open::after {
+        border-bottom-color: #1D4ED8;
+        border-left-color: #1D4ED8;
+        border-right-color: #1D4ED8;
+    }
+
     .rider-prof .rider-profile-actions-grid .rider-btn i,
-    .rider-profile-actions-grid .rider-btn i {
+    .rider-profile-actions-grid .rider-btn i,
+    .rider-prof .rider-profile-actions-grid .rider-btn i::before,
+    .rider-profile-actions-grid .rider-btn i::before {
         font-size: 15px;
         margin: 0;
         line-height: 1;
-        color: inherit;
+        color: #2563EB !important;
+    }
+
+    .rider-prof .rider-profile-actions-grid .rider-btn:hover i,
+    .rider-profile-actions-grid .rider-btn:hover i,
+    .rider-prof .rider-profile-actions-grid .rider-btn:hover i::before,
+    .rider-profile-actions-grid .rider-btn:hover i::before,
+    .rider-prof .rider-profile-actions-grid .rider-btn.open i,
+    .rider-profile-actions-grid .rider-btn.open i,
+    .rider-prof .rider-profile-actions-grid .rider-btn.open i::before,
+    .rider-profile-actions-grid .rider-btn.open i::before {
+        color: #fff !important;
     }
 
     /* Keep menu above page cards; fixed positioning avoids footer overflow clipping */

@@ -61,14 +61,13 @@
       </div>
     </div>
     <div class="rider-mbar">
-      <div class="rider-docs-search d-flex align-items-center gap-2" style="width:auto;max-width:320px">
+      <div class="rider-docs-search">
         <input type="text"
           class="rider-field"
           id="file-search"
           placeholder="Quick Search..."
-          autocomplete="off"
-          style="width:260px">
-        <button class="rider-btn" type="button" id="clear-search" title="Clear search" style="padding:0 12px;min-width:auto">
+          autocomplete="off">
+        <button class="rider-btn rider-docs-clear" type="button" id="clear-search" title="Clear search">
           <i class="ti ti-x"></i>
         </button>
       </div>
@@ -506,36 +505,44 @@
   }
 
   .rider-docs-search {
-    width: 180px;
-    min-width: 160px;
-    max-width: 200px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: auto;
+    max-width: 320px;
+    flex: 0 0 auto;
   }
 
-  .rider-docs-search .form-control,
-  .rider-docs-search .input-group-text,
-  .rider-docs-search .btn {
-    height: 1.85rem;
-    min-height: 1.85rem;
-    padding-top: 0;
-    padding-bottom: 0;
-    font-size: 0.75rem;
-    line-height: 1.2;
+  .rider-docs-search .rider-field {
+    width: 220px;
+    height: 40px;
+    min-height: 40px;
+    margin: 0;
   }
 
-  .rider-docs-search .input-group-text {
-    padding-left: 0.5rem;
-    padding-right: 0.35rem;
-    border-color: #ced4da;
+  .rider-docs-search .rider-docs-clear {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    height: 40px !important;
+    min-height: 40px !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    align-self: center;
+    line-height: 1;
   }
 
-  .rider-docs-search .form-control {
-    padding-left: 0.25rem;
-    padding-right: 0.5rem;
+  .rider-docs-search .rider-docs-clear::after {
+    display: none !important;
+    content: none !important;
   }
 
-  .rider-docs-search .form-control:focus {
-    box-shadow: none;
-    border-color: #ced4da;
+  .rider-docs-search .rider-docs-clear > i {
+    font-size: 16px !important;
+    line-height: 1 !important;
+    margin: 0 !important;
   }
 
   .rider-docs-search .btn {

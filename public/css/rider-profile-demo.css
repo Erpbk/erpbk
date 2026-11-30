@@ -738,10 +738,16 @@
   border: 0 !important;
   border-left: 4px solid var(--gold) !important;
   border-radius: 0 !important;
-  padding: 11px 16px !important;
+  padding: 8px 14px !important;
+  min-height: 0 !important;
   font-size: 12px !important;
   font-weight: 700 !important;
   letter-spacing: 0.06em !important;
+}
+
+.rider-prof .rider-info-section .rider-info-group > .card > .card-header .rider-hic,
+.rider-prof .rider-info-section [data-rfp-entity="rider"] > .card > .card-header .rider-hic {
+  display: none !important;
 }
 
 .rider-prof .rider-info-section .rider-info-group > .card > .card-header b,
@@ -952,14 +958,14 @@
   align-items: center;
   justify-content: center;
   box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.22);
-  color: #0B2A5B;
+  color: #fff;
   font-size: 20px;
   z-index: 1;
 }
 
 .rider-prof .rider-hic > i,
 .rider-prof .rider-hic > i.ti {
-  color: #0B2A5B !important;
+  color: #fff !important;
   font-family: "tabler-icons" !important;
   font-size: 20px !important;
   line-height: 1 !important;
@@ -977,7 +983,7 @@
 
 .rider-prof .rider-hic > i::before,
 .rider-prof .rider-hic > i.ti::before {
-  color: #0B2A5B !important;
+  color: #fff !important;
   font-size: 20px !important;
   line-height: 1 !important;
 }
@@ -985,7 +991,7 @@
 .rider-prof .rider-hic > svg {
   width: 20px;
   height: 20px;
-  color: #0B2A5B !important;
+  color: #fff !important;
   display: block;
 }
 
@@ -993,13 +999,19 @@
 .rider-prof .rider-info-section [data-rfp-entity="rider"] > .card > .card-header {
   display: flex !important;
   align-items: center !important;
-  gap: 16px !important;
-  padding: 14px 18px !important;
+  gap: 8px !important;
+  padding: 8px 14px !important;
   background: linear-gradient(100deg, #2F5FCF 0%, #3B7BE6 55%, #7AB0F5 100%) !important;
   border: 0 !important;
   border-left: 5px solid #F2A900 !important;
   border-radius: 0 !important;
-  min-height: 68px;
+  min-height: 0 !important;
+  height: auto !important;
+}
+
+.rider-prof .rider-info-section .rider-info-group > .card > .card-header .rider-hic,
+.rider-prof .rider-info-section [data-rfp-entity="rider"] > .card > .card-header .rider-hic {
+  display: none !important;
 }
 
 .rider-prof .rider-info-section .rider-info-group > .card > .card-header .rider-htt b,
@@ -1007,10 +1019,11 @@
 .rider-prof .rider-info-section .rider-info-group > .card > .card-header b,
 .rider-prof .rider-info-section [data-rfp-entity="rider"] > .card > .card-header b {
   color: #FFFFFF !important;
-  font-size: 17px !important;
+  font-size: 14px !important;
   font-weight: 800 !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
+  line-height: 1.2 !important;
 }
 
 .rider-prof .rider-info-section .rider-info-group > .card > .card-header .edit-btn,
@@ -1100,12 +1113,18 @@
   flex-shrink: 0;
 }
 
-.rider-prof .rider-mbar .rider-acts {
+/* Left: Quick Search (+ filters). Right: action buttons. */
+.rider-prof .rider-mbar > .rider-acts {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
   margin-left: auto;
+}
+
+.rider-prof .rider-mbar .rider-inv-search-wrap,
+.rider-prof .rider-mbar .rider-docs-search {
+  flex: 0 0 auto;
 }
 
 .rider-prof .rider-mbody,
@@ -2090,7 +2109,7 @@
   border-left: 5px solid #F2A900; color: #fff;
 }
 .rider-fm-h i {
-  width: 34px; height: 34px; border-radius: 50%; background: #F2A900; color: #0B2A5B;
+  width: 34px; height: 34px; border-radius: 50%; background: #F2A900; color: #fff;
   display: grid; place-items: center; font-style: normal; font-weight: 800;
 }
 .rider-fm-h b { flex: 1; font-size: 15px; }

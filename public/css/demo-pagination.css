@@ -12,14 +12,14 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
   box-sizing: border-box;
-  margin: 14px 0 0 !important;
-  padding: 10px 14px !important;
+  margin: 10px 0 0 !important;
+  padding: 6px 10px !important;
   background: #fff !important;
   border: 1px solid #D7E3F4 !important;
-  border-radius: 12px !important;
+  border-radius: 8px !important;
   box-shadow: none !important;
   float: none !important;
 }
@@ -29,7 +29,7 @@
 .gp-showing,
 .rider-inv-pager .dataTables_info {
   color: #64748B !important;
-  font-size: 13px !important;
+  font-size: 12px !important;
   font-weight: 500 !important;
   white-space: nowrap;
   padding: 0 !important;
@@ -43,7 +43,7 @@
 .rider-inv-pager > [class*="col-"]:first-child {
   display: flex !important;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   flex-wrap: wrap;
   width: auto !important;
   max-width: none !important;
@@ -55,15 +55,16 @@
 .rl-per-page,
 .gp-per-page,
 .rider-inv-pager .dataTables_length select {
-  height: 34px !important;
-  min-width: 64px;
+  height: 28px !important;
+  min-height: 28px !important;
+  min-width: 52px;
   width: auto !important;
-  padding: 0 28px 0 10px !important;
+  padding: 0 22px 0 8px !important;
   border: 1px solid #C9D7EA !important;
-  border-radius: 8px !important;
+  border-radius: 6px !important;
   background: #fff !important;
   color: #2563EB !important;
-  font-size: 13px !important;
+  font-size: 12px !important;
   font-weight: 700 !important;
   box-shadow: none !important;
   display: inline-block !important;
@@ -93,7 +94,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px !important;
+  gap: 4px !important;
   margin: 0 0 0 auto !important;
   padding: 0 !important;
   list-style: none !important;
@@ -134,9 +135,9 @@
 .rider-inv-pager .page-link,
 .rider-inv-pager a.paginate_button,
 .rider-inv-pager span.paginate_button {
-  min-width: 34px;
-  height: 34px;
-  padding: 0 12px !important;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px !important;
   margin: 0 !important;
   display: inline-flex !important;
   align-items: center;
@@ -145,8 +146,8 @@
   background: #fff !important;
   color: #2563EB !important;
   border: 1px solid #D5DEE9 !important;
-  border-radius: 8px !important;
-  font-size: 13px !important;
+  border-radius: 6px !important;
+  font-size: 12px !important;
   font-weight: 600 !important;
   line-height: 1 !important;
   box-shadow: none !important;
@@ -193,7 +194,7 @@
 
 /* Host sits outside the table card */
 .rl-pager-host {
-  margin-top: 14px;
+  margin-top: 10px;
 }
 
 .rl-pager-host > .rl-pager,

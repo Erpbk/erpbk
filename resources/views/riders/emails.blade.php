@@ -31,18 +31,24 @@
   </div>
 
   <div class="rider-mbar rider-email-log-bar">
-    <div class="rider-email-user-filters" id="email-user-filters" role="group" aria-label="Sent by">
-      <span class="rider-email-lbl">Sent by</span>
-      <button type="button" class="rider-btn" data-user="all" aria-pressed="true">All users</button>
-      @foreach($senderFilters as $senderName)
-        @php
-          $parts = preg_split('/\s+/', trim((string) $senderName)) ?: [];
-          $av = strtoupper((string) mb_substr($parts[0] ?? 'U', 0, 1));
-        @endphp
-        <button type="button" class="rider-btn" data-user="{{ strtolower($senderName) }}" aria-pressed="false">
-          <span class="rider-email-av">{{ $av }}</span>{{ $senderName }}
-        </button>
-      @endforeach
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <div class="rider-inv-search-wrap">
+        <input type="search" id="email-log-search" class="rider-field" placeholder="Quick Search..." autocomplete="off" aria-label="Search emails">
+        <i class="ti ti-search"></i>
+      </div>
+      <div class="rider-email-user-filters" id="email-user-filters" role="group" aria-label="Sent by">
+        <span class="rider-email-lbl">Sent by</span>
+        <button type="button" class="rider-btn" data-user="all" aria-pressed="true">All users</button>
+        @foreach($senderFilters as $senderName)
+          @php
+            $parts = preg_split('/\s+/', trim((string) $senderName)) ?: [];
+            $av = strtoupper((string) mb_substr($parts[0] ?? 'U', 0, 1));
+          @endphp
+          <button type="button" class="rider-btn" data-user="{{ strtolower($senderName) }}" aria-pressed="false">
+            <span class="rider-email-av">{{ $av }}</span>{{ $senderName }}
+          </button>
+        @endforeach
+      </div>
     </div>
 
     <div class="rider-acts rider-email-log-acts">
@@ -61,10 +67,6 @@
         <i class="ti ti-send"></i>Send Email
       </a>
       @endcan
-      <div class="rider-inv-search-wrap">
-        <input type="search" id="email-log-search" class="rider-field" placeholder="Search subject or recipient" autocomplete="off" aria-label="Search emails">
-        <i class="ti ti-search"></i>
-      </div>
     </div>
   </div>
 
@@ -187,19 +189,19 @@
   .rider-prof .rider-email-log-acts {
     margin-left: auto;
   }
-  .rider-prof .rider-email-log-acts .rider-inv-search-wrap {
+  .rider-prof .rider-email-log-bar .rider-inv-search-wrap {
     position: relative;
     width: 220px;
     height: 34px;
   }
-  .rider-prof .rider-email-log-acts .rider-inv-search-wrap .rider-field {
+  .rider-prof .rider-email-log-bar .rider-inv-search-wrap .rider-field {
     width: 100%;
     height: 34px;
     min-height: 34px;
     max-height: 34px;
     padding-right: 34px;
   }
-  .rider-prof .rider-email-log-acts .rider-inv-search-wrap i {
+  .rider-prof .rider-email-log-bar .rider-inv-search-wrap i {
     position: absolute;
     right: 12px;
     top: 50%;
@@ -361,7 +363,7 @@
   }
   @media (max-width: 767.98px) {
     .rider-prof .rider-email-log-acts { margin-left: 0; width: 100%; }
-    .rider-prof .rider-email-log-acts .rider-inv-search-wrap { width: 100%; }
+    .rider-prof .rider-email-log-bar .rider-inv-search-wrap { width: 100%; }
   }
 </style>
 

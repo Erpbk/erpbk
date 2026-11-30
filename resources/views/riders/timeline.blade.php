@@ -656,7 +656,7 @@ $initialShow = 6;
             added a reason note
             <span class="rt-when">· {{ $entry->time_label }}</span>
             <span class="rt-pill {{ $entry->tone }}">{{ $entry->label }}</span>
-          </div>
+            </div>
           <p>{{ $entry->reason }}</p>
         </div>
       </article>

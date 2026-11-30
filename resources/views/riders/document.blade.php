@@ -46,7 +46,7 @@
   @can('riders_documents_view')
   <div class="card rider-docs-card rider-mcard mb-4">
     <div class="rider-mhdr">
-      <div class="rider-hic"><i class="ti ti-folder-open"></i></div>
+      <div class="rider-hic" aria-hidden="true"><i class="ti ti-folder"></i></div>
       <div class="rider-htt">
         <b>Documents</b>
         <span>Checklist uploads and additional documents by name</span>
@@ -67,9 +67,6 @@
           id="file-search"
           placeholder="Quick Search..."
           autocomplete="off">
-        <button class="rider-btn rider-docs-clear" type="button" id="clear-search" title="Clear search">
-          <i class="ti ti-x"></i>
-        </button>
       </div>
       <div class="rider-acts rider-docs-toolbar">
         <button type="button" class="rider-btn" data-rider-print data-print-root=".rider-docs-card" data-print-title="Rider Documents">
@@ -82,9 +79,9 @@
         <a class="rider-btn show-modal rider-docs-upload-btn"
           href="javascript:void(0);"
           data-action="{{ route('files.create', ['type_id' => $riders->id, 'type' => 'rider']) }}"
-          data-size="lg"
-          data-title="Add Document">
-          <i class="ti ti-plus"></i>Add Document
+          data-size="md"
+          data-title="Upload">
+          <i class="ti ti-upload"></i>Upload
         </a>
         @endcan
       </div>
@@ -134,21 +131,50 @@
                   <div class="text-muted small">
                     @if($isDual)
                       @if(!empty($row['front_file']))
-                        @php $frontUrl = storage_url($row['front_file']->type . '/' . $row['front_file']->type_id . '/' . $row['front_file']->file_name); @endphp
-                        <a href="{{ $frontUrl }}" target="_blank" rel="noopener">{{ $row['front_label'] ?: 'Front' }}</a>
+                        @php
+                          $frontUrl = storage_url($row['front_file']->type . '/' . $row['front_file']->type_id . '/' . $row['front_file']->file_name);
+                          $frontName = $row['front_file']->file_name ?: (($row['front_label'] ?: 'Front') . '.pdf');
+                          $frontLabel = $row['front_label'] ?: 'Front';
+                        @endphp
+                        <a href="{{ $frontUrl }}"
+                          class="js-vc-doc-view"
+                          rel="noopener"
+                          data-file-url="{{ $frontUrl }}"
+                          data-file-name="{{ $frontName }}"
+                          data-file-meta="{{ $row['label'] }} · {{ $frontLabel }}"
+                          data-file-context="{{ $row['label'] }}">{{ $frontLabel }}</a>
                       @else
                         <span>{{ $row['front_label'] ?: 'Front' }}</span>
                       @endif
                       <span class="mx-1">·</span>
                       @if(!empty($row['back_file']))
-                        @php $backUrl = storage_url($row['back_file']->type . '/' . $row['back_file']->type_id . '/' . $row['back_file']->file_name); @endphp
-                        <a href="{{ $backUrl }}" target="_blank" rel="noopener">{{ $row['back_label'] ?: 'Back' }}</a>
+                        @php
+                          $backUrl = storage_url($row['back_file']->type . '/' . $row['back_file']->type_id . '/' . $row['back_file']->file_name);
+                          $backName = $row['back_file']->file_name ?: (($row['back_label'] ?: 'Back') . '.pdf');
+                          $backLabel = $row['back_label'] ?: 'Back';
+                        @endphp
+                        <a href="{{ $backUrl }}"
+                          class="js-vc-doc-view"
+                          rel="noopener"
+                          data-file-url="{{ $backUrl }}"
+                          data-file-name="{{ $backName }}"
+                          data-file-meta="{{ $row['label'] }} · {{ $backLabel }}"
+                          data-file-context="{{ $row['label'] }}">{{ $backLabel }}</a>
                       @else
                         <span>{{ $row['back_label'] ?: 'Back' }}</span>
                       @endif
                     @elseif(!empty($row['file']))
-                      @php $fileUrl = storage_url($row['file']->type . '/' . $row['file']->type_id . '/' . $row['file']->file_name); @endphp
-                      <a href="{{ $fileUrl }}" target="_blank" rel="noopener">View file</a>
+                      @php
+                        $fileUrl = storage_url($row['file']->type . '/' . $row['file']->type_id . '/' . $row['file']->file_name);
+                        $fileName = $row['file']->file_name ?: (($row['label'] ?? 'Document') . '.pdf');
+                      @endphp
+                      <a href="{{ $fileUrl }}"
+                        class="js-vc-doc-view"
+                        rel="noopener"
+                        data-file-url="{{ $fileUrl }}"
+                        data-file-name="{{ $fileName }}"
+                        data-file-meta="{{ $row['label'] }}"
+                        data-file-context="{{ $row['label'] }}">View file</a>
                       @if(!empty($row['file']->updated_at))
                         · {{ \App\Helpers\General::DateFormat($row['file']->updated_at) }}
                       @endif
@@ -225,9 +251,9 @@
               <a class="btn btn-sm btn-primary show-modal rider-docs-upload-btn"
                 href="javascript:void(0);"
                 data-action="{{ route('files.create', ['type_id' => $riders->id, 'type' => 'rider']) }}"
-                data-size="lg"
-                data-title="Add Document">
-                <i class="ti ti-plus me-1"></i>Add Document
+                data-size="md"
+                data-title="Upload">
+                <i class="ti ti-upload me-1"></i>Upload
               </a>
               @endcan
             </td>
@@ -256,7 +282,13 @@
                   <i class="ti {{ $iconClass }}"></i>
                 </span>
                 <div class="min-w-0">
-                  <a href="{{ $fileUrl }}" target="_blank" rel="noopener" class="rider-docs-name fw-medium">
+                  <a href="{{ $fileUrl }}"
+                    class="js-vc-doc-view rider-docs-name fw-medium"
+                    rel="noopener"
+                    data-file-url="{{ $fileUrl }}"
+                    data-file-name="{{ $riderFile->file_name ?: ($displayName . '.pdf') }}"
+                    data-file-meta="{{ $displayName }}"
+                    data-file-context="{{ $displayName }}">
                     {{ $displayName }}
                   </a>
                   <div class="text-muted small">
@@ -401,6 +433,21 @@
       });
     }
 
+    $(document).on('click', '.rider-docs-upload-btn.show-modal, .rider-docs-card .show-modal', function() {
+      const title = String($(this).data('title') || '').toLowerCase();
+      if (title === 'upload' || title.indexOf('upload') === 0 || title.indexOf('update') === 0 || title.indexOf('edit') === 0) {
+        $('#modalTop').addClass('rider-doc-modal');
+      }
+    });
+    $('#modalTop').on('shown.bs.modal', function() {
+      if ($(this).find('.rider-doc-create-form, .rider-doc-upload-form').length) {
+        $(this).addClass('rider-doc-modal');
+      }
+    });
+    $('#modalTop').on('hidden.bs.modal', function() {
+      $(this).removeClass('rider-doc-modal');
+    });
+
     $('#file-search').on('keyup', function() {
       const searchTerm = $(this).val().toLowerCase().trim();
       const rows = $('.file-row');
@@ -427,13 +474,6 @@
       }
     });
 
-    $('#clear-search').on('click', function() {
-      $('#file-search').val('');
-      $('.file-row').show();
-      $('#no-results').hide();
-      $('#files-table-body').show();
-      recalculateCounters();
-    });
   });
 </script>
 
@@ -507,55 +547,26 @@
   .rider-docs-search {
     display: flex;
     align-items: center;
-    gap: 0;
-    width: auto;
-    max-width: 320px;
     flex: 0 0 auto;
+    width: auto;
   }
 
   .rider-docs-search .rider-field {
-    width: 220px;
-    height: 40px;
-    min-height: 40px;
+    width: 180px;
+    height: auto !important;
+    min-height: 0 !important;
     margin: 0;
+    padding: 7px 12px !important;
+    font-size: 13.5px !important;
+    line-height: 1.25 !important;
+    border: 1px solid #C9DAFB !important;
+    border-radius: 9px !important;
+    box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
   }
 
-  .rider-docs-search .rider-docs-clear {
-    display: inline-flex !important;
-    align-items: center;
-    justify-content: center;
-    height: 40px !important;
-    min-height: 40px !important;
-    width: 40px !important;
-    min-width: 40px !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    align-self: center;
-    line-height: 1;
-  }
-
-  .rider-docs-search .rider-docs-clear::after {
-    display: none !important;
-    content: none !important;
-  }
-
-  .rider-docs-search .rider-docs-clear > i {
-    font-size: 16px !important;
-    line-height: 1 !important;
-    margin: 0 !important;
-  }
-
-  .rider-docs-search .btn {
-    padding-left: 0.45rem;
-    padding-right: 0.45rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .rider-docs-search .btn i,
-  .rider-docs-search .input-group-text i {
-    font-size: 0.85rem;
+  .rider-docs-search .rider-field:focus {
+    border-color: #93C5FD !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18) !important;
   }
 
   .rider-docs-table thead th {
@@ -687,4 +698,6 @@
     }
   }
 </style>
+
+@include('vouchers.partials.doc_viewer')
 @endsection

@@ -93,7 +93,7 @@
         + '<div></div><div class="full"><label>Detail:</label><textarea></textarea></div>'
     },
     doc: {
-      title: 'Add document',
+      title: 'Upload',
       save: 'Save',
       html: ''
         + '<div><label class="req">Document Type:</label><select><option>Select</option><option>Passport</option><option>Emirates ID</option><option>Labor Card</option><option>Bike License</option></select></div>'

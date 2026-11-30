@@ -55,17 +55,16 @@
 <!-- Type Field -->
 <input type="hidden" name="type" value="{{ $entityType }}" />
 <input type="hidden" name="type_id" value="{{ $entityTypeId }}" />
-
-<!-- File Name Field -->
-<div class="col-12">
-  <input type="hidden" name="name" value="0" />
-</div>
+<input type="hidden" name="name" value="0" />
 
 @if($isRider)
-<div class="col-12 mb-3">
-  <label class="pl-2">Document Type</label>
-  <select name="document_type_id" id="rider_document_type_id" class="form-select" style="height: 40px;">
-    <option value="">— Select type —</option>
+@php
+  $riderExpiryValue = old('expiry_date', $editing && $files->expiry_date ? \Illuminate\Support\Carbon::parse($files->expiry_date)->format('Y-m-d') : '');
+@endphp
+<div class="rider-doc-create-cell">
+  <label class="rider-doc-create-label req" for="rider_document_type_id">Document Type</label>
+  <select name="document_type_id" id="rider_document_type_id" class="form-select rider-doc-create-input" required>
+    <option value="">Select</option>
     @foreach($documentTypes as $docType)
       <option value="{{ $docType->id }}"
         data-key="{{ $docType->key }}"
@@ -76,17 +75,47 @@
   </select>
 </div>
 
-<div class="col-12 mb-3" id="rider_document_subtype_wrap" style="{{ $currentTypeId ? '' : 'display:none;' }}">
-  <label class="pl-2">Document Subtype</label>
-  <select name="document_subtype_id" id="rider_document_subtype_id" class="form-select" style="height: 40px;">
-    <option value="">— Select subtype —</option>
-  </select>
-  <small class="text-muted">Fields below change based on the selected subtype only.</small>
+<div class="rider-doc-create-cell">
+  <label class="rider-doc-create-label" for="rider_expiry_date_input">Expiry Date</label>
+  <input type="date"
+    name="expiry_date"
+    id="rider_expiry_date_input"
+    class="form-control rider-doc-create-input"
+    value="{{ $riderExpiryValue }}"
+    placeholder="mm/dd/yyyy" />
 </div>
 
-<div class="col-12 mb-3" id="rider_document_dynamic_fields"></div>
+<div class="rider-doc-create-cell full" id="rider_document_subtype_wrap" style="{{ $currentTypeId ? '' : 'display:none;' }}">
+  <label class="rider-doc-create-label" for="rider_document_subtype_id">Document Subtype</label>
+  <select name="document_subtype_id" id="rider_document_subtype_id" class="form-select rider-doc-create-input">
+    <option value="">Select</option>
+  </select>
+</div>
+
+<div class="rider-doc-create-cell full" id="rider_document_dynamic_fields"></div>
+
+@if($suggest)
+<div class="rider-doc-create-cell full">
+  <input type="hidden" name="suggested_name" id="suggested_name_input" value="{{ $suggest }}" />
+  <label class="rider-doc-create-label">File name will be stored as: <strong class="text-danger" id="suggested_name_label">{{ $suggest }}</strong></label>
+</div>
+@else
+<input type="hidden" name="suggested_name" id="suggested_name_input" value="{{ old('suggested_name', $editing ? ($files->name ?? '') : '') }}" />
 @endif
 
+<div class="rider-doc-create-cell full">
+  <label class="rider-doc-create-label req">File</label>
+  <input type="file"
+    name="file_name"
+    id="rider_doc_file_input"
+    class="form-control rider-doc-create-input"
+    accept=".jpg,.jpeg,.png,.pdf,.doc,.docx,image/jpeg,image/png,application/pdf"
+    @if(!$editing) required @endif />
+  @if($editing && !empty($files->file_name))
+    <small class="text-muted">Leave empty to keep the existing file.</small>
+  @endif
+</div>
+@else
 @if($suggest)
 <div class="col-12">
   <input type="hidden" name="suggested_name" id="suggested_name_input" value="{{ $suggest }}" />
@@ -114,14 +143,10 @@
   @endif
 </div>
 
-@if(!$isRider)
 <div class="col-12">
   <label class="pl-2">Expiry Date <small class="text-muted">(Optional)</small></label>
   <input type="date" name="expiry_date" class="form-control mb-3" style="height: 40px;" value="{{ old('expiry_date', $editing && $files->expiry_date ? \Illuminate\Support\Carbon::parse($files->expiry_date)->format('Y-m-d') : '') }}" />
 </div>
-@else
-  {{-- Rider: expiry comes from dynamic document fields (e.g. Passport Expiry) --}}
-  <input type="hidden" name="expiry_date" id="rider_expiry_date_hidden" value="{{ old('expiry_date', $editing && $files->expiry_date ? \Illuminate\Support\Carbon::parse($files->expiry_date)->format('Y-m-d') : '') }}" />
 @endif
 
 @if($isRider)

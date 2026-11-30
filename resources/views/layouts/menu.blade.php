@@ -184,16 +184,6 @@ $homeLink = $isAdminLogin
 </li>
 @endcan
 @endif
-@if(\App\Support\WhatsApp\WhatsAppCompanyAccess::menuVisible((int) (\App\Support\CompanyContext::id() ?? 0)))
-@can('whatsapp_view')
-<li class="menu-item {{ Route::is('whatsapp.inbox.*') ? 'active' : '' }}">
-  <a href="{{ route('whatsapp.inbox.index') }}" class="menu-link">
-    @include('layouts.partials.module_menu_icon', ['key' => 'whatsapp'])
-    <div>{{ $menuLabels['whatsapp'] ?? 'WhatsApp' }}</div>
-  </a>
-</li>
-@endcan
-@endif
 @if(\App\Support\CompanyModuleVisibility::enabled('customers'))
 @canany(['customers_customer_view', 'customers_invoices_view', 'customers_payments_view'])
 <li class="menu-item {{ (Route::is('customer*') || Route::is('customers*') || Route::is('customer_invoice*') || Route::is('customer_invoices*')) ? 'open' : '' }}">

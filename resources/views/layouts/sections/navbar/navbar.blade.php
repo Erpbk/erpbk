@@ -86,10 +86,18 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
         @endif
 
         @if(!$isAdminSession && Auth::check() && !empty($companySlug))
-        {{-- Flex spacer only; ticker is absolutely positioned so long text cannot push icons off-screen. --}}
+        {{-- Fixed alerts count + scrolling ticker (ticker absolute so it cannot push icons). --}}
         <div class="nav-notification-banner-wrap me-2 me-lg-3" id="nav-notification-banner-wrap">
-          <div class="nav-notification-banner d-none" id="nav-notification-banner" aria-live="polite">
-            <div class="nav-notification-banner__track" id="nav-notification-banner-track"></div>
+          <div class="nav-notification-banner__summary" id="nav-notification-banner-summary" title="Alerts">
+            <span class="nav-notification-banner__summary-count" id="nav-notification-banner-count">0</span>
+            <span class="nav-notification-banner__summary-label">Alerts</span>
+          </div>
+          <div class="nav-notification-banner__scroller">
+            <div class="nav-notification-banner d-none" id="nav-notification-banner" aria-live="polite">
+              <div class="nav-notification-banner__viewport" id="nav-notification-banner-viewport">
+                <div class="nav-notification-banner__track" id="nav-notification-banner-track"></div>
+              </div>
+            </div>
           </div>
         </div>
         @endif
@@ -261,9 +269,42 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
 @if(!$isAdminSession && Auth::check() && !empty($companySlug))
 <style>
   /*
-   * Banner wrap is a zero-intrinsic-width flex spacer between left chrome and icons.
-   * The ticker is position:absolute so marquee text never expands layout width.
+   * Company navbar — rider-profile blue + gold accent (matches bulletin design).
+   * Banner wrap is a zero-intrinsic-width flex spacer; ticker is absolute.
    */
+  #layout-navbar.layout-navbar {
+    --nb-navy: #1E4B8E;
+    --nb-blue: #2F5FCF;
+    --nb-blue2: #4A84E8;
+    --nb-gold: #F2A900;
+    --nb-text: #0F1E36;
+    --nb-muted: #51627F;
+    height: 2.35rem !important;
+    min-height: 2.35rem !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
+    background-color: var(--nb-navy) !important;
+    border: 0 !important;
+    border-left: 4px solid var(--nb-gold) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 3px 10px rgba(47, 95, 207, .2) !important;
+    color: #fff !important;
+  }
+  #layout-navbar .layout-menu-toggle {
+    margin-inline-end: .35rem !important;
+  }
+  #layout-navbar .layout-menu-toggle .nav-link,
+  #layout-navbar .dropdown-style-switcher .nav-link {
+    color: #fff !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  #layout-navbar .layout-menu-toggle .nav-link:hover,
+  #layout-navbar .dropdown-style-switcher .nav-link:hover {
+    color: #fff !important;
+    opacity: .9;
+  }
   #navbar-collapse.navbar-nav-right {
     flex-wrap: nowrap !important;
   }
@@ -271,25 +312,138 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
     flex: 0 0 auto !important;
     position: relative;
     z-index: 5;
+    gap: 0;
+  }
+  #navbar-nav-icons > .nav-item {
+    margin-inline-end: .45rem !important;
+  }
+  #navbar-nav-icons > .nav-item:last-child {
+    margin-inline-end: 0 !important;
+  }
+  #navbar-nav-icons > .nav-item:not(.dropdown-user) > .nav-link {
+    width: 1.7rem;
+    height: 1.7rem;
+    padding: 0 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: .5rem;
+    background: rgba(255, 255, 255, .22);
+    color: #fff !important;
+    border: 1px solid rgba(255, 255, 255, .18);
+    transition: background .15s ease, transform .15s ease;
+  }
+  #navbar-nav-icons > .nav-item:not(.dropdown-user) > .nav-link:hover,
+  #navbar-nav-icons > .nav-item:not(.dropdown-user) > .nav-link:focus {
+    background: rgba(255, 255, 255, .32);
+    color: #fff !important;
+  }
+  #navbar-nav-icons > .nav-item:not(.dropdown-user) > .nav-link i {
+    color: inherit !important;
+    font-size: 1.05rem !important;
+  }
+  #navbar-nav-icons > .nav-item.dropdown-user > .nav-link {
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+  }
+  #nav-whatsapp .nav-whatsapp-link {
+    background: #22C55E !important;
+    border-color: rgba(255, 255, 255, .25) !important;
+  }
+  #nav-whatsapp .nav-whatsapp-link:hover,
+  #nav-whatsapp .nav-whatsapp-link:focus {
+    background: #16A34A !important;
+  }
+  #nav-whatsapp .nav-whatsapp-link i {
+    color: #fff !important;
+  }
+  #navbar-nav-icons .avatar {
+    width: 1.7rem;
+    height: 1.7rem;
+  }
+  #navbar-nav-icons .avatar img {
+    border: 2px solid rgba(255, 255, 255, .85);
   }
   .nav-notification-banner-wrap {
     flex: 1 1 0% !important;
     width: 0; /* ignore marquee content width; grow into leftover space only */
     min-width: 0 !important;
     position: relative;
-    height: 2rem;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    height: 1.7rem;
     margin-top: auto;
     margin-bottom: auto;
+  }
+  .nav-notification-banner__summary {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    flex: 0 0 auto;
+    height: 1.4rem;
+    padding: 0 .5rem 0 .2rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .22);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, .55);
+    border-left: 3px solid var(--nb-gold);
+    z-index: 3;
+  }
+  .nav-notification-banner__summary-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.15rem;
+    height: 1.15rem;
+    padding: 0 .25rem;
+    border-radius: .35rem;
+    background: var(--nb-gold);
+    color: var(--nb-text);
+    font-size: .68rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .nav-notification-banner__summary-label {
+    font-size: .62rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: #fff;
+    text-shadow:
+      0 0 2px rgba(255, 255, 255, .45),
+      0 1px 1px rgba(255, 255, 255, .25);
+  }
+  .nav-notification-banner__scroller {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
   }
   .nav-notification-banner {
     position: absolute;
     inset: 0;
+    display: flex;
+    align-items: center;
     overflow: hidden;
+    padding: 0;
     background: transparent;
     border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
   .nav-notification-banner.d-none {
     display: none !important;
+  }
+  .nav-notification-banner__viewport {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
   }
   .nav-notification-banner__track {
     position: absolute;
@@ -300,7 +454,7 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
     height: 100%;
     white-space: nowrap;
     will-change: transform;
-    padding-inline: .75rem;
+    padding-inline: .15rem;
     animation: nav-banner-marquee var(--banner-duration, 20s) linear infinite;
   }
   .nav-notification-banner__track:hover {
@@ -309,60 +463,105 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
   .nav-notification-banner__item {
     display: inline-flex;
     align-items: center;
-    gap: .35rem;
-    font-size: .8125rem;
-    font-weight: 500;
-    color: var(--bs-body-color);
-    margin-inline-end: 2rem;
+    gap: .3rem;
+    height: 1.4rem;
+    max-width: 20rem;
+    padding: 0 .4rem 0 .4rem;
+    margin-inline-end: .4rem;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid #BFDBFE;
+    border-left: 3px solid var(--nb-gold);
+    box-shadow: 0 1px 3px rgba(47, 95, 207, .12);
+    font-size: .72rem;
+    font-weight: 600;
+    color: var(--nb-text);
     text-decoration: none;
     cursor: pointer;
   }
   .nav-notification-banner__title {
-    margin-inline-end: -.1rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
   }
   .nav-notification-banner__item.is-read {
-    opacity: .65;
-    font-weight: 400;
+    opacity: .78;
+    font-weight: 500;
   }
   .nav-notification-banner__item:hover,
   .nav-notification-banner__item:focus {
-    color: var(--bs-primary);
-    text-decoration: underline;
+    border-color: var(--nb-blue2);
+    border-left-color: var(--nb-gold);
+    box-shadow: 0 2px 8px rgba(47, 95, 207, .18);
+    text-decoration: none;
+    color: var(--nb-text);
   }
   .nav-notification-banner__item:last-child {
     margin-inline-end: 0;
   }
   .nav-notification-banner__dot {
-    width: .45rem;
-    height: .45rem;
+    width: .42rem;
+    height: .42rem;
     border-radius: 50%;
-    background: #696cff;
+    background: var(--nb-blue);
     flex: 0 0 auto;
   }
-  .nav-notification-banner__dot.is-warning { background: #ffab00; }
-  .nav-notification-banner__dot.is-danger { background: #ff3e1d; }
-  .nav-notification-banner__dot.is-success { background: #71dd37; }
+  .nav-notification-banner__dot.is-warning,
+  .nav-notification-banner__dot.is-tone-warning { background: var(--nb-gold); }
+  .nav-notification-banner__dot.is-danger,
+  .nav-notification-banner__dot.is-critical,
+  .nav-notification-banner__dot.is-tone-critical { background: #EF4444; }
+  .nav-notification-banner__dot.is-success { background: #22C55E; }
+  .nav-notification-banner__dot.is-tone-info { background: var(--nb-blue); }
+  .nav-notification-banner__badge {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    height: 1.1rem;
+    padding: 0 .4rem;
+    border-radius: 999px;
+    font-size: .58rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .nav-notification-banner__badge.is-tone-critical {
+    background: #EF4444;
+    color: #fff;
+  }
+  .nav-notification-banner__badge.is-tone-warning {
+    background: #FFF4D6;
+    color: #A86B00;
+  }
+  .nav-notification-banner__badge.is-tone-info {
+    background: #EFF6FF;
+    color: var(--nb-navy);
+  }
   .nav-notification-banner__dismiss {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.2rem;
-    height: 1.2rem;
-    margin-inline-start: -.2rem;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin-inline-start: -.05rem;
     padding: 0;
     border: 0;
     border-radius: 50%;
     background: transparent;
-    color: inherit;
-    opacity: .7;
-    font-size: 1.15rem;
+    color: var(--nb-muted);
+    opacity: .85;
+    font-size: 1.05rem;
     line-height: 1;
     cursor: pointer;
   }
   .nav-notification-banner__dismiss:hover,
   .nav-notification-banner__dismiss:focus {
     opacity: 1;
-    color: var(--bs-danger);
+    color: #EF4444;
+    background: rgba(81, 98, 127, .12);
     text-decoration: none;
   }
   /* Enter from right edge, exit past left edge, then repeat. */
@@ -379,6 +578,9 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
   var bannerWrap = document.getElementById('nav-notification-banner-wrap');
   var bannerEl = document.getElementById('nav-notification-banner');
   var bannerTrack = document.getElementById('nav-notification-banner-track');
+  var bannerViewport = document.getElementById('nav-notification-banner-viewport');
+  var bannerSummary = document.getElementById('nav-notification-banner-summary');
+  var bannerCountEl = document.getElementById('nav-notification-banner-count');
 
   var countUrl = @json(route('notifications.unread-count', ['company_slug' => $companySlug]));
   var dropdownUrl = @json(route('notifications.dropdown', ['company_slug' => $companySlug]));
@@ -504,8 +706,23 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
 
   function severityClass(sev) {
     sev = String(sev || 'info').toLowerCase();
+    if (sev === 'critical') return 'is-critical';
     if (sev === 'warning' || sev === 'danger' || sev === 'success') return 'is-' + sev;
     return '';
+  }
+
+  function bannerToneClass(tone) {
+    tone = String(tone || '').toLowerCase();
+    if (tone === 'critical' || tone === 'danger') return 'is-tone-critical';
+    if (tone === 'warning') return 'is-tone-warning';
+    return 'is-tone-info';
+  }
+
+  function updateBannerSummary(items) {
+    if (!bannerSummary || !bannerCountEl) return;
+    // Fixed leftmost count — all bulletin items, even when zero / no ticker cards.
+    bannerCountEl.textContent = String((items || []).length);
+    bannerSummary.classList.remove('d-none');
   }
 
   var lastBannerKey = '';
@@ -531,11 +748,15 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
     bannerTrack.innerHTML = '';
     bannerTrack.style.animation = '';
     bannerEl.classList.add('d-none');
+    updateBannerSummary([]);
   }
 
   function applyBannerMetrics() {
     var trackW = Math.max(bannerTrack.scrollWidth, 1);
-    var viewW = Math.max(bannerEl.clientWidth || bannerWrap.clientWidth || 400, 1);
+    var viewW = Math.max(
+      (bannerViewport && bannerViewport.clientWidth) || bannerEl.clientWidth || bannerWrap.clientWidth || 400,
+      1
+    );
     bannerEl.style.setProperty('--banner-from', viewW + 'px');
     bannerEl.style.setProperty('--banner-to', (-trackW) + 'px');
     // ~40px/s — readable single-pass marquee.
@@ -571,6 +792,7 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
             return String(n.id) !== String(id);
           });
           lastBannerKey = bannerItemsKey(bannerItems);
+          updateBannerSummary(bannerItems);
           if (!bannerItems.length) {
             clearBannerTrack();
           }
@@ -619,9 +841,21 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
 
     var html = bannerItems.map(function (item) {
       var readClass = item.is_unread ? '' : ' is-read';
+      var banner = item.banner || null;
+      var text = banner && banner.text ? banner.text : item.title;
+      var tone = banner && banner.tone ? banner.tone : item.severity;
+      var toneClass = bannerToneClass(tone);
+      var dotClass = banner ? toneClass : severityClass(item.severity);
+      var badgeHtml = '';
+      if (banner && banner.badge) {
+        badgeHtml = '<span class="nav-notification-banner__badge ' + toneClass + '">' +
+          escapeHtml(banner.badge) +
+          '</span>';
+      }
       return '<span class="nav-notification-banner__item' + readClass + '" data-banner-id="' + escapeHtml(item.id) + '" role="button" tabindex="0">' +
-        '<span class="nav-notification-banner__dot ' + severityClass(item.severity) + '"></span>' +
-        '<span class="nav-notification-banner__title">' + escapeHtml(item.title) + '</span>' +
+        '<span class="nav-notification-banner__dot ' + dotClass + '"></span>' +
+        '<span class="nav-notification-banner__title">' + escapeHtml(text) + '</span>' +
+        badgeHtml +
         '<button type="button" class="nav-notification-banner__dismiss" data-banner-dismiss-id="' + escapeHtml(item.id) + '" title="Dismiss" aria-label="Dismiss">&times;</button>' +
         '</span>';
     }).join('');
@@ -629,6 +863,7 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
     bannerTrack.style.animation = 'none';
     bannerTrack.innerHTML = html;
     bannerEl.classList.remove('d-none');
+    updateBannerSummary(bannerItems);
     bindBannerItemHandlers();
 
     requestAnimationFrame(function () {

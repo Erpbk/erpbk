@@ -102,6 +102,7 @@ class ChequeDueSoonEvaluator implements ScheduledEvaluator
                         'cheque_id' => $cheque->id,
                         'cheque_number' => $cheque->cheque_number,
                         'amount' => $cheque->amount,
+                        'currency' => $currency,
                         'cheque_date' => $targetDate,
                         'days_before' => $days,
                         'cheque_type' => $cheque->type,

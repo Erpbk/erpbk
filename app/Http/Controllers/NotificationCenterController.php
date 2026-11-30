@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\Currency;
 use App\Models\NotificationRule;
 use App\Models\UserNotification;
 use App\Services\Notifications\NotificationTypeRegistry;
@@ -239,6 +240,84 @@ class NotificationCenterController extends Controller
             'is_unread' => $n->isUnread(),
             'mark_read_url' => route('notifications.read', $n),
             'mark_dismiss_url' => route('notifications.dismiss', $n),
+            'banner' => $this->bannerCardPayload($n, $data),
         ];
+    }
+
+    /**
+     * Structured fields for the navbar bulletin chips (cheque alerts design).
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{text:string,badge:string,tone:string}|null
+     */
+    private function bannerCardPayload(UserNotification $n, array $data): ?array
+    {
+        if (! is_string($n->type) || ! str_starts_with($n->type, 'cheques.')) {
+            return null;
+        }
+
+        $number = trim((string) ($data['cheque_number'] ?? ''));
+        if ($number === '') {
+            $number = $n->source_id ? '#'.$n->source_id : '';
+        }
+
+        $currency = (string) ($data['currency'] ?? Currency::code((int) $n->company_id));
+        $amount = array_key_exists('amount', $data)
+            ? number_format((float) $data['amount'], 2)
+            : null;
+
+        $text = $amount !== null
+            ? "Cheque {$number} - {$currency} {$amount}"
+            : (string) ($n->title ?: "Cheque {$number}");
+
+        [$badge, $tone] = $this->chequeBannerBadge($n->type, $data, (string) ($n->severity ?? 'info'));
+
+        return [
+            'text' => $text,
+            'badge' => $badge,
+            'tone' => $tone,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{0:string,1:string}
+     */
+    private function chequeBannerBadge(string $type, array $data, string $severity): array
+    {
+        if ($type === 'cheques.due_soon') {
+            $days = (int) ($data['days_before'] ?? -1);
+            if ($days === 0) {
+                return ['DUE TODAY', 'critical'];
+            }
+            if ($days === 1) {
+                return ['DUE TOMORROW', 'warning'];
+            }
+            if ($days > 1) {
+                return ['DUE IN '.$days.' DAYS', 'info'];
+            }
+        }
+
+        if ($type === 'cheques.overdue') {
+            $interval = (string) ($data['remind_interval'] ?? 'once');
+            if ($interval === 'every_3_days') {
+                return ['OVERDUE REMINDER', 'critical'];
+            }
+            if ($interval === 'weekly') {
+                return ['WEEKLY REMINDER', 'critical'];
+            }
+            if ($interval === 'monthly') {
+                return ['MONTHLY REMINDER', 'critical'];
+            }
+
+            return ['OVERDUE', 'critical'];
+        }
+
+        $tone = in_array($severity, ['critical', 'warning', 'danger'], true) ? $severity : 'info';
+        if ($tone === 'danger') {
+            $tone = 'critical';
+        }
+
+        return [strtoupper(str_replace(['cheques.', '_'], ['', ' '], $type)), $tone];
     }
 }

@@ -81,6 +81,7 @@ class ChequeOverdueEvaluator implements ConditionEvaluator
                 'cheque_id' => $cheque->id,
                 'cheque_number' => $cheque->cheque_number,
                 'amount' => $cheque->amount,
+                'currency' => $currency,
                 'cheque_date' => $dueKey,
                 'days_overdue' => $daysOverdue,
             ], $actionMeta);

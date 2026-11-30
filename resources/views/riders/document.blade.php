@@ -209,16 +209,14 @@
             <td class="text-end">
               <div class="rider-docs-actions d-inline-flex align-items-center justify-content-end gap-1">
                 @if(auth()->user()?->can('riders_documents_create') || auth()->user()?->can('riders_documents_edit') || auth()->user()?->can('documents_create') || auth()->user()?->can('documents_edit'))
-                <a class="btn btn-sm {{ $status === 'complete' ? 'btn-outline-primary' : 'btn-primary' }} show-modal"
+                <a class="rider-btn rider-docs-ico-btn {{ $status === 'complete' ? 'is-edit' : 'is-upload' }} show-modal"
                   href="javascript:void(0);"
                   data-action="{{ $uploadUrl }}"
                   data-size="lg"
                   data-title="{{ $modalTitle }}"
-                  title="{{ $status === 'complete' ? 'Update' : 'Upload' }}">
-                  <i class="ti {{ $status === 'complete' ? 'ti-edit' : 'ti-upload' }}{{ $status === 'missing' ? ' me-1' : '' }}"></i>
-                  @if($status === 'missing')
-                    Upload
-                  @endif
+                  title="{{ $status === 'complete' ? 'Edit' : 'Upload' }}"
+                  aria-label="{{ $status === 'complete' ? 'Edit' : 'Upload' }}">
+                  <i class="ti {{ $status === 'complete' ? 'ti-edit' : 'ti-upload' }}"></i>
                 </a>
                 @endif
                 @can('riders_documents_delete')
@@ -231,8 +229,9 @@
                   @if(!empty($deleteIds))
                   <a href="javascript:void(0);"
                     data-ids="{{ implode(',', $deleteIds) }}"
-                    class="btn btn-sm btn-outline-danger delete-doc-type"
-                    title="Delete">
+                    class="rider-btn rider-docs-ico-btn is-delete delete-doc-type"
+                    title="Delete"
+                    aria-label="Delete">
                     <i class="ti ti-trash"></i>
                   </a>
                   @endif
@@ -248,12 +247,12 @@
               <div class="fw-medium">No document types configured</div>
               <div class="text-muted small mb-3">Add document types in Rider Document Settings, or upload a document by name</div>
               @can('riders_documents_create')
-              <a class="btn btn-sm btn-primary show-modal rider-docs-upload-btn"
+              <a class="rider-btn show-modal rider-docs-upload-btn"
                 href="javascript:void(0);"
                 data-action="{{ route('files.create', ['type_id' => $riders->id, 'type' => 'rider']) }}"
                 data-size="md"
                 data-title="Upload">
-                <i class="ti ti-upload me-1"></i>Upload
+                <i class="ti ti-upload"></i>Upload
               </a>
               @endcan
             </td>
@@ -312,20 +311,22 @@
             <td class="text-end">
               <div class="rider-docs-actions d-inline-flex align-items-center justify-content-end gap-1">
                 @if(auth()->user()?->can('riders_documents_edit') || auth()->user()?->can('riders_documents_create') || auth()->user()?->can('documents_edit'))
-                <a class="btn btn-sm btn-outline-primary show-modal"
+                <a class="rider-btn rider-docs-ico-btn is-edit show-modal"
                   href="javascript:void(0);"
                   data-action="{{ route('files.edit', $riderFile->id) }}"
                   data-size="lg"
                   data-title="Edit Document"
-                  title="Edit">
+                  title="Edit"
+                  aria-label="Edit">
                   <i class="ti ti-edit"></i>
                 </a>
                 @endif
                 @can('riders_documents_delete')
                 <a href="javascript:void(0);"
                   data-url="{{ route('files.destroy', $riderFile->id) }}"
-                  class="btn btn-sm btn-outline-danger delete-file"
-                  title="Delete">
+                  class="rider-btn rider-docs-ico-btn is-delete delete-file"
+                  title="Delete"
+                  aria-label="Delete">
                   <i class="ti ti-trash"></i>
                 </a>
                 @endcan
@@ -446,6 +447,17 @@
     });
     $('#modalTop').on('hidden.bs.modal', function() {
       $(this).removeClass('rider-doc-modal');
+    });
+    $(document).on('click', '#modalTop.rider-doc-modal .btn-close', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const modalEl = document.getElementById('modalTop');
+      if (!modalEl) return;
+      if (window.bootstrap && window.bootstrap.Modal) {
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+      } else if (window.jQuery && $('#modalTop').modal) {
+        $('#modalTop').modal('hide');
+      }
     });
 
     $('#file-search').on('keyup', function() {
@@ -633,53 +645,36 @@
   .rider-docs-actions {
     float: none;
     vertical-align: middle;
+    flex-wrap: wrap;
+    gap: 6px;
   }
 
-  .rider-docs-actions .btn {
-    float: none;
-    margin: 0;
-    min-width: 2rem;
-    height: 2rem;
-    padding: 0 0.55rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    line-height: 1;
-    position: static;
-    overflow: visible;
+  .rider-docs-actions .rider-docs-ico-btn {
+    width: 36px;
+    min-width: 36px;
+    padding: 7px 0;
+    gap: 0;
   }
 
-  .rider-docs-actions .btn::before {
-    display: none;
+  .rider-docs-actions .rider-docs-ico-btn.is-upload {
+    color: #2563EB;
+  }
+
+  .rider-docs-actions .rider-docs-ico-btn.is-edit {
+    color: #D97706;
+  }
+
+  .rider-docs-actions .rider-docs-ico-btn.is-delete {
+    color: #DC2626;
+  }
+
+  .rider-docs-actions .rider-docs-ico-btn > i {
+    font-size: 18px !important;
+    color: inherit !important;
   }
 
   .rider-docs-empty {
     background: #fff;
-  }
-
-  .rider-docs-upload-btn {
-    white-space: nowrap;
-    float: none;
-    margin: 0;
-    height: 1.85rem;
-    min-height: 1.85rem;
-    padding: 0 0.65rem;
-    font-size: 0.75rem;
-    line-height: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 0.375rem;
-    position: static;
-    overflow: visible;
-  }
-
-  .rider-docs-upload-btn::before {
-    display: none;
-  }
-
-  .rider-docs-upload-btn i {
-    font-size: 0.85rem;
   }
 
   @media (max-width: 576px) {
@@ -687,10 +682,6 @@
       width: 100%;
       min-width: 100%;
       max-width: 100%;
-    }
-
-    .rider-docs-upload-btn {
-      width: 100%;
     }
 
     .rider-docs-toolbar {

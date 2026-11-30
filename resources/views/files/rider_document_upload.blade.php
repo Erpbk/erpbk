@@ -209,23 +209,34 @@
     top: 50%;
     right: 14px;
     transform: translateY(-50%);
-    width: 28px;
-    height: 28px;
-    padding: 0;
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
     margin: 0 !important;
-    opacity: 1;
-    border-radius: 6px;
-    box-shadow: none;
-    background-color: #2C3340;
-    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23ffffff'%3e%3cpath d='M.293.293a1 1 0 011.414 0L8 6.586 14.293.293a1 1 0 111.414 1.414L9.414 8l6.293 6.293a1 1 0 01-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 01-1.414-1.414L6.586 8 .293 1.707a1 1 0 010-1.414z'/%3e%3c/svg%3e");
-    background-size: 11px 11px;
-    background-position: center;
-    background-repeat: no-repeat;
-    filter: none;
+    opacity: 1 !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    filter: none !important;
+    cursor: pointer;
+    pointer-events: auto !important;
+    z-index: 6;
+    background-color: #ffffff !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%230F1E36'%3e%3cpath d='M.293.293a1 1 0 011.414 0L8 6.586 14.293.293a1 1 0 111.414 1.414L9.414 8l6.293 6.293a1 1 0 01-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 01-1.414-1.414L6.586 8 .293 1.707a1 1 0 010-1.414z'/%3e%3c/svg%3e") !important;
+    background-size: 12px 12px !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+  }
+  .modal:has(.rider-doc-upload-form) .modal-header .btn-close::before,
+  .modal:has(.rider-doc-upload-form) .modal-header .btn-close::after {
+    content: none !important;
+    display: none !important;
   }
   .modal:has(.rider-doc-upload-form) .modal-header .btn-close:hover {
-    background-color: #1F2430;
-    opacity: 1;
+    background-color: #F8FAFC !important;
+    opacity: 1 !important;
   }
   .modal:has(.rider-doc-upload-form) .modal-body {
     padding: 18px 18px 8px !important;

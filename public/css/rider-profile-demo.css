@@ -1850,27 +1850,40 @@
   color: #fff;
 }
 #modalTop.rider-doc-modal .btn-close {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  margin: 0;
-  border-radius: 8px;
-  background-color: rgba(255, 255, 255, 0.92);
-  background-image: none;
-  opacity: 1;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  margin: 0 0 0 auto !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  opacity: 1 !important;
+  flex: 0 0 32px;
+  z-index: 6;
   position: relative;
-  box-shadow: none;
+  cursor: pointer;
+  pointer-events: auto !important;
+  box-shadow: none !important;
+  filter: none !important;
+  background-color: #ffffff !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%230F1E36'%3e%3cpath d='M.293.293a1 1 0 011.414 0L8 6.586 14.293.293a1 1 0 111.414 1.414L9.414 8l6.293 6.293a1 1 0 01-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 01-1.414-1.414L6.586 8 .293 1.707a1 1 0 010-1.414z'/%3e%3c/svg%3e") !important;
+  background-size: 12px 12px !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
 }
-#modalTop.rider-doc-modal .btn-close::before {
-  content: "✕";
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: #0F1E36;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1;
+#modalTop.rider-doc-modal .btn-close::before,
+#modalTop.rider-doc-modal .btn-close::after {
+  content: none !important;
+  display: none !important;
+}
+#modalTop.rider-doc-modal .btn-close:hover {
+  background-color: #F8FAFC !important;
+  opacity: 1 !important;
+}
+#modalTop.rider-doc-modal:has(.rider-doc-upload-form) .btn-close {
+  background-color: #ffffff !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%230F1E36'%3e%3cpath d='M.293.293a1 1 0 011.414 0L8 6.586 14.293.293a1 1 0 111.414 1.414L9.414 8l6.293 6.293a1 1 0 01-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 01-1.414-1.414L6.586 8 .293 1.707a1 1 0 010-1.414z'/%3e%3c/svg%3e") !important;
 }
 #modalTop.rider-doc-modal .modal-body {
   padding: 0;

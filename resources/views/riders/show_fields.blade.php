@@ -1,5 +1,6 @@
 @extends('riders.view')
 @section('page_content')
+<div id="rider-details-print-root">
 @if(isset($fieldsByCategory) && count($fieldsByCategory) > 0)
   @include('riders.show_fields_by_category')
 @else
@@ -536,6 +537,7 @@
 </div>
 </div>
 @endif
+</div>{{-- /#rider-details-print-root --}}
 
 {{-- <div class="row m-1 border">
   <div class="col-md-4 border-right border-bottom" style="height: 45px;">

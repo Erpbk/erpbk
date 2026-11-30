@@ -16,6 +16,12 @@
     }
     return $v;
   };
+  $sideKeySlug = static function (string $label, string $fallback): string {
+    $slug = strtolower(preg_replace('/[^a-z0-9]+/i', '_', $label) ?? '');
+    $slug = trim($slug, '_');
+
+    return $slug !== '' ? $slug : $fallback;
+  };
 @endphp
 
 {!! Form::open([
@@ -26,32 +32,14 @@
   'class' => 'rider-doc-upload-form',
 ]) !!}
 
-<div class="rider-doc-upload">
-  <div class="rider-doc-upload-intro mb-3">
-    <div class="d-flex align-items-start gap-2">
-      <span class="rider-doc-upload-badge">
-        <i class="ti {{ $isDual ? 'ti-copy' : 'ti-file' }}"></i>
-      </span>
-      <div>
-        <div class="fw-semibold">{{ $title }}</div>
-        <div class="text-muted small">
-          @if($isDual)
-            Dual document — upload Front and Back first, then enter details once below.
-          @else
-            Single document — upload the file first, then complete the fields below.
-          @endif
-        </div>
-      </div>
-    </div>
-  </div>
-
+<div class="rider-doc-upload rider-dz-ui" data-existing-any="{{ $existingAny ? '1' : '0' }}">
   @if($isDual)
     @php
       $sharedFields = $shared['fields'] ?? collect();
       $sharedValues = $shared['values'] ?? [];
     @endphp
 
-    <div class="rider-doc-sides-row">
+    <div class="rider-dz-grid">
       @foreach(['front' => $front, 'back' => $back] as $sideKey => $side)
         @php
           $sideLabel = $sideKey === 'front'
@@ -62,37 +50,36 @@
             ? storage_url($existing->type . '/' . $existing->type_id . '/' . $existing->file_name)
             : null;
           $needsFile = !$existing;
+          $chipKey = $sideKeySlug($sideLabel, $sideKey === 'front' ? 'passport_front' : 'passport_back');
         @endphp
-        <div class="card rider-doc-side-card">
-          <div class="card-header py-2 px-3 d-flex align-items-center justify-content-between gap-2">
-            <div class="fw-semibold text-truncate">
-              <i class="ti ti-rectangle me-1 text-primary"></i>{{ $sideLabel }}
-            </div>
+        <div class="rider-dz-card {{ $existing ? 'has-file' : '' }}">
+          <h4>
+            <span>{{ $sideLabel }}</span>
             @if($existing)
-              <span class="badge bg-label-success flex-shrink-0">Uploaded</span>
+              <em>Uploaded</em>
             @else
-              <span class="badge bg-label-secondary flex-shrink-0">Required</span>
+              <em class="miss">Required</em>
             @endif
-          </div>
-          <div class="card-body">
+          </h4>
+          <div class="rider-dz-in">
             @include('partials.universal_document_upload', [
               'name' => 'sides['.$sideKey.'][file]',
               'id' => 'rider_doc_'.$docType->id.'_'.$sideKey.'_file',
-              'label' => $sideLabel . ' file',
+              'label' => strtoupper($sideLabel) . ' FILE',
               'required' => $needsFile,
               'accept' => $accept,
-              'showHint' => true,
+              'showHint' => !$existing,
               'compact' => false,
               'variant' => 'dropzone',
+              'uploadLabel' => 'Upload',
               'existingUrl' => $existingUrl,
               'existingName' => $existing->name ?? ($existing->file_name ?? null),
               'existingIsPdf' => $existing ? str_ends_with(strtolower((string) $existing->file_type), 'pdf') : false,
             ])
             @if($existing && $existingUrl)
-              <div class="small mt-2">
-                <a href="{{ $existingUrl }}" target="_blank" rel="noopener">View current file</a>
-                <span class="text-muted"> — leave empty to keep it</span>
-              </div>
+              <span class="rider-dz-chip">✓ Current: {{ $chipKey }}</span>
+              <a class="rider-dz-view" href="{{ $existingUrl }}" target="_blank" rel="noopener">View file</a>
+              <span class="rider-dz-note">Upload only if you want to replace it</span>
             @endif
           </div>
         </div>
@@ -100,14 +87,10 @@
     </div>
 
     @if($sharedFields->isNotEmpty())
-      <div class="card rider-doc-side-card mb-3">
-        <div class="card-header py-2 px-3">
-          <div class="fw-semibold">
-            <i class="ti ti-forms me-1 text-primary"></i>Document details
-          </div>
-        </div>
-        <div class="card-body">
-          <div class="row g-3">
+      <div class="rider-dz-card rider-dz-details">
+        <h4><span>Document details</span></h4>
+        <div class="rider-dz-in rider-dz-details-body">
+          <div class="row g-3 text-start">
             @foreach($sharedFields as $field)
               @include('files._rider_document_field', [
                 'field' => $field,
@@ -129,31 +112,48 @@
       $values = $side['values'] ?? [];
       $fields = $side['fields'] ?? collect();
       $needsFile = !$existing;
+      $chipKey = $sideKeySlug($title, 'document');
     @endphp
-    <div class="card rider-doc-side-card mb-3">
-      <div class="card-body">
-        @include('partials.universal_document_upload', [
-          'name' => 'sides[main][file]',
-          'id' => 'rider_doc_'.$docType->id.'_main_file',
-          'label' => 'Document file',
-          'required' => $needsFile,
-          'accept' => $accept,
-          'showHint' => true,
-          'compact' => false,
-          'variant' => 'dropzone',
-          'existingUrl' => $existingUrl,
-          'existingName' => $existing->name ?? ($existing->file_name ?? null),
-          'existingIsPdf' => $existing ? str_ends_with(strtolower((string) $existing->file_type), 'pdf') : false,
-        ])
-        @if($existing && $existingUrl)
-          <div class="small mt-2 mb-3">
-            <a href="{{ $existingUrl }}" target="_blank" rel="noopener">View current file</a>
-            <span class="text-muted"> — leave empty to keep it</span>
-          </div>
-        @endif
 
-        @if($fields->isNotEmpty())
-          <div class="row g-3 mt-1">
+    <div class="rider-dz-grid rider-dz-grid-single">
+      <div class="rider-dz-card {{ $existing ? 'has-file' : '' }}">
+        <h4>
+          <span>{{ $title }}</span>
+          @if($existing)
+            <em>Uploaded</em>
+          @else
+            <em class="miss">Required</em>
+          @endif
+        </h4>
+        <div class="rider-dz-in">
+          @include('partials.universal_document_upload', [
+            'name' => 'sides[main][file]',
+            'id' => 'rider_doc_'.$docType->id.'_main_file',
+            'label' => strtoupper($title) . ' FILE',
+            'required' => $needsFile,
+            'accept' => $accept,
+            'showHint' => !$existing,
+            'compact' => false,
+            'variant' => 'dropzone',
+            'uploadLabel' => 'Upload',
+            'existingUrl' => $existingUrl,
+            'existingName' => $existing->name ?? ($existing->file_name ?? null),
+            'existingIsPdf' => $existing ? str_ends_with(strtolower((string) $existing->file_type), 'pdf') : false,
+          ])
+          @if($existing && $existingUrl)
+            <span class="rider-dz-chip">✓ Current: {{ $chipKey }}</span>
+            <a class="rider-dz-view" href="{{ $existingUrl }}" target="_blank" rel="noopener">View file</a>
+            <span class="rider-dz-note">Upload only if you want to replace it</span>
+          @endif
+        </div>
+      </div>
+    </div>
+
+    @if($fields->isNotEmpty())
+      <div class="rider-dz-card rider-dz-details">
+        <h4><span>Document details</span></h4>
+        <div class="rider-dz-in rider-dz-details-body">
+          <div class="row g-3 text-start">
             @foreach($fields as $field)
               @include('files._rider_document_field', [
                 'field' => $field,
@@ -162,61 +162,307 @@
               ])
             @endforeach
           </div>
-        @endif
+        </div>
       </div>
-    </div>
+    @endif
   @endif
 </div>
 
-<div class="action-btn pt-2 d-flex justify-content-end gap-2">
-  <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-  {!! Form::submit($existingAny ? 'Update Document' : 'Save Document', ['class' => 'btn btn-primary']) !!}
+<div class="rider-dz-footer">
+  <button type="button" class="rider-dz-cancel" data-bs-dismiss="modal">Cancel</button>
+  {!! Form::submit($existingAny ? 'Update Document' : 'Save Document', ['class' => 'rider-dz-save']) !!}
 </div>
 
 {!! Form::close() !!}
 
 <style>
-  .rider-doc-upload-badge {
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: 0.6rem;
+  /* Modal chrome — solid blue header + yellow accent + dark close (demo) */
+  .modal:has(.rider-doc-upload-form) .modal-content {
+    border: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, .28);
+  }
+  .modal:has(.rider-doc-upload-form) .modal-header {
+    position: relative;
+    background: #3B71DB !important;
+    border: 0 !important;
+    border-bottom: 0 !important;
+    border-left: 4px solid #F4BD1A !important;
+    color: #fff !important;
+    padding: 14px 52px 14px 18px !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .12);
+    align-items: center;
+    overflow: hidden;
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+  }
+  .modal:has(.rider-doc-upload-form) .modal-title {
+    color: #fff !important;
+    font-weight: 700 !important;
+    font-size: 18px !important;
+    letter-spacing: .01em;
+    margin: 0 !important;
+  }
+  .modal:has(.rider-doc-upload-form) .modal-header .btn-close {
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    transform: translateY(-50%);
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    margin: 0 !important;
+    opacity: 1;
+    border-radius: 6px;
+    box-shadow: none;
+    background-color: #2C3340;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23ffffff'%3e%3cpath d='M.293.293a1 1 0 011.414 0L8 6.586 14.293.293a1 1 0 111.414 1.414L9.414 8l6.293 6.293a1 1 0 01-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 01-1.414-1.414L6.586 8 .293 1.707a1 1 0 010-1.414z'/%3e%3c/svg%3e");
+    background-size: 11px 11px;
+    background-position: center;
+    background-repeat: no-repeat;
+    filter: none;
+  }
+  .modal:has(.rider-doc-upload-form) .modal-header .btn-close:hover {
+    background-color: #1F2430;
+    opacity: 1;
+  }
+  .modal:has(.rider-doc-upload-form) .modal-body {
+    padding: 18px 18px 8px !important;
+    background: #fff;
+  }
+  .modal:has(.rider-doc-upload-form) .modal-footer {
+    display: none !important;
+  }
+
+  .rider-dz-ui { color: #0F1E36; }
+  .rider-dz-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .rider-dz-grid-single { grid-template-columns: 1fr; max-width: 420px; margin-left: auto; margin-right: auto; }
+  .rider-dz-card {
+    border: 1px solid #E2E8F2;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .rider-dz-card > h4 {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: linear-gradient(100deg, #2F5FCF, #3B7BE6 55%, #7AB0F5);
+    border-left: 4px solid #F2A900;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 10px 12px;
+  }
+  .rider-dz-card > h4 em {
+    font-style: normal;
+    background: #DCFCE7;
+    color: #15803D;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .rider-dz-card > h4 em.miss {
+    background: #FEF3C7;
+    color: #B45309;
+  }
+  .rider-dz-in {
+    padding: 12px 14px 14px;
+    text-align: center;
+    position: relative;
+  }
+  .rider-dz-details { margin-top: 4px; }
+  .rider-dz-details-body { text-align: left !important; }
+  .rider-dz-details-body .form-label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #51627F;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  .rider-dz-details-body .form-control,
+  .rider-dz-details-body .form-select {
+    height: 40px;
+    border: 1px solid #BFDBFE;
+    border-radius: 11px;
+    box-shadow: 0 0 0 3px rgba(147,197,253,.28);
+  }
+
+  /* Restyle universal dropzone to demo look */
+  .rider-dz-ui .document-scan-field--dropzone .form-label {
+    text-align: left;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #51627F;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    margin-bottom: 8px;
+  }
+  .rider-dz-ui .document-scan-field--dropzone .document-scan-dropzone {
+    width: 100%;
+    max-width: 300px;
+    height: 240px;
+    margin: 0 auto;
+    border: 2px dashed #2563EB !important;
+    border-radius: 14px !important;
+    background: #fff !important;
+    position: relative;
+  }
+  .rider-dz-ui .rider-dz-card.has-file .document-scan-dropzone {
+    background: #525659 !important;
+    border-style: solid !important;
+    border-color: #BFDBFE !important;
+  }
+  .rider-dz-ui .rider-dz-card.has-file .document-scan-dropzone::after {
+    content: "Current file";
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    background: #2563EB;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .rider-dz-ui .document-scan-dropzone-placeholder {
+    color: #64748B;
+    font-weight: 600;
+  }
+  .rider-dz-ui .document-scan-dropzone-wrap {
+    position: relative;
+    max-width: 300px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .rider-dz-ui .document-scan-dropzone-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    width: 100% !important;
+    max-width: 300px;
+  }
+  .rider-dz-ui .document-scan-dropzone-actions .btn {
+    display: block;
+    margin: 0 auto;
+    height: 34px;
+    width: 100%;
+    max-width: 180px;
+    border-radius: 9px !important;
+    border: 1px solid #BFDBFE !important;
+    background: #fff !important;
+    color: #2563EB !important;
+    font-weight: 700 !important;
+    font-size: 13px !important;
+  }
+  .rider-dz-ui .rider-dz-card.has-file .document-scan-dropzone-pdf,
+  .rider-dz-ui .rider-dz-card.has-file .document-scan-dropzone-pdf span {
+    color: #E5E7EB !important;
+  }
+  .rider-dz-ui .rider-dz-card.has-file .document-scan-dropzone-pdf i {
+    color: #FCA5A5 !important;
+  }
+  .rider-dz-ui .rider-dz-card.has-file .document-scan-dropzone:hover,
+  .rider-dz-ui .rider-dz-card.has-file .document-scan-dropzone:focus {
+    background: #525659 !important;
+    border-color: #93C5FD !important;
+  }
+  .rider-dz-ui .document-scan-scanner-btn,
+  .rider-dz-ui .document-scan-dropzone-actions .btn-outline-secondary {
+    color: #94A3B8 !important;
+    border-color: #E2E8F0 !important;
+  }
+  .rider-dz-ui .document-scan-selected { display: none !important; }
+  .rider-dz-ui .document-scan-hint-desktop,
+  .rider-dz-ui .document-scan-hint-mobile {
+    font-size: 12px;
+    color: #64748B;
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+  .rider-dz-ui .rider-dz-card.has-file .document-scan-hint-desktop,
+  .rider-dz-ui .rider-dz-card.has-file .document-scan-hint-mobile {
+    display: none !important;
+  }
+
+  .rider-dz-chip {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    background: rgba(30, 75, 142, 0.08);
-    color: #1e4b8e;
-    flex-shrink: 0;
+    gap: 6px;
+    margin-top: 10px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background: #DCFCE7;
+    color: #15803D;
+    font-size: 12px;
+    font-weight: 700;
   }
-  .rider-doc-sides-row {
+  .rider-dz-view {
+    display: inline-flex;
+    margin: 8px auto 0;
+    height: 30px;
+    align-items: center;
+    padding: 0 14px;
+    border: 1px solid #BFDBFE;
+    border-radius: 9px;
+    color: #2563EB;
+    font-weight: 700;
+    font-size: 13px;
+    text-decoration: none;
+  }
+  .rider-dz-view:hover { background: #F2F4FF; color: #2563EB; }
+  .rider-dz-note {
+    display: block;
+    font-size: 12px;
+    color: #64748B;
+    margin-top: 4px;
+  }
+
+  .rider-dz-footer {
     display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    align-items: stretch;
-    gap: 1rem;
-    margin-bottom: 0.75rem;
+    justify-content: flex-end;
+    gap: 12px;
+    margin: 10px 0 4px;
+    padding: 14px 0 6px;
+    border-top: 1px solid #EEF2F8;
   }
-  .rider-doc-sides-row .rider-doc-side-card {
-    flex: 1 1 0;
-    min-width: 0;
-    margin-bottom: 0;
+  .rider-dz-cancel,
+  .rider-dz-save {
+    height: 40px;
+    min-width: 110px;
+    padding: 0 20px;
+    border-radius: 11px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
   }
-  .rider-doc-side-card {
-    border: 1px solid #e9ecef;
-    border-radius: 0.75rem;
-    overflow: hidden;
+  .rider-dz-cancel {
+    background: #fff;
+    border: 1px solid #BFDBFE;
+    color: #2563EB;
   }
-  .rider-doc-side-card .card-header {
-    background: #f8fafc;
-    border-bottom: 1px solid #eef2f7;
+  .rider-dz-save {
+    background: #2563EB;
+    border: 1px solid #2563EB;
+    color: #fff;
+    box-shadow: 0 0 0 3px rgba(37,99,235,.22);
   }
-  .rider-doc-upload .form-label.required:after {
-    content: " *";
-    color: #dc3545;
-  }
+
   @media (max-width: 767.98px) {
-    .rider-doc-sides-row {
-      flex-direction: column;
-      flex-wrap: wrap;
-    }
+    .rider-dz-grid { grid-template-columns: 1fr; }
   }
 </style>

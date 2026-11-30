@@ -168,6 +168,29 @@
     }
   });
 </script>
+<script>
+  (function () {
+    var search = document.getElementById('rider-visa-expense-search');
+    if (!search) return;
+
+    function filterRows() {
+      var q = (search.value || '').toLowerCase().trim();
+      var table = document.querySelector('#visaExpensesDataTable');
+      if (!table) return;
+      table.querySelectorAll('tbody tr').forEach(function (row) {
+        if (row.querySelector('td[colspan]')) {
+          row.style.display = '';
+          return;
+        }
+        var text = (row.textContent || '').toLowerCase();
+        row.style.display = (!q || text.indexOf(q) !== -1) ? '' : 'none';
+      });
+    }
+
+    search.addEventListener('input', filterRows);
+    document.addEventListener('visaExpensesTableUpdated', filterRows);
+  })();
+</script>
 @once
 @include('visa_expenses.partials.multi_delete_scripts')
 @endonce

@@ -33,10 +33,27 @@
     background-size: 28px 28px;
   }
 
+  .entity-view-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+    width: 100%;
+    margin-bottom: 0.35rem;
+    position: relative;
+    z-index: 2;
+  }
+
+  .entity-view-card-top-start {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
   .entity-view-card-edit {
-    position: absolute;
-    top: 0.85rem;
-    left: 0.85rem;
+    position: static;
+    top: auto;
+    left: auto;
     right: auto;
     width: 32px;
     height: 32px;
@@ -52,6 +69,7 @@
     cursor: pointer;
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
     transition: all 0.2s ease;
+    flex: 0 0 auto;
   }
 
   .entity-view-card-edit:hover {
@@ -61,9 +79,9 @@
   }
 
   .entity-view-card-status {
-    position: absolute;
-    top: 0.75rem;
-    right: 0.75rem;
+    position: static;
+    top: auto;
+    right: auto;
     left: auto;
     display: flex;
     flex-direction: column;
@@ -269,11 +287,11 @@
     width: 100%;
     margin: 0;
     padding: 0.48rem 0.7rem;
-    background: linear-gradient(90deg, #cfe0f8 0%, #e8eff9 42%, #f8fafc 100%);
-    border: 1px solid #d5e2f2;
-    border-left: 3px solid #3b6fd9;
-    border-radius: 0.5rem;
-    color: #1e293b;
+    background: #fff;
+    border: 1px solid #D5DEEC;
+    border-left: 3px solid #2F5FCF;
+    border-radius: 7px;
+    color: #0F1E36;
     font-weight: 700;
     font-size: 0.875rem;
     line-height: 1.35;

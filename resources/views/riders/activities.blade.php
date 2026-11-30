@@ -171,65 +171,46 @@
     }
   }
 </style>
-<div class="card card-action mb-0 rider-activities-page">
-  <div class="card-header">
-    <h5 class="card-action-title mb-0"><i class="ti ti-calendar-check me-1"></i>Activities</h5>
-    <div class="rider-activities-toolbar">
-      <form action="" method="get" class="mb-0">
-        <input type="month" name="month" value="{{ request('month') ?? date('Y-m') }}" class="form-control" onchange="this.form.submit();" />
-      </form>
-      <a href="{{ route('riders.activities.pdf', ['id' => $filters['rider_id'], 'month' => request('month') ?? date('Y-m')]) }}"
-        class="btn btn-sm btn-primary" target="_blank">
-        <i class="fa fa-file-pdf"></i> PDF
-      </a>
+<div class="card card-action mb-0 rider-activities-page rider-mcard">
+  <div class="rider-mhdr">
+    <div class="rider-hic"><i class="ti ti-calendar-check"></i></div>
+    <div class="rider-htt">
+      <b>Activities</b>
+      <span>Daily orders, hours &amp; valid days</span>
+    </div>
+    <div class="rider-stats" id="totalsBar">
+      <span class="rider-stat" style="--c:#3B82F6"><b id="working_days">{{ (int) ($totals['working_days'] ?? 0) }}</b><em>Working</em></span>
+      <span class="rider-stat" style="--c:#16A34A"><b id="valid_days">{{ (int) ($totals['valid_days'] ?? 0) }}</b><em>Valid</em></span>
+      <span class="rider-stat" style="--c:#EA580C"><b id="invalid_days">{{ (int) ($totals['invalid_days'] ?? 0) }}</b><em>Invalid</em></span>
+      <span class="rider-stat" style="--c:#64748B"><b id="off_days">{{ (int) ($totals['off_days'] ?? 0) }}</b><em>Off</em></span>
+      <span class="rider-stat" style="--c:#7C3AED"><b id="total_orders">{{ number_format((float) ($totals['total_orders'] ?? 0)) }}</b><em>Orders</em></span>
+      <span class="rider-stat" style="--c:#D97706"><b id="total_hours">{{ number_format((float) ($totals['total_hours'] ?? 0), 2) }}</b><em>Hours</em></span>
+    </div>
+  </div>
+  <div class="rider-mbar">
+    <form action="" method="get" class="mb-0">
+      <input type="month" name="month" value="{{ request('month') ?? date('Y-m') }}" class="rider-field" style="width:190px" onchange="this.form.submit();" />
+    </form>
+    <div class="rider-acts rider-activities-toolbar">
       <a href="{{ route('riders.activities.print', ['id' => $filters['rider_id'], 'month' => request('month') ?? date('Y-m')]) }}"
-        class="btn btn-sm btn-info" target="_blank">
-        <i class="fa fa-print"></i> Print
+        class="rider-btn" target="_blank">
+        <i class="ti ti-printer"></i> Print
+      </a>
+      <a href="{{ route('riders.activities.pdf', ['id' => $filters['rider_id'], 'month' => request('month') ?? date('Y-m')]) }}"
+        class="rider-btn" target="_blank">
+        <i class="ti ti-file-type-pdf"></i> PDF
       </a>
     </div>
   </div>
-  <div class="card-body pt-2 px-2">
+  <div class="card-body rider-mbody pt-0 px-3">
     @push('third_party_stylesheets')
     @include('layouts.datatables_css')
     @endpush
-    <div class="px-1 pt-0">
-      <div id="totalsBar" class="mb-2">
-        <div class="totals-cards">
-          <div class="total-card total-delivered">
-            <div class="label"><i class="fa fa-check-circle"></i> Working Days</div>
-            <div class="value" id="working_days">{{ (int) ($totals['working_days'] ?? 0) }}</div>
-          </div>
-          <div class="total-card total-valid-days">
-            <div class="label"><i class="fa fa-calendar-check"></i> Valid Days</div>
-            <div class="value" id="valid_days">{{ (int) ($totals['valid_days'] ?? 0) }}</div>
-          </div>
-          <div class="total-card total-rejected">
-            <div class="label"><i class="fa fa-times-circle"></i> Invalid Days</div>
-            <div class="value" id="invalid_days">{{ (int) ($totals['invalid_days'] ?? 0) }}</div>
-          </div>
-          <div class="total-card total-ontime">
-            <div class="label"><i class="fa fa-moon"></i> Off Days</div>
-            <div class="value" id="off_days">{{ (int) ($totals['off_days'] ?? 0) }}</div>
-          </div>
-          <div class="total-card total-valid-days">
-            <div class="label"><i class="fa fa-box"></i> Total Orders</div>
-            <div class="value" id="total_orders">{{ number_format((float) ($totals['total_orders'] ?? 0)) }}</div>
-          </div>
-          <div class="total-card total-ontime">
-            <div class="label"><i class="fa fa-percent"></i> OnTime%</div>
-            <div class="value" id="avg_ontime">{{ number_format((float) ($totals['avg_ontime'] ?? 0), 2) }}%</div>
-          </div>
-          <div class="total-card total-rejected">
-            <div class="label"><i class="fa fa-ban"></i> Rejection</div>
-            <div class="value" id="total_rejected">{{ number_format((float) ($totals['total_rejected'] ?? 0)) }}</div>
-          </div>
-          <div class="total-card total-hours">
-            <div class="label"><i class="fa fa-clock"></i> Total Hours</div>
-            <div class="value" id="total_hours">{{ number_format((float) ($totals['total_hours'] ?? 0), 2) }}</div>
-          </div>
-        </div>
-      </div>
-      <div class="table-responsive">
+    <div class="px-0 pt-0">
+      {{-- keep hidden ids used by JS refresh if present --}}
+      <span id="avg_ontime" class="d-none">{{ number_format((float) ($totals['avg_ontime'] ?? 0), 2) }}%</span>
+      <span id="total_rejected" class="d-none">{{ number_format((float) ($totals['total_rejected'] ?? 0)) }}</span>
+      <div class="rider-tw table-responsive">
       <table id="dataTableBuilder" class="table table-sm text-center mb-0" width="100%">
         <thead class="text-center">
           <tr role="row">

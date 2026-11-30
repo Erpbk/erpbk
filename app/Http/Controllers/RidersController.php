@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\DataTables\LedgerDataTable;
 use App\DataTables\RiderAttendanceDataTable;
-use App\DataTables\RiderEmailsDataTable;
 use App\DataTables\RiderInvoicesDataTable;
 use App\Exports\CustomizableRiderExport;
 use App\Exports\MonthlyActivityExport;
@@ -1315,9 +1314,24 @@ class RidersController extends AppBaseController
 
       return redirect(route('riders.index'));
     }
-    $job_status = JobStatus::where('RID', $id)->orderByDesc('id')->get();
+    $job_status = JobStatus::with('user')
+      ->where('RID', $id)
+      ->orderByDesc('id')
+      ->get();
 
     return view('riders.timeline', compact('riders', 'job_status'));
+  }
+
+  public function designDetails($company_slug, $id)
+  {
+    $riders = $this->findAccessibleRider((int) $id);
+    if (empty($riders) || (! empty($riders->branch_id) && ! in_array($riders->branch_id, app('user_branches')))) {
+      Flash::error('Rider not found');
+
+      return redirect(route('riders.index'));
+    }
+
+    return view('riders.design_details', compact('riders'));
   }
 
   public function history($company_slug, $id)
@@ -1342,6 +1356,9 @@ class RidersController extends AppBaseController
     $allowedTabs = ['status', 'sim', 'bike', 'fuel', 'inventory'];
     $activeTab = in_array(request('tab'), $allowedTabs, true) ? request('tab') : 'status';
 
+    $historyBikesById = collect();
+    $historyBikesByNumber = collect();
+
     if (Schema::hasTable('rider_histories')) {
       $statusHistories = RiderHistory::with(['branch', 'customer'])
         ->where('rider_id', $id)
@@ -1350,6 +1367,49 @@ class RidersController extends AppBaseController
         ->orderByDesc('id')
         ->paginate(50, ['*'], 'status_page');
       $projectChangeCount = RiderHistory::where('rider_id', $id)->where('event_type', 'project_change')->count();
+
+      $statusRows = $statusHistories->getCollection();
+      $bikeIds = $statusRows
+        ->map(function ($row) {
+          $meta = is_array($row->meta) ? $row->meta : [];
+
+          return (int) ($meta['bike_id'] ?? 0);
+        })
+        ->filter()
+        ->unique()
+        ->values();
+      $bikeNumbers = $statusRows
+        ->pluck('bike_number')
+        ->filter(fn ($n) => filled($n))
+        ->map(fn ($n) => trim((string) $n))
+        ->unique()
+        ->values();
+
+      if ($bikeIds->isNotEmpty() || $bikeNumbers->isNotEmpty()) {
+        $bikeQuery = Bikes::query();
+        $bikeQuery->where(function ($q) use ($bikeIds, $bikeNumbers) {
+          if ($bikeIds->isNotEmpty()) {
+            $q->whereIn('id', $bikeIds);
+          }
+          if ($bikeNumbers->isNotEmpty()) {
+            $method = $bikeIds->isNotEmpty() ? 'orWhere' : 'where';
+            $q->{$method}(function ($inner) use ($bikeNumbers) {
+              $inner->whereIn('plate', $bikeNumbers)
+                ->orWhereIn('bike_code', $bikeNumbers);
+            });
+          }
+        });
+        $resolvedBikes = $bikeQuery->get();
+        $historyBikesById = $resolvedBikes->keyBy('id');
+        foreach ($resolvedBikes as $bike) {
+          foreach ([$bike->plate, $bike->bike_code] as $key) {
+            $key = trim((string) $key);
+            if ($key !== '' && ! $historyBikesByNumber->has($key)) {
+              $historyBikesByNumber->put($key, $bike);
+            }
+          }
+        }
+      }
     }
 
     if (Schema::hasTable('sim_histories')) {
@@ -1402,6 +1462,8 @@ class RidersController extends AppBaseController
       'fuelHistories',
       'fuelCardsById',
       'inventoryHistories',
+      'historyBikesById',
+      'historyBikesByNumber',
       'projectChangeCount',
       'simHistoryCount',
       'bikeHistoryCount',
@@ -1539,7 +1601,9 @@ class RidersController extends AppBaseController
     $files = Transactions::where('account_id', $riders->account_id)->get();
     $account_id = $riders->account_id;
 
-    return $ledgerDataTable->with(['account_id' => $account_id])->render('riders.ledger', compact('files', 'riders'));
+    return $ledgerDataTable
+      ->with(['account_id' => $account_id, 'ledger_context' => 'rider'])
+      ->render('riders.ledger', compact('files', 'riders'));
   }
 
   public function items($company_slug, $rider_id)
@@ -1968,10 +2032,24 @@ class RidersController extends AppBaseController
       return redirect(route('riders.index'));
     }
 
-    return $riderInvoicesDataTable->with(['rider_id' => $rider_id])->render('riders.invoices', compact('riders'));
+    $invoiceRows = RiderInvoices::query()
+      ->where('rider_id', $rider_id)
+      ->when(request('month'), function ($q) {
+        $q->where(DB::raw('DATE_FORMAT(billing_month, "%Y-%m")'), '=', request('month'));
+      })
+      ->get();
+
+    $invoiceStats = [
+      'total' => $invoiceRows->count(),
+      'paid' => $invoiceRows->filter(fn ($inv) => $inv->paymentStatusKey() === 'paid')->count(),
+      'unpaid' => $invoiceRows->filter(fn ($inv) => $inv->paymentStatusKey() !== 'paid')->count(),
+      'balance' => round((float) $invoiceRows->sum(fn ($inv) => (float) $inv->balance), 2),
+    ];
+
+    return $riderInvoicesDataTable->with(['rider_id' => $rider_id])->render('riders.invoices', compact('riders', 'invoiceStats'));
   }
 
-  public function emails($company_slug, $rider_id, RiderEmailsDataTable $riderEmailsDataTable)
+  public function emails($company_slug, $rider_id)
   {
     $riders = $this->findAccessibleRider((int) $rider_id);
     if (empty($riders) || (! empty($riders->branch_id) && ! in_array($riders->branch_id, app('user_branches')))) {
@@ -1980,7 +2058,113 @@ class RidersController extends AppBaseController
       return redirect(route('riders.index'));
     }
 
-    return $riderEmailsDataTable->with(['rider_id' => $rider_id])->render('riders.emails', compact('riders'));
+    $emails = RiderEmails::query()
+      ->with(['user:id,name'])
+      ->where('rider_id', $riders->id)
+      ->orderByDesc('created_at')
+      ->orderByDesc('id')
+      ->get();
+
+    $activitySenders = collect();
+    if ($emails->isNotEmpty()) {
+      $activitySenders = \App\Models\ActivityLog::query()
+        ->where('model_type', RiderEmails::class)
+        ->whereIn('action', ['created', 'create'])
+        ->whereIn('model_id', $emails->pluck('id'))
+        ->with(['user:id,name'])
+        ->get()
+        ->keyBy('model_id');
+    }
+
+    $emailTypeFromSubject = static function (?string $subject): string {
+      $s = strtolower(trim((string) $subject));
+      if ($s === '') {
+        return 'Email';
+      }
+      if (preg_match('/\b(warn|warning|could not reach|unreachable)\b/', $s)) {
+        return 'Warning email';
+      }
+      if (preg_match('/\b(follow[- ]?up|office|visit)\b/', $s)) {
+        return 'Follow-up';
+      }
+      if (preg_match('/\b(invoice|rinv)\b/', $s)) {
+        return 'Invoice';
+      }
+      if (preg_match('/\b(remind|installment|due)\b/', $s)) {
+        return 'Reminder';
+      }
+      if (preg_match('/\b(notice|schedule|duty)\b/', $s)) {
+        return 'Notice';
+      }
+
+      return 'Email';
+    };
+
+    $normalizeStatus = static function (?string $status): string {
+      $s = strtolower(trim((string) $status));
+      if (in_array($s, ['sent', 'pending', 'failed'], true)) {
+        return $s;
+      }
+
+      return 'sent';
+    };
+
+    $logRows = $emails->map(function (RiderEmails $row) use ($riders, $activitySenders, $emailTypeFromSubject, $normalizeStatus) {
+      $created = $row->created_at ? \Carbon\Carbon::parse($row->created_at) : null;
+      $sender = $row->user;
+      if (! $sender && $activitySenders->has($row->id)) {
+        $sender = optional($activitySenders->get($row->id))->user;
+      }
+      $senderName = trim((string) ($sender->name ?? ''));
+      if ($senderName === '') {
+        $senderName = 'System';
+      }
+      $parts = preg_split('/\s+/', $senderName) ?: [];
+      $initial = strtoupper((string) mb_substr($parts[0] ?? 'S', 0, 1));
+      $status = $normalizeStatus($row->status);
+
+      return (object) [
+        'id' => $row->id,
+        'sender' => $senderName,
+        'sender_key' => strtolower($senderName),
+        'initial' => $initial,
+        'subject' => trim((string) ($row->subject ?? '')) ?: '—',
+        'type' => $emailTypeFromSubject($row->subject),
+        'mail_to' => trim((string) ($row->mail_to ?? '')) ?: '—',
+        'rider_name' => trim((string) ($riders->name ?? 'Rider')),
+        'rider_code' => trim((string) ($riders->rider_id ?? $riders->id)),
+        'status' => $status,
+        'day_key' => $created ? $created->format('Y-m-d') : 'unknown',
+        'day_label' => $created ? $created->format('d-m-Y') : '—',
+        'time_label' => $created ? $created->format('h:i A') : '—',
+        'ago' => $created ? $created->diffForHumans() : '',
+        'created_at' => $created,
+      ];
+    });
+
+    $groupedEmails = $logRows
+      ->groupBy('day_key')
+      ->sortKeysDesc();
+
+    $emailStats = [
+      'all' => $logRows->count(),
+      'sent' => $logRows->where('status', 'sent')->count(),
+      'pending' => $logRows->where('status', 'pending')->count(),
+      'failed' => $logRows->where('status', 'failed')->count(),
+    ];
+
+    $senderFilters = $logRows
+      ->pluck('sender')
+      ->unique()
+      ->values();
+
+    return view('riders.emails', compact(
+      'riders',
+      'logRows',
+      'groupedEmails',
+      'emailStats',
+      'senderFilters'
+    ));
   }
 
   /**
@@ -2298,6 +2482,7 @@ class RidersController extends AppBaseController
         'prefix' => '',
         'item' => [
           'label' => 'Qty: ' . (int) ($row->qty ?? 1) . ' · Value: ' . number_format($row->lineTotal(), 2),
+          'value' => (float) $row->lineTotal(),
           'meta' => $meta ?: null,
           'url' => null,
           'assign_date' => $row->assigned_date?->format('Y-m-d'),
@@ -2410,9 +2595,11 @@ class RidersController extends AppBaseController
         });
         RiderEmails::create([
           'rider_id' => $id,
+          'user_id' => auth()->id(),
           'mail_to' => $toEmail,
           'subject' => $subject,
           'message' => $request->email_message,
+          'status' => 'sent',
         ]);
       } catch (\Throwable $e) {
         report($e);

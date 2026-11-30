@@ -78,7 +78,22 @@ if ($isReferenceField) {
   <label>{{ $fieldLabel }}</label>
   <div class="rider-info-field-value">
     @if ($expiryBadge)
-      @include('riders._document_expiry_badge', ['badge' => $expiryBadge])
+      @php
+        $expiryStatus = $expiryBadge['status'] ?? 'none';
+        $expiryText = $expiryBadge['text']
+          ?? (! empty($expiryBadge['expiry']) ? \App\Helpers\General::DateFormat($expiryBadge['expiry']) : ($displayValue ?? '—'));
+        $isExpiredPill = in_array($expiryStatus, ['expired', 'critical', 'expiring', 'warning', 'bad'], true);
+        // Demo parity: valid = green pill, anything due/expired = blinking red pill
+        if (! empty($expiryBadge['expiry'])) {
+          try {
+            $daysLeft = now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($expiryBadge['expiry']), false);
+            $isExpiredPill = $daysLeft <= 60;
+          } catch (\Throwable $e) {
+            // keep prior status
+          }
+        }
+      @endphp
+      <span class="{{ $isExpiredPill ? 'exp-bad' : 'exp-ok' }}">{{ $expiryText }}</span>
     @else
       <span>{{ $displayValue }}</span>
     @endif

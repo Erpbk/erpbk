@@ -29,27 +29,27 @@ $visibleProfileVoucherTypes[$code] = $label;
         <span class="text-muted small">This record is locked pending delete approval.</span>
         @else
         @can('riders_rider_edit')
-        <a href="{{ route('riders.edit', ['company_slug' => $companySlug, 'rider' => $result['id']]) }}" class="btn btn-sm btn-outline-primary waves-effect waves-light">
-            <i class="fa fa-edit"></i><span>Edit</span>
+        <a href="{{ route('riders.edit', ['company_slug' => $companySlug, 'rider' => $result['id']]) }}" class="rider-btn">
+            <i class="ti ti-pencil"></i>Edit
         </a>
         @endcan
         @can('email_create')
         <a href="javascript:void(0);" data-action="{{ route('rider.sendemail', ['company_slug' => $companySlug, 'id' => $result['id']]) }}" data-size="md"
             data-title="{{ $result['name'] . ' (' . $result['rider_id'] . ')' }}"
-            class="btn btn-sm btn-outline-warning show-modal text-nowrap">
-            <i class="fas fa-envelope"></i><span>Email</span>
+            class="rider-btn show-modal">
+            <i class="ti ti-mail"></i>Email
         </a>
         @endcan
         @can('riders_timeline_create')
-        <a href="javascript:void(0);" data-action="{{ route('rider.job_status', ['company_slug' => $companySlug, 'id' => $result['id']]) }}" data-size="md" data-title="Add Timeline" class="btn btn-sm btn-outline-success text-nowrap show-modal">
-            <i class="fas fa-chart-bar"></i><span>Timeline</span>
+        <a href="javascript:void(0);" data-action="{{ route('rider.job_status', ['company_slug' => $companySlug, 'id' => $result['id']]) }}" data-size="md" data-title="Add Timeline" class="rider-btn show-modal">
+            <i class="ti ti-timeline"></i>Timeline
         </a>
         @endcan
         @if(!empty($visibleProfileVoucherTypes))
         <div class="action-dropdown-container rider-profile-voucher-dropdown">
-            <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap w-100" id="riderProfileVoucherBtn">
-                <i class="ti ti-file-invoice"></i><span>Vouchers</span>
-                <i class="ti ti-chevron-up ms-1"></i>
+            <button type="button" class="rider-btn" id="riderProfileVoucherBtn">
+                <i class="ti ti-file-invoice"></i>Vouchers
+                <i class="ti ti-chevron-up"></i>
             </button>
             <div class="action-dropdown-menu" id="riderProfileVoucherDropdown">
                 @foreach($visibleProfileVoucherTypes as $code => $label)
@@ -102,35 +102,66 @@ $visibleProfileVoucherTypes[$code] = $label;
     .rider-profile-actions-grid {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.35rem;
+        gap: 10px;
         align-items: center;
         width: auto;
         max-width: 100%;
     }
 
-    .rider-profile-actions-grid>.btn,
-    .rider-profile-actions-grid>.rider-profile-voucher-dropdown {
+    .rider-profile-actions-grid > .rider-btn,
+    .rider-profile-actions-grid > .rider-profile-voucher-dropdown {
         flex: 0 0 auto;
         width: auto;
         min-width: 0;
     }
 
-    .rider-profile-actions-grid .btn {
+    /* Raised outline buttons (solid bottom edge) */
+    .rider-prof .rider-profile-actions-grid .rider-btn,
+    .rider-profile-actions-grid .rider-btn {
         display: inline-flex !important;
         align-items: center;
         justify-content: center;
-        gap: 0.25rem;
-        padding: 0.2rem 1.5rem !important;
-        font-size: 0.72rem !important;
-        font-weight: 600 !important;
-        line-height: 2 !important;
+        gap: 7px;
+        height: 38px;
+        padding: 0 16px;
+        border: 1.5px solid #A8B6F0 !important;
+        border-radius: 10px !important;
+        background: #fff !important;
+        color: #3B4FD8 !important;
+        font-weight: 600;
+        font-size: 13.5px;
         white-space: nowrap;
-        width: auto !important;
+        text-decoration: none;
+        line-height: 1;
+        cursor: pointer;
+        box-shadow: 0 3px 0 0 #1E3A8A !important;
+        transform: translateY(0);
+        transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease;
     }
 
-    .rider-profile-actions-grid .btn i {
-        font-size: 0.75rem;
-        margin: 0 !important;
+    .rider-prof .rider-profile-actions-grid .rider-btn:hover,
+    .rider-profile-actions-grid .rider-btn:hover {
+        background: #F5F7FF !important;
+        color: #2F3FC4 !important;
+        border-color: #8FA0EA !important;
+    }
+
+    .rider-prof .rider-profile-actions-grid .rider-btn:active,
+    .rider-prof .rider-profile-actions-grid .rider-btn.open,
+    .rider-profile-actions-grid .rider-btn:active,
+    .rider-profile-actions-grid .rider-btn.open {
+        transform: translateY(3px);
+        box-shadow: 0 0 0 0 #1E3A8A !important;
+        background: #EEF1FF !important;
+        color: #2F3FC4 !important;
+        border-color: #8FA0EA !important;
+    }
+
+    .rider-prof .rider-profile-actions-grid .rider-btn i,
+    .rider-profile-actions-grid .rider-btn i {
+        font-size: 16px;
+        margin: 0;
+        line-height: 1;
     }
 
     /* Keep menu above page cards; fixed positioning avoids footer overflow clipping */

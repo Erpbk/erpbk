@@ -13,6 +13,7 @@ class RiderEmails extends BaseModel
 
   public $fillable = [
     'rider_id',
+    'user_id',
     'mail_to',
     'subject',
     'message',
@@ -28,6 +29,7 @@ class RiderEmails extends BaseModel
 
   public static array $rules = [
     'rider_id' => 'nullable',
+    'user_id' => 'nullable',
     'mail_to' => 'nullable|string|max:255',
     'subject' => 'nullable|string|max:255',
     'message' => 'nullable|string|max:65535',
@@ -38,7 +40,11 @@ class RiderEmails extends BaseModel
 
   public function rider()
   {
-    //return $this->belongsTo(Riders::class);
-    return $this->hasOne(Riders::class, 'id', 'rider_id');
+    return $this->belongsTo(Riders::class, 'rider_id');
+  }
+
+  public function user()
+  {
+    return $this->belongsTo(User::class, 'user_id');
   }
 }

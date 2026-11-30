@@ -190,9 +190,13 @@
   .rider-prof .rider-email-log-acts .rider-inv-search-wrap {
     position: relative;
     width: 220px;
+    height: 34px;
   }
   .rider-prof .rider-email-log-acts .rider-inv-search-wrap .rider-field {
     width: 100%;
+    height: 34px;
+    min-height: 34px;
+    max-height: 34px;
     padding-right: 34px;
   }
   .rider-prof .rider-email-log-acts .rider-inv-search-wrap i {

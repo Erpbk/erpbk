@@ -113,19 +113,27 @@
     position: relative;
     display: inline-flex;
     align-items: center;
+    height: 34px;
   }
   .rider-prof .rider-inv-search-wrap .rider-field {
     padding-right: 36px;
     width: 210px;
+    height: 34px;
+    min-height: 34px;
+    max-height: 34px;
   }
   .rider-prof .rider-inv-search-wrap i {
     position: absolute;
     right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
     color: #64748B;
     pointer-events: none;
   }
-  .rider-prof .rider-inv-pager {
-    margin-top: 12px;
+  .rider-prof .rider-mbar > form .rider-field {
+    height: 34px;
+    min-height: 34px;
+    max-height: 34px;
   }
   .rider-prof .rider-inv-pager .dataTables_length,
   .rider-prof .rider-inv-pager .dataTables_info {
@@ -174,12 +182,13 @@
     </div>
   </div>
 
-  <div class="card-body rider-mbody pt-0 px-3">
-    <div class="rider-tw rider-invoices-table-wrap table-responsive">
+  <div class="card-body rider-mbody pt-0 px-0">
+    <div class="rider-tw rider-invoices-table-wrap rider-table-loading-host table-responsive">
       {!! $dataTable->table(['width' => '100%', 'class' => 'table table-striped table-sm dataTable nowrap w-100', 'id' => 'rider-invoices-table']) !!}
     </div>
   </div>
 </div>
+<div class="rl-pager-host" id="rider-inv-pager-host" aria-live="polite"></div>
 
 @push('third_party_scripts')
 @include('layouts.datatables_js')
@@ -210,6 +219,29 @@
     return null;
   }
 
+  function mountInvPager() {
+    var host = document.getElementById('rider-inv-pager-host');
+    if (!host) return;
+    var row = document.querySelector('#rider-invoices-card .rider-inv-pager')
+      || document.querySelector('.dataTables_wrapper .rider-inv-pager');
+    if (!row) return;
+    if (row.parentElement !== host) {
+      host.appendChild(row);
+    }
+    row.classList.add('rl-pager-ready');
+  }
+
+  function tableLoadingHost() {
+    return document.querySelector('#rider-invoices-card .rider-table-loading-host')
+      || document.querySelector('.rider-invoices-table-wrap');
+  }
+
+  function setTableLoading(on) {
+    var host = tableLoadingHost();
+    if (!host) return;
+    host.classList.toggle('is-loading', !!on);
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     var search = document.getElementById('rider-inv-search');
     if (search) {
@@ -217,6 +249,22 @@
         var dt = getDt();
         if (dt) dt.search(search.value).draw();
       });
+    }
+
+    mountInvPager();
+    if (window.jQuery) {
+      var $table = jQuery('#rider-invoices-table');
+      // Show spinner only on the table wrap (never full-page .loading-overlay / bodyblock)
+      $table.on('preXhr.dt', function () { setTableLoading(true); });
+      $table.on('xhr.dt draw.dt', function () { setTableLoading(false); mountInvPager(); });
+      jQuery(document).on('preXhr.dt', '#rider-invoices-table', function () { setTableLoading(true); });
+      jQuery(document).on('xhr.dt draw.dt', '#rider-invoices-table', function () {
+        setTableLoading(false);
+        mountInvPager();
+      });
+      setTableLoading(true);
+      setTimeout(mountInvPager, 400);
+      setTimeout(function () { setTableLoading(false); mountInvPager(); }, 1200);
     }
 
     function openInvoicePrint(mode) {

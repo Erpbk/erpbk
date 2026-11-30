@@ -565,13 +565,14 @@
 
   .rider-docs-search .rider-field {
     width: 180px;
-    height: auto !important;
-    min-height: 0 !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
     margin: 0;
-    padding: 7px 12px !important;
+    padding: 0 12px !important;
     font-size: 13.5px !important;
     line-height: 1.25 !important;
-    border: 1px solid #C9DAFB !important;
+    border: 1px solid #93C5FD !important;
     border-radius: 9px !important;
     box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
   }
@@ -665,13 +666,19 @@
   .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-edit,
   .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-edit > i,
   .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-edit > i::before {
-    color: #D97706 !important;
+    color: #2563EB !important;
   }
 
   .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-delete,
   .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-delete > i,
   .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-delete > i::before {
     color: #DC2626 !important;
+  }
+
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn:hover,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn:hover > i,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn:hover > i::before {
+    color: #fff !important;
   }
 
   .rider-docs-actions .rider-docs-ico-btn > i {

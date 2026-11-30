@@ -137,19 +137,20 @@
   }
   .rider-prof .rider-ledger-filters .rider-field {
     width: 148px;
-    height: 40px;
-    min-height: 40px;
+    height: 34px;
+    min-height: 34px;
+    max-height: 34px;
   }
   .rider-prof .rider-ledger-filters .rider-btn,
   .rider-prof .rider-ledger-acts .rider-btn {
-    height: 40px !important;
-    min-height: 40px !important;
-    padding: 0 14px !important;
-    align-self: flex-end;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 7px 12px !important;
+    align-self: center;
   }
   .rider-prof .rider-ledger-acts {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     gap: 10px;
     flex-wrap: wrap;
     margin-left: auto;
@@ -157,13 +158,14 @@
   .rider-prof .rider-ledger-acts .rider-inv-search-wrap {
     position: relative;
     width: 190px;
-    height: 40px;
-    align-self: flex-end;
+    height: 34px;
+    align-self: center;
   }
   .rider-prof .rider-ledger-acts .rider-inv-search-wrap .rider-field {
     width: 100%;
-    height: 40px;
-    min-height: 40px;
+    height: 34px;
+    min-height: 34px;
+    max-height: 34px;
     padding-right: 34px;
   }
   .rider-prof .rider-ledger-acts .rider-inv-search-wrap i {

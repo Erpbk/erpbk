@@ -547,7 +547,7 @@
 }
 
 .rider-prof .rider-view-nav-scroll #mainNavigation {
-  gap: 0 !important;
+  gap: 2px !important;
 }
 
 .rider-prof .rider-profile-tabs .nav-pills .nav-link,
@@ -559,38 +559,47 @@
   padding: 7px 12px !important;
   height: auto !important;
   min-height: 0 !important;
-  color: var(--link) !important;
+  color: #2563EB !important;
   font-weight: 600 !important;
   font-size: 13.5px !important;
   line-height: 1.25 !important;
   background: none !important;
   border: 1px solid transparent !important;
-  border-radius: 8px !important;
-  border-bottom: 1px solid transparent !important;
+  border-radius: 9px !important;
   box-shadow: none !important;
   white-space: nowrap !important;
   text-decoration: none !important;
 }
 
+.rider-prof .rider-profile-tabs .nav-pills .nav-link::after,
+.rider-prof .rider-view-nav-scroll #mainNavigation .nav-link::after {
+  content: none !important;
+  display: none !important;
+}
+
 .rider-prof .rider-profile-tabs .nav-pills .nav-link:hover,
 .rider-prof .rider-view-nav-scroll #mainNavigation .nav-link:hover {
   background: #EFF6FF !important;
-  color: var(--link) !important;
+  color: #2563EB !important;
   border-color: transparent !important;
 }
 
 .rider-prof .rider-profile-tabs .nav-pills .nav-link.active,
-.rider-prof .rider-view-nav-scroll #mainNavigation .nav-link.active {
+.rider-prof .rider-view-nav-scroll #mainNavigation .nav-link.active,
+.rider-prof .rider-profile-tabs .nav-pills .nav-link.active:hover,
+.rider-prof .rider-view-nav-scroll #mainNavigation .nav-link.active:hover {
   background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
   border: 1px solid #C9DAFB !important;
   border-radius: 9px !important;
-  color: #0B2A5B !important;
+  color: #2563EB !important;
   font-weight: 700 !important;
   box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
 }
 
 .rider-prof .rider-profile-tabs .nav-pills .nav-link.active::after,
-.rider-prof .rider-view-nav-scroll #mainNavigation .nav-link.active::after {
+.rider-prof .rider-view-nav-scroll #mainNavigation .nav-link.active::after,
+.rider-prof .rider-profile-tabs .nav-pills .nav-link.active:hover::after,
+.rider-prof .rider-view-nav-scroll #mainNavigation .nav-link.active:hover::after {
   content: "" !important;
   display: block !important;
   position: absolute;
@@ -604,6 +613,13 @@
   border-right: 1.5px solid #1E4B8E;
   border-radius: 0 0 10px 10px;
   pointer-events: none;
+}
+
+.rider-prof .rider-profile-tabs .nav-pills .nav-link i,
+.rider-prof .rider-view-nav-scroll #mainNavigation .nav-link i,
+.rider-prof .rider-profile-tabs .nav-pills .nav-link i::before,
+.rider-prof .rider-view-nav-scroll #mainNavigation .nav-link i::before {
+  color: inherit !important;
 }
 
 /* Badge wrapper only positions — never paint its own red capsule */
@@ -661,7 +677,7 @@
   .rider-prof .rider-profile-tabs .nav-pills .nav-link,
   .rider-prof .rider-profile-tabs #mainNavigation .nav-link {
     background: none !important;
-    color: var(--link) !important;
+    color: #2563EB !important;
     border: 1px solid transparent !important;
     height: auto !important;
     min-height: 0 !important;
@@ -672,7 +688,7 @@
   .rider-prof .rider-profile-tabs #mainNavigation .nav-link.active {
     background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
     border: 1px solid #C9DAFB !important;
-    color: #0B2A5B !important;
+    color: #2563EB !important;
     box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
   }
 }
@@ -884,14 +900,20 @@
 /* ---------- Module cards (demo .mcard) ---------- */
 .rider-prof .rider-mcard,
 .rider-prof .card.rider-mcard {
-  background: #fff;
+  background: var(--bs-body-bg, #f8f7fa) !important;
   border: 1px solid #E2E8F2 !important;
   border-radius: 12px !important;
   overflow: hidden;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06) !important;
+  box-shadow: none !important;
   margin-bottom: 18px;
   display: flex;
   flex-direction: column;
+}
+
+.rider-prof .rider-mcard > .card-body,
+.rider-prof .rider-mcard > .rider-mbody,
+.rider-prof .rider-mcard > .rider-mbar {
+  background: transparent !important;
 }
 
 .rider-prof .rider-mhdr {
@@ -1073,7 +1095,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 16px 12px;
+  padding: 12px 0 12px;
   flex-wrap: wrap;
   flex-shrink: 0;
 }
@@ -1089,7 +1111,7 @@
 .rider-prof .rider-mbody,
 .rider-prof .rider-mcard > .card-body.rider-mbody,
 .rider-prof .card.card-action > .card-body.rider-mbody {
-  padding: 0 16px 16px !important;
+  padding: 0 0 12px !important;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -1144,9 +1166,9 @@
   /* keep demo action buttons from inheriting subtab button resets */
   position: relative !important;
   background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
-  border: 1px solid #C9DAFB !important;
+  border: 1px solid #93C5FD !important;
   border-radius: 9px !important;
-  color: #0B2A5B !important;
+  color: #2563EB !important;
   font-weight: 700 !important;
   height: auto !important;
   min-height: 0 !important;
@@ -1155,9 +1177,9 @@
 }
 
 .rider-prof .rider-subtabs .rider-subtabs-acts .rider-btn:hover {
-  background: #EFF6FF !important;
-  border-color: #C9DAFB !important;
-  color: #0B2A5B !important;
+  background: #2563EB !important;
+  border-color: #2563EB !important;
+  color: #fff !important;
 }
 
 .rider-prof .rider-subtabs .rider-subtabs-acts .rider-btn::after {
@@ -1243,7 +1265,7 @@
 }
 
 
-/* Buttons match active tab chip style */
+/* Buttons match active tab chip style — same blue as Upload */
 .rider-prof .rider-btn {
   position: relative;
   display: inline-flex;
@@ -1252,10 +1274,10 @@
   gap: 5px;
   height: auto;
   padding: 7px 12px;
-  border: 1px solid #C9DAFB;
+  border: 1px solid #93C5FD;
   border-radius: 9px;
   background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
-  color: #0B2A5B;
+  color: #2563EB;
   font-weight: 700;
   font-size: 13.5px;
   line-height: 1.25;
@@ -1263,6 +1285,7 @@
   text-decoration: none;
   box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
   cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
 }
 
 .rider-prof .rider-btn > i,
@@ -1275,6 +1298,14 @@
   opacity: 1 !important;
   visibility: visible !important;
   flex-shrink: 0;
+  color: #2563EB !important;
+}
+
+.rider-prof .rider-btn > i::before,
+.rider-prof .rider-btn > .ti::before,
+.rider-prof .rider-btn > .fa::before,
+.rider-prof .rider-btn > .fas::before {
+  color: #2563EB !important;
 }
 
 .rider-prof .rider-subtabs .rider-subtabs-acts .rider-btn > i,
@@ -1282,6 +1313,7 @@
 .rider-prof .rider-subtabs .rider-subtabs-acts .rider-btn > .fa,
 .rider-prof .rider-subtabs .rider-subtabs-acts .rider-btn > .fas {
   font-size: 18px !important;
+  color: #2563EB !important;
 }
 
 .rider-prof .rider-btn::after {
@@ -1292,17 +1324,35 @@
   bottom: -1px;
   height: 9px;
   border: 0;
-  border-bottom: 4px solid #1E4B8E;
-  border-left: 1.5px solid #1E4B8E;
-  border-right: 1.5px solid #1E4B8E;
+  border-bottom: 4px solid #2563EB;
+  border-left: 1.5px solid #2563EB;
+  border-right: 1.5px solid #2563EB;
   border-radius: 0 0 10px 10px;
   pointer-events: none;
+  transition: border-color .15s ease;
 }
 
 .rider-prof .rider-btn:hover {
-  background: #EFF6FF;
-  border-color: #C9DAFB;
-  color: #0B2A5B;
+  background: #2563EB !important;
+  border-color: #2563EB !important;
+  color: #fff !important;
+}
+
+.rider-prof .rider-btn:hover::after {
+  border-bottom-color: #1D4ED8;
+  border-left-color: #1D4ED8;
+  border-right-color: #1D4ED8;
+}
+
+.rider-prof .rider-btn:hover > i,
+.rider-prof .rider-btn:hover > .ti,
+.rider-prof .rider-btn:hover > .fa,
+.rider-prof .rider-btn:hover > .fas,
+.rider-prof .rider-btn:hover > i::before,
+.rider-prof .rider-btn:hover > .ti::before,
+.rider-prof .rider-btn:hover > .fa::before,
+.rider-prof .rider-btn:hover > .fas::before {
+  color: #fff !important;
 }
 
 .rider-prof .rider-btn.green {
@@ -1323,13 +1373,17 @@
 }
 
 .rider-prof .rider-field {
-  height: 40px;
+  box-sizing: border-box;
+  height: 34px;
+  min-height: 34px;
+  max-height: 34px;
   background: #fff;
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: 11px;
-  box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.28);
-  font-size: 14px;
+  padding: 0 12px;
+  border: 1px solid #93C5FD;
+  border-radius: 9px;
+  box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
+  font-size: 13.5px;
+  line-height: 1.25;
   color: #1F2937;
   outline: 0;
   width: 210px;
@@ -1448,11 +1502,54 @@
   border-bottom: 0 !important;
 }
 
-/* Pagination under table — keep separate rounded bar */
-.rider-prof .rider-mbody .pagination,
-.rider-prof .rider-mbody nav[role="navigation"],
-.rider-prof .rider-mbody .mt-4 {
-  margin-top: 14px !important;
+/* Pagination styles live in public/css/demo-pagination.css */
+
+/*
+ * Table-only AJAX loader.
+ * Never use .loading-overlay (position:fixed) inside DataTables — it covers the page.
+ * Hide DT's built-in processing node; show .rider-table-loading on the table wrap instead.
+ */
+.rider-prof .dataTables_processing {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.rider-prof .rider-tw,
+.rider-prof .rider-invoices-table-wrap,
+.rider-prof .rider-table-loading-host {
+  position: relative !important;
+}
+
+.rider-prof .rider-table-loading-host.is-loading::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  border-radius: 12px;
+  background: rgba(248, 247, 250, 0.72);
+  pointer-events: all;
+}
+
+.rider-prof .rider-table-loading-host.is-loading::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 31;
+  width: 2rem;
+  height: 2rem;
+  margin: -1rem 0 0 -1rem;
+  border: 0.2rem solid #BFDBFE;
+  border-right-color: #2563EB;
+  border-radius: 50%;
+  animation: rider-dt-spin 0.7s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes rider-dt-spin {
+  to { transform: rotate(360deg); }
 }
 
 /* Status pills */

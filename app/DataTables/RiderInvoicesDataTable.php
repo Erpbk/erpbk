@@ -125,10 +125,11 @@ class RiderInvoicesDataTable extends DataTable
       ->minifiedAjax()
       ->parameters([
         'dom' => "<'row'<'col-sm-12'tr>>" .
-          "<'row rider-inv-pager mt-3'<'col-sm-12 col-md-5'li><'col-sm-12 col-md-7'p>>",
+          "<'row rider-inv-pager mt-3'<'col-sm-12 col-md-5'il><'col-sm-12 col-md-7'p>>",
         'stateSave' => false,
         'ordering' => false,
         'pageLength' => 50,
+        'lengthMenu' => [[20, 50, 100, -1], [20, 50, 100, 'All']],
         'scrollX' => false,
         'autoWidth' => false,
         'responsive' => false,
@@ -138,8 +139,13 @@ class RiderInvoicesDataTable extends DataTable
           'search' => '',
           'searchPlaceholder' => 'Quick Search...',
           'lengthMenu' => '_MENU_',
-          'info' => 'Showing _START_–_END_ of _TOTAL_ entries',
-          'processing' => '<div class="loading-overlay"><div class="spinner-border text-primary" role="status"></div></div>'
+          'info' => 'Showing _START_-_END_ of _TOTAL_ entries',
+          'infoEmpty' => 'Showing 0 entries',
+          'paginate' => [
+            'previous' => '‹ Previous',
+            'next' => 'Next ›',
+          ],
+          'processing' => ''
         ],
       ]);
   }

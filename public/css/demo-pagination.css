@@ -1,0 +1,219 @@
+/**
+ * Shared demo pagination bar
+ * [Showing 1-50 of N …] [50▾]     [‹ Previous] [1] [2] […] [N] [Next ›]
+ * Separate rounded box below the table — not attached to table chrome.
+ */
+.rl-pager,
+.global-pagination-container .pagination-single-row,
+.rider-inv-pager.rl-pager-ready,
+.rider-prof .rider-inv-pager,
+.demo-pager {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 14px 0 0 !important;
+  padding: 10px 14px !important;
+  background: #fff !important;
+  border: 1px solid #D7E3F4 !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  float: none !important;
+}
+
+.rl-pager .info,
+.rl-pager-info,
+.gp-showing,
+.rider-inv-pager .dataTables_info {
+  color: #64748B !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  white-space: nowrap;
+  padding: 0 !important;
+  margin: 0 !important;
+  float: none !important;
+}
+
+.rl-pager > .d-flex,
+.rl-pager-left,
+.records-info,
+.rider-inv-pager > [class*="col-"]:first-child {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: auto !important;
+  max-width: none !important;
+  flex: 0 1 auto !important;
+  padding: 0 !important;
+  float: none !important;
+}
+
+.rl-per-page,
+.gp-per-page,
+.rider-inv-pager .dataTables_length select {
+  height: 34px !important;
+  min-width: 64px;
+  width: auto !important;
+  padding: 0 28px 0 10px !important;
+  border: 1px solid #C9D7EA !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  color: #2563EB !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+  display: inline-block !important;
+  line-height: 1.2 !important;
+}
+
+.rider-inv-pager .dataTables_length {
+  float: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.rider-inv-pager .dataTables_length label {
+  display: inline-flex !important;
+  align-items: center;
+  margin: 0 !important;
+  font-size: 0 !important;
+  color: transparent !important;
+  gap: 0;
+}
+
+.rl-pages,
+.pagination-links .pagination,
+.rider-inv-pager .dataTables_paginate,
+.rider-inv-pager .dataTables_paginate .pagination {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px !important;
+  margin: 0 0 0 auto !important;
+  padding: 0 !important;
+  list-style: none !important;
+  float: none !important;
+  text-align: right !important;
+}
+
+.rider-inv-pager > [class*="col-"]:last-child {
+  width: auto !important;
+  max-width: none !important;
+  flex: 1 1 auto !important;
+  padding: 0 !important;
+  float: none !important;
+  display: flex !important;
+  justify-content: flex-end;
+}
+
+/* Wrapper li — never draw a second border */
+.rl-pages .page-item,
+.pagination-links .page-item,
+.rider-inv-pager .paginate_button,
+.rider-inv-pager .page-item {
+  margin: 0 !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  float: none !important;
+}
+
+/* The chip itself */
+.rl-pg,
+.pagination-links .page-link,
+.rider-inv-pager .paginate_button > a,
+.rider-inv-pager .paginate_button > span,
+.rider-inv-pager .page-link,
+.rider-inv-pager a.paginate_button,
+.rider-inv-pager span.paginate_button {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 12px !important;
+  margin: 0 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  background: #fff !important;
+  color: #2563EB !important;
+  border: 1px solid #D5DEE9 !important;
+  border-radius: 8px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+  text-decoration: none !important;
+  cursor: pointer;
+}
+
+.rl-pg.cur,
+.pagination-links .page-item.active .page-link,
+.rider-inv-pager .paginate_button.current > a,
+.rider-inv-pager .paginate_button.current > span,
+.rider-inv-pager a.paginate_button.current,
+.rider-inv-pager span.paginate_button.current,
+.rider-inv-pager .page-item.active .page-link {
+  background: #2563EB !important;
+  border-color: #2563EB !important;
+  color: #fff !important;
+}
+
+.rl-pg.disabled,
+.pagination-links .page-item.disabled .page-link,
+.rider-inv-pager .paginate_button.disabled > a,
+.rider-inv-pager .paginate_button.disabled > span,
+.rider-inv-pager a.paginate_button.disabled,
+.rider-inv-pager span.paginate_button.disabled,
+.rider-inv-pager .page-item.disabled .page-link {
+  color: #94A3B8 !important;
+  background: #fff !important;
+  border-color: #E2E8F0 !important;
+  cursor: default !important;
+  pointer-events: none !important;
+  opacity: 1 !important;
+}
+
+.rl-pg:hover:not(.disabled):not(.cur),
+.pagination-links .page-item:not(.disabled):not(.active) .page-link:hover,
+.rider-inv-pager .paginate_button:not(.disabled):not(.current):hover > a,
+.rider-inv-pager a.paginate_button:not(.disabled):not(.current):hover,
+.rider-inv-pager .page-item:not(.disabled):not(.active) .page-link:hover {
+  background: #EFF6FF !important;
+  color: #2563EB !important;
+  border-color: #BFDBFE !important;
+}
+
+/* Host sits outside the table card */
+.rl-pager-host {
+  margin-top: 14px;
+}
+
+.rl-pager-host > .rl-pager,
+.rl-pager-host > .rider-inv-pager,
+.rl-pager-host > .global-pagination-container {
+  margin-top: 0 !important;
+}
+
+@media (max-width: 768px) {
+  .rl-pager,
+  .global-pagination-container .pagination-single-row,
+  .rider-prof .rider-inv-pager {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+
+  .rl-pages,
+  .pagination-links .pagination,
+  .rider-inv-pager .dataTables_paginate {
+    margin-left: 0 !important;
+    justify-content: center !important;
+  }
+}

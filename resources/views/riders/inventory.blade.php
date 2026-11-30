@@ -154,9 +154,9 @@
             </button>
             @isset($rider)
             <a href="{{ route('RiderInventory.clearanceCertificate', $rider->id) }}"
-                class="rider-btn green"
+                class="rider-btn"
                 target="_blank">
-                <i class="ti ti-certificate"></i>Clearance Certificate
+                <i class="ti ti-certificate"></i>Clearance
             </a>
             @endisset
         </div>

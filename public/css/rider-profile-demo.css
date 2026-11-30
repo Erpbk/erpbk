@@ -738,10 +738,16 @@
   border: 0 !important;
   border-left: 4px solid var(--gold) !important;
   border-radius: 0 !important;
-  padding: 11px 16px !important;
+  padding: 8px 14px !important;
+  min-height: 0 !important;
   font-size: 12px !important;
   font-weight: 700 !important;
   letter-spacing: 0.06em !important;
+}
+
+.rider-prof .rider-info-section .rider-info-group > .card > .card-header .rider-hic,
+.rider-prof .rider-info-section [data-rfp-entity="rider"] > .card > .card-header .rider-hic {
+  display: none !important;
 }
 
 .rider-prof .rider-info-section .rider-info-group > .card > .card-header b,
@@ -993,13 +999,19 @@
 .rider-prof .rider-info-section [data-rfp-entity="rider"] > .card > .card-header {
   display: flex !important;
   align-items: center !important;
-  gap: 16px !important;
-  padding: 14px 18px !important;
+  gap: 8px !important;
+  padding: 8px 14px !important;
   background: linear-gradient(100deg, #2F5FCF 0%, #3B7BE6 55%, #7AB0F5 100%) !important;
   border: 0 !important;
   border-left: 5px solid #F2A900 !important;
   border-radius: 0 !important;
-  min-height: 68px;
+  min-height: 0 !important;
+  height: auto !important;
+}
+
+.rider-prof .rider-info-section .rider-info-group > .card > .card-header .rider-hic,
+.rider-prof .rider-info-section [data-rfp-entity="rider"] > .card > .card-header .rider-hic {
+  display: none !important;
 }
 
 .rider-prof .rider-info-section .rider-info-group > .card > .card-header .rider-htt b,
@@ -1007,10 +1019,11 @@
 .rider-prof .rider-info-section .rider-info-group > .card > .card-header b,
 .rider-prof .rider-info-section [data-rfp-entity="rider"] > .card > .card-header b {
   color: #FFFFFF !important;
-  font-size: 17px !important;
+  font-size: 14px !important;
   font-weight: 800 !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
+  line-height: 1.2 !important;
 }
 
 .rider-prof .rider-info-section .rider-info-group > .card > .card-header .edit-btn,

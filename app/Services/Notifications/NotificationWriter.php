@@ -90,6 +90,16 @@ class NotificationWriter
             return null;
         }
 
+        // Keep one active bulletin item per cheque: dismiss prior unread/undismissed
+        // notices for the same source before creating the new one.
+        $this->dismissPriorChequeNotifications(
+            $companyId,
+            (int) $user->id,
+            $typeKey,
+            $sourceType,
+            $sourceId
+        );
+
         try {
             $notification = UserNotification::query()->create([
                 'company_id' => $companyId,
@@ -126,5 +136,59 @@ class NotificationWriter
         $this->deliveryDispatcher->dispatch($notification, $channels);
 
         return $notification;
+    }
+
+    /**
+     * When a new cheque notification is generated, dismiss any prior undismissed
+     * notifications for the same cheque so only one remains on the bulletin.
+     */
+    private function dismissPriorChequeNotifications(
+        int $companyId,
+        int $userId,
+        string $typeKey,
+        string $sourceType,
+        int|string|null $sourceId
+    ): void {
+        if (! str_starts_with($typeKey, 'cheques.')) {
+            return;
+        }
+
+        if ($sourceType !== 'cheques' || $sourceId === null || $sourceId === '' || $sourceId === 0 || $sourceId === '0') {
+            return;
+        }
+
+        $now = now();
+        $prior = fn () => UserNotification::query()
+            ->where('company_id', $companyId)
+            ->where('user_id', $userId)
+            ->where('source_type', 'cheques')
+            ->where('source_id', $sourceId)
+            ->undismissed();
+
+        // Mark unread rows read+dismissed (same as UserNotification::dismiss()).
+        $unreadDismissed = $prior()
+            ->whereNull('read_at')
+            ->update([
+                'dismissed_at' => $now,
+                'read_at' => $now,
+            ]);
+
+        // Already-read rows only need dismissed_at so they leave the bulletin.
+        $readDismissed = $prior()
+            ->whereNotNull('read_at')
+            ->update([
+                'dismissed_at' => $now,
+            ]);
+
+        $updated = $unreadDismissed + $readDismissed;
+        if ($updated > 0) {
+            Log::info('notification.dismissed_prior_cheque', [
+                'company_id' => $companyId,
+                'user_id' => $userId,
+                'source_id' => $sourceId,
+                'dismissed_count' => $updated,
+                'incoming_type' => $typeKey,
+            ]);
+        }
     }
 }

@@ -102,7 +102,7 @@ $visibleProfileVoucherTypes[$code] = $label;
     .rider-profile-actions-grid {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 10px;
         align-items: center;
         width: auto;
         max-width: 100%;
@@ -115,34 +115,49 @@ $visibleProfileVoucherTypes[$code] = $label;
         min-width: 0;
     }
 
-    /* Match Print / PDF outline buttons when outside .rider-prof scope */
+    /* Raised outline buttons (solid bottom edge) */
+    .rider-prof .rider-profile-actions-grid .rider-btn,
     .rider-profile-actions-grid .rider-btn {
-        display: inline-flex;
+        display: inline-flex !important;
         align-items: center;
         justify-content: center;
         gap: 7px;
-        height: 40px;
-        padding: 0 18px;
-        border: 1px solid #C7D2FE;
-        border-radius: 11px;
-        background: #fff;
-        color: #3B3FD8;
+        height: 38px;
+        padding: 0 16px;
+        border: 1.5px solid #A8B6F0 !important;
+        border-radius: 10px !important;
+        background: #fff !important;
+        color: #3B4FD8 !important;
         font-weight: 600;
-        font-size: 14px;
+        font-size: 13.5px;
         white-space: nowrap;
         text-decoration: none;
-        box-shadow: none;
         line-height: 1;
         cursor: pointer;
+        box-shadow: 0 3px 0 0 #1E3A8A !important;
+        transform: translateY(0);
+        transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease;
     }
 
-    .rider-profile-actions-grid .rider-btn:hover,
+    .rider-prof .rider-profile-actions-grid .rider-btn:hover,
+    .rider-profile-actions-grid .rider-btn:hover {
+        background: #F5F7FF !important;
+        color: #2F3FC4 !important;
+        border-color: #8FA0EA !important;
+    }
+
+    .rider-prof .rider-profile-actions-grid .rider-btn:active,
+    .rider-prof .rider-profile-actions-grid .rider-btn.open,
+    .rider-profile-actions-grid .rider-btn:active,
     .rider-profile-actions-grid .rider-btn.open {
-        background: #F2F4FF;
-        border-color: #3B3FD8;
-        color: #3B3FD8;
+        transform: translateY(3px);
+        box-shadow: 0 0 0 0 #1E3A8A !important;
+        background: #EEF1FF !important;
+        color: #2F3FC4 !important;
+        border-color: #8FA0EA !important;
     }
 
+    .rider-prof .rider-profile-actions-grid .rider-btn i,
     .rider-profile-actions-grid .rider-btn i {
         font-size: 16px;
         margin: 0;

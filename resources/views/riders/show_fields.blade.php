@@ -1,13 +1,5 @@
 @extends('riders.view')
 @section('page_content')
-<div class="d-flex justify-content-end gap-2 mb-3 rider-acts" id="rider-details-print-bar">
-  <button type="button" class="rider-btn" data-rider-print data-print-root="#rider-details-print-root" data-print-title="Rider Details">
-    <i class="ti ti-printer"></i>Print
-  </button>
-  <button type="button" class="rider-btn" data-rider-pdf data-print-root="#rider-details-print-root" data-print-title="Rider Details">
-    <i class="ti ti-file-type-pdf"></i>PDF
-  </button>
-</div>
 <div id="rider-details-print-root">
 @if(isset($fieldsByCategory) && count($fieldsByCategory) > 0)
   @include('riders.show_fields_by_category')

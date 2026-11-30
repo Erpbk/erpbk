@@ -3,7 +3,7 @@
 
 @section('content')
 @include('partials.entity_profile_styles')
-<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}?v=20261130j">
+<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}?v=20261130m">
 @include('riders.partials.design_modals')
 <style>
   .myform .required:after {
@@ -527,35 +527,33 @@
       gap: 0 !important;
     }
 
-    .rider-profile-tabs .nav-pills .nav-link,
-    .rider-profile-tabs #mainNavigation .nav-link {
-      padding: 0.32rem 0.45rem !important;
-      font-size: 0.78rem !important;
+    .rider-prof .rider-profile-tabs .nav-pills .nav-link,
+    .rider-prof .rider-profile-tabs #mainNavigation .nav-link {
+      height: 36px !important;
+      min-height: 36px !important;
+      padding: 0 14px !important;
+      font-size: 13px !important;
       font-weight: 600;
-      letter-spacing: 0.01em;
-      border-radius: 0.5rem !important;
-      color: #64748b !important;
-      background: #f8fafc !important;
-      border: 1px solid transparent !important;
-      border-bottom: 1px solid transparent !important;
+      border-radius: 11px !important;
+      color: #3B3FD8 !important;
+      background: #fff !important;
+      border: 1px solid #C7D2FE !important;
       box-shadow: none !important;
-      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .rider-profile-tabs .nav-pills .nav-link:hover,
-    .rider-profile-tabs #mainNavigation .nav-link:hover {
-      color: #1e4b8e !important;
-      background: #eff4fb !important;
-      border-color: #dbe5f3 !important;
+    .rider-prof .rider-profile-tabs .nav-pills .nav-link:hover,
+    .rider-prof .rider-profile-tabs #mainNavigation .nav-link:hover {
+      color: #3B3FD8 !important;
+      background: #F2F4FF !important;
+      border-color: #3B3FD8 !important;
     }
 
-    .rider-profile-tabs .nav-pills .nav-link.active,
-    .rider-profile-tabs #mainNavigation .nav-link.active {
-      color: #fff !important;
-      background: #1e4b8e !important;
-      border-color: #1e4b8e !important;
-      border-bottom-color: #1e4b8e !important;
-      box-shadow: 0 2px 8px rgba(30, 75, 142, 0.28) !important;
+    .rider-prof .rider-profile-tabs .nav-pills .nav-link.active,
+    .rider-prof .rider-profile-tabs #mainNavigation .nav-link.active {
+      color: #3B3FD8 !important;
+      background: #F2F4FF !important;
+      border-color: #3B3FD8 !important;
+      box-shadow: none !important;
     }
 
     .rider-profile-tabs #mainNavigation .nav-link i {
@@ -575,14 +573,16 @@
       padding-top: 1.3rem !important;
     }
 
-    .rider-profile-tabs .nav-pills .nav-link,
-    .rider-profile-tabs #mainNavigation .nav-link {
-      padding: 0.32rem 0.5rem !important;
-      font-size: 0.8rem !important;
+    .rider-prof .rider-profile-tabs .nav-pills .nav-link,
+    .rider-prof .rider-profile-tabs #mainNavigation .nav-link {
+      height: 40px !important;
+      min-height: 40px !important;
+      padding: 0 16px !important;
+      font-size: 14px !important;
     }
 
-    .rider-profile-tabs #mainNavigation .nav-link i {
-      font-size: 1.05rem !important;
+    .rider-prof .rider-profile-tabs #mainNavigation .nav-link i {
+      font-size: 16px !important;
     }
   }
 

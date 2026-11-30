@@ -104,8 +104,10 @@ $visibleProfileVoucherTypes[$code] = $label;
         flex-wrap: wrap;
         gap: 10px;
         align-items: center;
-        width: auto;
+        justify-content: flex-end;
+        width: 100%;
         max-width: 100%;
+        margin-left: auto;
     }
 
     .rider-profile-actions-grid > .rider-btn,
@@ -115,46 +117,49 @@ $visibleProfileVoucherTypes[$code] = $label;
         min-width: 0;
     }
 
-    /* Raised outline buttons (solid bottom edge) */
+    /* Match Print / PDF rider-btn exactly */
     .rider-prof .rider-profile-actions-grid .rider-btn,
     .rider-profile-actions-grid .rider-btn {
         display: inline-flex !important;
         align-items: center;
         justify-content: center;
         gap: 7px;
-        height: 38px;
-        padding: 0 16px;
-        border: 1.5px solid #A8B6F0 !important;
-        border-radius: 10px !important;
+        height: 40px;
+        min-height: 40px;
+        padding: 0 18px !important;
+        border: 1px solid #C7D2FE !important;
+        border-radius: 11px !important;
         background: #fff !important;
-        color: #3B4FD8 !important;
-        font-weight: 600;
-        font-size: 13.5px;
+        color: #3B3FD8 !important;
+        font-weight: 600 !important;
+        font-size: 14px !important;
         white-space: nowrap;
         text-decoration: none;
         line-height: 1;
         cursor: pointer;
-        box-shadow: 0 3px 0 0 #1E3A8A !important;
-        transform: translateY(0);
-        transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease;
+        box-shadow: none !important;
+        transform: none;
+        transition: background-color .12s ease, border-color .12s ease, color .12s ease;
     }
 
     .rider-prof .rider-profile-actions-grid .rider-btn:hover,
-    .rider-profile-actions-grid .rider-btn:hover {
-        background: #F5F7FF !important;
-        color: #2F3FC4 !important;
-        border-color: #8FA0EA !important;
+    .rider-profile-actions-grid .rider-btn:hover,
+    .rider-prof .rider-profile-actions-grid .rider-btn.open,
+    .rider-profile-actions-grid .rider-btn.open {
+        background: #F2F4FF !important;
+        color: #3B3FD8 !important;
+        border-color: #3B3FD8 !important;
+        box-shadow: none !important;
+        transform: none;
     }
 
     .rider-prof .rider-profile-actions-grid .rider-btn:active,
-    .rider-prof .rider-profile-actions-grid .rider-btn.open,
-    .rider-profile-actions-grid .rider-btn:active,
-    .rider-profile-actions-grid .rider-btn.open {
-        transform: translateY(3px);
-        box-shadow: 0 0 0 0 #1E3A8A !important;
-        background: #EEF1FF !important;
-        color: #2F3FC4 !important;
-        border-color: #8FA0EA !important;
+    .rider-profile-actions-grid .rider-btn:active {
+        background: #F2F4FF !important;
+        color: #3B3FD8 !important;
+        border-color: #3B3FD8 !important;
+        box-shadow: none !important;
+        transform: none;
     }
 
     .rider-prof .rider-profile-actions-grid .rider-btn i,

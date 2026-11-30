@@ -61,12 +61,14 @@
   border-radius: 12px !important;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06) !important;
   overflow: hidden;
-  padding: 14px 14px 18px !important;
+  /* Top padding matches tab row so Active/star lines up with nav links */
+  padding: 0 14px 18px !important;
 }
 .rider-prof .entity-view-card > .user-avatar-section,
 .rider-prof .entity-view-card > .card-body {
   padding-left: 0 !important;
   padding-right: 0 !important;
+  padding-top: 0 !important;
 }
 
 .rider-prof .entity-view-card-hero {
@@ -86,16 +88,18 @@
 .rider-prof .entity-view-card-top {
   display: flex !important;
   justify-content: space-between !important;
-  align-items: flex-start !important;
+  align-items: center !important;
   gap: 8px;
-  margin: 0 0 6px !important;
-  min-height: 28px;
+  margin: 0 0 8px !important;
+  padding-top: 8px !important;
+  min-height: 40px;
 }
 .rider-prof .entity-view-card-top-start {
   display: flex !important;
   align-items: center !important;
   gap: 6px;
   position: relative !important;
+  align-self: center !important;
 }
 .rider-prof .entity-view-card .rider-view-card-star {
   position: static !important;
@@ -123,8 +127,10 @@
   display: flex !important;
   flex-direction: column !important;
   align-items: flex-end !important;
-  gap: 2px !important;
+  justify-content: center !important;
+  gap: 1px !important;
   z-index: 1;
+  line-height: 1.15;
 }
 .rider-prof .entity-view-card-active {
   background: #22C55E !important;
@@ -469,8 +475,10 @@
 
 .rider-prof .rider-profile-tabs .card-body,
 .rider-prof .rider-view-nav-card .card-body {
-  padding: 6px 0 10px !important;
-  padding-top: 6px !important;
+  display: flex !important;
+  align-items: center !important;
+  min-height: 40px !important;
+  padding: 0 !important;
 }
 .rider-prof #cardBody.rider-info-section {
   background: transparent !important;
@@ -480,11 +488,19 @@
   padding: 0 !important;
 }
 
+.rider-prof .rider-view-nav-inner {
+  align-items: center !important;
+  min-height: 40px !important;
+  width: 100%;
+}
+
 .rider-prof .rider-view-nav-scroll {
-  padding-top: 6px !important;
+  padding-top: 8px !important;
+  padding-bottom: 2px !important;
   margin-top: 0 !important;
   max-width: calc(100% - 2.5rem) !important;
-  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: visible !important;
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
 }
@@ -494,55 +510,54 @@
   height: 0 !important;
 }
 
+/* Tabs match Print / PDF rider-btn outline style */
+.rider-prof .rider-view-nav-scroll #mainNavigation {
+  gap: 8px !important;
+}
+
 .rider-prof .rider-profile-tabs .nav-pills .nav-link,
 .rider-prof .rider-view-nav-scroll #mainNavigation .nav-link {
   position: relative !important;
   display: inline-flex !important;
   align-items: center !important;
-  gap: 5px !important;
-  padding: 7px 12px !important;
-  color: var(--link) !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 18px !important;
+  color: #3B3FD8 !important;
   font-weight: 600 !important;
-  font-size: 13.5px !important;
-  background: none !important;
-  border: 1px solid transparent !important;
-  border-radius: 8px !important;
-  border-bottom: 1px solid transparent !important;
+  font-size: 14px !important;
+  line-height: 1 !important;
+  background: #fff !important;
+  border: 1px solid #C7D2FE !important;
+  border-radius: 11px !important;
   box-shadow: none !important;
   white-space: nowrap !important;
+  text-decoration: none !important;
 }
 
 .rider-prof .rider-profile-tabs .nav-pills .nav-link:hover,
 .rider-prof .rider-view-nav-scroll #mainNavigation .nav-link:hover {
-  background: #EFF6FF !important;
-  color: var(--link) !important;
-  border-color: transparent !important;
+  background: #F2F4FF !important;
+  color: #3B3FD8 !important;
+  border-color: #3B3FD8 !important;
 }
 
 .rider-prof .rider-profile-tabs .nav-pills .nav-link.active,
 .rider-prof .rider-view-nav-scroll #mainNavigation .nav-link.active {
-  background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
-  border: 1px solid #C9DAFB !important;
-  border-radius: 9px !important;
-  color: #0B2A5B !important;
+  background: #F2F4FF !important;
+  border: 1px solid #3B3FD8 !important;
+  border-radius: 11px !important;
+  color: #3B3FD8 !important;
   font-weight: 700 !important;
-  box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
+  box-shadow: none !important;
 }
 
 .rider-prof .rider-profile-tabs .nav-pills .nav-link.active::after,
 .rider-prof .rider-view-nav-scroll #mainNavigation .nav-link.active::after {
-  content: "";
-  position: absolute;
-  left: -1px;
-  right: -1px;
-  bottom: -1px;
-  height: 9px;
-  border: 0;
-  border-bottom: 4px solid #1E4B8E;
-  border-left: 1.5px solid #1E4B8E;
-  border-right: 1.5px solid #1E4B8E;
-  border-radius: 0 0 10px 10px;
-  pointer-events: none;
+  display: none !important;
+  content: none !important;
 }
 
 /* Badge wrapper only positions — never paint its own red capsule */
@@ -599,17 +614,22 @@
 @media (max-width: 1199.98px) {
   .rider-prof .rider-profile-tabs .nav-pills .nav-link,
   .rider-prof .rider-profile-tabs #mainNavigation .nav-link {
-    background: none !important;
-    color: var(--link) !important;
-    border: 1px solid transparent !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 14px !important;
+    font-size: 13px !important;
+    background: #fff !important;
+    color: #3B3FD8 !important;
+    border: 1px solid #C7D2FE !important;
+    border-radius: 11px !important;
   }
 
   .rider-prof .rider-profile-tabs .nav-pills .nav-link.active,
   .rider-prof .rider-profile-tabs #mainNavigation .nav-link.active {
-    background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
-    border: 1px solid #C9DAFB !important;
-    color: #0B2A5B !important;
-    box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
+    background: #F2F4FF !important;
+    border-color: #3B3FD8 !important;
+    color: #3B3FD8 !important;
+    box-shadow: none !important;
   }
 }
 

@@ -892,14 +892,20 @@
   z-index: 1;
 }
 
-.rider-prof .rider-htt b {
-  color: #FFFFFF;
+.rider-prof .rider-htt b,
+.rider-prof .rider-mhdr .rider-htt b,
+.rider-prof .rt-ttl h1,
+.rider-prof .rt-head .rt-ttl h1 {
+  color: #FFFFFF !important;
   font-size: 17px;
   font-weight: 800;
 }
 
-.rider-prof .rider-htt span {
-  color: rgba(255, 255, 255, 0.92);
+.rider-prof .rider-htt span,
+.rider-prof .rider-mhdr .rider-htt span,
+.rider-prof .rt-ttl .sub,
+.rider-prof .rt-head .rt-ttl .sub {
+  color: rgba(255, 255, 255, 0.92) !important;
   font-size: 11px;
   margin-top: 3px;
 }

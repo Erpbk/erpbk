@@ -1079,6 +1079,7 @@
   flex: 0 0 auto;
 }
 
+/* Inactive = link style; active = raised btn (same as main profile tabs) */
 .rider-prof .rider-subtabs .nav-link,
 .rider-prof .rider-subtabs button:not(.rider-btn),
 .rider-prof .rider-subtabs .btn:not(.rider-btn) {
@@ -1087,22 +1088,22 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-width: 92px;
+  min-width: 0;
   padding: 7px 12px !important;
-  color: #0B2A5B !important;
+  color: #2563EB !important;
   font-weight: 600 !important;
   font-size: 13.5px !important;
-  background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
-  border: 1px solid #C9DAFB !important;
+  background: none !important;
+  border: 1px solid transparent !important;
   border-radius: 9px !important;
-  box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
+  box-shadow: none !important;
 }
 
 .rider-prof .rider-subtabs .nav-link:hover,
 .rider-prof .rider-subtabs button:not(.rider-btn):hover {
   background: #EFF6FF !important;
-  color: #0B2A5B !important;
-  border-color: #C9DAFB !important;
+  color: #2563EB !important;
+  border-color: transparent !important;
 }
 
 .rider-prof .rider-subtabs .nav-link.active,
@@ -1118,7 +1119,14 @@
 
 .rider-prof .rider-subtabs .nav-link::after,
 .rider-prof .rider-subtabs button:not(.rider-btn)::after {
-  content: "";
+  display: none !important;
+  content: none !important;
+}
+
+.rider-prof .rider-subtabs .nav-link.active::after,
+.rider-prof .rider-subtabs button:not(.rider-btn).active::after {
+  content: "" !important;
+  display: block !important;
   position: absolute;
   left: -1px;
   right: -1px;
@@ -1130,11 +1138,6 @@
   border-right: 1.5px solid #1E4B8E;
   border-radius: 0 0 10px 10px;
   pointer-events: none;
-  opacity: 0.35;
-}
-
-.rider-prof .rider-subtabs .nav-link.active::after,
-.rider-prof .rider-subtabs button:not(.rider-btn).active::after {
   opacity: 1;
 }
 
@@ -1490,14 +1493,13 @@
 
 .rider-prof .card.card-action > .nav-tabs .nav-link {
   position: relative;
-  min-width: 92px;
-  border: 1px solid #C9DAFB !important;
+  border: 1px solid transparent !important;
   border-radius: 9px !important;
-  color: #0B2A5B !important;
+  color: #2563EB !important;
   font-weight: 600 !important;
   padding: 7px 12px !important;
-  background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
-  box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
+  background: none !important;
+  box-shadow: none !important;
   justify-content: center;
 }
 

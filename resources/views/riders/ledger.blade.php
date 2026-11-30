@@ -109,8 +109,11 @@
 
 <style>
   .rider-prof .rider-ledger-bar {
+    display: flex;
     align-items: flex-end;
+    justify-content: space-between;
     gap: 12px;
+    flex-wrap: wrap;
   }
   .rider-prof .rider-ledger-filters {
     display: flex;
@@ -122,6 +125,7 @@
   .rider-prof .rider-ledger-filters .flabel {
     display: flex;
     flex-direction: column;
+    justify-content: flex-end;
     gap: 4px;
     margin: 0;
     font-size: 11px;
@@ -129,20 +133,37 @@
     color: #51627F;
     text-transform: uppercase;
     letter-spacing: .04em;
+    line-height: 1.2;
   }
   .rider-prof .rider-ledger-filters .rider-field {
     width: 148px;
-    height: 38px;
+    height: 40px;
+    min-height: 40px;
+  }
+  .rider-prof .rider-ledger-filters .rider-btn,
+  .rider-prof .rider-ledger-acts .rider-btn {
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 0 14px !important;
+    align-self: flex-end;
   }
   .rider-prof .rider-ledger-acts {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
     margin-left: auto;
   }
   .rider-prof .rider-ledger-acts .rider-inv-search-wrap {
     position: relative;
     width: 190px;
+    height: 40px;
+    align-self: flex-end;
   }
   .rider-prof .rider-ledger-acts .rider-inv-search-wrap .rider-field {
     width: 100%;
+    height: 40px;
+    min-height: 40px;
     padding-right: 34px;
   }
   .rider-prof .rider-ledger-acts .rider-inv-search-wrap i {

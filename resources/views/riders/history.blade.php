@@ -68,9 +68,20 @@ $printLabels = [
 'fuel' => 'Fuel',
 'inventory' => 'Inventory',
 ];
+$printCompanyLogo = trim((string) ($companyLogoUrl ?? ''));
+if ($printCompanyLogo === '' && !empty($companyModel?->logo)) {
+$printCompanyLogo = \App\Support\PublicStorageDisk::url($companyModel->logo) ?: storage_url($companyModel->logo);
+}
+$printCompanyBrand = trim((string) (\App\Helpers\Common::getSetting('company_short_name') ?? ''));
+if ($printCompanyBrand === '') {
+$printCompanyBrand = explode(' ', $printCompanyName)[0] ?: 'Company';
+}
 $historyPrintMeta = [
 'company' => [
 'name' => $printCompanyName,
+'brand' => $printCompanyBrand,
+'tagline' => trim((string) (\App\Helpers\Common::getSetting('company_tagline') ?? 'FAST DELIVERY')),
+'logo' => $printCompanyLogo,
 'trn' => $printCompanyTrn,
 'tel' => $printCompanyTel,
 'email' => $printCompanyEmail,
@@ -677,8 +688,11 @@ $historyPrintMeta = [
       const meta = activeHistoryMeta();
       const cfg = getPrintMeta() || {};
       if (!meta.pane) return;
-      const company = cfg.company || {};
-      const rider = cfg.rider || {};
+      const globalMeta = (window.RiderProfileUI && window.RiderProfileUI.getPrintMeta)
+        ? (window.RiderProfileUI.getPrintMeta() || {})
+        : {};
+      const company = Object.assign({}, cfg.company || {}, globalMeta.company || {});
+      const rider = Object.assign({}, globalMeta.rider || {}, cfg.rider || {});
       const counts = cfg.counts || {};
       const labels = cfg.labels || {};
       const sourceTable = meta.pane.querySelector('.rider-tw table') || meta.pane.querySelector('table');
@@ -691,39 +705,39 @@ $historyPrintMeta = [
         buildVatTableHtml(sourceTable) :
         ('<p style="text-align:center;color:#6B7280;padding:24px 0">' + escHtml(emptyMsg ? emptyMsg.textContent : 'No records to print.') + '</p>');
 
-      const coBits = [];
-      if (company.trn) coBits.push('TRN: ' + company.trn);
-      if (company.tel) coBits.push('Tel: ' + company.tel);
-      if (company.email) coBits.push(company.email);
-      const coLine2 = company.address || '';
+      const letterhead = (window.RiderProfileUI && window.RiderProfileUI.companyLetterheadHtml)
+        ? window.RiderProfileUI.companyLetterheadHtml(company)
+        : '';
+      const printMeta = Object.assign({}, globalMeta, cfg, {
+        company: company,
+        rider: rider,
+        issued: cfg.issued || globalMeta.issued || '',
+        reportType: 'RIDER HISTORY'
+      });
+      const html = (window.RiderProfileUI && window.RiderProfileUI.buildModulePrintHtml)
+        ? window.RiderProfileUI.buildModulePrintHtml(
+          sectionTitle,
+          tableHtml,
+          printMeta,
+          [{ label: countLabel, value: String(countValue) }],
+          (period ? [{ label: 'Section:', value: (meta.tabLabel || '').toUpperCase() }, { label: 'Period:', value: period }]
+            : [{ label: 'Section:', value: (meta.tabLabel || '').toUpperCase() }]).concat([
+            { label: 'Nationality:', value: rider.nationality || '—' },
+            { label: 'Date of Joining:', value: rider.doj || '—' },
+            { label: 'Phone:', value: rider.phone || '—' }
+          ])
+        )
+        : ('<div class="doc">' + letterhead + tableHtml + '</div>');
 
-      const html = '' +
-        '<div class="doc">' +
-        '<div class="head"><div class="lg"><b>EXPRESS</b><small>FAST DELIVERY</small></div>' +
-        '<div class="co"><h1>' + escHtml(company.name || 'Company') + '</h1>' +
-        '<div>' + escHtml(coBits.join(' · ')) + (coLine2 ? '<br>' + escHtml(coLine2) : '') + '</div></div><div></div></div>' +
-        '<div class="top"><table class="sum">' +
-        '<tr><td>Rider Name</td><td>' + escHtml(rider.name || '—') + '</td></tr>' +
-        '<tr><td>Rider ID</td><td>' + escHtml(rider.id || '—') + '</td></tr>' +
-        '<tr><td>Project / Client</td><td>' + escHtml(rider.project || '—') + '</td></tr>' +
-        '<tr><td>Bike Number</td><td>' + escHtml(rider.bike || '—') + '</td></tr>' +
-        '<tr><td>' + escHtml(countLabel) + '</td><td>' + escHtml(String(countValue)) + '</td></tr>' +
-        '</table><table>' +
-        '<tr><td>Date Issued:</td><td>' + escHtml(cfg.issued || '') + '</td></tr>' +
-        '<tr><td>Report Type:</td><td>RIDER HISTORY</td></tr>' +
-        '<tr><td>Section:</td><td>' + escHtml((meta.tabLabel || '').toUpperCase()) + '</td></tr>' +
-        (period ? '<tr><td>Period:</td><td>' + escHtml(period) + '</td></tr>' : '') +
-        '<tr><td>Nationality:</td><td>' + escHtml(rider.nationality || '—') + '</td></tr>' +
-        '<tr><td>Date of Joining:</td><td>' + escHtml(rider.doj || '—') + '</td></tr>' +
-        '<tr><td>Phone:</td><td>' + escHtml(rider.phone || '—') + '</td></tr>' +
-        '</table></div>' +
-        '<div class="title"><span></span><h2>' + escHtml(sectionTitle) + '</h2><span></span></div>' +
-        tableHtml +
-        '<div class="foot">Generated from FleetValue · ' + escHtml(rider.name || '') + ' (' + escHtml(rider.id || '') + ')</div>' +
-        '</div>';
-
-      const css = '' +
+      const css = (window.RiderProfileUI && window.RiderProfileUI.modulePrintCss)
+        ? (window.RiderProfileUI.modulePrintCss +
+          '.rider-pill,.badge{display:inline-block;border-radius:20px;padding:3px 10px;font-weight:700;font-size:11px}' +
+          '.p-blue,.bg-label-primary{background:#DBEAFE;color:#1D4ED8}.p-green,.bg-label-success{background:#DCFCE7;color:#15803D}' +
+          '.p-grey,.bg-label-secondary{background:#F1F5F9;color:#64748B}.p-red,.bg-label-danger{background:#FEE2E2;color:#B91C1C}' +
+          '.p-cyan,.bg-label-info{background:#CFFAFE;color:#0E7490}')
+        : ('' +
         '*{box-sizing:border-box}body{margin:0;font-family:Public Sans,Inter,Arial,sans-serif;color:#1F2937;background:#fff}' +
+        '.lg img{max-width:160px;max-height:56px;object-fit:contain}' +
         '.lg b{display:block;font-weight:900;font-style:italic;color:#1E3A8A;font-size:24px;line-height:1}' +
         '.lg small{display:block;font-size:8px;letter-spacing:3px;font-weight:700;color:#111;margin-top:2px}' +
         '.doc{padding:14px 12px}.head{display:grid;grid-template-columns:180px 1fr 180px;align-items:center;padding-bottom:14px;border-bottom:3px solid #2563EB}' +
@@ -737,7 +751,7 @@ $historyPrintMeta = [
         '.p-blue,.bg-label-primary{background:#DBEAFE;color:#1D4ED8}.p-green,.bg-label-success{background:#DCFCE7;color:#15803D}' +
         '.p-grey,.bg-label-secondary{background:#F1F5F9;color:#64748B}.p-red,.bg-label-danger{background:#FEE2E2;color:#B91C1C}' +
         '.p-cyan,.bg-label-info{background:#CFFAFE;color:#0E7490}.foot{margin-top:16px;color:#6B7280;font-size:10.5px;text-align:center}' +
-        '@page{size:A4 landscape;margin:10mm}@media print{.doc{padding:0}}';
+        '@page{size:A4 landscape;margin:10mm}@media print{.doc{padding:0}}');
 
       if (window.RiderProfileUI && typeof window.RiderProfileUI.openPrintPreview === 'function') {
         window.RiderProfileUI.openPrintPreview({

@@ -243,33 +243,49 @@
     return '<pre style="white-space:pre-wrap;font:400 12px/1.5 Public Sans,sans-serif;margin:0">' + escPrint(text) + '</pre>';
   }
 
-  function buildModulePrintHtml(title, bodyHtml, meta) {
+  function metaRowsHtml(rows) {
+    return (rows || []).map(function (row) {
+      if (!row || !row.label) return '';
+      return '<tr><td>' + escPrint(row.label) + '</td><td>' + escPrint(row.value == null ? '—' : row.value) + '</td></tr>';
+    }).join('');
+  }
+
+  function buildModulePrintHtml(title, bodyHtml, meta, extraLeftRows, extraRightRows) {
     meta = meta || {};
     var company = meta.company || {};
     var rider = meta.rider || {};
-    var coLines = [];
-    if (company.trn) coLines.push('TRN: ' + company.trn);
-    if (company.tel) coLines.push('Tel: ' + company.tel);
-    if (company.email) coLines.push('Email: ' + company.email);
-    if (company.address) coLines.push(company.address);
+    extraLeftRows = extraLeftRows || [];
+    extraRightRows = extraRightRows || [];
+
+    var leftRows = [
+      { label: 'Rider Name', value: rider.name || '—' },
+      { label: 'Rider ID', value: rider.id || '—' },
+      { label: 'Project / Client', value: rider.project || '—' }
+    ].concat(extraLeftRows);
+    if (!extraLeftRows.some(function (r) { return /bike/i.test(String((r && r.label) || '')); })
+      && !extraRightRows.some(function (r) { return /bike/i.test(String((r && r.label) || '')); })) {
+      leftRows.push({ label: 'Bike Number', value: rider.bike || '—' });
+    }
+
+    var rightRows = [
+      { label: 'Date Issued:', value: meta.issued || '' },
+      { label: 'Report Type:', value: (meta.reportType || title || 'REPORT').toUpperCase() }
+    ].concat(extraRightRows);
+    if (!extraRightRows.some(function (r) { return /nationality/i.test(String((r && r.label) || '')); })) {
+      rightRows = rightRows.concat([
+        { label: 'Nationality:', value: rider.nationality || '—' },
+        { label: 'Date of Joining:', value: rider.doj || '—' },
+        { label: 'Phone:', value: rider.phone || '—' }
+      ]);
+    }
+
     return ''
       + '<div class="doc">'
-      + '<div class="head">'
-      + '<div class="lg"><b>EXPRESS</b><small>FAST DELIVERY</small></div>'
-      + '<div class="co"><h1>' + escPrint(company.name || 'Company') + '</h1>'
-      + '<div class="co-meta">' + coLines.map(function (l) { return '<div>' + escPrint(l) + '</div>'; }).join('') + '</div></div>'
-      + '<div class="head-right"></div></div>'
+      + companyLetterheadHtml(company)
       + '<div class="top"><table class="sum">'
-      + '<tr><td>Rider Name</td><td>' + escPrint(rider.name || '—') + '</td></tr>'
-      + '<tr><td>Rider ID</td><td>' + escPrint(rider.id || '—') + '</td></tr>'
-      + '<tr><td>Project / Client</td><td>' + escPrint(rider.project || '—') + '</td></tr>'
-      + '<tr><td>Bike Number</td><td>' + escPrint(rider.bike || '—') + '</td></tr>'
+      + metaRowsHtml(leftRows)
       + '</table><table>'
-      + '<tr><td>Date Issued:</td><td>' + escPrint(meta.issued || '') + '</td></tr>'
-      + '<tr><td>Report Type:</td><td>' + escPrint((title || 'REPORT').toUpperCase()) + '</td></tr>'
-      + '<tr><td>Nationality:</td><td>' + escPrint(rider.nationality || '—') + '</td></tr>'
-      + '<tr><td>Date of Joining:</td><td>' + escPrint(rider.doj || '—') + '</td></tr>'
-      + '<tr><td>Phone:</td><td>' + escPrint(rider.phone || '—') + '</td></tr>'
+      + metaRowsHtml(rightRows)
       + '</table></div>'
       + '<div class="title"><span></span><h2>' + escPrint(title || 'Report') + '</h2><span></span></div>'
       + bodyHtml
@@ -281,11 +297,13 @@
     + '*{box-sizing:border-box}'
     + 'body{margin:0;background:#fff;color:#111827;font-family:"Public Sans",Inter,Segoe UI,Arial,sans-serif}'
     + '.doc{padding:28px 30px 36px;max-width:1200px;margin:0 auto}'
+    + '.lg{display:flex;align-items:center;justify-content:flex-start;min-height:64px}'
+    + '.lg img{max-width:180px;max-height:64px;object-fit:contain;display:block}'
     + '.lg b{display:block;font-weight:900;font-style:italic;color:#1E3A8A;font-size:34px;line-height:1;letter-spacing:-.02em}'
     + '.lg small{display:block;font-size:11px;letter-spacing:3.5px;font-weight:800;color:#0F172A;margin-top:4px}'
     + '.head{display:grid;grid-template-columns:220px 1fr 220px;align-items:center;gap:16px;padding-bottom:18px;border-bottom:4px solid #2563EB;margin-bottom:8px}'
-    + '.co{text-align:center}.co h1{margin:0 0 10px;color:#2563EB;font-size:32px;font-weight:800;line-height:1.15}'
-    + '.co-meta{color:#4B5563;font-size:14px;line-height:1.75;font-weight:500}'
+    + '.co{text-align:center}.co h1{margin:0 0 10px;color:#2563EB;font-size:28px;font-weight:800;line-height:1.15}'
+    + '.co-meta{color:#4B5563;font-size:13px;line-height:1.75;font-weight:500}'
     + '.top{display:grid;grid-template-columns:1fr 1fr;gap:42px;margin:26px 0 28px}'
     + '.top table{width:100%;border-collapse:collapse;font-size:15px}'
     + '.top td{padding:10px 14px;border-bottom:1px solid #E5E7EB;line-height:1.4;vertical-align:top}'
@@ -294,7 +312,7 @@
     + '.top tr:last-child td{border-bottom:2.5px solid #111}'
     + '.title{display:flex;align-items:center;gap:22px;margin:8px 0 20px}'
     + '.title span{flex:0 0 110px;height:7px;background:#F2C200;border-radius:2px}'
-    + '.title h2{margin:0;flex:1;text-align:center;font-size:30px;font-weight:700;color:#0F172A;letter-spacing:-.01em}'
+    + '.title h2{margin:0;flex:1;text-align:center;font-size:28px;font-weight:700;color:#0F172A;letter-spacing:-.01em}'
     + '.tbl{width:100%;border-collapse:collapse;font-size:14px;table-layout:auto}'
     + '.tbl th{padding:14px 10px;border-bottom:2.5px solid #111;text-align:left;white-space:nowrap;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;color:#111}'
     + '.tbl td{padding:12px 10px;border-bottom:1px solid #E5E7EB;vertical-align:top;color:#1F2937;line-height:1.45}'
@@ -302,13 +320,38 @@
     + '.tbl .wrap{white-space:normal!important;min-width:240px;max-width:460px}'
     + '.tbl .num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}'
     + '.tbl th.num{text-align:right}'
+    + '.tbl .ctr{text-align:center}'
+    + '.tbl .bad{color:#D97706;font-weight:700}'
+    + '.tbl .ok{color:#0F172A;font-weight:700}'
     + '.tbl tr.fwd td{background:#FEF9C3;font-weight:700}'
     + '.tbl tr.tot td{background:#F1F5F9;font-weight:800;border-top:2px solid #111}'
     + '.foot{margin-top:22px;color:#6B7280;font-size:12px;text-align:center;padding-top:10px;border-top:1px solid #E5E7EB}'
     + '@page{size:A4 landscape;margin:10mm}'
     + '@media print{body{background:#fff}.doc{padding:0;max-width:none}}';
 
+  function companyLetterheadHtml(company) {
+    company = company || {};
+    var coLines = [];
+    if (company.trn) coLines.push('TRN: ' + company.trn);
+    if (company.tel) coLines.push('Tel: ' + company.tel);
+    if (company.email) coLines.push('Email: ' + company.email);
+    if (company.address) coLines.push(company.address);
+    var logoHtml = company.logo
+      ? '<img src="' + escPrint(company.logo) + '" alt="' + escPrint(company.name || 'Logo') + '">'
+      : ('<b>' + escPrint(company.brand || 'COMPANY') + '</b><small>' + escPrint(company.tagline || 'FAST DELIVERY') + '</small>');
+    return ''
+      + '<div class="head">'
+      + '<div class="lg">' + logoHtml + '</div>'
+      + '<div class="co"><h1>' + escPrint(company.name || 'Company') + '</h1>'
+      + '<div class="co-meta">' + coLines.map(function (l) { return '<div>' + escPrint(l) + '</div>'; }).join('') + '</div></div>'
+      + '<div class="head-right"></div></div>';
+  }
+
   window.RiderProfileUI = {
+    getPrintMeta: getRiderPrintMeta,
+    companyLetterheadHtml: companyLetterheadHtml,
+    buildModulePrintHtml: buildModulePrintHtml,
+    modulePrintCss: MODULE_PRINT_CSS,
     openPrintPreview: function (opts) {
       opts = opts || {};
       var mode = opts.mode || 'print';
@@ -334,7 +377,16 @@
           + css
           + '</style></head><body>' + html + '</body></html>';
       }
-      if (printModal) printModal.hidden = false;
+      if (printModal) {
+        // Keep fixed overlay above layout transforms / overflow clipping
+        if (printModal.parentNode !== document.body) {
+          document.body.appendChild(printModal);
+        }
+        printModal.removeAttribute('hidden');
+        printModal.hidden = false;
+        printModal.style.display = 'flex';
+        printModal.style.zIndex = '2000';
+      }
     },
     printModule: function (opts) {
       opts = opts || {};
@@ -342,8 +394,11 @@
       if (typeof root === 'string') root = document.querySelector(root);
       if (!root && opts.rootId) root = document.getElementById(opts.rootId);
       var title = opts.title || 'Rider Report';
+      var meta = Object.assign({}, getRiderPrintMeta(), opts.meta || {});
       var bodyHtml = typeof opts.html === 'string' ? opts.html : buildModuleBodyHtml(root);
-      var html = buildModulePrintHtml(title, bodyHtml, getRiderPrintMeta());
+      var html = typeof opts.fullHtml === 'string'
+        ? opts.fullHtml
+        : buildModulePrintHtml(title, bodyHtml, meta, opts.extraLeftRows || [], opts.extraRightRows || []);
       this.openPrintPreview({
         mode: opts.mode || 'print',
         title: title,
@@ -352,7 +407,10 @@
       });
     },
     closePrintPreview: function () {
-      if (printModal) printModal.hidden = true;
+      if (!printModal) return;
+      printModal.hidden = true;
+      printModal.setAttribute('hidden', '');
+      printModal.style.display = 'none';
     },
     openForm: function (key) {
       var f = FORMS[key];

@@ -16,9 +16,20 @@
     ?? config('app.name')
     ?? 'Company'
   ));
+  $printCompanyLogo = trim((string) ($companyLogoUrl ?? ''));
+  if ($printCompanyLogo === '' && !empty($companyModel?->logo)) {
+    $printCompanyLogo = \App\Support\PublicStorageDisk::url($companyModel->logo) ?: storage_url($companyModel->logo);
+  }
+  $printCompanyBrand = trim((string) (\App\Helpers\Common::getSetting('company_short_name') ?? ''));
+  if ($printCompanyBrand === '') {
+    $printCompanyBrand = explode(' ', $printCompanyName)[0] ?: 'Company';
+  }
   $invoicePrintMeta = [
     'company' => [
       'name' => $printCompanyName,
+      'brand' => $printCompanyBrand,
+      'tagline' => trim((string) (\App\Helpers\Common::getSetting('company_tagline') ?? 'FAST DELIVERY')),
+      'logo' => $printCompanyLogo,
       'trn' => trim((string) (\App\Helpers\Common::getSetting('vat_number') ?? $companyModel->ntn_number ?? '')),
       'tel' => trim((string) (\App\Helpers\Common::getSetting('company_phone') ?? '')),
       'email' => trim((string) (\App\Helpers\Common::getSetting('company_email') ?? '')),
@@ -273,8 +284,11 @@
       var card = document.getElementById('rider-invoices-card');
       var cfg = {};
       try { cfg = JSON.parse(card.getAttribute('data-print-meta') || '{}'); } catch (e) {}
-      var company = cfg.company || {};
-      var rider = cfg.rider || {};
+      var globalMeta = (window.RiderProfileUI && window.RiderProfileUI.getPrintMeta)
+        ? (window.RiderProfileUI.getPrintMeta() || {})
+        : {};
+      var company = Object.assign({}, cfg.company || {}, globalMeta.company || {});
+      var rider = Object.assign({}, globalMeta.rider || {}, cfg.rider || {});
       var stats = cfg.stats || {};
       var table = document.querySelector('#rider-invoices-table');
       var clone = table ? table.cloneNode(true) : null;
@@ -289,47 +303,25 @@
         ? '<table class="tbl">' + clone.innerHTML + '</table>'
         : '<p style="text-align:center;color:#6B7280">No invoices found</p>';
 
-      var coBits = [];
-      if (company.trn) coBits.push('TRN: ' + company.trn);
-      if (company.tel) coBits.push('Tel: ' + company.tel);
-      if (company.email) coBits.push(company.email);
-
-      var html = ''
-        + '<div class="doc">'
-        + '<div class="head"><div class="lg"><b>EXPRESS</b><small>FAST DELIVERY</small></div>'
-        + '<div class="co"><h1>' + esc(company.name || 'Company') + '</h1>'
-        + '<div>' + esc(coBits.join(' · ')) + (company.address ? '<br>' + esc(company.address) : '') + '</div></div><div></div></div>'
-        + '<div class="top"><table class="sum">'
-        + '<tr><td>Rider Name</td><td>' + esc(rider.name || '—') + '</td></tr>'
-        + '<tr><td>Rider ID</td><td>' + esc(rider.id || '—') + '</td></tr>'
-        + '<tr><td>Project / Client</td><td>' + esc(rider.project || '—') + '</td></tr>'
-        + '<tr><td>Invoices</td><td>' + esc(String(stats.total || 0)) + ' · Paid <b>' + esc(String(stats.paid || 0)) + '</b> · Unpaid <b>' + esc(String(stats.unpaid || 0)) + '</b></td></tr>'
-        + '<tr class="tot"><td>Balance Due</td><td>' + esc(Number(stats.balance || 0).toFixed(2)) + '</td></tr>'
-        + '</table><table>'
-        + '<tr><td>Date Issued:</td><td>' + esc(cfg.issued || '') + '</td></tr>'
-        + '<tr><td>Report Type:</td><td>RIDER INVOICES</td></tr>'
-        + (cfg.month ? '<tr><td>Billing Month:</td><td>' + esc(cfg.month) + '</td></tr>' : '')
-        + '</table></div>'
-        + '<div class="title"><span></span><h2>Rider Invoices Statement</h2><span></span></div>'
-        + tableHtml
-        + '<div class="foot">Generated from FleetValue · ' + esc(rider.name || '') + ' (' + esc(rider.id || '') + ')</div>'
-        + '</div>';
-
-      var css = ''
-        + '*{box-sizing:border-box}body{margin:0;font-family:Public Sans,Inter,Arial,sans-serif;color:#1F2937;background:#fff}'
-        + '.lg b{display:block;font-weight:900;font-style:italic;color:#1E3A8A;font-size:24px;line-height:1}'
-        + '.lg small{display:block;font-size:8px;letter-spacing:3px;font-weight:700;color:#111;margin-top:2px}'
-        + '.doc{padding:14px 12px}.head{display:grid;grid-template-columns:180px 1fr 180px;align-items:center;padding-bottom:14px;border-bottom:3px solid #2563EB}'
-        + '.co{text-align:center}.co h1{margin:0 0 6px;color:#2563EB;font-size:24px}.co div{color:#4B5563;font-size:13px;line-height:1.7}'
-        + '.top{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:18px 0 20px}.top table{width:100%;border-collapse:collapse;font-size:13px}'
-        + '.top td{padding:5px 12px;border-bottom:1px solid #E5E7EB}.top td:last-child{text-align:right;font-weight:600}.top tr:last-child td,.sum tr.tot td{border-bottom:2px solid #111;font-weight:700}'
-        + '.title{display:flex;align-items:center;gap:20px;margin:4px 0 14px}.title span{width:80px;height:5px;background:#F2C200}.title h2{margin:0;font-size:22px;font-weight:600}'
-        + '.tbl{width:100%;border-collapse:collapse;font-size:12px}.tbl th{padding:9px 7px;border-bottom:2px solid #111;text-align:left;white-space:nowrap}'
-        + '.tbl td{padding:8px 7px;border-bottom:1px solid #E5E7EB;vertical-align:top}'
-        + '.rider-inv-bal{color:#2563EB;font-weight:800}.invoice-status-badge{display:inline-block;border-radius:20px;padding:4px 12px;font-weight:700;font-size:11px}'
-        + '.invoice-status-paid{background:#DCFCE7;color:#15803D}.invoice-status-unpaid{background:#FEE2E2;color:#B91C1C}'
-        + '.foot{margin-top:16px;color:#6B7280;font-size:10.5px;text-align:center}'
-        + '@page{size:A4 landscape;margin:10mm}@media print{.doc{padding:0}}';
+      var printMeta = Object.assign({}, globalMeta, cfg, {
+        company: company,
+        rider: rider,
+        issued: cfg.issued || globalMeta.issued || '',
+        reportType: 'RIDER INVOICES'
+      });
+      var leftExtras = [
+        { label: 'Invoices', value: String(stats.total || 0) + ' · Paid ' + String(stats.paid || 0) + ' · Unpaid ' + String(stats.unpaid || 0) },
+        { label: 'Balance Due', value: Number(stats.balance || 0).toFixed(2) }
+      ];
+      var rightExtras = cfg.month ? [{ label: 'Billing Month:', value: cfg.month }] : [];
+      var html = (window.RiderProfileUI && window.RiderProfileUI.buildModulePrintHtml)
+        ? window.RiderProfileUI.buildModulePrintHtml('Rider Invoices Statement', tableHtml, printMeta, leftExtras, rightExtras)
+        : tableHtml;
+      var css = (window.RiderProfileUI && window.RiderProfileUI.modulePrintCss)
+        ? (window.RiderProfileUI.modulePrintCss
+          + '.rider-inv-bal{color:#2563EB;font-weight:800}.invoice-status-badge{display:inline-block;border-radius:20px;padding:4px 12px;font-weight:700;font-size:11px}'
+          + '.invoice-status-paid{background:#DCFCE7;color:#15803D}.invoice-status-unpaid{background:#FEE2E2;color:#B91C1C}')
+        : '';
 
       if (window.RiderProfileUI && window.RiderProfileUI.openPrintPreview) {
         window.RiderProfileUI.openPrintPreview({ mode: mode, title: 'Rider Invoices Statement', html: html, css: css });

@@ -3,7 +3,7 @@
 
 @section('content')
 @include('partials.entity_profile_styles')
-<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}?v=20261130at">
+<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}?v=20261201a">
 @include('riders.partials.design_modals')
 <style>
   .myform .required:after {
@@ -1233,9 +1233,21 @@ $printMetaProject = trim((string) (company_table('customers')->where('id', $resu
 if ($printMetaProject === '') {
 $printMetaProject = '—';
 }
+$printMetaLogo = trim((string) ($companyLogoUrl ?? ''));
+if ($printMetaLogo === '' && !empty($printMetaCompany?->logo)) {
+$printMetaLogo = \App\Support\PublicStorageDisk::url($printMetaCompany->logo) ?: storage_url($printMetaCompany->logo);
+}
+$printMetaBrand = trim((string) (\App\Helpers\Common::getSetting('company_short_name') ?? ''));
+if ($printMetaBrand === '') {
+$printMetaBrand = trim((string) ($printMetaCompany->name ?? 'Company'));
+$printMetaBrand = explode(' ', $printMetaBrand)[0] ?: 'Company';
+}
 $riderPrintMeta = [
 'company' => [
 'name' => trim((string) ($printMetaCompany->name ?? \App\Helpers\Common::getSetting('company_name') ?? config('app.name') ?? 'Company')),
+'brand' => $printMetaBrand,
+'tagline' => trim((string) (\App\Helpers\Common::getSetting('company_tagline') ?? 'FAST DELIVERY')),
+'logo' => $printMetaLogo,
 'trn' => trim((string) (\App\Helpers\Common::getSetting('vat_number') ?? $printMetaCompany->ntn_number ?? '')),
 'tel' => trim((string) (\App\Helpers\Common::getSetting('company_phone') ?? '')),
 'email' => trim((string) (\App\Helpers\Common::getSetting('company_email') ?? '')),

@@ -1156,6 +1156,11 @@
   overflow: hidden !important;
 }
 
+/* Rider ledger height fill is controlled in ledger.blade.php (sidebar-aligned) */
+.rider-prof .rider-ledger-card.rider-mcard {
+  max-height: none !important;
+}
+
 .rider-prof .rider-mbody .tab-pane > p.text-muted {
   padding: 4px 0 12px;
 }
@@ -1931,7 +1936,7 @@
 .rider-prof .rider-dt-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 
 .rider-print-modal {
-  position: fixed; inset: 0; z-index: 1090; background: rgba(15,23,42,.28);
+  position: fixed; inset: 0; z-index: 2000; background: rgba(15,23,42,.28);
   display: flex; justify-content: flex-end;
 }
 .rider-print-modal[hidden] { display: none !important; }

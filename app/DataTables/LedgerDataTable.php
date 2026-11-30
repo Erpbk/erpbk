@@ -65,7 +65,7 @@ class LedgerDataTable extends DataTable
             'balance' => $isRiderLedger
                 ? '<b>' . number_format($openingBalance, 2) . '</b>'
                 : number_format($openingBalance, 2),
-            'DT_RowClass' => $isRiderLedger ? 'rider-ledger-forward' : null,
+            'DT_RowClass' => $isRiderLedger ? 'rider-ledger-forward' : '',
         ];
 
         // Process transactions and maintain running balance
@@ -455,20 +455,31 @@ class LedgerDataTable extends DataTable
                     : number_format($runningBalance, 2),
             ];
         }
-        $data[] = [
-            'date' => '',
-            'account_name' => '',
-            'reference_number' => '',
-            'billing_month' => '',
-            'voucher' => '',
-            'narration' => '<b>Total</b>',
-            'debit' => '<b>' . number_format($totalDebit, 2) . '</b>',
-            'credit' => '<b>' . number_format($totalCredit, 2) . '</b>',
-            'balance' => '<b>' . number_format($runningBalance, 2) . '</b>',
-            'DT_RowClass' => $isRiderLedger ? 'rider-ledger-total' : null,
-        ];
+        // Rider profile shows Total in a fixed bar under the table (ledger.blade.php).
+        // Other ledgers keep Total as the final data row.
+        if (! $isRiderLedger) {
+            $data[] = [
+                'date' => '',
+                'account_name' => '',
+                'reference_number' => '',
+                'billing_month' => '',
+                'voucher' => '',
+                'narration' => '<b>Total</b>',
+                'debit' => '<b>' . number_format($totalDebit, 2) . '</b>',
+                'credit' => '<b>' . number_format($totalCredit, 2) . '</b>',
+                'balance' => '<b>' . number_format($runningBalance, 2) . '</b>',
+                'DT_RowClass' => '',
+            ];
+        }
 
-        return datatables()->of($data)->rawColumns(['date', 'debit', 'credit', 'balance', 'narration', 'voucher', 'billing_month']);
+        return datatables()
+            ->of($data)
+            ->rawColumns(['date', 'debit', 'credit', 'balance', 'narration', 'voucher', 'billing_month'])
+            ->with([
+                'ledger_total_debit' => number_format($totalDebit, 2),
+                'ledger_total_credit' => number_format($totalCredit, 2),
+                'ledger_closing_balance' => number_format($runningBalance, 2),
+            ]);
     }
 
     /**
@@ -555,8 +566,9 @@ class LedgerDataTable extends DataTable
         $creditIdx = $isRiderLedger ? 6 : 7;
         $balanceIdx = $isRiderLedger ? 7 : 8;
 
+        // Rider ledger uses a custom demo pager in ledger.blade.php (not DataTables i/l/p).
         $dom = $isRiderLedger
-            ? "<'row'<'col-md-12'tr>>" . "<'row'<'col-md-5'i l><'col-md-7'p>>"
+            ? 't'
             : "<'row'<'col-md-6'><'col-md-6 d-flex justify-content-end'B>>" .
                 "<'row'<'col-md-6'><'col-md-6'f>>" .
                 "<'row'<'col-md-12'tr>>" .
@@ -580,22 +592,60 @@ class LedgerDataTable extends DataTable
             ],
         ];
 
-        return $this->builder()
-            ->columns($this->getColumns())
-            ->minifiedAjax()
-            ->parameters([
-                'dom' => $dom,
-                'order' => [[0, 'asc']],
-                'ordering' => false,
-                'pageLength' => 50,
-                'lengthMenu' => [
-                    [50, 100, 150, 200, -1],
+        $parameters = [
+            'dom' => $dom,
+            'ordering' => false,
+            'order' => [],
+            // Collection engine treats length=-1 as 10 — use a large page size for "All".
+            'pageLength' => 50,
+            'lengthMenu' => $isRiderLedger
+                ? [[25, 50, 100, 1000], [25, 50, 100, 'All']]
+                : [
+                    [50, 100, 150, 200, 1000],
                     [50, 100, 150, 200, 'All'],
                 ],
-                'stateSave' => false,
-                'responsive' => true,
-                'autoWidth' => false,
-                'footerCallback' => "function(row, data, start, end, display) {
+            'stateSave' => false,
+            'responsive' => false,
+            'scrollX' => false,
+            'autoWidth' => false,
+            'initComplete' => "function(settings, json) {
+                  window.getLedgerParams = function(){
+                    var params = new URLSearchParams(window.location.search);
+                    if(!params.get('account')){
+                        params.set('account', '{$accountid}');
+                    }
+                    return params.toString();
+                  };
+                  if (typeof window.onRiderLedgerReady === 'function') {
+                    window.onRiderLedgerReady(this.api());
+                  }
+                }",
+            'buttons' => $buttons,
+        ];
+
+        if ($isRiderLedger) {
+            $parameters['language'] = [
+                'search' => '',
+                'searchPlaceholder' => 'Quick Search...',
+                'lengthMenu' => '_MENU_',
+                'info' => 'Showing _START_-_END_ of _TOTAL_ entries',
+                'infoEmpty' => 'Showing 0 entries',
+                'paginate' => [
+                    'previous' => '‹ Previous',
+                    'next' => 'Next ›',
+                ],
+                'processing' => '',
+            ];
+            $parameters['drawCallback'] = "function(settings) {
+                  var api = this.api();
+                  var json = api.ajax.json() || {};
+                  if (typeof window.applyRiderLedgerTotals === 'function') {
+                    window.applyRiderLedgerTotals(json);
+                  }
+                  try { api.columns.adjust(); } catch (e) {}
+                }";
+        } else {
+            $parameters['footerCallback'] = "function(row, data, start, end, display) {
                     var api = this.api();
                     var intVal = function(i) {
                         return typeof i === 'string' ? parseFloat(String(i).replace(/[^0-9.\\-]/g, '')) : (typeof i === 'number' ? i : 0);
@@ -612,21 +662,13 @@ class LedgerDataTable extends DataTable
                     $(api.column({$debitIdx}).footer()).html('<b>' + totalDebit.toFixed(2) + '</b>');
                     $(api.column({$creditIdx}).footer()).html('<b>' + totalCredit.toFixed(2) + '</b>');
                     $(api.column({$balanceIdx}).footer()).html('<b>' + lastBalance.toFixed(2) + '</b>');
-                }",
-                'initComplete' => "function(settings, json) {
-                  window.getLedgerParams = function(){
-                    var params = new URLSearchParams(window.location.search);
-                    if(!params.get('account')){
-                        params.set('account', '{$accountid}');
-                    }
-                    return params.toString();
-                  };
-                  if (typeof window.onRiderLedgerReady === 'function') {
-                    window.onRiderLedgerReady(this.api());
-                  }
-                }",
-                'buttons' => $buttons,
-            ]);
+                }";
+        }
+
+        return $this->builder()
+            ->columns($this->getColumns())
+            ->minifiedAjax()
+            ->parameters($parameters);
     }
 
     /**

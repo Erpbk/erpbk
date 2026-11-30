@@ -286,17 +286,10 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
       </div>
 
       <div class="rider-mbar rider-visa-bar">
-        @can('visa_expense_entries_create')
-        <a class="rider-btn show-modal"
-          href="javascript:void(0);"
-          data-action="{{ route('VisaExpense.create', ['id' => $account->id]) }}"
-          data-size="lg"
-          data-title="New expense entry — {{ $activeCategoryName }}">
-          <i class="ti ti-plus"></i>Add New Expense
-        </a>
-        @else
-        <div></div>
-        @endcan
+        <div class="rider-inv-search-wrap">
+          <input type="search" id="rider-visa-expense-search" class="rider-field" placeholder="Quick Search..." autocomplete="off">
+          <i class="ti ti-search"></i>
+        </div>
         <div class="rider-acts rider-visa-acts">
           <button type="button" class="rider-btn" data-rider-print data-print-root="#rider-visa-expenses-card" data-print-title="{{ $activeCategoryName }} Expenses">
             <i class="ti ti-printer"></i>Print
@@ -304,10 +297,15 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
           <button type="button" class="rider-btn" data-rider-pdf data-print-root="#rider-visa-expenses-card" data-print-title="{{ $activeCategoryName }} Expenses">
             <i class="fas fa-file-pdf"></i>PDF
           </button>
-          <div class="rider-inv-search-wrap">
-            <input type="search" id="rider-visa-expense-search" class="rider-field" placeholder="Quick Search..." autocomplete="off">
-            <i class="ti ti-search"></i>
-          </div>
+          @can('visa_expense_entries_create')
+          <a class="rider-btn show-modal"
+            href="javascript:void(0);"
+            data-action="{{ route('VisaExpense.create', ['id' => $account->id]) }}"
+            data-size="lg"
+            data-title="New expense entry — {{ $activeCategoryName }}">
+            <i class="ti ti-plus"></i>Expense
+          </a>
+          @endcan
         </div>
       </div>
 
@@ -328,7 +326,7 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
         <div class="rider-hic"><i class="ti ti-calendar-check"></i></div>
         <div class="rider-htt">
           <b>Installments of loans</b>
-          <span>Installment plans linked to this visa account.</span>
+          <span>Installment plans linked to this loan account.</span>
         </div>
         <div class="rider-stats">
           <span class="rider-stat" style="--c:#DC2626">
@@ -426,7 +424,7 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
           data-action="{{ route('LicenseExpense.create', $licenseAccount->id) }}"
           data-size="lg"
           data-title="New expense entry — {{ $activeLicenseCategory->name ?? 'License' }}">
-          <i class="fa fa-plus me-1"></i> Add New Expense
+          <i class="fa fa-plus me-1"></i> Expense
         </a>
         @endcan
       </div>

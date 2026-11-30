@@ -188,17 +188,17 @@
     </div>
   </div>
   <div class="rider-mbar">
-    <form action="" method="get" class="mb-0">
-      <input type="month" name="month" value="{{ request('month') ?? date('Y-m') }}" class="rider-field" style="width:190px" onchange="this.form.submit();" />
+    <form action="" method="get" class="mb-0 d-flex align-items-center gap-2 flex-wrap">
+      <input type="month" name="month" value="{{ request('month') ?? date('Y-m') }}" class="rider-field" style="width:190px" onchange="this.form.submit();" title="Month" />
     </form>
     <div class="rider-acts rider-activities-toolbar">
       <a href="{{ route('riders.activities.print', ['id' => $filters['rider_id'], 'month' => request('month') ?? date('Y-m')]) }}"
         class="rider-btn" target="_blank">
-        <i class="ti ti-printer"></i> Print
+        <i class="ti ti-printer"></i>Print
       </a>
       <a href="{{ route('riders.activities.pdf', ['id' => $filters['rider_id'], 'month' => request('month') ?? date('Y-m')]) }}"
         class="rider-btn" target="_blank">
-        <i class="fas fa-file-pdf"></i> PDF
+        <i class="fas fa-file-pdf"></i>PDF
       </a>
     </div>
   </div>

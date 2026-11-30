@@ -12,22 +12,28 @@
   </div>
 
   <div class="rider-mbar rider-ledger-bar">
-    <form action="" method="get" class="rider-ledger-filters">
-      <label class="flabel">From
-        <input type="date" name="from_date" value="{{ request('from_date') }}" class="rider-field">
-      </label>
-      <label class="flabel">To
-        <input type="date" name="to_date" value="{{ request('to_date') }}" class="rider-field">
-      </label>
-      <label class="flabel">Month
-        <input type="month" name="month" value="{{ request('month') }}" class="rider-field">
-      </label>
-      <button type="submit" class="rider-btn">
-        <i class="ti ti-filter"></i>Filter
-      </button>
-    </form>
+    <div class="d-flex align-items-end gap-2 flex-wrap">
+      <div class="rider-inv-search-wrap">
+        <input type="search" id="rider-ledger-search" class="rider-field" placeholder="Quick Search..." autocomplete="off">
+        <i class="ti ti-search"></i>
+      </div>
+      <form action="" method="get" class="rider-ledger-filters" id="rider-ledger-filter-form">
+        <label class="flabel">From
+          <input type="date" name="from_date" value="{{ request('from_date') }}" class="rider-field">
+        </label>
+        <label class="flabel">To
+          <input type="date" name="to_date" value="{{ request('to_date') }}" class="rider-field">
+        </label>
+        <label class="flabel">Month
+          <input type="month" name="month" value="{{ request('month') }}" class="rider-field">
+        </label>
+      </form>
+    </div>
 
     <div class="rider-acts rider-ledger-acts">
+      <button type="submit" form="rider-ledger-filter-form" class="rider-btn" id="rider-ledger-filter-btn">
+        <i class="ti ti-filter"></i>Filter
+      </button>
       <button type="button" class="rider-btn" data-rider-print data-print-root="#rider-ledger-card" data-print-title="Rider Account Ledger">
         <i class="ti ti-printer"></i>Print
       </button>
@@ -37,10 +43,6 @@
       <button type="button" class="rider-btn green" id="rider-ledger-export">
         <i class="ti ti-file-spreadsheet"></i>Export
       </button>
-      <div class="rider-inv-search-wrap">
-        <input type="search" id="rider-ledger-search" class="rider-field" placeholder="Quick Search..." autocomplete="off">
-        <i class="ti ti-search"></i>
-      </div>
     </div>
   </div>
 
@@ -155,20 +157,20 @@
     flex-wrap: wrap;
     margin-left: auto;
   }
-  .rider-prof .rider-ledger-acts .rider-inv-search-wrap {
+  .rider-prof .rider-ledger-bar .rider-inv-search-wrap {
     position: relative;
     width: 190px;
     height: 34px;
-    align-self: center;
+    align-self: flex-end;
   }
-  .rider-prof .rider-ledger-acts .rider-inv-search-wrap .rider-field {
+  .rider-prof .rider-ledger-bar .rider-inv-search-wrap .rider-field {
     width: 100%;
     height: 34px;
     min-height: 34px;
     max-height: 34px;
     padding-right: 34px;
   }
-  .rider-prof .rider-ledger-acts .rider-inv-search-wrap i {
+  .rider-prof .rider-ledger-bar .rider-inv-search-wrap i {
     position: absolute;
     right: 12px;
     top: 50%;

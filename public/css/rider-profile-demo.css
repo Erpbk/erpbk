@@ -1113,12 +1113,18 @@
   flex-shrink: 0;
 }
 
-.rider-prof .rider-mbar .rider-acts {
+/* Left: Quick Search (+ filters). Right: action buttons. */
+.rider-prof .rider-mbar > .rider-acts {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
   margin-left: auto;
+}
+
+.rider-prof .rider-mbar .rider-inv-search-wrap,
+.rider-prof .rider-mbar .rider-docs-search {
+  flex: 0 0 auto;
 }
 
 .rider-prof .rider-mbody,

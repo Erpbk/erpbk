@@ -656,21 +656,26 @@
     gap: 0;
   }
 
-  .rider-docs-actions .rider-docs-ico-btn.is-upload {
-    color: #2563EB;
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-upload,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-upload > i,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-upload > i::before {
+    color: #2563EB !important;
   }
 
-  .rider-docs-actions .rider-docs-ico-btn.is-edit {
-    color: #D97706;
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-edit,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-edit > i,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-edit > i::before {
+    color: #D97706 !important;
   }
 
-  .rider-docs-actions .rider-docs-ico-btn.is-delete {
-    color: #DC2626;
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-delete,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-delete > i,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-delete > i::before {
+    color: #DC2626 !important;
   }
 
   .rider-docs-actions .rider-docs-ico-btn > i {
     font-size: 18px !important;
-    color: inherit !important;
   }
 
   .rider-docs-empty {

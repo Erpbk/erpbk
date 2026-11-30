@@ -1,14 +1,17 @@
 @extends('riders.view')
 @section('page_content')
 @include('flash::message')
-<div class="card border">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <div><i class="ti ti-notes ti-sm me-1_5 me-2" style="background: #28c76f45;color: #28c76f;"></i><b>Items & Prices</b></div>
-        <div class="small text-muted">Inline add / edit / delete</div>
+<div class="card rider-mcard border-0">
+    <div class="rider-mhdr">
+        <div class="rider-hic"><i class="ti ti-cash"></i></div>
+        <div class="rider-htt">
+            <b>Items &amp; Prices</b>
+            <span>Inline add / edit / delete salary items</span>
+        </div>
     </div>
-    <div class="card-body">
-        <div class="table-responsive">
-            <table class="table table-bordered align-middle" id="itemsTable">
+    <div class="card-body rider-mbody">
+        <div class="rider-tw table-responsive">
+            <table class="table table-bordered align-middle mb-0" id="itemsTable">
                 <thead>
                     <tr>
                         <th style="width: 45%">Item</th>

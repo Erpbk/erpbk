@@ -50,6 +50,8 @@ class LedgerDataTable extends DataTable
         $totalDebit = 0;
         $totalCredit = 0;
 
+        $isRiderLedger = ($this->ledger_context ?? '') === 'rider';
+
         // Add Balance Forward row at the top
         $data[] = [
             'date' => '',
@@ -60,7 +62,10 @@ class LedgerDataTable extends DataTable
             'narration' => '<b>Balance Forward</b>',
             'debit' => '',
             'credit' => '',
-            'balance' => number_format($openingBalance, 2),
+            'balance' => $isRiderLedger
+                ? '<b>' . number_format($openingBalance, 2) . '</b>'
+                : number_format($openingBalance, 2),
+            'DT_RowClass' => $isRiderLedger ? 'rider-ledger-forward' : null,
         ];
 
         // Process transactions and maintain running balance
@@ -445,7 +450,9 @@ class LedgerDataTable extends DataTable
                 'narration' => $naration,
                 'debit' => number_format($row->debit, 2),
                 'credit' => number_format($row->credit, 2),
-                'balance' => number_format($runningBalance, 2),
+                'balance' => $isRiderLedger
+                    ? '<b>' . number_format($runningBalance, 2) . '</b>'
+                    : number_format($runningBalance, 2),
             ];
         }
         $data[] = [
@@ -458,6 +465,7 @@ class LedgerDataTable extends DataTable
             'debit' => '<b>' . number_format($totalDebit, 2) . '</b>',
             'credit' => '<b>' . number_format($totalCredit, 2) . '</b>',
             'balance' => '<b>' . number_format($runningBalance, 2) . '</b>',
+            'DT_RowClass' => $isRiderLedger ? 'rider-ledger-total' : null,
         ];
 
         return datatables()->of($data)->rawColumns(['date', 'debit', 'credit', 'balance', 'narration', 'voucher', 'billing_month']);
@@ -542,73 +550,82 @@ class LedgerDataTable extends DataTable
             $accountName = $account ? $account->account_code . '-' . $account->name : 'All Accounts';
         }
 
+        $isRiderLedger = ($this->ledger_context ?? '') === 'rider';
+        $debitIdx = $isRiderLedger ? 5 : 6;
+        $creditIdx = $isRiderLedger ? 6 : 7;
+        $balanceIdx = $isRiderLedger ? 7 : 8;
+
+        $dom = $isRiderLedger
+            ? "<'row'<'col-md-12'tr>>" . "<'row'<'col-md-5'i l><'col-md-7'p>>"
+            : "<'row'<'col-md-6'><'col-md-6 d-flex justify-content-end'B>>" .
+                "<'row'<'col-md-6'><'col-md-6'f>>" .
+                "<'row'<'col-md-12'tr>>" .
+                "<'row'<'col-md-5'i l><'col-md-7'p>>";
+
+        $buttons = $isRiderLedger ? [] : [
+            [
+                'text' => '<i class="fa fa-file-excel"></i>&nbsp;Export to Excel',
+                'className' => 'btn btn-success btn-sm no-corner',
+                'action' => 'function(e, dt, button, config) {
+                  var url = "' . route('ledger.export') . '?" + getLedgerParams();
+                  window.location.href = url;
+                }',
+            ],
+            [
+                'text' => '<i class="fa fa-print"></i> Print Statement',
+                'className' => 'btn btn-primary btn-sm',
+                'action' => 'function(){
+                    window.open("' . route('ledger.print') . '?" + getLedgerParams(), "_blank");
+                }',
+            ],
+        ];
+
         return $this->builder()
             ->columns($this->getColumns())
             ->minifiedAjax()
             ->parameters([
-                'dom' => "<'row'<'col-md-6'><'col-md-6 d-flex justify-content-end'B>>" . // Export buttons fully right-aligned
-                    "<'row'<'col-md-6'><'col-md-6'f>>" . // Search box on the right
-                    "<'row'<'col-md-12'tr>>" .
-                    "<'row'<'col-md-5'i l><'col-md-7'p>>", // Info (left) and Pagination (right)
-                'order' => [[0, 'asc']], // Order by date ascending
+                'dom' => $dom,
+                'order' => [[0, 'asc']],
                 'ordering' => false,
                 'pageLength' => 50,
                 'lengthMenu' => [
-                    [50, 100, 150, 200, -1], // Values to display in the dropdown
-                    [50, 100, 150, 200, 'All'], // Labels for the dropdown
+                    [50, 100, 150, 200, -1],
+                    [50, 100, 150, 200, 'All'],
                 ],
                 'stateSave' => false,
                 'responsive' => true,
+                'autoWidth' => false,
                 'footerCallback' => "function(row, data, start, end, display) {
                     var api = this.api();
                     var intVal = function(i) {
-                        return typeof i === 'string' ? parseFloat(i.replace(/[\$,]/g, '')) : (typeof i === 'number' ? i : 0);
+                        return typeof i === 'string' ? parseFloat(String(i).replace(/[^0-9.\\-]/g, '')) : (typeof i === 'number' ? i : 0);
                     };
 
-                    totalDebit = api.column(6, { page: 'current' }).data().reduce(function(a, b) { return intVal(a) + intVal(b); }, 0);
-                    totalCredit = api.column(7, { page: 'current' }).data().reduce(function(a, b) { return intVal(a) + intVal(b); }, 0);
-                    totalBalance = api.column(8, { page: 'current' }).data().reduce(function(a, b) { return intVal(a) + intVal(b); }, 0);
+                    var totalDebit = api.column({$debitIdx}, { page: 'current' }).data().reduce(function(a, b) { return intVal(a) + intVal(b); }, 0);
+                    var totalCredit = api.column({$creditIdx}, { page: 'current' }).data().reduce(function(a, b) { return intVal(a) + intVal(b); }, 0);
+                    var lastBalance = 0;
+                    var balData = api.column({$balanceIdx}, { page: 'current' }).data();
+                    if (balData.length) {
+                        lastBalance = intVal(balData[balData.length - 1]);
+                    }
 
-                    $(api.column(5).footer()).html('<b>' + totalDebit.toFixed(2) + '</b>');
-                    $(api.column(6).footer()).html('<b>' + totalCredit.toFixed(2) + '</b>');
-                    $(api.column(7).footer()).html('<b>' + totalBalance.toFixed(2) + '</b>');
+                    $(api.column({$debitIdx}).footer()).html('<b>' + totalDebit.toFixed(2) + '</b>');
+                    $(api.column({$creditIdx}).footer()).html('<b>' + totalCredit.toFixed(2) + '</b>');
+                    $(api.column({$balanceIdx}).footer()).html('<b>' + lastBalance.toFixed(2) + '</b>');
                 }",
                 'initComplete' => "function(settings, json) {
-
                   window.getLedgerParams = function(){
                     var params = new URLSearchParams(window.location.search);
-
                     if(!params.get('account')){
                         params.set('account', '{$accountid}');
                     }
-
                     return params.toString();
+                  };
+                  if (typeof window.onRiderLedgerReady === 'function') {
+                    window.onRiderLedgerReady(this.api());
                   }
-
                 }",
-                'buttons' => [
-                    [
-                        'text' => '<i class="fa fa-file-excel"></i>&nbsp;Export to Excel',
-                        'className' => 'btn btn-success btn-sm no-corner',
-                        'action' => 'function(e, dt, button, config) {
-                          var url = "' . route('ledger.export') . '?" + getLedgerParams();
-                          window.location.href = url;
-                        }',
-                    ],
-                    [
-                        'text' => '<i class="fa fa-print"></i> Print Statement',
-                        'className' => 'btn btn-primary btn-sm',
-
-                        'action' => 'function(){
-
-                            window.open("' . route('ledger.print') . '?" + getLedgerParams(), "_blank");
-
-                        }',
-                    ],
-                ],
-                /* 'language' => [
-              'processing' => '<div class="loading-overlay"><div class="spinner-border text-primary" role="status"></div></div>'
-            ], */
+                'buttons' => $buttons,
             ]);
     }
 
@@ -677,6 +694,19 @@ class LedgerDataTable extends DataTable
      */
     protected function getColumns()
     {
+        if (($this->ledger_context ?? '') === 'rider') {
+            return [
+                'date' => ['title' => 'Date', 'className' => 'text-start'],
+                'billing_month' => ['title' => 'Month', 'className' => 'text-start'],
+                'reference_number' => ['title' => 'Reference', 'className' => 'text-center'],
+                'voucher' => ['title' => 'Voucher', 'className' => 'text-start'],
+                'narration' => ['title' => 'Narration', 'className' => 'text-start rider-ledger-narration'],
+                'debit' => ['title' => 'Debit', 'className' => 'text-end'],
+                'credit' => ['title' => 'Credit', 'className' => 'text-end'],
+                'balance' => ['title' => 'Balance', 'className' => 'text-end'],
+            ];
+        }
+
         return [
             'date',
             'account_name' => ['title' => 'Account'],

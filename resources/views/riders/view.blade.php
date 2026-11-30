@@ -3,6 +3,8 @@
 
 @section('content')
 @include('partials.entity_profile_styles')
+<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}?v=20261130j">
+@include('riders.partials.design_modals')
 <style>
   .myform .required:after {
     content: " *";
@@ -314,8 +316,8 @@
   }
 
   .rider-view-nav-scroll {
-    overflow-x: hidden;
-    overflow-y: visible;
+    /* Both axes must be non-visible; otherwise CSS computes overflow-y to auto and shows a scrollbar. */
+    overflow: hidden !important;
     flex: 0 1 auto; /* grow with tabs only — don't stretch and leave a gap before ⋯ */
     width: auto;
     max-width: calc(100% - 2.35rem);
@@ -323,6 +325,13 @@
     /* Keep top-notification badges inside the tab bar. */
     padding-top: 0.85rem;
     margin-top: -0.15rem;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .rider-view-nav-scroll::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   .rider-view-nav-scroll #mainNavigation {
@@ -707,25 +716,17 @@
   }
 
   .entity-view-card .rider-view-card-star {
-    position: absolute;
-    top: 0.85rem;
-    left: 0.9rem;
+    position: static;
     color: #cbd5e1;
     font-size: 1.2rem;
     opacity: 1;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease;
     z-index: 3;
-  }
-
-  .entity-view-card .entity-view-card-edit {
-    top: 2.85rem;
-    left: 0.85rem;
   }
 
   .entity-view-card .rider-view-card-star:hover {
     color: #f59e0b;
-    transform: scale(1.12);
   }
 
   .entity-view-card .rider-view-card-star.is-favorited {
@@ -779,7 +780,7 @@
   .entity-view-card #rider-status-cards .rider-status-group-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.55rem;
+    gap: 0.4rem;
   }
 
   /* Last odd card spans full width (e.g. Travel Ban) */
@@ -795,8 +796,8 @@
     padding: 0;
     background: #fff;
     border: 1px solid #e3ebf5;
-    border-left: 3px solid #3b6fd9;
-    border-radius: 0.65rem;
+    border-left: 4px solid #F2A900;
+    border-radius: 0.55rem;
     box-shadow: none;
     color: #1e293b;
     overflow: hidden;
@@ -810,23 +811,23 @@
       "icon spacer toggle"
       "content content content";
     align-items: center;
-    column-gap: 0.45rem;
-    row-gap: 0.4rem;
-    padding: 0.65rem 0.7rem 0.7rem;
+    column-gap: 0.35rem;
+    row-gap: 0.2rem;
+    padding: 0.4rem 0.5rem 0.45rem;
   }
 
   .entity-view-card #rider-status-cards .status-card:hover {
     transform: none;
     background: #f8fafc;
     border-color: #c5d0de;
-    border-left-color: #3b6fd9;
+    border-left-color: #F2A900;
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
   }
 
   .entity-view-card #rider-status-cards .status-card.active {
     background: linear-gradient(135deg, #1e4b8e 0%, #2a5fa8 100%);
     border-color: #1e4b8e;
-    border-left-color: #93c5fd;
+    border-left-color: #F2A900;
     box-shadow: 0 4px 12px rgba(30, 75, 142, 0.22);
     color: #fff;
   }
@@ -1082,19 +1083,21 @@
 
   .rider-info-field-value,
   .rider-info-section .card-body:not(.edit-form) .form-group > p {
-    display: block;
+    display: flex;
+    align-items: center;
     width: 100%;
-    min-width: max-content;
+    min-width: 0;
     max-width: 100%;
+    min-height: 38px;
     margin: 0;
-    padding: 0.5rem 0.75rem;
-    background: linear-gradient(90deg, #cfe0f8 0%, #e8eff9 42%, #f8fafc 100%);
-    border: 1px solid #d5e2f2;
-    border-left: 3px solid #3b6fd9;
-    border-radius: 0.55rem;
-    font-size: 0.9rem;
+    padding: 8px 12px;
+    background: #fff !important;
+    border: 1px solid #D5DEEC !important;
+    border-left: 3px solid #2F5FCF !important;
+    border-radius: 7px;
+    font-size: 13.5px;
     font-weight: 600;
-    color: #1e293b;
+    color: #0F1E36;
     line-height: 1.35;
     white-space: nowrap;
     overflow: hidden;
@@ -1167,7 +1170,62 @@ $riderVisaExpiringCount = $visaExpiryCounts['expiring'];
 }
 
 @endphp
-<div class="row mb-5 rider-view-layout">
+@php
+  $printMetaRider = $riders ?? null;
+  if (!$printMetaRider && isset($result) && is_array($result)) {
+    $printMetaRider = (object) $result;
+  }
+  $printMetaCompany = view()->shared('currentCompany') ?? null;
+  $printMetaBike = '—';
+  if ($printMetaRider) {
+    $printMetaBike = trim((string) ($printMetaRider->bike_number ?? ''));
+    if ($printMetaBike === '' && is_object($printMetaRider) && method_exists($printMetaRider, 'bikes')) {
+      $assignedPrintBike = $printMetaRider->bikes()->orderByDesc('id')->first();
+      $printMetaBike = trim((string) (
+        optional($assignedPrintBike)->plate
+        ?: (optional($assignedPrintBike)->bike_code ?: '')
+      ));
+    }
+    if ($printMetaBike === '') {
+      $printMetaBike = '—';
+    }
+  }
+  $printMetaNationality = trim((string) ($printMetaRider->nationality_name ?? ''));
+  if ($printMetaNationality === '' && !empty($printMetaRider->nationality)) {
+    $printMetaNationality = trim((string) (company_table('countries')->where('id', $printMetaRider->nationality)->value('name') ?? ''));
+  }
+  if ($printMetaNationality === '') {
+    $printMetaNationality = '—';
+  }
+  $printMetaProject = trim((string) (optional($printMetaRider->customer ?? null)->name ?? ($result['customer_name'] ?? '')));
+  if ($printMetaProject === '' && isset($result['customer_id'])) {
+    $printMetaProject = trim((string) (company_table('customers')->where('id', $result['customer_id'])->value('name') ?? ''));
+  }
+  if ($printMetaProject === '') {
+    $printMetaProject = '—';
+  }
+  $riderPrintMeta = [
+    'company' => [
+      'name' => trim((string) ($printMetaCompany->name ?? \App\Helpers\Common::getSetting('company_name') ?? config('app.name') ?? 'Company')),
+      'trn' => trim((string) (\App\Helpers\Common::getSetting('vat_number') ?? $printMetaCompany->ntn_number ?? '')),
+      'tel' => trim((string) (\App\Helpers\Common::getSetting('company_phone') ?? '')),
+      'email' => trim((string) (\App\Helpers\Common::getSetting('company_email') ?? '')),
+      'address' => trim((string) (\App\Helpers\Common::getSetting('company_address') ?? '')),
+    ],
+    'rider' => [
+      'name' => trim((string) ($printMetaRider->name ?? '')),
+      'id' => trim((string) ($printMetaRider->rider_id ?? $printMetaRider->id ?? '')),
+      'project' => $printMetaProject,
+      'bike' => $printMetaBike,
+      'nationality' => $printMetaNationality,
+      'doj' => !empty($printMetaRider->doj) ? \App\Helpers\General::DateFormat($printMetaRider->doj) : '—',
+      'phone' => trim((string) ($printMetaRider->personal_contact ?? $printMetaRider->company_contact ?? '—')) ?: '—',
+    ],
+    'issued' => now()->format('d-M-Y'),
+  ];
+@endphp
+<script type="application/json" id="rider-print-meta">@json($riderPrintMeta)</script>
+<div class="row mb-5 rider-view-layout rider-prof">
   <div class="col-xl-3 col-md-5 col-lg-5 order-1">
     @isset($result)
     @php
@@ -1183,13 +1241,17 @@ $riderVisaExpiringCount = $visaExpiryCounts['expiring'];
     ->orWhere('name', 'LIKE', '%Profile%');
     })
     ->first();
-    if (@$result['image_name']) {
+    $image_name = null;
+    if (!empty($result['image_name'])) {
     $image_name = storage_url('profile/'.$result['image_name']);
     } elseif (isset($profile)) {
     $image_name = storage_url($profile->type .'/'. $profile->type_id .'/'. $profile->file_name);
-    } else {
-    $image_name = asset('uploads/default.png');
     }
+    $riderInitials = collect(preg_split('/\s+/', trim((string) ($result['name'] ?? ''))))
+        ->filter()
+        ->take(2)
+        ->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))
+        ->implode('') ?: 'R';
     $riderTopViewCategories = \App\Models\RiderTopCategory::with(['options' => function ($q) {
     $q->where('is_active', 1)->orderBy('display_order')->orderBy('id');
     }])->where('show_in_view_cards', 1)->orderBy('display_order')->orderBy('id')->get()
@@ -1295,12 +1357,18 @@ $riderVisaExpiringCount = $visaExpiryCounts['expiring'];
     <script>
       var loadFile = function(event) {
         var image = document.getElementById("output");
-        if (image) image.src = URL.createObjectURL(event.target.files[0]);
+        var initials = document.getElementById("entity-profile-initials");
+        if (image && event.target.files && event.target.files[0]) {
+          image.src = URL.createObjectURL(event.target.files[0]);
+          image.classList.remove('d-none');
+          if (initials) initials.classList.add('d-none');
+        }
       };
     </script>
     <x-entity-profile-card
       icon="ti ti-motorbike"
       :photo="$image_name"
+      :initials="$riderInitials"
       :is-active="$employmentLower === 'active'"
       :status-label="$employmentLabel"
       :status-class="$employmentStatusClass"
@@ -1311,7 +1379,7 @@ $riderVisaExpiringCount = $visaExpiryCounts['expiring'];
       edit-title="Edit Rider Details"
       section-title="Basic Information">
       <x-slot name="heroStart">
-        <i class="ti ti-star-filled rider-view-card-star {{ $isFavorited ? 'is-favorited' : '' }}"
+        <i class="ti {{ $isFavorited ? 'ti-star-filled' : 'ti-star' }} rider-view-card-star {{ $isFavorited ? 'is-favorited' : '' }}"
           id="rider-favorite-star"
           data-rider-id="{{ $result['id'] ?? '' }}"
           title="{{ $isFavorited ? 'Remove from favorites' : 'Add to favorites' }}"></i>
@@ -1325,7 +1393,7 @@ $riderVisaExpiringCount = $visaExpiryCounts['expiring'];
       </x-slot>
       <x-slot name="photoAction">
         @can('riders_rider_edit')
-        <button type="button" class="entity-view-card-camera" id="edit-icon" title="Change photo" aria-label="Change photo">
+        <button type="button" class="entity-view-card-camera" id="edit-icon" title="Upload photo" aria-label="Upload photo">
           <i class="ti ti-camera"></i>
         </button>
         @endcan
@@ -1358,6 +1426,7 @@ $riderVisaExpiringCount = $visaExpiryCounts['expiring'];
       <x-entity-profile-info-row icon="ti ti-calendar-due" label="Date of Joining" :value="$cardDoj" />
 
       <x-slot name="footer">
+        <h6 class="entity-view-card-section-title" style="margin-top:18px">Rider Status</h6>
         <div id="rider-status-cards">
           @php
           $cardIndex = 0;
@@ -1562,15 +1631,6 @@ $riderVisaExpiringCount = $visaExpiryCounts['expiring'];
                   </li>
                   @endif
                   @endif
-                  @endcan
-
-                  @can('riders_rider_view')
-                  <li class="nav-item nav-priority-6">
-                    <a class="nav-link @if(Route::is('rider.items')) active @endif"
-                      href="{{route('rider.items',$result['id'])}}">
-                      <i class="ti ti-cash-banknote ti-sm me-1"></i>Salary
-                    </a>
-                  </li>
                   @endcan
 
                   @can('riders_ledger_view')
@@ -2170,10 +2230,12 @@ $riderVisaExpiringCount = $visaExpiryCounts['expiring'];
           .then(data => {
             if (data.success) {
               if (data.favorited) {
-                this.classList.add('is-favorited');
+                this.classList.add('is-favorited', 'ti-star-filled');
+                this.classList.remove('ti-star');
                 this.setAttribute('title', 'Remove from favorites');
               } else {
-                this.classList.remove('is-favorited');
+                this.classList.remove('is-favorited', 'ti-star-filled');
+                this.classList.add('ti-star');
                 this.setAttribute('title', 'Add to favorites');
               }
               showNotification(data.message, 'success');

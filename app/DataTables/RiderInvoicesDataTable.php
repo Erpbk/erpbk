@@ -48,7 +48,7 @@ class RiderInvoicesDataTable extends DataTable
         return number_format((float) $riderInvoices->paid_amount, 2);
       })
       ->addColumn('balance', function (RiderInvoices $riderInvoices) {
-        return number_format((float) $riderInvoices->balance, 2);
+        return '<span class="rider-inv-bal">'.e(number_format((float) $riderInvoices->balance, 2)).'</span>';
       });
 
     $dataTable->filterColumn('inv_date', function ($query, $keyword) {
@@ -85,7 +85,7 @@ class RiderInvoicesDataTable extends DataTable
       $query->where('id', 'like', '%'.$keyword.'%');
     });
 
-    $dataTable->rawColumns(['invoice_number', 'status']);
+    $dataTable->rawColumns(['invoice_number', 'status', 'balance']);
 
     return $dataTable;
   }
@@ -124,18 +124,21 @@ class RiderInvoicesDataTable extends DataTable
       ->columns($this->getColumns())
       ->minifiedAjax()
       ->parameters([
-        'dom' => "<'row'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6'f>>" .
-          "<'row'<'col-sm-12'tr>>" .
-          "<'row'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
+        'dom' => "<'row'<'col-sm-12'tr>>" .
+          "<'row rider-inv-pager mt-3'<'col-sm-12 col-md-5'li><'col-sm-12 col-md-7'p>>",
         'stateSave' => false,
         'ordering' => false,
         'pageLength' => 50,
-        'scrollX' => true,
+        'scrollX' => false,
         'autoWidth' => false,
         'responsive' => false,
         'order' => [[0, 'desc']],
         'buttons' => [],
         'language' => [
+          'search' => '',
+          'searchPlaceholder' => 'Quick Search...',
+          'lengthMenu' => '_MENU_',
+          'info' => 'Showing _START_–_END_ of _TOTAL_ entries',
           'processing' => '<div class="loading-overlay"><div class="spinner-border text-primary" role="status"></div></div>'
         ],
       ]);
@@ -157,11 +160,12 @@ class RiderInvoicesDataTable extends DataTable
       'descriptions' => [
         'title' => 'Descriptions',
         'className' => 'col-descriptions',
+        'width' => '320px',
       ],
-      'total_amount' => ['title' => 'Total', 'width' => '100px'],
-      'paid_amount' => ['title' => 'Paid Amount', 'width' => '110px'],
-      'balance' => ['title' => 'Balance', 'width' => '100px'],
-      'status' => ['title' => 'Status', 'width' => '90px'],
+      'total_amount' => ['title' => 'Total', 'width' => '100px', 'className' => 'col-amount'],
+      'paid_amount' => ['title' => 'Paid Amount', 'width' => '110px', 'className' => 'col-amount'],
+      'balance' => ['title' => 'Balance', 'width' => '100px', 'className' => 'col-amount'],
+      'status' => ['title' => 'Status', 'width' => '90px', 'className' => 'col-status'],
     ];
   }
 

@@ -44,78 +44,55 @@
 
 <div class="card-action mb-0">
   @can('riders_documents_view')
-  <div class="card rider-docs-card mb-4">
-    <div class="card-header rider-docs-header border-bottom">
-      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 w-100">
-        <div class="min-w-0">
-          <div class="d-flex align-items-center gap-2">
-            <span class="rider-docs-icon">
-              <i class="ti ti-folder-open"></i>
-            </span>
-            <div class="min-w-0">
-              <h5 class="mb-0 fw-semibold rider-docs-title">Documents</h5>
-              <div class="text-muted rider-docs-subtitle">Checklist uploads and additional documents by name</div>
-            </div>
-          </div>
-          <div class="d-flex flex-wrap gap-1 mt-2">
-            <span class="rider-docs-stat">
-              <span class="rider-docs-stat-dot is-uploaded"></span>
-              <strong>{{ $uploadedCount }}</strong> complete
-            </span>
-            <span class="rider-docs-stat">
-              <span class="rider-docs-stat-dot is-pending"></span>
-              <strong>{{ $pendingCount }}</strong> pending
-            </span>
-            @if($extraFiles->isNotEmpty())
-            <span class="rider-docs-stat">
-              <span class="rider-docs-stat-dot is-uploaded"></span>
-              <strong>{{ $extraFiles->count() }}</strong> other
-            </span>
-            @endif
-            @if($expiringCount > 0)
-            <span class="rider-docs-stat">
-              <span class="rider-docs-stat-dot is-expiring"></span>
-              <strong>{{ $expiringCount }}</strong> expiring
-            </span>
-            @endif
-            @if($expiredCount > 0)
-            <span class="rider-docs-stat">
-              <span class="rider-docs-stat-dot is-expired"></span>
-              <strong>{{ $expiredCount }}</strong> expired
-            </span>
-            @endif
-          </div>
-        </div>
-
-        <div class="d-flex flex-wrap align-items-center gap-2 ms-auto rider-docs-toolbar">
-          <div class="rider-docs-search input-group input-group-sm">
-            <span class="input-group-text bg-white border-end-0">
-              <i class="ti ti-search text-muted"></i>
-            </span>
-            <input type="text"
-              class="form-control border-start-0"
-              id="file-search"
-              placeholder="Search..."
-              autocomplete="off">
-            <button class="btn btn-outline-secondary" type="button" id="clear-search" title="Clear search">
-              <i class="ti ti-x"></i>
-            </button>
-          </div>
-
-          @can('riders_documents_create')
-          <a class="btn btn-sm btn-primary show-modal rider-docs-upload-btn"
-            href="javascript:void(0);"
-            data-action="{{ route('files.create', ['type_id' => $riders->id, 'type' => 'rider']) }}"
-            data-size="lg"
-            data-title="Add Document">
-            <i class="ti ti-plus me-1"></i>Add Document
-          </a>
-          @endcan
-        </div>
+  <div class="card rider-docs-card rider-mcard mb-4">
+    <div class="rider-mhdr">
+      <div class="rider-hic"><i class="ti ti-folder-open"></i></div>
+      <div class="rider-htt">
+        <b>Documents</b>
+        <span>Checklist uploads and additional documents by name</span>
+      </div>
+      <div class="rider-stats">
+        <span class="rider-stat" style="--c:#16A34A"><b>{{ $uploadedCount }}</b><em>Complete</em></span>
+        <span class="rider-stat" style="--c:#D97706"><b>{{ $pendingCount }}</b><em>Pending</em></span>
+        @if($extraFiles->isNotEmpty())
+        <span class="rider-stat" style="--c:#3B82F6"><b>{{ $extraFiles->count() }}</b><em>Other</em></span>
+        @endif
+        <span class="rider-stat" style="--c:#DC2626"><b>{{ $expiredCount }}</b><em>Expired</em></span>
+      </div>
+    </div>
+    <div class="rider-mbar">
+      <div class="rider-docs-search d-flex align-items-center gap-2" style="width:auto;max-width:320px">
+        <input type="text"
+          class="rider-field"
+          id="file-search"
+          placeholder="Quick Search..."
+          autocomplete="off"
+          style="width:260px">
+        <button class="rider-btn" type="button" id="clear-search" title="Clear search" style="padding:0 12px;min-width:auto">
+          <i class="ti ti-x"></i>
+        </button>
+      </div>
+      <div class="rider-acts rider-docs-toolbar">
+        <button type="button" class="rider-btn" data-rider-print data-print-root=".rider-docs-card" data-print-title="Rider Documents">
+          <i class="ti ti-printer"></i>Print
+        </button>
+        <button type="button" class="rider-btn" data-rider-pdf data-print-root=".rider-docs-card" data-print-title="Rider Documents">
+          <i class="ti ti-file-type-pdf"></i>PDF
+        </button>
+        @can('riders_documents_create')
+        <a class="rider-btn show-modal rider-docs-upload-btn"
+          href="javascript:void(0);"
+          data-action="{{ route('files.create', ['type_id' => $riders->id, 'type' => 'rider']) }}"
+          data-size="lg"
+          data-title="Add Document">
+          <i class="ti ti-plus"></i>Add Document
+        </a>
+        @endcan
       </div>
     </div>
 
-    <div class="table-responsive">
+    <div class="rider-mbody">
+    <div class="rider-tw table-responsive">
       <table class="table table-hover align-middle mb-0 rider-docs-table" id="files-table">
         <thead>
           <tr>
@@ -333,6 +310,7 @@
         <div class="fw-medium">No documents found</div>
         <div class="text-muted small">Try a different search term</div>
       </div>
+    </div>
     </div>
   </div>
   @else

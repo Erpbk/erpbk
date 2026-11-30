@@ -36,10 +36,157 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
 @include('partials.expense_panel_styles')
 <link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261031-visa-tables">
 <style>
-  /* Nested expense tables: keep rider-list look without locking the whole page height. */
   .exp-panel .module-list .rl-tbox {
     max-height: none;
-    border-radius: 10px;
+    border-radius: 12px;
+    border: 1px solid #BFDBFE;
+    overflow: hidden;
+    background: #fff;
+  }
+  .rider-prof .exp-panel {
+    padding: 0;
+  }
+  .rider-prof .exp-tab-nav {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    padding: 0 0 10px;
+    margin-bottom: 10px;
+  }
+  .rider-prof .exp-tab-nav > .nav {
+    border-bottom: 0 !important;
+    gap: 8px;
+  }
+  .rider-prof .exp-tab-nav .nav-link {
+    border: 1px solid #E2E8F2 !important;
+    border-radius: 10px !important;
+    background: #fff !important;
+    color: #2563EB !important;
+    font-weight: 700 !important;
+    padding: .45rem .9rem !important;
+    margin: 0 !important;
+  }
+  .rider-prof .exp-tab-nav .nav-link.active {
+    background: linear-gradient(100deg, #2F5FCF, #3B7BE6) !important;
+    border-color: #2F5FCF !important;
+    color: #fff !important;
+  }
+  .rider-prof .exp-tab-nav .nav-link .badge {
+    background: #EF4444 !important;
+  }
+  .rider-prof .rider-visa-card .rider-mhdr {
+    flex-wrap: wrap;
+  }
+  .rider-prof .rider-visa-card .rider-stats .rider-stat {
+    min-width: 118px;
+  }
+  .rider-prof .rider-visa-card .rider-visa-bar {
+    align-items: center;
+  }
+  .rider-prof .rider-visa-card .rider-visa-acts {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .rider-prof .rider-visa-card .rider-inv-search-wrap {
+    position: relative;
+    width: 210px;
+  }
+  .rider-prof .rider-visa-card .rider-inv-search-wrap .rider-field {
+    width: 100%;
+    padding-right: 34px;
+  }
+  .rider-prof .rider-visa-card .rider-inv-search-wrap i {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94A3B8;
+    pointer-events: none;
+  }
+  .rider-prof .rider-visa-card .module-list .table thead th {
+    background: #F7F8FA !important;
+    color: #1F2937 !important;
+    text-transform: uppercase;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    letter-spacing: .04em;
+    border-bottom: 1px solid #E5E9F0 !important;
+    white-space: nowrap;
+  }
+  .rider-prof .rider-visa-card .module-list .table tbody td {
+    vertical-align: middle;
+    padding: 12px 10px !important;
+  }
+  .rider-prof .rider-visa-card .badge-visa-status,
+  .rider-prof .rider-visa-card .visa-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #DBEAFE;
+    color: #1D4ED8;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .rider-prof .rider-visa-card .badge-payment-unpaid,
+  .rider-prof .rider-visa-card .payment-unpaid {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #FEE2E2;
+    color: #B91C1C;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .rider-prof .rider-visa-card .badge-payment-paid,
+  .rider-prof .rider-visa-card .payment-paid {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #DCFCE7;
+    color: #15803D;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .rider-prof .rider-visa-card .visa-status-flow {
+    position: static;
+  }
+  .rider-prof .rider-visa-card .visa-status-flow::before,
+  .rider-prof .rider-visa-card .visa-status-flow::after {
+    display: none !important;
+  }
+  .rider-prof .rider-visa-card .visa-status-bdg {
+    background: #DBEAFE !important;
+    color: #1D4ED8 !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    padding: 4px 10px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+  }
+  .rider-prof .rider-visa-card .visa-status-bdg::before {
+    display: none !important;
+  }
+  .rider-prof .rider-visa-card .rider-mbody {
+    padding: 0 16px 16px;
+  }
+  .rider-prof .rider-visa-card .rider-tw {
+    border: 1px solid #BFDBFE;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .rider-prof .rider-visa-card .rider-tw .module-list {
+    margin: 0;
+  }
+  .rider-prof .rider-visa-card .rider-tw .rl-tbox {
+    border: 0 !important;
+    border-radius: 0 !important;
   }
 </style>
 
@@ -109,142 +256,148 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
 
   <div id="pane-visa" class="{{ $activeTab === 'visa' ? '' : 'd-none' }}">
 
-    {{-- ── Visa Expenses card ── --}}
+    {{-- ── Visa Expenses card (rider module design) ── --}}
     @can('visa_expense_entries_view')
-    <div class="card exp-card mb-4">
-      <div class="section-header">
-        <div class="section-icon">
-          <i class="fa fa-file-alt"></i>
+    <div class="card rider-mcard rider-visa-card mb-4" id="rider-visa-expenses-card">
+      <div class="rider-mhdr">
+        <div class="rider-hic"><i class="ti ti-file-text"></i></div>
+        <div class="rider-htt">
+          <b>{{ $activeCategoryName }}</b>
+          <span>Visa process expenses for this rider.</span>
         </div>
-        <div class="flex-grow-1">
-          <h5>{{ $activeCategoryName }}</h5>
+        <div class="rider-stats">
+          <span class="rider-stat" style="--c:#DC2626">
+            <b>{{ \App\Helpers\Currency::symbol() }} {{ number_format((float) $totalUnpaid, 2) }}</b>
+            <em>Unpaid Amount</em>
+          </span>
+          <span class="rider-stat" style="--c:#16A34A">
+            <b>{{ \App\Helpers\Currency::symbol() }} {{ number_format((float) $totalPaid, 2) }}</b>
+            <em>Paid Amount</em>
+          </span>
+          <span class="rider-stat" style="--c:#D97706">
+            <b>{{ (int) $unpaidCount }}</b>
+            <em>Unpaid Expenses</em>
+          </span>
+          <span class="rider-stat" style="--c:#1E3A8A">
+            <b>{{ (int) $paidCount }}</b>
+            <em>Paid Expenses</em>
+          </span>
         </div>
+      </div>
+
+      <div class="rider-mbar rider-visa-bar">
         @can('visa_expense_entries_create')
-        <a class="btn btn-sm btn-primary action-btn show-modal"
+        <a class="rider-btn show-modal"
           href="javascript:void(0);"
           data-action="{{ route('VisaExpense.create', ['id' => $account->id]) }}"
           data-size="lg"
           data-title="New expense entry — {{ $activeCategoryName }}">
-          <i class="fa fa-plus me-1"></i> Add New Expense
+          <i class="ti ti-plus"></i>Add New Expense
         </a>
+        @else
+        <div></div>
         @endcan
-      </div>
-
-      <div class="stat-strip">
-        <div class="stat-pill danger">
-          <div class="sp-icon"><i class="fa fa-arrow-down"></i></div>
-          <div class="sp-body">
-            <span class="sp-label">Unpaid Amount</span>
-            <span class="sp-value">{{ \App\Helpers\Currency::symbol() }} {{ number_format((float)$totalUnpaid,2) }}</span>
-          </div>
-        </div>
-        <div class="stat-pill success">
-          <div class="sp-icon"><i class="fa fa-check"></i></div>
-          <div class="sp-body">
-            <span class="sp-label">Paid Amount</span>
-            <span class="sp-value">{{ \App\Helpers\Currency::symbol() }} {{ number_format((float)$totalPaid,2) }}</span>
-          </div>
-        </div>
-        <div class="stat-pill warning">
-          <div class="sp-icon"><i class="fa fa-exclamation"></i></div>
-          <div class="sp-body">
-            <span class="sp-label">Unpaid Expenses</span>
-            <span class="sp-value">{{ $unpaidCount }}</span>
-          </div>
-        </div>
-        <div class="stat-pill info">
-          <div class="sp-icon"><i class="fa fa-check"></i></div>
-          <div class="sp-body">
-            <span class="sp-label">Paid Expenses</span>
-            <span class="sp-value">{{ $paidCount }}</span>
+        <div class="rider-acts rider-visa-acts">
+          <button type="button" class="rider-btn" data-rider-print data-print-root="#rider-visa-expenses-card" data-print-title="{{ $activeCategoryName }} Expenses">
+            <i class="ti ti-printer"></i>Print
+          </button>
+          <button type="button" class="rider-btn" data-rider-pdf data-print-root="#rider-visa-expenses-card" data-print-title="{{ $activeCategoryName }} Expenses">
+            <i class="ti ti-file-type-pdf"></i>PDF
+          </button>
+          <div class="rider-inv-search-wrap">
+            <input type="search" id="rider-visa-expense-search" class="rider-field" placeholder="Quick Search..." autocomplete="off">
+            <i class="ti ti-search"></i>
           </div>
         </div>
       </div>
 
-      <div class="card-body table-responsive px-2 py-0" id="table-data">
-        @include('visa_expenses.table', ['data' => $data])
+      <div class="rider-mbody pt-0">
+        <div class="rider-tw">
+          <div id="table-data">
+            @include('visa_expenses.table', ['data' => $data])
+          </div>
+        </div>
       </div>
     </div>
     @endcan
 
     {{-- ── Visa Installments card ── --}}
     @can('visa_expense_installments_view')
-    <div class="card exp-card mb-4">
-      <div class="section-header">
-        <div class="section-icon">
-          <i class="fa fa-calendar-check"></i>
+    <div class="card rider-mcard rider-visa-card mb-4" id="rider-visa-installments-card">
+      <div class="rider-mhdr">
+        <div class="rider-hic"><i class="ti ti-calendar-check"></i></div>
+        <div class="rider-htt">
+          <b>Installments of loans</b>
+          <span>Installment plans linked to this visa account.</span>
         </div>
-        <div class="flex-grow-1">
-          <h5>Installments of loans</h5>
+        <div class="rider-stats">
+          <span class="rider-stat" style="--c:#DC2626">
+            <b>{{ \App\Helpers\Currency::symbol() }} {{ number_format((float) $installmentStats['unpaid_amount'], 2) }}</b>
+            <em>Unpaid Amount</em>
+          </span>
+          <span class="rider-stat" style="--c:#16A34A">
+            <b>{{ \App\Helpers\Currency::symbol() }} {{ number_format((float) $installmentStats['paid_amount'], 2) }}</b>
+            <em>Paid Amount</em>
+          </span>
+          <span class="rider-stat" style="--c:#D97706">
+            <b>{{ (int) $installmentStats['unpaid_count'] }}</b>
+            <em>Unpaid Installments</em>
+          </span>
+          <span class="rider-stat" style="--c:#1E3A8A">
+            <b>{{ (int) $installmentStats['paid_count'] }}</b>
+            <em>Paid Installments</em>
+          </span>
         </div>
-        <div class="d-flex gap-2">
+      </div>
+
+      <div class="rider-mbar rider-visa-bar">
+        <div class="d-flex gap-2 flex-wrap">
           @can('visa_expense_installments_create')
-          <a class="btn btn-sm btn-primary action-btn show-modal"
+          <a class="rider-btn show-modal"
             href="javascript:void(0);"
             data-action="{{ route('Installments.createInstallmentPlanForm', $account->id) }}"
             data-size="lg"
             data-title="Create Installment Entry">
-            <i class="fa fa-plus me-1"></i> Installment Plan
+            <i class="ti ti-plus"></i>Installment Plan
           </a>
           @endcan
           @if(isset($installmentData) && $installmentData->count() > 0)
           <a href="javascript:void(0);"
-            class="btn btn-sm btn-outline-primary action-btn show-modal-right"
+            class="rider-btn show-modal-right"
             data-action="{{ route('Installments.generateInstallmentInvoice', ['riderId' => $account->id]) }}"
             data-size="xl"
             data-title="Installment plan invoice — {{ $account->name ?? 'Person' }}">
-            <i class="fa fa-file-invoice me-1"></i> Invoice
+            <i class="ti ti-file-invoice"></i>Invoice
           </a>
           @endif
         </div>
-      </div>
-
-      <div class="stat-strip">
-        <div class="stat-pill danger">
-          <div class="sp-icon"><i class="fa fa-arrow-down"></i></div>
-          <div class="sp-body">
-            <span class="sp-label">Unpaid Amount</span>
-            <span class="sp-value">{{ \App\Helpers\Currency::symbol() }} {{ number_format((float)$installmentStats['unpaid_amount'],2) }}</span>
-          </div>
-        </div>
-        <div class="stat-pill success">
-          <div class="sp-icon"><i class="fa fa-check"></i></div>
-          <div class="sp-body">
-            <span class="sp-label">Paid Amount</span>
-            <span class="sp-value">{{ \App\Helpers\Currency::symbol() }} {{ number_format((float)$installmentStats['paid_amount'],2) }}</span>
-          </div>
-        </div>
-        <div class="stat-pill warning">
-          <div class="sp-icon"><i class="fa fa-exclamation"></i></div>
-          <div class="sp-body">
-            <span class="sp-label">Unpaid Installments</span>
-            <span class="sp-value">{{ (int)$installmentStats['unpaid_count'] }}</span>
-          </div>
-        </div>
-        <div class="stat-pill info">
-          <div class="sp-icon"><i class="fa fa-check"></i></div>
-          <div class="sp-body">
-            <span class="sp-label">Paid Installments</span>
-            <span class="sp-value">{{ (int)$installmentStats['paid_count'] }}</span>
-          </div>
+        <div class="rider-acts rider-visa-acts">
+          <button type="button" class="rider-btn" data-rider-print data-print-root="#rider-visa-installments-card" data-print-title="Visa Installments">
+            <i class="ti ti-printer"></i>Print
+          </button>
+          <button type="button" class="rider-btn" data-rider-pdf data-print-root="#rider-visa-installments-card" data-print-title="Visa Installments">
+            <i class="ti ti-file-type-pdf"></i>PDF
+          </button>
         </div>
       </div>
 
-      <div class="card-body table-responsive px-2 py-0">
-        @include('visa_expenses.installmentPlanTable', [
-        'data' => $installmentData ?? collect(),
-        'account' => $account,
-        'linkedReceiptsById' => $linkedReceiptsById ?? collect(),
-        'installmentPayRoute' => 'Installments.payInstallment',
-        'installmentUpdateFieldRoute' => 'Installments.updateInstallmentField',
-        'installmentDeleteRoute' => 'Installments.deleteInstallment',
-        'installmentBulkDeleteRoute' => 'Installments.bulkDeleteInstallments',
-        'installmentPaymentReceivingRoute' => 'Installments.paymentReceivingModal',
-        'installmentEditPaymentReceivingRoute' => 'Installments.editPaymentReceiving',
-        'installmentPlanModel' => \App\Models\visa_installment_plan::class,
-        'canEditInstallment' => \App\Support\VisaExpenseAccess::canManageInstallments('edit'),
-        'canDeleteInstallment' => \App\Support\VisaExpenseAccess::canManageInstallments('delete'),
-        ])
+      <div class="rider-mbody pt-0">
+        <div class="rider-tw">
+          @include('visa_expenses.installmentPlanTable', [
+          'data' => $installmentData ?? collect(),
+          'account' => $account,
+          'linkedReceiptsById' => $linkedReceiptsById ?? collect(),
+          'installmentPayRoute' => 'Installments.payInstallment',
+          'installmentUpdateFieldRoute' => 'Installments.updateInstallmentField',
+          'installmentDeleteRoute' => 'Installments.deleteInstallment',
+          'installmentBulkDeleteRoute' => 'Installments.bulkDeleteInstallments',
+          'installmentPaymentReceivingRoute' => 'Installments.paymentReceivingModal',
+          'installmentEditPaymentReceivingRoute' => 'Installments.editPaymentReceiving',
+          'installmentPlanModel' => \App\Models\visa_installment_plan::class,
+          'canEditInstallment' => \App\Support\VisaExpenseAccess::canManageInstallments('edit'),
+          'canDeleteInstallment' => \App\Support\VisaExpenseAccess::canManageInstallments('delete'),
+          ])
+        </div>
       </div>
     </div>
     @endcan

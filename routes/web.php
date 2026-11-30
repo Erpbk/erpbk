@@ -693,6 +693,7 @@ Route::prefix('app/{company_slug}')->middleware(['web', 'tenant', 'company.route
 
     Route::get('riders/timeline/{id?}', [RidersController::class, 'timeline'])->name('rider.timeline');
     Route::get('riders/history/{id}', [RidersController::class, 'history'])->name('rider.history');
+    Route::get('riders/design-details/{id}', [RidersController::class, 'designDetails'])->name('rider.design_details');
     Route::get('riders/contract/{id?}', [RidersController::class, 'contract'])->name('rider.contract');
     Route::any('riders/contract_upload/{id?}', [RidersController::class, 'contract_upload'])->name('rider_contract_upload');
     Route::get('riders/{riderId}/agreements/modal', [App\Http\Controllers\AgreementGenerationController::class, 'modal'])->name('rider-agreements.modal');

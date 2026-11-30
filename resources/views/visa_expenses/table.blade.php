@@ -135,7 +135,7 @@ $voucherEditDeleteFlags = \App\Models\VoucherType::getEditDeleteFlagsByModule('v
             </td>@endif
             @if($vf('visa_status'))
             <td class="visa-status-flow{{ $isPaidExpense ? ' is-done' : '' }}{{ $loop->last ? ' is-last' : '' }}">
-               <span class="visa-status-bdg">{{ $r->visa_status }}</span>
+               <span class="visa-status-bdg badge-visa-status">{{ $r->visa_status }}</span>
             </td>
             @endif
             @if($vf('amount'))<td>
@@ -207,9 +207,9 @@ $voucherEditDeleteFlags = \App\Models\VoucherType::getEditDeleteFlagsByModule('v
             </td>
             @if($vf('payment_status'))<td>
                @if($isPaidExpense)
-               <span class="badge bg-success">Paid</span>
+               <span class="badge-payment-paid">Paid</span>
                @else
-               <span class="badge bg-danger">Unpaid</span>
+               <span class="badge-payment-unpaid">Unpaid</span>
                @endif
             </td>@endif
             <td>

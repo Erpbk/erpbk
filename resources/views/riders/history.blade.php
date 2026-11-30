@@ -253,7 +253,7 @@ $historyPrintMeta = [
             </tbody>
           </table>
         </div>
-        <div class="mt-4">
+        <div class="rl-pager-host">
           <x-global-pagination :paginator="$statusHistories->appends(['tab' => 'status'])->withQueryString()" item-label="entries" />
         </div>
         @endif
@@ -318,7 +318,7 @@ $historyPrintMeta = [
             </tbody>
           </table>
         </div>
-        <div class="mt-4">
+        <div class="rl-pager-host">
           <x-global-pagination :paginator="$simHistories->appends(['tab' => 'sim'])->withQueryString()" item-label="entries" />
         </div>
         @endif
@@ -384,7 +384,7 @@ $historyPrintMeta = [
             </tbody>
           </table>
         </div>
-        <div class="mt-4">
+        <div class="rl-pager-host">
           <x-global-pagination :paginator="$bikeHistories->appends(['tab' => 'bike'])->withQueryString()" item-label="entries" />
         </div>
         @endif
@@ -447,7 +447,7 @@ $historyPrintMeta = [
             </tbody>
           </table>
         </div>
-        <div class="mt-4">
+        <div class="rl-pager-host">
           <x-global-pagination :paginator="$fuelHistories->appends(['tab' => 'fuel'])->withQueryString()" item-label="entries" />
         </div>
         @endif
@@ -537,7 +537,7 @@ $historyPrintMeta = [
             </tbody>
           </table>
         </div>
-        <div class="mt-4">
+        <div class="rl-pager-host">
           <x-global-pagination :paginator="$inventoryHistories->appends(['tab' => 'inventory'])->withQueryString()" item-label="entries" />
         </div>
         @endif

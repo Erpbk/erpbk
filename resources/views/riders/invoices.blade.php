@@ -188,6 +188,7 @@
     </div>
   </div>
 </div>
+<div class="rl-pager-host" id="rider-inv-pager-host" aria-live="polite"></div>
 
 @push('third_party_scripts')
 @include('layouts.datatables_js')
@@ -218,6 +219,18 @@
     return null;
   }
 
+  function mountInvPager() {
+    var host = document.getElementById('rider-inv-pager-host');
+    if (!host) return;
+    var row = document.querySelector('#rider-invoices-card .rider-inv-pager')
+      || document.querySelector('.dataTables_wrapper .rider-inv-pager');
+    if (!row) return;
+    if (row.parentElement !== host) {
+      host.appendChild(row);
+    }
+    row.classList.add('rl-pager-ready');
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     var search = document.getElementById('rider-inv-search');
     if (search) {
@@ -225,6 +238,13 @@
         var dt = getDt();
         if (dt) dt.search(search.value).draw();
       });
+    }
+
+    mountInvPager();
+    if (window.jQuery) {
+      jQuery(document).on('draw.dt', '#rider-invoices-table', mountInvPager);
+      setTimeout(mountInvPager, 400);
+      setTimeout(mountInvPager, 1200);
     }
 
     function openInvoicePrint(mode) {

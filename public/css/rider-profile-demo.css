@@ -510,9 +510,8 @@
   height: 0 !important;
 }
 
-/* Tabs match Print / PDF rider-btn outline style */
 .rider-prof .rider-view-nav-scroll #mainNavigation {
-  gap: 8px !important;
+  gap: 0 !important;
 }
 
 .rider-prof .rider-profile-tabs .nav-pills .nav-link,
@@ -520,18 +519,18 @@
   position: relative !important;
   display: inline-flex !important;
   align-items: center !important;
-  justify-content: center !important;
-  gap: 7px !important;
-  height: 40px !important;
-  min-height: 40px !important;
-  padding: 0 18px !important;
-  color: #3B3FD8 !important;
+  gap: 5px !important;
+  padding: 7px 12px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  color: var(--link) !important;
   font-weight: 600 !important;
-  font-size: 14px !important;
-  line-height: 1 !important;
-  background: #fff !important;
-  border: 1px solid #C7D2FE !important;
-  border-radius: 11px !important;
+  font-size: 13.5px !important;
+  line-height: 1.25 !important;
+  background: none !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  border-bottom: 1px solid transparent !important;
   box-shadow: none !important;
   white-space: nowrap !important;
   text-decoration: none !important;
@@ -539,25 +538,36 @@
 
 .rider-prof .rider-profile-tabs .nav-pills .nav-link:hover,
 .rider-prof .rider-view-nav-scroll #mainNavigation .nav-link:hover {
-  background: #F2F4FF !important;
-  color: #3B3FD8 !important;
-  border-color: #3B3FD8 !important;
+  background: #EFF6FF !important;
+  color: var(--link) !important;
+  border-color: transparent !important;
 }
 
 .rider-prof .rider-profile-tabs .nav-pills .nav-link.active,
 .rider-prof .rider-view-nav-scroll #mainNavigation .nav-link.active {
-  background: #F2F4FF !important;
-  border: 1px solid #3B3FD8 !important;
-  border-radius: 11px !important;
-  color: #3B3FD8 !important;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
+  border: 1px solid #C9DAFB !important;
+  border-radius: 9px !important;
+  color: #0B2A5B !important;
   font-weight: 700 !important;
-  box-shadow: none !important;
+  box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
 }
 
 .rider-prof .rider-profile-tabs .nav-pills .nav-link.active::after,
 .rider-prof .rider-view-nav-scroll #mainNavigation .nav-link.active::after {
-  display: none !important;
-  content: none !important;
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -1px;
+  height: 9px;
+  border: 0;
+  border-bottom: 4px solid #1E4B8E;
+  border-left: 1.5px solid #1E4B8E;
+  border-right: 1.5px solid #1E4B8E;
+  border-radius: 0 0 10px 10px;
+  pointer-events: none;
 }
 
 /* Badge wrapper only positions — never paint its own red capsule */
@@ -614,22 +624,20 @@
 @media (max-width: 1199.98px) {
   .rider-prof .rider-profile-tabs .nav-pills .nav-link,
   .rider-prof .rider-profile-tabs #mainNavigation .nav-link {
-    height: 36px !important;
-    min-height: 36px !important;
-    padding: 0 14px !important;
-    font-size: 13px !important;
-    background: #fff !important;
-    color: #3B3FD8 !important;
-    border: 1px solid #C7D2FE !important;
-    border-radius: 11px !important;
+    background: none !important;
+    color: var(--link) !important;
+    border: 1px solid transparent !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 7px 12px !important;
   }
 
   .rider-prof .rider-profile-tabs .nav-pills .nav-link.active,
   .rider-prof .rider-profile-tabs #mainNavigation .nav-link.active {
-    background: #F2F4FF !important;
-    border-color: #3B3FD8 !important;
-    color: #3B3FD8 !important;
-    box-shadow: none !important;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
+    border: 1px solid #C9DAFB !important;
+    color: #0B2A5B !important;
+    box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
   }
 }
 
@@ -985,24 +993,38 @@
 
 .rider-prof .rider-subtabs .rider-subtabs-acts .rider-btn {
   /* keep demo action buttons from inheriting subtab button resets */
-  background: #fff !important;
-  border: 1px solid #C7D2FE !important;
-  border-radius: 11px !important;
-  color: #3B3FD8 !important;
-  font-weight: 600 !important;
-  height: 40px;
-  padding: 0 18px !important;
-  box-shadow: none !important;
+  position: relative !important;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
+  border: 1px solid #C9DAFB !important;
+  border-radius: 9px !important;
+  color: #0B2A5B !important;
+  font-weight: 700 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 7px 12px !important;
+  box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
 }
 
 .rider-prof .rider-subtabs .rider-subtabs-acts .rider-btn:hover {
-  background: #F2F4FF !important;
-  border-color: #3B3FD8 !important;
-  color: #3B3FD8 !important;
+  background: #EFF6FF !important;
+  border-color: #C9DAFB !important;
+  color: #0B2A5B !important;
 }
 
 .rider-prof .rider-subtabs .rider-subtabs-acts .rider-btn::after {
-  display: none !important;
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -1px;
+  height: 9px;
+  border: 0;
+  border-bottom: 4px solid #1E4B8E;
+  border-left: 1.5px solid #1E4B8E;
+  border-right: 1.5px solid #1E4B8E;
+  border-radius: 0 0 10px 10px;
+  pointer-events: none;
 }
 
 .rider-prof .rider-subtabs .nav-link,
@@ -1052,27 +1074,47 @@
   border-radius: 0 0 10px 10px;
 }
 
-/* Buttons matching demo */
+/* Buttons match active tab chip style */
 .rider-prof .rider-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 40px;
-  padding: 0 18px;
-  border: 1px solid #C7D2FE;
-  border-radius: 11px;
-  background: #fff;
-  color: #3B3FD8;
-  font-weight: 600;
-  font-size: 14px;
+  justify-content: center;
+  gap: 5px;
+  height: auto;
+  padding: 7px 12px;
+  border: 1px solid #C9DAFB;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
+  color: #0B2A5B;
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1.25;
   white-space: nowrap;
   text-decoration: none;
+  box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
+  cursor: pointer;
+}
+
+.rider-prof .rider-btn::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -1px;
+  height: 9px;
+  border: 0;
+  border-bottom: 4px solid #1E4B8E;
+  border-left: 1.5px solid #1E4B8E;
+  border-right: 1.5px solid #1E4B8E;
+  border-radius: 0 0 10px 10px;
+  pointer-events: none;
 }
 
 .rider-prof .rider-btn:hover {
-  background: #F2F4FF;
-  border-color: #3B3FD8;
-  color: #3B3FD8;
+  background: #EFF6FF;
+  border-color: #C9DAFB;
+  color: #0B2A5B;
 }
 
 .rider-prof .rider-btn.green {
@@ -1081,6 +1123,10 @@
   color: #fff;
   font-weight: 700;
   box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+}
+
+.rider-prof .rider-btn.green::after {
+  display: none;
 }
 
 .rider-prof .rider-btn.green:hover {

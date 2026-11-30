@@ -75,7 +75,7 @@ class RiderEmailsDataTable extends DataTable
                 'autoWidth' => false,
                 'buttons' => [],
                 'language' => [
-                    'processing' => '<div class="loading-overlay"><div class="spinner-border text-primary" role="status"></div></div>',
+                    'processing' => '<div class="rider-dt-spinner"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading…</span></div></div>',
                     'emptyTable' => 'No emails sent for this rider yet',
                     'zeroRecords' => 'No matching emails found',
                     'lengthMenu' => '_MENU_',

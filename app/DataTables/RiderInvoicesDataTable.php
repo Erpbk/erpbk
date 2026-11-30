@@ -145,7 +145,7 @@ class RiderInvoicesDataTable extends DataTable
             'previous' => '‹ Previous',
             'next' => 'Next ›',
           ],
-          'processing' => '<div class="loading-overlay"><div class="spinner-border text-primary" role="status"></div></div>'
+          'processing' => ''
         ],
       ]);
   }

@@ -182,8 +182,8 @@
     </div>
   </div>
 
-  <div class="card-body rider-mbody pt-0 px-3">
-    <div class="rider-tw rider-invoices-table-wrap table-responsive">
+  <div class="card-body rider-mbody pt-0 px-0">
+    <div class="rider-tw rider-invoices-table-wrap rider-table-loading-host table-responsive">
       {!! $dataTable->table(['width' => '100%', 'class' => 'table table-striped table-sm dataTable nowrap w-100', 'id' => 'rider-invoices-table']) !!}
     </div>
   </div>
@@ -231,6 +231,17 @@
     row.classList.add('rl-pager-ready');
   }
 
+  function tableLoadingHost() {
+    return document.querySelector('#rider-invoices-card .rider-table-loading-host')
+      || document.querySelector('.rider-invoices-table-wrap');
+  }
+
+  function setTableLoading(on) {
+    var host = tableLoadingHost();
+    if (!host) return;
+    host.classList.toggle('is-loading', !!on);
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     var search = document.getElementById('rider-inv-search');
     if (search) {
@@ -242,9 +253,18 @@
 
     mountInvPager();
     if (window.jQuery) {
-      jQuery(document).on('draw.dt', '#rider-invoices-table', mountInvPager);
+      var $table = jQuery('#rider-invoices-table');
+      // Show spinner only on the table wrap (never full-page .loading-overlay / bodyblock)
+      $table.on('preXhr.dt', function () { setTableLoading(true); });
+      $table.on('xhr.dt draw.dt', function () { setTableLoading(false); mountInvPager(); });
+      jQuery(document).on('preXhr.dt', '#rider-invoices-table', function () { setTableLoading(true); });
+      jQuery(document).on('xhr.dt draw.dt', '#rider-invoices-table', function () {
+        setTableLoading(false);
+        mountInvPager();
+      });
+      setTableLoading(true);
       setTimeout(mountInvPager, 400);
-      setTimeout(mountInvPager, 1200);
+      setTimeout(function () { setTableLoading(false); mountInvPager(); }, 1200);
     }
 
     function openInvoicePrint(mode) {

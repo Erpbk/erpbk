@@ -1059,7 +1059,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 16px 12px;
+  padding: 12px 0 12px;
   flex-wrap: wrap;
   flex-shrink: 0;
 }
@@ -1075,7 +1075,7 @@
 .rider-prof .rider-mbody,
 .rider-prof .rider-mcard > .card-body.rider-mbody,
 .rider-prof .card.card-action > .card-body.rider-mbody {
-  padding: 0 16px 16px !important;
+  padding: 0 0 12px !important;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -1467,6 +1467,54 @@
 }
 
 /* Pagination styles live in public/css/demo-pagination.css */
+
+/*
+ * Table-only AJAX loader.
+ * Never use .loading-overlay (position:fixed) inside DataTables — it covers the page.
+ * Hide DT's built-in processing node; show .rider-table-loading on the table wrap instead.
+ */
+.rider-prof .dataTables_processing {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.rider-prof .rider-tw,
+.rider-prof .rider-invoices-table-wrap,
+.rider-prof .rider-table-loading-host {
+  position: relative !important;
+}
+
+.rider-prof .rider-table-loading-host.is-loading::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  border-radius: 12px;
+  background: rgba(248, 247, 250, 0.72);
+  pointer-events: all;
+}
+
+.rider-prof .rider-table-loading-host.is-loading::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 31;
+  width: 2rem;
+  height: 2rem;
+  margin: -1rem 0 0 -1rem;
+  border: 0.2rem solid #BFDBFE;
+  border-right-color: #2563EB;
+  border-radius: 50%;
+  animation: rider-dt-spin 0.7s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes rider-dt-spin {
+  to { transform: rotate(360deg); }
+}
 
 /* Status pills */
 .rider-prof .rider-pill {

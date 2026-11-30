@@ -32,7 +32,7 @@
         <i class="ti ti-printer"></i>Print
       </button>
       <button type="button" class="rider-btn" data-rider-pdf data-print-root="#rider-ledger-card" data-print-title="Rider Account Ledger">
-        <i class="ti ti-file-type-pdf"></i>PDF
+        <i class="fas fa-file-pdf"></i>PDF
       </button>
       <button type="button" class="rider-btn green" id="rider-ledger-export">
         <i class="ti ti-file-spreadsheet"></i>Export

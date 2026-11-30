@@ -302,7 +302,7 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
             <i class="ti ti-printer"></i>Print
           </button>
           <button type="button" class="rider-btn" data-rider-pdf data-print-root="#rider-visa-expenses-card" data-print-title="{{ $activeCategoryName }} Expenses">
-            <i class="ti ti-file-type-pdf"></i>PDF
+            <i class="fas fa-file-pdf"></i>PDF
           </button>
           <div class="rider-inv-search-wrap">
             <input type="search" id="rider-visa-expense-search" class="rider-field" placeholder="Quick Search..." autocomplete="off">
@@ -376,7 +376,7 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
             <i class="ti ti-printer"></i>Print
           </button>
           <button type="button" class="rider-btn" data-rider-pdf data-print-root="#rider-visa-installments-card" data-print-title="Visa Installments">
-            <i class="ti ti-file-type-pdf"></i>PDF
+            <i class="fas fa-file-pdf"></i>PDF
           </button>
         </div>
       </div>

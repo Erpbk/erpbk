@@ -150,7 +150,7 @@
                 <i class="ti ti-printer"></i>Print
             </button>
             <button type="button" class="rider-btn" data-rider-pdf data-print-root=".rider-mcard" data-print-title="Rider Inventory">
-                <i class="ti ti-file-type-pdf"></i>PDF
+                <i class="fas fa-file-pdf"></i>PDF
             </button>
             @isset($rider)
             <a href="{{ route('RiderInventory.clearanceCertificate', $rider->id) }}"

@@ -603,7 +603,7 @@ $initialShow = 6;
         <i class="ti ti-printer"></i>Print
       </button>
       <button type="button" class="rider-btn" data-rider-pdf data-print-root=".rt-wrap" data-print-title="Rider Timeline">
-        PDF
+        <i class="fas fa-file-pdf"></i>PDF
       </button>
     </div>
   </div>

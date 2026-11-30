@@ -77,7 +77,7 @@
           <i class="ti ti-printer"></i>Print
         </button>
         <button type="button" class="rider-btn" data-rider-pdf data-print-root=".rider-docs-card" data-print-title="Rider Documents">
-          <i class="ti ti-file-type-pdf"></i>PDF
+          <i class="fas fa-file-pdf"></i>PDF
         </button>
         @can('riders_documents_create')
         <a class="rider-btn show-modal rider-docs-upload-btn"
@@ -243,7 +243,7 @@
             $fileUrl = storage_url($riderFile->type . '/' . $riderFile->type_id . '/' . $riderFile->file_name);
             $ext = strtolower((string) ($riderFile->file_type ?? pathinfo((string) $riderFile->file_name, PATHINFO_EXTENSION)));
             $iconClass = match (true) {
-              in_array($ext, ['pdf'], true) => 'ti-file-type-pdf text-danger',
+              in_array($ext, ['pdf'], true) => 'ti-pdf text-danger',
               in_array($ext, ['doc', 'docx'], true) => 'ti-file-type-doc text-primary',
               in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true) => 'ti-photo text-success',
               default => 'ti-file-text text-secondary',

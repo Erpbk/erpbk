@@ -1,6 +1,6 @@
 @extends($layout ?? 'layouts.app')
 
-@section('title', __('Notification logs'))
+@section('title', __('Notifications'))
 
 @section('content')
 @php
@@ -44,15 +44,12 @@
 <div class="container-xxl flex-grow-1 container-p-y">
     <div class="nl-page-header d-flex flex-wrap align-items-start justify-content-between gap-3">
         <div>
-            <h4 class="mb-1">{{ __('Notification logs') }}</h4>
+            <h4 class="mb-1">{{ __('Notifications') }}</h4>
             <p class="text-muted mb-0">
                 {{ __('Delivery attempts for in-app, email, and WhatsApp notifications in this company.') }}
             </p>
         </div>
         <div class="d-flex flex-wrap gap-2">
-            <a href="{{ route('settings-panel.notification-rules.index') }}" class="btn btn-sm btn-outline-secondary">
-                <i class="ti ti-bell-ringing me-1"></i>{{ __('Notification rules') }}
-            </a>
             <a href="{{ route('settings-panel.email-accounts.index') }}" class="btn btn-sm btn-outline-secondary">
                 <i class="ti ti-mail me-1"></i>{{ __('Email accounts') }}
             </a>
@@ -64,6 +61,8 @@
             </a>
         </div>
     </div>
+
+    @include('settings.notifications._tabs', ['activeNotificationTab' => 'logs'])
 
     <div class="row g-3 mb-3">
         @foreach(['sent' => __('Sent'), 'failed' => __('Failed'), 'pending' => __('Pending'), 'skipped' => __('Skipped')] as $key => $label)

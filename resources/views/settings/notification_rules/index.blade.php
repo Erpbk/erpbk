@@ -1,6 +1,6 @@
 @extends($layout ?? 'layouts.app')
 
-@section('title', __('Notification rules'))
+@section('title', __('Notifications'))
 
 @section('content')
 @php
@@ -201,26 +201,22 @@
 <div class="container-xxl flex-grow-1 container-p-y">
     <div class="nr-page-header d-flex flex-wrap align-items-start justify-content-between gap-3">
         <div>
-            <h4 class="mb-1">{{ __('Notification rules') }}</h4>
+            <h4 class="mb-1">{{ __('Notifications') }}</h4>
             <p class="text-muted mb-0">
                 {{ __('Choose who gets in-app alerts, email, or both. Delivery channels follow the panels you fill.') }}
             </p>
         </div>
         <div class="d-flex flex-wrap gap-2">
-            <a href="{{ route('settings-panel.notification-preferences.edit') }}" class="btn btn-sm btn-outline-secondary">
-                <i class="ti ti-adjustments-alt me-1"></i>{{ __('My notifications') }}
-            </a>
             <a href="{{ route('settings-panel.email-accounts.index') }}" class="btn btn-sm btn-outline-secondary">
                 <i class="ti ti-mail me-1"></i>{{ __('Email accounts') }}
-            </a>
-            <a href="{{ route('settings-panel.notification-logs.index') }}" class="btn btn-sm btn-outline-secondary">
-                <i class="ti ti-list-details me-1"></i>{{ __('Notification logs') }}
             </a>
             <a href="{{ route('notifications.index') }}" class="btn btn-sm btn-outline-primary">
                 <i class="ti ti-bell me-1"></i>{{ __('Open inbox') }}
             </a>
         </div>
     </div>
+
+    @include('settings.notifications._tabs', ['activeNotificationTab' => 'rules'])
 
     @if(session('success'))
         <div class="alert alert-success d-flex align-items-center" role="alert">

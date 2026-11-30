@@ -72,41 +72,17 @@ $containerNav = 'container-fluid';
             <div>Profile</div>
           </a>
         </li>
-        <li class="menu-item {{ Request::is('settings-panel/notification-preferences*') ? 'active' : '' }}">
+        <li class="menu-item {{ Request::is('settings-panel/notification-preferences*', 'settings-panel/notification-rules*', 'settings-panel/notification-logs*') ? 'active' : '' }}">
           <a href="{{ route('settings-panel.notification-preferences.edit', ['company_slug' => $settingsCompanySlug]) }}" class="menu-link">
-            <i class="menu-icon tf-icons ti ti-adjustments-alt"></i>
-            <div>My Notifications</div>
+            <i class="menu-icon tf-icons ti ti-bell"></i>
+            <div>Notifications</div>
           </a>
         </li>
-        @if($settingsIsCompanyAdmin)
-        <li class="menu-item {{ Request::is('settings-panel/notification-rules*') ? 'active' : '' }}">
-          <a href="{{ route('settings-panel.notification-rules.index', ['company_slug' => $settingsCompanySlug]) }}" class="menu-link">
-            <i class="menu-icon tf-icons ti ti-bell-ringing"></i>
-            <div>Notification Rules</div>
-          </a>
-        </li>
-        <li class="menu-item {{ Request::is('settings-panel/notification-logs*') ? 'active' : '' }}">
-          <a href="{{ route('settings-panel.notification-logs.index', ['company_slug' => $settingsCompanySlug]) }}" class="menu-link">
-            <i class="menu-icon tf-icons ti ti-list-details"></i>
-            <div>Notification Logs</div>
-          </a>
-        </li>
-        @endif
         @can('settings_email_view')
-
-        @if($settingsIsCompanyAdmin)
-        <li class="menu-item {{ Request::is('settings-panel/email-accounts*') ? 'active' : '' }}">
-          <a href="{{ route('settings-panel.email-accounts.index', ['company_slug' => $settingsCompanySlug]) }}" class="menu-link">
-            <i class="menu-icon tf-icons ti ti-mailbox"></i>
-            <div>Email Accounts</div>
-          </a>
-        </li>
-        @endif
-
-        <li class="menu-item {{ Request::is('settings-panel/email-settings*') ? 'active' : '' }}">
+        <li class="menu-item {{ Request::is('settings-panel/email-settings*', 'settings-panel/email-accounts*') ? 'active' : '' }}">
           <a href="{{ route('settings-panel.email-settings.edit', ['company_slug' => $settingsCompanySlug]) }}" class="menu-link">
             <i class="menu-icon tf-icons ti ti-mail"></i>
-            <div>Email Settings</div>
+            <div>Email</div>
           </a>
         </li>
         @endcan
@@ -114,7 +90,7 @@ $containerNav = 'container-fluid';
         <li class="menu-item {{ Request::is('settings-panel/whatsapp*') ? 'active' : '' }}">
           <a href="{{ route('settings-panel.whatsapp-settings.index', ['company_slug' => $settingsCompanySlug]) }}" class="menu-link">
             <i class="menu-icon tf-icons ti ti-brand-whatsapp"></i>
-            <div>WhatsApp Settings</div>
+            <div>WhatsApp</div>
           </a>
         </li>
         @endif

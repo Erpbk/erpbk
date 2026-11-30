@@ -1,3 +1,12 @@
+/*
+ * App density: make 100% browser zoom match the previous ~80% zoom look.
+ * Theme sizing is rem-based off --bs-root-font-size (default 16px).
+ * 16px * 0.8 = 12.8px. Hard-coded px styles will not fully scale.
+ */
+:root {
+  --bs-root-font-size: 12.8px;
+}
+
 .action-btn {
   float: right;
   margin-top: 10px;

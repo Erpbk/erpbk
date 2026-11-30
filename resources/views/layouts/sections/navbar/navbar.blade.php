@@ -291,8 +291,19 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
     box-shadow: 0 3px 10px rgba(47, 95, 207, .2) !important;
     color: #fff !important;
   }
+  #layout-navbar.layout-navbar.navbar-detached {
+    padding-left: .55rem !important;
+    padding-right: .75rem !important;
+  }
   #layout-navbar .layout-menu-toggle {
-    margin-inline-end: .35rem !important;
+    margin-inline-end: .25rem !important;
+  }
+  #layout-navbar .layout-menu-toggle.me-3 {
+    margin-inline-end: .25rem !important;
+  }
+  #layout-navbar .layout-menu-toggle .nav-link {
+    margin-inline-end: 0 !important;
+    padding-inline: .15rem !important;
   }
   #layout-navbar .layout-menu-toggle .nav-link,
   #layout-navbar .dropdown-style-switcher .nav-link {
@@ -421,6 +432,21 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
     flex: 1 1 auto;
     min-width: 0;
     height: 100%;
+    /* Soft fade at both edges so cards ease in/out instead of hard clipping. */
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 1.35rem,
+      #000 calc(100% - 1.35rem),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 1.35rem,
+      #000 calc(100% - 1.35rem),
+      transparent 100%
+    );
   }
   .nav-notification-banner {
     position: absolute;

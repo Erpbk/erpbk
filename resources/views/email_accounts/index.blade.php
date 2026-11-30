@@ -1,17 +1,35 @@
 @extends($layout ?? 'layouts.app')
 
-@section('title', 'Email Accounts')
+@section('title', 'Email')
 
 @section('content')
 @php
 $accountRoute = $accountRoute ?? 'settings-panel.email-accounts';
 $companySlug = request()->route('company_slug') ?? session('company_slug');
 $returnTo = url()->current();
+$isPanel = (View::shared('settings_panel') ?? false);
 $companyUsers = \App\Models\User::query()
     ->when(($companyUsersCompanyId = \App\Support\CompanyContext::id()) !== null, fn($q) => $q->where('company_id', $companyUsersCompanyId))
     ->orderBy('name')
     ->get(['id', 'name', 'first_name', 'last_name', 'email', 'username']);
 @endphp
+@if($isPanel)
+<div class="container-xxl flex-grow-1 container-p-y">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+        <div>
+            <h4 class="mb-1">{{ __('Email') }}</h4>
+            <p class="text-muted mb-0">
+                {{ __('Configure company email accounts and assign them to users.') }}
+            </p>
+        </div>
+        @can('create', \App\Models\EmailAccount::class)
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createEmailAccountModal">
+            <i class="ti ti-plus me-1"></i> {{ __('Add Email Account') }}
+        </button>
+        @endcan
+    </div>
+    @include('settings.email._tabs', ['activeEmailTab' => 'accounts'])
+@else
 <section class="content-header">
     <div class="container-fluid">
         <div class="row mb-2">
@@ -28,8 +46,9 @@ $companyUsers = \App\Models\User::query()
         </div>
     </div>
 </section>
+@endif
 
-<div class="content px-3">
+<div class="{{ $isPanel ? '' : 'content px-3' }}">
     @include('flash::message')
     @include('adminlte-templates::common.errors')
 
@@ -108,6 +127,9 @@ $companyUsers = \App\Models\User::query()
 <div id="email-account-manager-config"
     data-edit-url-template="{{ route($accountRoute . '.update', ['company_slug' => $companySlug, 'email_account' => '__ID__']) }}">
 </div>
+@if($isPanel)
+</div>
+@endif
 @endsection
 
 @push('page-styles')

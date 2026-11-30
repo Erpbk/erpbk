@@ -7,14 +7,25 @@ $cancelRoute = $isPanel ? 'settings-panel.profile' : 'profile';
 $emailAccountsRoute = $isPanel ? 'settings-panel.email-accounts.index' : null;
 @endphp
 
-@section('title', 'Email Preferences')
+@section('title', 'Email')
 
 @section('content')
+<div class="container-xxl flex-grow-1 container-p-y">
+  @if($isPanel)
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+      <div>
+        <h4 class="mb-1">{{ __('Email') }}</h4>
+        <p class="text-muted mb-0">{{ __('Your sender accounts and default CC preferences.') }}</p>
+      </div>
+    </div>
+    @include('settings.email._tabs', ['activeEmailTab' => 'settings'])
+  @endif
+
 <div class="row">
   <div class="col-md-12">
     <div class="card">
       <div class="card-header">
-        <h4 class="card-title mb-0">Email Preferences</h4>
+        <h4 class="card-title mb-0">{{ $isPanel ? __('Settings') : __('Email Preferences') }}</h4>
       </div>
       @canany(['settings_email_edit','settings_email_create'])
       <div class="card-body">
@@ -25,7 +36,7 @@ $emailAccountsRoute = $isPanel ? 'settings-panel.email-accounts.index' : null;
             <div class="alert alert-warning mb-0">
               No active email accounts are assigned to you.
               @if(auth()->user()->isAdmin() && $emailAccountsRoute)
-              <a href="{{ route($emailAccountsRoute, ['company_slug' => request()->route('company_slug')]) }}">Manage email accounts</a>
+              Use the Accounts tab to manage email accounts.
               @else
               Ask an administrator to assign an email account to your user.
               @endif
@@ -39,14 +50,6 @@ $emailAccountsRoute = $isPanel ? 'settings-panel.email-accounts.index' : null;
               </li>
               @endforeach
             </ul>
-            @endif
-
-            @if(auth()->user()->isAdmin() && $emailAccountsRoute)
-            <div class="mt-3">
-              <a href="{{ route($emailAccountsRoute, ['company_slug' => request()->route('company_slug')]) }}" class="btn btn-outline-primary btn-sm">
-                Manage Email Accounts
-              </a>
-            </div>
             @endif
           </div>
         </div>
@@ -108,4 +111,7 @@ $emailAccountsRoute = $isPanel ? 'settings-panel.email-accounts.index' : null;
     </div>
   </div>
 </div>
+@if($isPanel)
+</div>
+@endif
 @endsection

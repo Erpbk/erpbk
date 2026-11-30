@@ -1,10 +1,9 @@
 @extends($layout ?? 'layouts.app')
 
-@section('title', __('My notifications'))
+@section('title', __('Notifications'))
 
 @section('content')
 <style>
-  .np-shell { max-width: 920px; }
   .np-hero {
     display: flex;
     flex-wrap: wrap;
@@ -119,16 +118,17 @@
 </style>
 
 <div class="container-xxl flex-grow-1 container-p-y">
-    <div class="np-shell mx-auto">
         <div class="np-hero">
             <div>
-                <h4>{{ __('My notifications') }}</h4>
+                <h4>{{ __('Notifications') }}</h4>
                 <p>{{ __('Turn channels on or off for enabled rules in modules you can access. Company rules still decide who is listed as a recipient.') }}</p>
             </div>
             <a href="{{ route('notifications.index') }}" class="btn btn-sm btn-outline-primary">
                 <i class="ti ti-bell me-1"></i>{{ __('Open inbox') }}
             </a>
         </div>
+
+        @include('settings.notifications._tabs', ['activeNotificationTab' => 'preferences'])
 
         @if(session('success'))
             <div class="alert alert-success d-flex align-items-center" role="alert">
@@ -223,7 +223,6 @@
                 </div>
             </form>
         @endif
-    </div>
 </div>
 @endsection
 

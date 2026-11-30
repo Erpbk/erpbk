@@ -2003,7 +2003,7 @@ class RidersController extends AppBaseController
       'periodLabel'
     ))->render();
     $dompdf->loadHtml($html);
-    $dompdf->setPaper('A4', 'landscape');
+    $dompdf->setPaper('A4', 'portrait');
 
     $options = $dompdf->getOptions();
     $options->set([

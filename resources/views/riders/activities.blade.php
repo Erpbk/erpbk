@@ -417,12 +417,16 @@
           { label: 'Phone:', value: rider.phone || '—' }
         ]
       );
+      html = String(html || '').replace('class="doc"', 'class="doc doc-fit"');
+      html = '<div class="page-shell">' + html + '</div>';
 
       window.RiderProfileUI.openPrintPreview({
         mode: mode || 'print',
         title: 'Rider Daily Activities',
         html: html,
-        css: window.RiderProfileUI.modulePrintCss
+        css: window.RiderProfileUI.activitiesPrintCss || window.RiderProfileUI.modulePrintCss,
+        fitSinglePage: true,
+        pageOrientation: 'portrait'
       });
     }
 

@@ -5,7 +5,7 @@
     <title>Rider Daily Activities</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        @page { margin: 8mm; size: A4 landscape; }
+        @page { margin: 5mm; size: A4 portrait; }
         body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 10px; color: #111827; }
         .print-letterhead { width: 100%; border-bottom: 3px solid #2563EB; padding-bottom: 8px; margin-bottom: 10px; }
         .print-letterhead:after { content: ""; display: table; clear: both; }

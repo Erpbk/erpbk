@@ -329,6 +329,79 @@
     + '@page{size:A4 landscape;margin:10mm}'
     + '@media print{body{background:#fff}.doc{padding:0;max-width:none}}';
 
+  // Portrait activities: readable base size; JS scales up/down to fill one A4 page
+  var ACTIVITIES_PRINT_CSS = MODULE_PRINT_CSS
+    + 'html,body{height:100%}'
+    + 'body{padding:8px 10px!important;font-size:12px!important}'
+    + '.page-shell{min-height:100%;display:flex;align-items:stretch;justify-content:center}'
+    + '.doc,.doc-fit{padding:10px 12px!important;max-width:none;width:100%;box-sizing:border-box}'
+    + '.lg{min-height:52px}.lg img{max-width:150px;max-height:52px}'
+    + '.lg b{font-size:26px}.lg small{font-size:9px;letter-spacing:2.5px;margin-top:2px}'
+    + '.head{grid-template-columns:160px 1fr 160px;gap:10px;padding-bottom:10px;border-bottom-width:3px;margin-bottom:4px}'
+    + '.co h1{margin:0 0 4px;font-size:20px}.co-meta{font-size:11px;line-height:1.45}'
+    + '.top{gap:18px;margin:12px 0 12px}'
+    + '.top table{font-size:12px}'
+    + '.top td{padding:5px 8px;line-height:1.3}'
+    + '.top tr:last-child td{border-bottom-width:2px}'
+    + '.title{gap:14px;margin:6px 0 10px}.title span{flex-basis:70px;height:5px}.title h2{font-size:18px}'
+    + '.tbl{font-size:11px;table-layout:fixed;width:100%}'
+    + '.tbl th{padding:6px 4px;font-size:10px;border-bottom-width:2px;letter-spacing:.02em}'
+    + '.tbl td{padding:5px 4px;line-height:1.25;border-bottom:1px solid #E5E7EB}'
+    + '.tbl .wrap{min-width:0;max-width:none}'
+    + '.foot{margin-top:10px;font-size:10px;padding-top:6px}'
+    + '@page{size:A4 portrait;margin:6mm}'
+    + '@media print{'
+    + 'html,body{width:100%;height:100%;overflow:hidden!important;padding:0!important;margin:0!important}'
+    + '.page-shell{width:100%;height:100%;min-height:0;align-items:flex-start;padding:0}'
+    + '.doc,.doc-fit{padding:0!important;page-break-inside:avoid;break-inside:avoid}'
+    + '.tbl,.head,.top,.title{page-break-inside:avoid;break-inside:avoid}'
+    + '}'
+    + '@media screen{.page-shell{max-width:820px;margin:0 auto;min-height:1100px;background:#fff}}';
+
+  function fitPrintDocToSinglePage(frame, orientation) {
+    try {
+      var doc = frame && frame.contentDocument;
+      if (!doc) return;
+      var el = doc.querySelector('.doc') || doc.body;
+      if (!el) return;
+      el.style.transform = '';
+      el.style.width = '100%';
+      el.style.marginLeft = '';
+      el.style.marginRight = '';
+      el.style.transformOrigin = 'top center';
+      doc.body.style.height = '';
+      doc.body.style.overflow = '';
+
+      // A4 printable area (~96dpi, ~6mm margins)
+      var isPortrait = String(orientation || 'portrait').toLowerCase() !== 'landscape';
+      var maxW = isPortrait ? 740 : 1100;
+      var maxH = isPortrait ? 1060 : 720;
+
+      // Natural content size before scaling
+      var w = Math.max(el.scrollWidth, el.offsetWidth, 1);
+      var h = Math.max(el.scrollHeight, el.offsetHeight, 1);
+
+      // Scale both up and down so content fills the page (still one page)
+      var scale = Math.min(maxW / w, maxH / h);
+      if (scale > 1.55) scale = 1.55;
+      if (scale < 0.58) scale = 0.58;
+
+      if (Math.abs(scale - 1) > 0.01) {
+        el.style.transform = 'scale(' + scale.toFixed(4) + ')';
+        el.style.width = (100 / scale) + '%';
+        // Keep layout height equal to scaled visual height so print doesn't spill
+        var shell = doc.querySelector('.page-shell');
+        var scaledH = Math.ceil(h * scale);
+        doc.body.style.height = Math.max(scaledH, maxH) + 'px';
+        doc.body.style.overflow = 'hidden';
+        if (shell) {
+          shell.style.height = Math.max(scaledH, maxH) + 'px';
+          shell.style.alignItems = scaledH < maxH * 0.92 ? 'center' : 'flex-start';
+        }
+      }
+    } catch (e) {}
+  }
+
   function companyLetterheadHtml(company) {
     company = company || {};
     var coLines = [];
@@ -352,23 +425,32 @@
     companyLetterheadHtml: companyLetterheadHtml,
     buildModulePrintHtml: buildModulePrintHtml,
     modulePrintCss: MODULE_PRINT_CSS,
+    activitiesPrintCss: ACTIVITIES_PRINT_CSS,
+    fitPrintDocToSinglePage: fitPrintDocToSinglePage,
     openPrintPreview: function (opts) {
       opts = opts || {};
       var mode = opts.mode || 'print';
       var title = opts.title || 'Print preview';
       var html = opts.html || '<p style="padding:24px;color:#64748B">Nothing to preview.</p>';
       var css = opts.css || '';
+      var fitSinglePage = !!opts.fitSinglePage;
+      var pageOrientation = opts.pageOrientation || 'landscape';
       if (printHint) {
         printHint.innerHTML = mode === 'pdf'
-          ? 'In the print window choose <b>Save as PDF</b>, then Save.'
-          : 'Check the preview, then press <b>Print</b> to send it to your printer.';
+          ? 'In the print window choose <b>Save as PDF</b> (Portrait), then Save.'
+          : 'Check the preview, then press <b>Print</b>. Use <b>Portrait</b> if the dialog asks for orientation.';
       }
       if (printGo) {
         printGo.innerHTML = mode === 'pdf'
           ? '<i class="fas fa-file-pdf"></i> Download PDF'
           : '<i class="ti ti-printer"></i> Print';
+        printGo.setAttribute('data-fit-single-page', fitSinglePage ? '1' : '0');
+        printGo.setAttribute('data-page-orientation', pageOrientation);
       }
       if (printFrame) {
+        printFrame.onload = function () {
+          if (fitSinglePage) fitPrintDocToSinglePage(printFrame, pageOrientation);
+        };
         printFrame.srcdoc = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>'
           + String(title).replace(/</g, '')
           + '</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap"><style>'
@@ -446,6 +528,9 @@
   if (printGo) {
     printGo.addEventListener('click', function () {
       try {
+        if (printGo.getAttribute('data-fit-single-page') === '1') {
+          fitPrintDocToSinglePage(printFrame, printGo.getAttribute('data-page-orientation') || 'portrait');
+        }
         printFrame.contentWindow.focus();
         printFrame.contentWindow.print();
       } catch (e) {}

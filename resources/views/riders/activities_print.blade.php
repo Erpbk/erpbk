@@ -5,29 +5,30 @@
     <title>Rider Daily Activities</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        @page { margin: 10mm; size: A4 landscape; }
-        body { font-family: "Public Sans", Arial, sans-serif; font-size: 12px; color: #111827; padding: 12px; }
+        @page { margin: 5mm; size: A4 portrait; }
+        body { font-family: "Public Sans", Arial, sans-serif; font-size: 10px; color: #111827; padding: 6px; }
+        .doc-fit, body > .print-letterhead, .meta, .section-title, table.data, .foot { page-break-inside: avoid; }
         .no-print { margin-bottom: 12px; text-align: center; }
         .no-print button { background: #2563EB; color: #fff; border: 0; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
-        .print-letterhead { display: grid; grid-template-columns: 220px 1fr 220px; align-items: center; gap: 12px; border-bottom: 4px solid #2563EB; padding-bottom: 14px; margin-bottom: 12px; }
-        .print-lh-logo img { max-width: 180px; max-height: 64px; object-fit: contain; }
-        .print-lh-brand { font-weight: 900; font-style: italic; color: #1E3A8A; font-size: 28px; line-height: 1; }
-        .print-lh-tag { font-size: 10px; letter-spacing: 3px; font-weight: 800; color: #0F172A; margin-top: 4px; }
+        .print-letterhead { display: grid; grid-template-columns: 150px 1fr 150px; align-items: center; gap: 8px; border-bottom: 3px solid #2563EB; padding-bottom: 6px; margin-bottom: 6px; }
+        .print-lh-logo img { max-width: 130px; max-height: 42px; object-fit: contain; }
+        .print-lh-brand { font-weight: 900; font-style: italic; color: #1E3A8A; font-size: 20px; line-height: 1; }
+        .print-lh-tag { font-size: 8px; letter-spacing: 2px; font-weight: 800; color: #0F172A; margin-top: 2px; }
         .print-lh-co { text-align: center; }
-        .print-lh-co h1 { margin: 0 0 8px; color: #2563EB; font-size: 26px; font-weight: 800; }
-        .print-lh-co div { color: #4B5563; font-size: 12px; line-height: 1.6; }
-        .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin: 18px 0 20px; }
-        .meta table { width: 100%; border-collapse: collapse; font-size: 13px; }
-        .meta td { padding: 8px 12px; border-bottom: 1px solid #E5E7EB; }
+        .print-lh-co h1 { margin: 0 0 2px; color: #2563EB; font-size: 16px; font-weight: 800; }
+        .print-lh-co div { color: #4B5563; font-size: 9px; line-height: 1.35; }
+        .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 6px 0; }
+        .meta table { width: 100%; border-collapse: collapse; font-size: 10px; }
+        .meta td { padding: 2px 6px; border-bottom: 1px solid #E5E7EB; }
         .meta td:first-child { color: #374151; font-weight: 600; width: 46%; }
         .meta td:last-child { text-align: right; font-weight: 700; }
-        .meta tr:last-child td { border-bottom: 2.5px solid #111; }
-        .section-title { display: flex; align-items: center; gap: 18px; margin: 6px 0 14px; }
-        .section-title .bar { flex: 0 0 90px; height: 6px; background: #F2C200; }
-        .section-title h2 { margin: 0; flex: 1; text-align: center; font-size: 24px; font-weight: 700; }
-        table.data { width: 100%; border-collapse: collapse; font-size: 12px; }
-        table.data th { padding: 10px 8px; border-bottom: 2.5px solid #111; text-align: center; font-size: 11px; font-weight: 800; text-transform: uppercase; }
-        table.data td { padding: 8px; border-bottom: 1px solid #E5E7EB; text-align: center; }
+        .meta tr:last-child td { border-bottom: 1.5px solid #111; }
+        .section-title { display: flex; align-items: center; gap: 10px; margin: 2px 0 4px; }
+        .section-title .bar { flex: 0 0 60px; height: 4px; background: #F2C200; }
+        .section-title h2 { margin: 0; flex: 1; text-align: center; font-size: 15px; font-weight: 700; }
+        table.data { width: 100%; border-collapse: collapse; font-size: 9px; }
+        table.data th { padding: 3px; border-bottom: 1.5px solid #111; text-align: center; font-size: 8px; font-weight: 800; text-transform: uppercase; }
+        table.data td { padding: 2px 3px; border-bottom: 1px solid #EEE; text-align: center; line-height: 1.2; }
         .bad { color: #D97706; font-weight: 700; }
         .ok { color: #0F172A; font-weight: 700; }
         .foot { margin-top: 16px; color: #6B7280; font-size: 11px; text-align: center; border-top: 1px solid #E5E7EB; padding-top: 8px; }

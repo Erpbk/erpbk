@@ -269,31 +269,22 @@ $initialShow = 6;
 
   .rt-btn {
     position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     height: auto;
     padding: 7px 12px;
-    border-radius: 8px;
-    background: none;
-    border: 1px solid transparent;
-    color: #2563EB;
-    font: 600 13.5px Public Sans, system-ui, sans-serif;
-    cursor: pointer;
-    line-height: 1.25;
-  }
-
-  .rt-btn:hover {
-    background: #EFF6FF;
-  }
-
-  .rt-btn[aria-pressed="true"] {
+    border-radius: 9px;
     background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
     border: 1px solid #C9DAFB;
-    border-radius: 9px;
     color: #0B2A5B;
-    font-weight: 700;
+    font: 700 13.5px Public Sans, system-ui, sans-serif;
+    cursor: pointer;
+    line-height: 1.25;
     box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
   }
 
-  .rt-btn[aria-pressed="true"]::after {
+  .rt-btn::after {
     content: "";
     position: absolute;
     left: -1px;
@@ -306,6 +297,16 @@ $initialShow = 6;
     border-right: 1.5px solid #1E4B8E;
     border-radius: 0 0 10px 10px;
     pointer-events: none;
+  }
+
+  .rt-btn:hover {
+    background: #EFF6FF;
+  }
+
+  .rt-btn[aria-pressed="true"] {
+    background: #EFF6FF;
+    border-color: #93C5FD;
+    color: #0B2A5B;
   }
 
   .rt-filters-acts .rider-btn {
@@ -656,7 +657,7 @@ $initialShow = 6;
             added a reason note
             <span class="rt-when">· {{ $entry->time_label }}</span>
             <span class="rt-pill {{ $entry->tone }}">{{ $entry->label }}</span>
-          </div>
+            </div>
           <p>{{ $entry->reason }}</p>
         </div>
       </article>

@@ -16,8 +16,11 @@
 <div data-rfp-entity="rider">
 <div class="card border">
     <div class="card-header">
-        <div class="d-flex justify-content-between align-items-center">
-            <div><i class="ti ti-user ti-sm me-1_5 me-2" style=" background: #cadaef;color: #024baa;"></i><b>Personal Information</b></div>
+        <div class="d-flex justify-content-between align-items-center w-100 gap-2">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <div class="rider-hic" aria-hidden="true"><i class="ti ti-user"></i></div>
+                <div class="rider-htt"><b>Personal Information</b></div>
+            </div>
             <button type="button" class="btn btn-sm edit-btn" data-section="personal">
                 <i class="ti ti-edit me-1"></i>
             </button>
@@ -154,8 +157,11 @@
 
 <div class="card border">
     <div class="card-header">
-        <div class="d-flex justify-content-between align-items-center">
-            <div><i class="ti ti-note ti-sm me-1_5 me-2" style=" background: #3a3a3c52;color: #3a3a3c;"></i><b>Visa & Registerations</b></div>
+        <div class="d-flex justify-content-between align-items-center w-100 gap-2">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <div class="rider-hic" aria-hidden="true"><i class="ti ti-id"></i></div>
+                <div class="rider-htt"><b>Visa & Registerations</b></div>
+            </div>
             <button type="button" class="btn btn-sm edit-btn" data-section="visa">
                 <i class="ti ti-edit me-1"></i>
             </button>
@@ -241,8 +247,11 @@
 
 <div class="card border">
     <div class="card-header">
-        <div class="d-flex justify-content-between align-items-center">
-            <div><i class="ti ti-briefcase ti-sm me-1_5 me-2" style=" background: #a002aa38;color: #a002aa;"></i><b>Job Detail</b></div>
+        <div class="d-flex justify-content-between align-items-center w-100 gap-2">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <div class="rider-hic" aria-hidden="true"><i class="ti ti-briefcase"></i></div>
+                <div class="rider-htt"><b>Job Detail</b></div>
+            </div>
             <button type="button" class="btn btn-sm edit-btn" data-section="job">
                 <i class="ti ti-edit me-1"></i>
             </button>
@@ -381,8 +390,11 @@
 
 <div class="card border">
     <div class="card-header">
-        <div class="d-flex justify-content-between align-items-center">
-            <div><i class="ti ti-user ti-sm me-1_5 me-2" style=" background: #3a3a3c52;color: #3a3a3c;"></i><b>Labor Info</b></div>
+        <div class="d-flex justify-content-between align-items-center w-100 gap-2">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <div class="rider-hic" aria-hidden="true"><i class="ti ti-id-badge-2"></i></div>
+                <div class="rider-htt"><b>Labor Info</b></div>
+            </div>
             <button type="button" class="btn btn-sm edit-btn" data-section="labor">
                 <i class="ti ti-edit me-1"></i>
             </button>
@@ -489,8 +501,11 @@
 <!-- Additional Information Section -->
 <div class="card border">
     <div class="card-header">
-        <div class="d-flex justify-content-between align-items-center">
-            <div><i class="ti ti-info-circle ti-sm me-1_5 me-2" style=" background: #ffc10726;color: #ffc107;"></i><b>Additional Information</b></div>
+        <div class="d-flex justify-content-between align-items-center w-100 gap-2">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <div class="rider-hic" aria-hidden="true"><i class="ti ti-info-circle"></i></div>
+                <div class="rider-htt"><b>Additional Information</b></div>
+            </div>
             <button type="button" class="btn btn-sm edit-btn" data-section="additional">
                 <i class="ti ti-edit me-1"></i>
             </button>

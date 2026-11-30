@@ -46,7 +46,7 @@
   @can('riders_documents_view')
   <div class="card rider-docs-card rider-mcard mb-4">
     <div class="rider-mhdr">
-      <div class="rider-hic"><i class="ti ti-folder-open"></i></div>
+      <div class="rider-hic" aria-hidden="true"><i class="ti ti-folder"></i></div>
       <div class="rider-htt">
         <b>Documents</b>
         <span>Checklist uploads and additional documents by name</span>
@@ -61,16 +61,12 @@
       </div>
     </div>
     <div class="rider-mbar">
-      <div class="rider-docs-search d-flex align-items-center gap-2" style="width:auto;max-width:320px">
+      <div class="rider-docs-search">
         <input type="text"
           class="rider-field"
           id="file-search"
           placeholder="Quick Search..."
-          autocomplete="off"
-          style="width:260px">
-        <button class="rider-btn" type="button" id="clear-search" title="Clear search" style="padding:0 12px;min-width:auto">
-          <i class="ti ti-x"></i>
-        </button>
+          autocomplete="off">
       </div>
       <div class="rider-acts rider-docs-toolbar">
         <button type="button" class="rider-btn" data-rider-print data-print-root=".rider-docs-card" data-print-title="Rider Documents">
@@ -83,9 +79,9 @@
         <a class="rider-btn show-modal rider-docs-upload-btn"
           href="javascript:void(0);"
           data-action="{{ route('files.create', ['type_id' => $riders->id, 'type' => 'rider']) }}"
-          data-size="lg"
-          data-title="Add Document">
-          <i class="ti ti-plus"></i>Add Document
+          data-size="md"
+          data-title="Upload">
+          <i class="ti ti-upload"></i>Upload
         </a>
         @endcan
       </div>
@@ -135,21 +131,50 @@
                   <div class="text-muted small">
                     @if($isDual)
                       @if(!empty($row['front_file']))
-                        @php $frontUrl = storage_url($row['front_file']->type . '/' . $row['front_file']->type_id . '/' . $row['front_file']->file_name); @endphp
-                        <a href="{{ $frontUrl }}" target="_blank" rel="noopener">{{ $row['front_label'] ?: 'Front' }}</a>
+                        @php
+                          $frontUrl = storage_url($row['front_file']->type . '/' . $row['front_file']->type_id . '/' . $row['front_file']->file_name);
+                          $frontName = $row['front_file']->file_name ?: (($row['front_label'] ?: 'Front') . '.pdf');
+                          $frontLabel = $row['front_label'] ?: 'Front';
+                        @endphp
+                        <a href="{{ $frontUrl }}"
+                          class="js-vc-doc-view"
+                          rel="noopener"
+                          data-file-url="{{ $frontUrl }}"
+                          data-file-name="{{ $frontName }}"
+                          data-file-meta="{{ $row['label'] }} · {{ $frontLabel }}"
+                          data-file-context="{{ $row['label'] }}">{{ $frontLabel }}</a>
                       @else
                         <span>{{ $row['front_label'] ?: 'Front' }}</span>
                       @endif
                       <span class="mx-1">·</span>
                       @if(!empty($row['back_file']))
-                        @php $backUrl = storage_url($row['back_file']->type . '/' . $row['back_file']->type_id . '/' . $row['back_file']->file_name); @endphp
-                        <a href="{{ $backUrl }}" target="_blank" rel="noopener">{{ $row['back_label'] ?: 'Back' }}</a>
+                        @php
+                          $backUrl = storage_url($row['back_file']->type . '/' . $row['back_file']->type_id . '/' . $row['back_file']->file_name);
+                          $backName = $row['back_file']->file_name ?: (($row['back_label'] ?: 'Back') . '.pdf');
+                          $backLabel = $row['back_label'] ?: 'Back';
+                        @endphp
+                        <a href="{{ $backUrl }}"
+                          class="js-vc-doc-view"
+                          rel="noopener"
+                          data-file-url="{{ $backUrl }}"
+                          data-file-name="{{ $backName }}"
+                          data-file-meta="{{ $row['label'] }} · {{ $backLabel }}"
+                          data-file-context="{{ $row['label'] }}">{{ $backLabel }}</a>
                       @else
                         <span>{{ $row['back_label'] ?: 'Back' }}</span>
                       @endif
                     @elseif(!empty($row['file']))
-                      @php $fileUrl = storage_url($row['file']->type . '/' . $row['file']->type_id . '/' . $row['file']->file_name); @endphp
-                      <a href="{{ $fileUrl }}" target="_blank" rel="noopener">View file</a>
+                      @php
+                        $fileUrl = storage_url($row['file']->type . '/' . $row['file']->type_id . '/' . $row['file']->file_name);
+                        $fileName = $row['file']->file_name ?: (($row['label'] ?? 'Document') . '.pdf');
+                      @endphp
+                      <a href="{{ $fileUrl }}"
+                        class="js-vc-doc-view"
+                        rel="noopener"
+                        data-file-url="{{ $fileUrl }}"
+                        data-file-name="{{ $fileName }}"
+                        data-file-meta="{{ $row['label'] }}"
+                        data-file-context="{{ $row['label'] }}">View file</a>
                       @if(!empty($row['file']->updated_at))
                         · {{ \App\Helpers\General::DateFormat($row['file']->updated_at) }}
                       @endif
@@ -184,16 +209,14 @@
             <td class="text-end">
               <div class="rider-docs-actions d-inline-flex align-items-center justify-content-end gap-1">
                 @if(auth()->user()?->can('riders_documents_create') || auth()->user()?->can('riders_documents_edit') || auth()->user()?->can('documents_create') || auth()->user()?->can('documents_edit'))
-                <a class="btn btn-sm {{ $status === 'complete' ? 'btn-outline-primary' : 'btn-primary' }} show-modal"
+                <a class="rider-btn rider-docs-ico-btn {{ $status === 'complete' ? 'is-edit' : 'is-upload' }} show-modal"
                   href="javascript:void(0);"
                   data-action="{{ $uploadUrl }}"
                   data-size="lg"
                   data-title="{{ $modalTitle }}"
-                  title="{{ $status === 'complete' ? 'Update' : 'Upload' }}">
-                  <i class="ti {{ $status === 'complete' ? 'ti-edit' : 'ti-upload' }}{{ $status === 'missing' ? ' me-1' : '' }}"></i>
-                  @if($status === 'missing')
-                    Upload
-                  @endif
+                  title="{{ $status === 'complete' ? 'Edit' : 'Upload' }}"
+                  aria-label="{{ $status === 'complete' ? 'Edit' : 'Upload' }}">
+                  <i class="ti {{ $status === 'complete' ? 'ti-edit' : 'ti-upload' }}"></i>
                 </a>
                 @endif
                 @can('riders_documents_delete')
@@ -206,8 +229,9 @@
                   @if(!empty($deleteIds))
                   <a href="javascript:void(0);"
                     data-ids="{{ implode(',', $deleteIds) }}"
-                    class="btn btn-sm btn-outline-danger delete-doc-type"
-                    title="Delete">
+                    class="rider-btn rider-docs-ico-btn is-delete delete-doc-type"
+                    title="Delete"
+                    aria-label="Delete">
                     <i class="ti ti-trash"></i>
                   </a>
                   @endif
@@ -223,12 +247,12 @@
               <div class="fw-medium">No document types configured</div>
               <div class="text-muted small mb-3">Add document types in Rider Document Settings, or upload a document by name</div>
               @can('riders_documents_create')
-              <a class="btn btn-sm btn-primary show-modal rider-docs-upload-btn"
+              <a class="rider-btn show-modal rider-docs-upload-btn"
                 href="javascript:void(0);"
                 data-action="{{ route('files.create', ['type_id' => $riders->id, 'type' => 'rider']) }}"
-                data-size="lg"
-                data-title="Add Document">
-                <i class="ti ti-plus me-1"></i>Add Document
+                data-size="md"
+                data-title="Upload">
+                <i class="ti ti-upload"></i>Upload
               </a>
               @endcan
             </td>
@@ -257,7 +281,13 @@
                   <i class="ti {{ $iconClass }}"></i>
                 </span>
                 <div class="min-w-0">
-                  <a href="{{ $fileUrl }}" target="_blank" rel="noopener" class="rider-docs-name fw-medium">
+                  <a href="{{ $fileUrl }}"
+                    class="js-vc-doc-view rider-docs-name fw-medium"
+                    rel="noopener"
+                    data-file-url="{{ $fileUrl }}"
+                    data-file-name="{{ $riderFile->file_name ?: ($displayName . '.pdf') }}"
+                    data-file-meta="{{ $displayName }}"
+                    data-file-context="{{ $displayName }}">
                     {{ $displayName }}
                   </a>
                   <div class="text-muted small">
@@ -281,20 +311,22 @@
             <td class="text-end">
               <div class="rider-docs-actions d-inline-flex align-items-center justify-content-end gap-1">
                 @if(auth()->user()?->can('riders_documents_edit') || auth()->user()?->can('riders_documents_create') || auth()->user()?->can('documents_edit'))
-                <a class="btn btn-sm btn-outline-primary show-modal"
+                <a class="rider-btn rider-docs-ico-btn is-edit show-modal"
                   href="javascript:void(0);"
                   data-action="{{ route('files.edit', $riderFile->id) }}"
                   data-size="lg"
                   data-title="Edit Document"
-                  title="Edit">
+                  title="Edit"
+                  aria-label="Edit">
                   <i class="ti ti-edit"></i>
                 </a>
                 @endif
                 @can('riders_documents_delete')
                 <a href="javascript:void(0);"
                   data-url="{{ route('files.destroy', $riderFile->id) }}"
-                  class="btn btn-sm btn-outline-danger delete-file"
-                  title="Delete">
+                  class="rider-btn rider-docs-ico-btn is-delete delete-file"
+                  title="Delete"
+                  aria-label="Delete">
                   <i class="ti ti-trash"></i>
                 </a>
                 @endcan
@@ -402,6 +434,32 @@
       });
     }
 
+    $(document).on('click', '.rider-docs-upload-btn.show-modal, .rider-docs-card .show-modal', function() {
+      const title = String($(this).data('title') || '').toLowerCase();
+      if (title === 'upload' || title.indexOf('upload') === 0 || title.indexOf('update') === 0 || title.indexOf('edit') === 0) {
+        $('#modalTop').addClass('rider-doc-modal');
+      }
+    });
+    $('#modalTop').on('shown.bs.modal', function() {
+      if ($(this).find('.rider-doc-create-form, .rider-doc-upload-form').length) {
+        $(this).addClass('rider-doc-modal');
+      }
+    });
+    $('#modalTop').on('hidden.bs.modal', function() {
+      $(this).removeClass('rider-doc-modal');
+    });
+    $(document).on('click', '#modalTop.rider-doc-modal .btn-close', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const modalEl = document.getElementById('modalTop');
+      if (!modalEl) return;
+      if (window.bootstrap && window.bootstrap.Modal) {
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+      } else if (window.jQuery && $('#modalTop').modal) {
+        $('#modalTop').modal('hide');
+      }
+    });
+
     $('#file-search').on('keyup', function() {
       const searchTerm = $(this).val().toLowerCase().trim();
       const rows = $('.file-row');
@@ -428,13 +486,6 @@
       }
     });
 
-    $('#clear-search').on('click', function() {
-      $('#file-search').val('');
-      $('.file-row').show();
-      $('#no-results').hide();
-      $('#files-table-body').show();
-      recalculateCounters();
-    });
   });
 </script>
 
@@ -506,49 +557,28 @@
   }
 
   .rider-docs-search {
-    width: 180px;
-    min-width: 160px;
-    max-width: 200px;
-  }
-
-  .rider-docs-search .form-control,
-  .rider-docs-search .input-group-text,
-  .rider-docs-search .btn {
-    height: 1.85rem;
-    min-height: 1.85rem;
-    padding-top: 0;
-    padding-bottom: 0;
-    font-size: 0.75rem;
-    line-height: 1.2;
-  }
-
-  .rider-docs-search .input-group-text {
-    padding-left: 0.5rem;
-    padding-right: 0.35rem;
-    border-color: #ced4da;
-  }
-
-  .rider-docs-search .form-control {
-    padding-left: 0.25rem;
-    padding-right: 0.5rem;
-  }
-
-  .rider-docs-search .form-control:focus {
-    box-shadow: none;
-    border-color: #ced4da;
-  }
-
-  .rider-docs-search .btn {
-    padding-left: 0.45rem;
-    padding-right: 0.45rem;
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    justify-content: center;
+    flex: 0 0 auto;
+    width: auto;
   }
 
-  .rider-docs-search .btn i,
-  .rider-docs-search .input-group-text i {
-    font-size: 0.85rem;
+  .rider-docs-search .rider-field {
+    width: 180px;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0;
+    padding: 7px 12px !important;
+    font-size: 13.5px !important;
+    line-height: 1.25 !important;
+    border: 1px solid #C9DAFB !important;
+    border-radius: 9px !important;
+    box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
+  }
+
+  .rider-docs-search .rider-field:focus {
+    border-color: #93C5FD !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18) !important;
   }
 
   .rider-docs-table thead th {
@@ -615,53 +645,41 @@
   .rider-docs-actions {
     float: none;
     vertical-align: middle;
+    flex-wrap: wrap;
+    gap: 6px;
   }
 
-  .rider-docs-actions .btn {
-    float: none;
-    margin: 0;
-    min-width: 2rem;
-    height: 2rem;
-    padding: 0 0.55rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    line-height: 1;
-    position: static;
-    overflow: visible;
+  .rider-docs-actions .rider-docs-ico-btn {
+    width: 36px;
+    min-width: 36px;
+    padding: 7px 0;
+    gap: 0;
   }
 
-  .rider-docs-actions .btn::before {
-    display: none;
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-upload,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-upload > i,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-upload > i::before {
+    color: #2563EB !important;
+  }
+
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-edit,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-edit > i,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-edit > i::before {
+    color: #D97706 !important;
+  }
+
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-delete,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-delete > i,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-delete > i::before {
+    color: #DC2626 !important;
+  }
+
+  .rider-docs-actions .rider-docs-ico-btn > i {
+    font-size: 18px !important;
   }
 
   .rider-docs-empty {
     background: #fff;
-  }
-
-  .rider-docs-upload-btn {
-    white-space: nowrap;
-    float: none;
-    margin: 0;
-    height: 1.85rem;
-    min-height: 1.85rem;
-    padding: 0 0.65rem;
-    font-size: 0.75rem;
-    line-height: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 0.375rem;
-    position: static;
-    overflow: visible;
-  }
-
-  .rider-docs-upload-btn::before {
-    display: none;
-  }
-
-  .rider-docs-upload-btn i {
-    font-size: 0.85rem;
   }
 
   @media (max-width: 576px) {
@@ -671,13 +689,11 @@
       max-width: 100%;
     }
 
-    .rider-docs-upload-btn {
-      width: 100%;
-    }
-
     .rider-docs-toolbar {
       width: 100%;
     }
   }
 </style>
+
+@include('vouchers.partials.doc_viewer')
 @endsection

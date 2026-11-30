@@ -3,7 +3,7 @@
 
 @section('content')
 @include('partials.entity_profile_styles')
-<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}?v=20261130u">
+<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}?v=20261130ac">
 @include('riders.partials.design_modals')
 <style>
   .myform .required:after {
@@ -530,35 +530,31 @@
       gap: 0 !important;
     }
 
-    .rider-profile-tabs .nav-pills .nav-link,
-    .rider-profile-tabs #mainNavigation .nav-link {
-      padding: 0.32rem 0.45rem !important;
-      font-size: 0.78rem !important;
+    .rider-prof .rider-profile-tabs .nav-pills .nav-link,
+    .rider-prof .rider-profile-tabs #mainNavigation .nav-link {
+      padding: 7px 12px !important;
+      font-size: 13px !important;
       font-weight: 600;
-      letter-spacing: 0.01em;
-      border-radius: 0.5rem !important;
-      color: #64748b !important;
-      background: #f8fafc !important;
+      border-radius: 9px !important;
+      color: #2563EB !important;
+      background: none !important;
       border: 1px solid transparent !important;
-      border-bottom: 1px solid transparent !important;
       box-shadow: none !important;
-      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .rider-profile-tabs .nav-pills .nav-link:hover,
-    .rider-profile-tabs #mainNavigation .nav-link:hover {
-      color: #1e4b8e !important;
-      background: #eff4fb !important;
-      border-color: #dbe5f3 !important;
+    .rider-prof .rider-profile-tabs .nav-pills .nav-link:hover,
+    .rider-prof .rider-profile-tabs #mainNavigation .nav-link:hover {
+      color: #2563EB !important;
+      background: #EFF6FF !important;
+      border-color: transparent !important;
     }
 
-    .rider-profile-tabs .nav-pills .nav-link.active,
-    .rider-profile-tabs #mainNavigation .nav-link.active {
-      color: #fff !important;
-      background: #1e4b8e !important;
-      border-color: #1e4b8e !important;
-      border-bottom-color: #1e4b8e !important;
-      box-shadow: 0 2px 8px rgba(30, 75, 142, 0.28) !important;
+    .rider-prof .rider-profile-tabs .nav-pills .nav-link.active,
+    .rider-prof .rider-profile-tabs #mainNavigation .nav-link.active {
+      color: #0B2A5B !important;
+      background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
+      border: 1px solid #C9DAFB !important;
+      box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
     }
 
     .rider-profile-tabs #mainNavigation .nav-link i {

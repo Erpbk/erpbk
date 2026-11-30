@@ -1,10 +1,28 @@
 /*
- * App density: make 100% browser zoom match the previous ~80% zoom look.
- * Theme sizing is rem-based off --bs-root-font-size (default 16px).
- * 16px * 0.8 = 12.8px. Hard-coded px styles will not fully scale.
+ * App density: denser UI at 100% browser zoom (rem-based theme scale).
+ * Default theme root was 16px → 12.8px → 11.52px → 10.368px.
+ * Hard-coded px styles will not fully scale.
  */
 :root {
   --bs-root-font-size: 12.8px;
+}
+
+/*
+ * demo.css hard-codes layout-page padding-top: 78px for fixed navbar.
+ * That reserved the old tall bar; our compact #layout-navbar is ~3.15rem + 0.5rem top margin.
+ * Match that so content sits just under the bar.
+ */
+.layout-navbar.navbar-detached {
+  margin-top: 0.5rem !important;
+  margin-bottom: 0 !important;
+}
+.layout-navbar-fixed .layout-wrapper:not(.layout-without-menu) .layout-page,
+.layout-navbar-fixed .layout-wrapper:not(.layout-horizontal):not(.layout-without-menu) .layout-page {
+  /* top margin + bar height + small breathing room */
+  padding-top: calc(0.5rem + 3.15rem + 0.25rem) !important;
+}
+.container-p-y:not([class^=pt-]):not([class*=" pt-"]) {
+  padding-top: 0.75rem !important;
 }
 
 .action-btn {

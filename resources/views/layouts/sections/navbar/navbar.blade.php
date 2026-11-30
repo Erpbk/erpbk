@@ -279,8 +279,8 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
     --nb-gold: #F2A900;
     --nb-text: #0F1E36;
     --nb-muted: #51627F;
-    height: 2.35rem !important;
-    min-height: 2.35rem !important;
+    height: 3.15rem !important;
+    min-height: 3.15rem !important;
     padding-top: 0 !important;
     padding-bottom: 0 !important;
     background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
@@ -311,6 +311,9 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
     padding-top: 0 !important;
     padding-bottom: 0 !important;
   }
+  #layout-navbar .layout-menu-toggle .nav-link i {
+    font-size: 1.35rem !important;
+  }
   #layout-navbar .layout-menu-toggle .nav-link:hover,
   #layout-navbar .dropdown-style-switcher .nav-link:hover {
     color: #fff !important;
@@ -332,13 +335,13 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
     margin-inline-end: 0 !important;
   }
   #navbar-nav-icons > .nav-item:not(.dropdown-user) > .nav-link {
-    width: 1.7rem;
-    height: 1.7rem;
+    width: 2.1rem;
+    height: 2.1rem;
     padding: 0 !important;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: .5rem;
+    border-radius: .55rem;
     background: rgba(255, 255, 255, .22);
     color: #fff !important;
     border: 1px solid rgba(255, 255, 255, .18);
@@ -351,7 +354,7 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
   }
   #navbar-nav-icons > .nav-item:not(.dropdown-user) > .nav-link i {
     color: inherit !important;
-    font-size: 1.05rem !important;
+    font-size: 1.3rem !important;
   }
   #navbar-nav-icons > .nav-item.dropdown-user > .nav-link {
     padding: 0 !important;
@@ -370,8 +373,8 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
     color: #fff !important;
   }
   #navbar-nav-icons .avatar {
-    width: 1.7rem;
-    height: 1.7rem;
+    width: 2.1rem;
+    height: 2.1rem;
   }
   #navbar-nav-icons .avatar img {
     border: 2px solid rgba(255, 255, 255, .85);
@@ -384,7 +387,7 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
     display: flex;
     align-items: center;
     gap: .4rem;
-    height: 1.7rem;
+    height: 2.1rem;
     margin-top: auto;
     margin-bottom: auto;
   }

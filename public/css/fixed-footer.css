@@ -1,8 +1,10 @@
 .fixed-footer {
   position: fixed;
   bottom: 0;
-  left: 260px;
+  /* Use rem (not 260px) so denser --bs-root-font-size still matches the sidebar. */
+  left: 16.25rem;
   right: 0;
+  width: calc(100% - 16.25rem);
   background-color: #f8f9fa;
   border-top: 1px solid #dee2e6;
   padding: 1rem;
@@ -19,16 +21,16 @@ body {
   overflow-x: hidden;
 }
 
-/* Default state - when sidebar is open */
-html:not(.layout-menu-collapsed):not(.layout-menu-fixed) .fixed-footer {
-  left: 16.25rem; /* 260px */
+/* Default / fixed-menu: open sidebar width matches theme layout-menu (16.25rem) */
+html:not(.layout-menu-collapsed):not(.layout-without-menu) .fixed-footer {
+  left: 16.25rem;
   width: calc(100% - 16.25rem);
 }
 
-/* When sidebar is collapsed */
+/* When sidebar is collapsed (theme uses 5.25rem) */
 html.layout-menu-collapsed:not(.layout-without-menu) .fixed-footer {
-  left: 5rem; /* 80px */
-  width: calc(100% - 5rem);
+  left: 5.25rem;
+  width: calc(100% - 5.25rem);
 }
 
 /* When no sidebar */
@@ -98,19 +100,20 @@ form.form-with-fixed-footer {
 /* Fix for RTL layouts */
 html[dir='rtl'] .fixed-footer {
   left: auto;
-  right: 0;
+  right: 16.25rem;
+  width: calc(100% - 16.25rem);
 }
 
-html[dir='rtl']:not(.layout-menu-collapsed):not(.layout-menu-fixed) .fixed-footer {
+html[dir='rtl']:not(.layout-menu-collapsed):not(.layout-without-menu) .fixed-footer {
   right: 16.25rem;
   left: 0;
   width: calc(100% - 16.25rem);
 }
 
 html[dir='rtl'].layout-menu-collapsed:not(.layout-without-menu) .fixed-footer {
-  right: 5rem;
+  right: 5.25rem;
   left: 0;
-  width: calc(100% - 5rem);
+  width: calc(100% - 5.25rem);
 }
 
 /* Fix for layout-navbar-fixed */

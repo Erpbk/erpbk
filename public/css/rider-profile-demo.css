@@ -2,7 +2,13 @@
  * Rider Profile — redesign demo v2 visual parity
  * Scoped under .rider-prof so other entity profiles stay untouched.
  */
+:root {
+  /* Page-only density: 20% smaller than current UI (layout + type + chrome). */
+  --rider-profile-zoom: 0.8;
+}
+
 .rider-prof {
+  zoom: var(--rider-profile-zoom);
   --navy: #2F5FCF;
   --blue: #3B7BE6;
   --blue2: #7AB0F5;
@@ -15,6 +21,36 @@
   --soft: #F7F9FD;
   --ink: #0F1E36;
   color: var(--text);
+}
+
+/*
+ * Bottom action bar lives outside .rider-prof (fixed-footer).
+ * Do NOT apply CSS zoom here — zoom breaks fixed left/width vs the sidebar.
+ * Keep normal fixed-footer positioning; scale padding/controls to match profile density.
+ */
+.fixed-footer.rider-profile-actions {
+  zoom: normal;
+  padding: calc(0.65rem * var(--rider-profile-zoom)) calc(0.75rem * var(--rider-profile-zoom)) !important;
+}
+
+.fixed-footer.rider-profile-actions .rider-profile-actions-grid {
+  gap: calc(10px * var(--rider-profile-zoom));
+}
+
+.fixed-footer.rider-profile-actions .rider-profile-actions-grid .rider-btn {
+  padding: calc(7px * var(--rider-profile-zoom)) calc(12px * var(--rider-profile-zoom)) !important;
+  border-radius: calc(9px * var(--rider-profile-zoom)) !important;
+  font-size: calc(13.5px * var(--rider-profile-zoom)) !important;
+}
+
+.fixed-footer.rider-profile-actions .rider-profile-actions-grid .rider-btn i {
+  font-size: calc(15px * var(--rider-profile-zoom)) !important;
+}
+
+.fixed-footer.rider-profile-actions .rider-profile-actions-grid .rider-btn::after {
+  height: calc(9px * var(--rider-profile-zoom)) !important;
+  border-bottom-width: calc(4px * var(--rider-profile-zoom)) !important;
+  border-radius: 0 0 calc(10px * var(--rider-profile-zoom)) calc(10px * var(--rider-profile-zoom)) !important;
 }
 
 /* ---------- Page grid (demo .grid) ---------- */

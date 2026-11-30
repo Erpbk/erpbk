@@ -25,8 +25,8 @@
 <link rel="stylesheet" href="{{ asset('assets/vendor/libs/toastr/toastr.css') }}" />
 <link rel="stylesheet" href="{{ asset('assets/vendor/libs/spinkit/spinkit.css') }}" />
 <link rel="stylesheet" href="{{ asset('assets/vendor/libs/select2/select2.css') }}" />
-<link rel="stylesheet" href="{{ asset('css/custom.css') }}?v=20261130-density80" />
-<link rel="stylesheet" href="{{ asset('css/fixed-footer.css') }}?v=1.3" />
+<link rel="stylesheet" href="{{ asset('css/custom.css') }}?v=20261130-navicons1" />
+<link rel="stylesheet" href="{{ asset('css/fixed-footer.css') }}?v=1.4" />
 @include('layouts.partials.company_brand_theme')
 {{-- Font prefs are included after Vite in commonMaster so they win the cascade --}}
 

@@ -1072,7 +1072,8 @@
   flex-wrap: nowrap;
 }
 
-.rider-prof .rider-stat {
+.rider-prof .rider-stat,
+.rider-prof button.rider-stat {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1085,18 +1086,21 @@
   border-left: 3px solid var(--c, #fff);
   border-radius: 8px;
   white-space: nowrap;
+  color: #fff !important;
 }
 
-.rider-prof .rider-stat b {
-  color: #0F1E36;
+.rider-prof .rider-stat b,
+.rider-prof button.rider-stat b {
+  color: #fff !important;
   font-size: 17px;
   font-weight: 800;
   line-height: 1.15;
 }
 
-.rider-prof .rider-stat em {
+.rider-prof .rider-stat em,
+.rider-prof button.rider-stat em {
   font-style: normal;
-  color: #1E293B;
+  color: rgba(255, 255, 255, 0.92) !important;
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;

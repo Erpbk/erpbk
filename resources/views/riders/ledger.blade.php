@@ -12,28 +12,26 @@
   </div>
 
   <div class="rider-mbar rider-ledger-bar">
-    <div class="d-flex align-items-end gap-2 flex-wrap">
+    <div class="d-flex align-items-center gap-2 flex-wrap mb-0">
       <div class="rider-inv-search-wrap">
         <input type="search" id="rider-ledger-search" class="rider-field" placeholder="Quick Search..." autocomplete="off">
         <i class="ti ti-search"></i>
       </div>
-      <form action="" method="get" class="rider-ledger-filters" id="rider-ledger-filter-form">
-        <label class="flabel">From
-          <input type="date" name="from_date" value="{{ request('from_date') }}" class="rider-field">
-        </label>
-        <label class="flabel">To
-          <input type="date" name="to_date" value="{{ request('to_date') }}" class="rider-field">
-        </label>
-        <label class="flabel">Month
-          <input type="month" name="month" value="{{ request('month') }}" class="rider-field">
-        </label>
+      <form action="" method="get" class="rider-ledger-filters d-flex align-items-center mb-0" id="rider-ledger-filter-form">
+        <input
+          type="month"
+          name="month"
+          id="rider-ledger-month"
+          value="{{ request('month') }}"
+          class="rider-field"
+          aria-label="Billing Month"
+          title="Billing Month"
+          onchange="this.form.submit();"
+        >
       </form>
     </div>
 
     <div class="rider-acts rider-ledger-acts">
-      <button type="submit" form="rider-ledger-filter-form" class="rider-btn" id="rider-ledger-filter-btn">
-        <i class="ti ti-filter"></i>Filter
-      </button>
       <button type="button" class="rider-btn" data-rider-print data-print-root="#rider-ledger-card" data-print-title="Rider Account Ledger">
         <i class="ti ti-printer"></i>Print
       </button>
@@ -112,38 +110,20 @@
 <style>
   .rider-prof .rider-ledger-bar {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
     gap: 12px;
     flex-wrap: wrap;
   }
   .rider-prof .rider-ledger-filters {
-    display: flex;
-    align-items: flex-end;
-    flex-wrap: wrap;
-    gap: 10px;
     margin: 0;
-  }
-  .rider-prof .rider-ledger-filters .flabel {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    gap: 4px;
-    margin: 0;
-    font-size: 11px;
-    font-weight: 700;
-    color: #51627F;
-    text-transform: uppercase;
-    letter-spacing: .04em;
-    line-height: 1.2;
   }
   .rider-prof .rider-ledger-filters .rider-field {
-    width: 148px;
+    width: 190px;
     height: 34px;
     min-height: 34px;
     max-height: 34px;
   }
-  .rider-prof .rider-ledger-filters .rider-btn,
   .rider-prof .rider-ledger-acts .rider-btn {
     height: auto !important;
     min-height: 0 !important;
@@ -161,7 +141,6 @@
     position: relative;
     width: 190px;
     height: 34px;
-    align-self: flex-end;
   }
   .rider-prof .rider-ledger-bar .rider-inv-search-wrap .rider-field {
     width: 100%;

@@ -2352,17 +2352,20 @@
 .rider-print-go:hover { background: #1D4ED8; color: #fff; }
 .rider-print-mbox iframe { border: 0; flex: 1; width: 100%; background: #fff; }
 
-/* Rider Add Document modal (Bootstrap #modalTop) — match demo form chrome */
-#modalTop.rider-doc-modal .modal-dialog {
+/* Shared Bootstrap #modalTop chrome — document + visa expense ticket */
+#modalTop.rider-doc-modal .modal-dialog,
+#modalTop.visa-expense-modal .modal-dialog {
   max-width: 720px;
 }
-#modalTop.rider-doc-modal .modal-content {
+#modalTop.rider-doc-modal .modal-content,
+#modalTop.visa-expense-modal .modal-content {
   border: 0;
   border-radius: 14px;
   overflow: hidden;
   box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
 }
-#modalTop.rider-doc-modal .modal-header {
+#modalTop.rider-doc-modal .modal-header,
+#modalTop.visa-expense-modal .modal-header {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -2372,7 +2375,8 @@
   border-left: 5px solid #F2A900;
   color: #fff;
 }
-#modalTop.rider-doc-modal .modal-header::before {
+#modalTop.rider-doc-modal .modal-header::before,
+#modalTop.visa-expense-modal .modal-header::before {
   content: "+";
   width: 34px;
   height: 34px;
@@ -2387,14 +2391,16 @@
   line-height: 1;
   flex: 0 0 34px;
 }
-#modalTop.rider-doc-modal .modal-title {
+#modalTop.rider-doc-modal .modal-title,
+#modalTop.visa-expense-modal .modal-title {
   flex: 1;
   margin: 0;
   font-size: 15px;
   font-weight: 700;
   color: #fff;
 }
-#modalTop.rider-doc-modal .btn-close {
+#modalTop.rider-doc-modal .btn-close,
+#modalTop.visa-expense-modal .btn-close {
   width: 32px !important;
   height: 32px !important;
   min-width: 32px !important;
@@ -2418,11 +2424,14 @@
   background-repeat: no-repeat !important;
 }
 #modalTop.rider-doc-modal .btn-close::before,
-#modalTop.rider-doc-modal .btn-close::after {
+#modalTop.rider-doc-modal .btn-close::after,
+#modalTop.visa-expense-modal .btn-close::before,
+#modalTop.visa-expense-modal .btn-close::after {
   content: none !important;
   display: none !important;
 }
-#modalTop.rider-doc-modal .btn-close:hover {
+#modalTop.rider-doc-modal .btn-close:hover,
+#modalTop.visa-expense-modal .btn-close:hover {
   background-color: #F8FAFC !important;
   opacity: 1 !important;
 }
@@ -2430,11 +2439,13 @@
   background-color: #ffffff !important;
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%230F1E36'%3e%3cpath d='M.293.293a1 1 0 011.414 0L8 6.586 14.293.293a1 1 0 111.414 1.414L9.414 8l6.293 6.293a1 1 0 01-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 01-1.414-1.414L6.586 8 .293 1.707a1 1 0 010-1.414z'/%3e%3c/svg%3e") !important;
 }
-#modalTop.rider-doc-modal .modal-body {
+#modalTop.rider-doc-modal .modal-body,
+#modalTop.visa-expense-modal .modal-body {
   padding: 0;
   min-height: 0 !important;
 }
-#modalTop.rider-doc-modal .modal-footer {
+#modalTop.rider-doc-modal .modal-footer,
+#modalTop.visa-expense-modal .modal-footer {
   display: none !important;
 }
 #modalTop.rider-doc-modal .rider-doc-create-grid {
@@ -2484,6 +2495,102 @@
 #modalTop.rider-doc-modal .rider-doc-create-form > input[type="hidden"],
 #modalTop.rider-doc-modal .rider-doc-create-grid > input[type="hidden"],
 #modalTop.rider-doc-modal .rider-doc-create-grid > .col-12:has(> input[type="hidden"]:only-child) {
+  display: none;
+}
+
+/* Visa expense ticket create modal */
+#modalTop.visa-expense-modal .visa-expense-ticket-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  padding: 18px 16px;
+}
+#modalTop.visa-expense-modal .visa-expense-ticket-cell.full {
+  grid-column: 1 / -1;
+}
+#modalTop.visa-expense-modal .visa-expense-ticket-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #51627F;
+  margin-bottom: 6px;
+}
+#modalTop.visa-expense-modal .visa-expense-ticket-label.req::after {
+  content: " *";
+  color: #DC2626;
+}
+#modalTop.visa-expense-modal .visa-expense-ticket-input,
+#modalTop.visa-expense-modal .visa-expense-ticket-cell .form-control,
+#modalTop.visa-expense-modal .visa-expense-ticket-cell .form-select,
+#modalTop.visa-expense-modal .visa-expense-ticket-cell .select2-container .select2-selection--single {
+  width: 100% !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  border: 1px solid #E0ECFF !important;
+  border-radius: 11px !important;
+  padding: 0 12px !important;
+  box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.18) !important;
+  font: inherit !important;
+  background: #fff !important;
+}
+#modalTop.visa-expense-modal .visa-expense-ticket-cell .select2-container {
+  width: 100% !important;
+}
+#modalTop.visa-expense-modal .visa-expense-ticket-cell .select2-container .select2-selection--single {
+  display: flex !important;
+  align-items: center !important;
+}
+#modalTop.visa-expense-modal .visa-expense-ticket-cell .select2-container .select2-selection__rendered {
+  padding: 0 !important;
+  line-height: 38px !important;
+  color: #0F1E36 !important;
+}
+#modalTop.visa-expense-modal .visa-expense-ticket-cell .select2-container .select2-selection__arrow {
+  height: 38px !important;
+  right: 8px !important;
+}
+#modalTop.visa-expense-modal .visa-expense-ticket-textarea {
+  height: 90px !important;
+  min-height: 90px !important;
+  padding: 10px 12px !important;
+  resize: vertical;
+}
+#modalTop.visa-expense-modal .visa-expense-ticket-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+}
+#modalTop.visa-expense-modal .visa-expense-ticket-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 16px 16px;
+  border-top: 1px solid #E0ECFF;
+}
+#modalTop.visa-expense-modal .visa-expense-ticket-cancel,
+#modalTop.visa-expense-modal .visa-expense-ticket-save {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1;
+}
+#modalTop.visa-expense-modal .visa-expense-ticket-cancel {
+  background: #fff;
+  border: 1px solid #E0ECFF;
+  color: #2563EB;
+}
+#modalTop.visa-expense-modal .visa-expense-ticket-save {
+  background: #2563EB;
+  border: 1px solid #2563EB;
+  color: #fff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+#modalTop.visa-expense-modal .visa-expense-ticket-form > input[type="hidden"] {
   display: none;
 }
 

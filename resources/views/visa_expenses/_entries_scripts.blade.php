@@ -4,6 +4,30 @@
     'method' => 'GET',
 ])
 <script type="text/javascript">
+  $(document).on('click', '.show-modal[data-title^="New expense entry"]', function () {
+    $('#modalTop').addClass('visa-expense-modal');
+  });
+  $('#modalTop').on('shown.bs.modal', function () {
+    if ($(this).find('.visa-expense-ticket-form').length) {
+      $(this).addClass('visa-expense-modal');
+    }
+  });
+  $('#modalTop').on('hidden.bs.modal', function () {
+    $(this).removeClass('visa-expense-modal');
+  });
+  $(document).on('click', '#modalTop.visa-expense-modal .btn-close', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    var modalEl = document.getElementById('modalTop');
+    if (!modalEl) return;
+    if (window.bootstrap && window.bootstrap.Modal) {
+      window.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+    } else if (window.jQuery && $('#modalTop').modal) {
+      $('#modalTop').modal('hide');
+    }
+  });
+</script>
+<script type="text/javascript">
   $(document).ready(function() {
     $('#payment_status').select2({
       dropdownParent: $('#searchTopbody'),

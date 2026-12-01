@@ -568,7 +568,8 @@ $historyPrintMeta = [
   }
 
   .rider-prof .rider-stat.rider-stat-link:hover {
-    background: rgba(255, 255, 255, 0.3);
+    background: linear-gradient(135deg, rgb(31, 79, 191) 0%, rgb(47, 99, 216) 55%, rgb(74, 127, 230) 100%) !important;
+    background-image: linear-gradient(135deg, rgb(31, 79, 191) 0%, rgb(47, 99, 216) 55%, rgb(74, 127, 230) 100%) !important;
   }
 
   .rider-prof .rider-stat.rider-stat-link:focus-visible {

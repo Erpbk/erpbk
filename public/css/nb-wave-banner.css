@@ -360,18 +360,17 @@
 .nb-wave-banner__stat {
   position: relative;
   flex: 0 1 auto;
-  min-width: 92px;
+  min-width: 82px;
   max-width: 160px;
-  background: rgba(15, 40, 90, 0.28);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 12px;
-  padding: 10px 12px;
-  box-shadow: 0 4px 14px rgba(15, 30, 54, 0.18);
+  padding: 5px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  background-image: linear-gradient(135deg, rgb(31, 79, 191) 0%, rgb(47, 99, 216) 55%, rgb(74, 127, 230) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, .35);
+  box-shadow: 0 4px 12px rgba(15, 40, 120, .35);
   text-decoration: none;
   color: #fff;
-  transition: background .15s ease, transform .15s ease, box-shadow .15s ease, filter .15s ease;
-  cursor: default;
-  backdrop-filter: blur(6px);
+  transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
 }
 
 a.nb-wave-banner__stat {
@@ -385,7 +384,6 @@ a.nb-wave-banner__stat {
 
 a.nb-wave-banner__stat:hover,
 .nb-wave-banner__stat.is-clickable:hover {
-  background: rgba(15, 40, 90, 0.4);
   transform: translateY(-5px) scale(1.04);
   filter: brightness(1.12);
   box-shadow: 0 10px 20px rgba(10, 30, 100, .45), 0 0 0 2px rgba(255, 255, 255, .55);
@@ -396,14 +394,15 @@ a.nb-wave-banner__stat:hover,
 .nb-wave-banner__stat.is-on {
   outline: 2px solid rgba(255, 255, 255, 0.85);
   outline-offset: 1px;
-  background: rgba(15, 40, 90, 0.48);
+  filter: brightness(1.08);
 }
 
 .nb-wave-banner__stat-value {
+  display: block;
   font-size: 16px;
   font-weight: 800;
+  line-height: 1.2;
   color: #fff;
-  line-height: 1.15;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -411,12 +410,12 @@ a.nb-wave-banner__stat:hover,
 
 .nb-wave-banner__stat-label {
   display: block;
-  margin-top: 4px;
+  margin-top: 2px;
   font-size: 10px;
   font-weight: 700;
+  letter-spacing: .5px;
+  color: rgba(255, 255, 255, .9);
   text-transform: uppercase;
-  letter-spacing: .04em;
-  color: rgba(255, 255, 255, 0.82);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

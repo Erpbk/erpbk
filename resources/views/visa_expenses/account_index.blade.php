@@ -33,7 +33,7 @@
 @push('third_party_stylesheets')
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}">
-<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20260301-search-border">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20260302-visa-actions">
 <style>
   .module-list .rl-box.on {
     outline: 2px solid currentColor;
@@ -150,27 +150,47 @@
       <div class="rl-tb-left">
         <div class="rl-dd">
           <button type="button" class="rl-btn" id="actBtn" aria-haspopup="true" aria-expanded="false">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
-            Visa Actions
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" id="chev"><path d="m6 9 6 6 6-6"/></svg>
+            Actions
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" id="chev">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
           </button>
           <div class="rl-menu" id="actMenu" hidden role="menu">
-            @can('visa_expense_account_creation_create')
-            <button type="button" role="menuitem" data-bs-toggle="modal" data-bs-target="#createaccount">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="8" r="4"/><path d="M3 21c0-4 3-6 7-6M18 14v6M15 17h6"/></svg>
-              <span><strong>Create Expense Account</strong><em>Open a visa expense account for a person</em></span>
-            </button>
-            @endcan
-            @canany(['visa_expense_account_creation_view', 'visa_expense_entries_view'])
-            <a role="menuitem" href="{{ route('VisaExpense.exportCustomizableAccounts', request()->only(['name', 'payment_status', 'visa_status_id', 'quick_search', 'person_status', 'renewal_category_id', 'wps'])) }}">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15l3 3 3-3"/></svg>
-              <span><strong>Export Accounts</strong><em>Export visible columns to Excel (latest category per person)</em></span>
-            </a>
-            @endcanany
-            <button type="button" role="menuitem" class="openColumnControlSidebar">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-              <span><strong>Column Control</strong><em>Show, hide, and reorder table columns</em></span>
-            </button>
+            <div class="rl-menu-hd">
+              <span class="rl-menu-hd-bar" aria-hidden="true"></span>
+              <b>Visa Actions</b>
+            </div>
+            <div class="rl-menu-body">
+              @php $visaActCount = 0; @endphp
+              @can('visa_expense_account_creation_create')
+              @php $visaActCount++; @endphp
+              <button type="button" role="menuitem" class="mi" data-bs-toggle="modal" data-bs-target="#createaccount">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="10" cy="8" r="4"/>
+                  <path d="M3 21c0-4 3-6 7-6M18 14v6M15 17h6"/>
+                </svg>
+                <span><b>Create Expense Account</b><small>Open a visa expense account for a person</small></span>
+              </button>
+              @endcan
+              @canany(['visa_expense_account_creation_view', 'visa_expense_entries_view'])
+              @php $visaActCount++; @endphp
+              <a role="menuitem" class="mi" href="{{ route('VisaExpense.exportCustomizableAccounts', request()->only(['name', 'payment_status', 'visa_status_id', 'quick_search', 'person_status', 'renewal_category_id', 'wps'])) }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/>
+                  <path d="M14 3v6h6M12 12v6M9 15l3 3 3-3"/>
+                </svg>
+                <span><b>Export Accounts</b><small>Export visible columns to Excel (latest category per person)</small></span>
+              </a>
+              @endcanany
+              @php $visaActCount++; @endphp
+              <button type="button" role="menuitem" class="mi openColumnControlSidebar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+                <span><b>Column Control</b><small>Show, hide, and reorder table columns</small></span>
+              </button>
+            </div>
+            <div class="rl-menu-ft">Visa Expenses · {{ $visaActCount }} actions</div>
           </div>
         </div>
         <a class="rl-btn" id="allBtn" href="{{ route('VisaExpense.index') }}">
@@ -484,9 +504,12 @@
     const menu = document.getElementById('actMenu');
     const btn = document.getElementById('actBtn');
     const chev = document.getElementById('chev');
+    const dd = btn?.closest('.rl-dd');
     if (!menu || !btn) return;
     menu.hidden = !open;
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.classList.toggle('is-open', open);
+    dd?.classList.toggle('is-open', open);
     if (chev) chev.innerHTML = open ? '<path d="m6 15 6-6 6 6"/>' : '<path d="m6 9 6 6 6-6"/>';
   }
 

@@ -366,10 +366,11 @@
   }
   .rider-prof #email-log-stats .rider-stat {
     cursor: pointer;
-    border: 0;
   }
   .rider-prof #email-log-stats .rider-stat[aria-pressed="true"] {
-    box-shadow: 0 0 0 2px rgba(37,99,235,.35);
+    outline: 2px solid rgba(255, 255, 255, 0.85);
+    outline-offset: 1px;
+    filter: brightness(1.08);
   }
   @media (max-width: 767.98px) {
     .rider-prof .rider-email-log-acts { margin-left: 0; width: 100%; }

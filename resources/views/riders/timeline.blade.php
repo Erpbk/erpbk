@@ -174,7 +174,7 @@ $initialShow = 6;
     justify-content: flex-end;
   }
 
-  /* Glass chips styled globally in rider-profile-demo.css (.rt-stat) */
+  /* Gradient chips styled globally in rider-profile-demo.css (.rt-stat) */
   .rt-stat {
     font: inherit;
     text-align: left;

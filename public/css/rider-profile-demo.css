@@ -1301,49 +1301,52 @@
   justify-content: flex-end;
 }
 
-/* Glass stat chips — same look as nb-wave-banner__stat */
+/* Stat chips in section headers — match .nb-wave-banner__stat exactly */
+.rider-prof .rider-mhdr .rider-stat,
+.rider-prof .rider-stats .rider-stat,
 .rider-prof .rider-stat,
 .rider-prof button.rider-stat,
+.rider-prof a.rider-stat,
 .rider-prof .nb-wave-banner__stat,
+.rider-prof .rt-head .rt-stat,
 .rt-wrap .rt-stat {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 4px;
+  gap: 2px;
   flex: 0 1 auto;
-  min-width: 92px;
+  min-width: 82px;
   max-width: 160px;
-  padding: 10px 12px;
-  background: rgba(15, 40, 90, 0.28) !important;
-  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  padding: 5px 10px;
+  border-radius: 9px !important;
+  cursor: pointer;
+  background: linear-gradient(135deg, rgb(31, 79, 191) 0%, rgb(47, 99, 216) 55%, rgb(74, 127, 230) 100%) !important;
+  background-image: linear-gradient(135deg, rgb(31, 79, 191) 0%, rgb(47, 99, 216) 55%, rgb(74, 127, 230) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, .35) !important;
   border-left: 3px solid var(--c, rgba(255, 255, 255, 0.55)) !important;
-  border-radius: 12px !important;
-  box-shadow: 0 4px 14px rgba(15, 30, 54, 0.18);
+  box-shadow: 0 4px 12px rgba(15, 40, 120, .35);
   white-space: nowrap;
   color: #fff !important;
   text-decoration: none;
-  cursor: default;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  transition: background .15s ease, transform .15s ease, box-shadow .15s ease, filter .15s ease;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
 }
 
-.rider-prof button.rider-stat,
-.rider-prof a.rider-stat,
-.rider-prof a.nb-wave-banner__stat,
-.rt-wrap button.rt-stat {
-  cursor: pointer;
-}
-
+.rider-prof .rider-mhdr .rider-stat:hover,
+.rider-prof .rider-stats .rider-stat:hover,
 .rider-prof .rider-stat:hover,
 .rider-prof button.rider-stat:hover,
+.rider-prof a.rider-stat:hover,
 .rider-prof a.nb-wave-banner__stat:hover,
+.rider-prof .rt-head .rt-stat:hover,
 .rt-wrap .rt-stat:hover {
-  background: rgba(15, 40, 90, 0.4) !important;
   transform: translateY(-5px) scale(1.04);
   filter: brightness(1.12);
+  background: linear-gradient(135deg, rgb(31, 79, 191) 0%, rgb(47, 99, 216) 55%, rgb(74, 127, 230) 100%) !important;
+  background-image: linear-gradient(135deg, rgb(31, 79, 191) 0%, rgb(47, 99, 216) 55%, rgb(74, 127, 230) 100%) !important;
   box-shadow: 0 10px 20px rgba(10, 30, 100, .45), 0 0 0 2px rgba(255, 255, 255, .55);
   z-index: 3;
   color: #fff !important;
@@ -1354,34 +1357,44 @@
 .rt-wrap .rt-stat[aria-pressed="true"] {
   outline: 2px solid rgba(255, 255, 255, 0.85);
   outline-offset: 1px;
-  background: rgba(15, 40, 90, 0.48) !important;
+  filter: brightness(1.08);
 }
 
+.rider-prof .rider-mhdr .rider-stat b,
+.rider-prof .rider-stats .rider-stat b,
 .rider-prof .rider-stat b,
 .rider-prof button.rider-stat b,
+.rider-prof a.rider-stat b,
 .rider-prof .nb-wave-banner__stat-value,
+.rider-prof .rt-head .rt-stat b,
 .rt-wrap .rt-stat b {
+  display: block;
   color: #fff !important;
   font-size: 16px;
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
 }
 
+.rider-prof .rider-mhdr .rider-stat em,
+.rider-prof .rider-stats .rider-stat em,
 .rider-prof .rider-stat em,
 .rider-prof button.rider-stat em,
+.rider-prof a.rider-stat em,
 .rider-prof .nb-wave-banner__stat-label,
+.rider-prof .rt-head .rt-stat em,
 .rt-wrap .rt-stat em {
   display: block;
+  margin-top: 2px;
   font-style: normal;
-  color: rgba(255, 255, 255, 0.82) !important;
+  color: rgba(255, 255, 255, .9) !important;
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: .5px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -3,7 +3,7 @@
 
 @section('content')
 @include('partials.entity_profile_styles')
-<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}?v=20260302-efd-wave">
+<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}?v={{ @filemtime(public_path('css/rider-profile-demo.css')) ?: time() }}">
 @include('riders.partials.design_modals')
 <style>
   .myform .required:after {

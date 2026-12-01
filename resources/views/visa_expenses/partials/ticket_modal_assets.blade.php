@@ -4,5 +4,5 @@
   @stack('third_party_stylesheets') in <head>, so a late @push never appears.
 --}}
 @once
-<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}?v=20260302-efd-wave">
+<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}?v={{ @filemtime(public_path('css/rider-profile-demo.css')) ?: time() }}">
 @endonce

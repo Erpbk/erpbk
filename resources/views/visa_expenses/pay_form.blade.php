@@ -113,7 +113,7 @@
                         @if($isPaymentForm)
                         <div class="form-group col-md-6">
                             <label class="rpf-label" for="credit_account_id">Paid By (Bank/Cash) <span class="text-danger">*</span></label>
-                            <select name="account" id="credit_account_id" class="form-control select2 rpf-input" required>
+                            <select name="account" id="credit_account_id" class="form-control select2 rpf-input">
                                 <option value="">Select Bank/Cash Account</option>
                                 @foreach($bankCashAccounts as $id => $name)
                                     @if($id !== '' && $id !== null)
@@ -125,7 +125,7 @@
 
                         <div class="form-group col-md-6">
                             <label class="rpf-label" for="visa_pay_payment_type">Payment Type <span class="text-danger">*</span></label>
-                            <select name="payment_type" id="visa_pay_payment_type" class="form-control select2 rpf-input" required>
+                            <select name="payment_type" id="visa_pay_payment_type" class="form-control select2 rpf-input">
                                 @foreach($paymentTypeOptions as $typeId => $typeLabel)
                                     @if((string) $typeId === '0' || $typeId === 0)
                                         <option value="">{{ $typeLabel }}</option>
@@ -196,7 +196,7 @@
                             <input type="text" class="form-control rpf-input bg-light" value="{{ $expense->visa_status ?? '—' }}" readonly tabindex="-1">
                             <input type="hidden" name="visa_status" value="{{ $expense->visa_status }}">
                             @else
-                            <select class="form-control select2 rpf-input" id="visa_status" name="visa_status" required>
+                            <select class="form-control select2 rpf-input" id="visa_status" name="visa_status">
                                 <option value="">Select Status</option>
                                 @forelse($visaStatuses as $status)
                                 <option value="{{ $status->name }}"
@@ -389,6 +389,32 @@
             }
             $narration.off('input.visaPay').on('input.visaPay', autoResize);
             autoResize();
+
+            $form.off('submit.visaPayGuard').on('submit.visaPayGuard', function (e) {
+                if (mode === 'edit') {
+                    if (!$form.find('#visa_status').val()) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (typeof toastr !== 'undefined') {
+                            toastr.error('Select a visa status.');
+                        }
+                        return false;
+                    }
+                    return;
+                }
+
+                var missing = !$form.find('#credit_account_id').val()
+                    ? 'Select a bank or cash account.'
+                    : (!$form.find('#visa_pay_payment_type').val() ? 'Select a payment type.' : '');
+                if (missing) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (typeof toastr !== 'undefined') {
+                        toastr.error(missing);
+                    }
+                    return false;
+                }
+            });
 
             if (mode === 'edit') {
                 $form.find('#visa_status').off('change.visaFee').on('change.visaFee', function() {

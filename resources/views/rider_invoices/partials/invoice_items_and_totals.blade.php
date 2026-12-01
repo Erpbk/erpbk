@@ -20,7 +20,7 @@ $thStyle = !empty($invPdf['th']) ? ' style="' . e($invPdf['th']) . '"' : '';
         <th rowspan="2" class="secondary-header"{!! $thStyle !!}>Rate</th>
         <th rowspan="2" class="secondary-header"{!! $thStyle !!}>Amount</th>
         <th colspan="2" class="secondary-header"{!! $thStyle !!}>VAT</th>
-        <th rowspan="2" class="accent-total"{!! $thStyle !!}>Total (In {{ \App\Helpers\Currency::code() }})</th>
+        <th rowspan="2" class="secondary-header"{!! $thStyle !!}>Total</th>
     </tr>
     <tr>
         <th class="secondary-header"{!! $thStyle !!}>Rate</th>
@@ -45,10 +45,8 @@ $thStyle = !empty($invPdf['th']) ? ' style="' . e($invPdf['th']) . '"' : '';
     </tr>
     @endforeach
     <tr class="accent-total">
-        <td colspan="3" style="text-align: right; padding: 8px;">Total Orders ({{ date('M-Y', strtotime($riderInvoice->billing_month)) }})</td>
-        <td class="num">{{ number_format($totalOrders, 0) }}</td>
-        <td colspan="4" style="text-align: right; padding: 8px;">ITEMS TOTAL</td>
-        <td class="num" style="padding: 8px; font-size: 14px; text-align: center;">{{ number_format($items_total, 2) }}</td>
+        <td colspan="8" style="text-align: right; padding: 8px 10px;">ITEMS TOTAL</td>
+        <td class="num" style="padding: 8px 10px; font-size: 13px; text-align: right !important;">{!! \App\Helpers\Currency::format($items_total, 2) !!}</td>
     </tr>
 </table>
 </div>
@@ -56,7 +54,7 @@ $thStyle = !empty($invPdf['th']) ? ' style="' . e($invPdf['th']) . '"' : '';
 <div class="tbl-wrap">
 <table class="items-table">
     <tr>
-        <th colspan="5" class="secondary-header"{!! $thStyle !!}>Deductions</th>
+        <th colspan="5" class="secondary-header"{!! $thStyle !!}>DEDUCTIONS</th>
     </tr>
     @if($rider_balance > 0)
     <tr>
@@ -77,8 +75,8 @@ $thStyle = !empty($invPdf['th']) ? ' style="' . e($invPdf['th']) . '"' : '';
         @endif
         @endforelse
         <tr class="accent-total">
-            <td colspan="4" style="text-align: left; padding: 8px;">Total Deductions</td>
-            <td class="num" style="padding: 8px; font-size: 14px; text-align: right !important;">-{{ number_format($total_deductions, 2) }}</td>
+            <td colspan="4" style="text-align: left; padding: 9px 12px;">TOTAL DEDUCTIONS</td>
+            <td class="num" style="padding: 9px 12px; font-size: 13px; text-align: right !important; text-transform: none;">{!! \App\Helpers\Currency::format(-1 * abs((float) $total_deductions), 2) !!}</td>
         </tr>
 </table>
 </div>
@@ -87,23 +85,23 @@ $thStyle = !empty($invPdf['th']) ? ' style="' . e($invPdf['th']) . '"' : '';
     <div class="tbl-wrap">
     <table class="items-table">
         <tr>
-            <th colspan="5" class="secondary-header"{!! $thStyle !!}>Additions</th>
+            <th colspan="5" class="secondary-header"{!! $thStyle !!}>ADDITIONS</th>
         </tr>
         @if($rider_balance < 0)
             <tr>
             <td colspan="4" style="text-align: left;">Previous Balance (Addition)</td>
-            <td class="num" style="text-align: right !important;">+{{ number_format(abs($rider_balance), 2) }}</td>
+            <td class="num" style="text-align: right !important;">{{ number_format(abs($rider_balance), 2) }}</td>
             </tr>
             @endif
             @foreach($ledger_additions as $addition)
             <tr>
                 <td colspan="4" style="text-align: left;">{{ $addition['label'] }}</td>
-                <td class="num" style="text-align: right !important;">+{{ number_format($addition['amount'], 2) }}</td>
+                <td class="num" style="text-align: right !important;">{{ number_format($addition['amount'], 2) }}</td>
             </tr>
             @endforeach
             <tr class="accent-total">
-                <td colspan="4" style="text-align: left; padding: 8px !important;">Total Additions</td>
-                <td class="num" style="padding: 8px; font-size: 14px; text-align: right !important;">+{{ number_format($total_additions, 2) }}</td>
+                <td colspan="4" style="text-align: left; padding: 9px 12px;">TOTAL ADDITIONS</td>
+                <td class="num" style="padding: 9px 12px; font-size: 13px; text-align: right !important; text-transform: none;">{!! \App\Helpers\Currency::format($total_additions, 2) !!}</td>
             </tr>
     </table>
     </div>

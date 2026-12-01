@@ -6,6 +6,7 @@
     <title>Rider Invoice {{ $riderInvoice->invoice_number ?? $riderInvoice->id }}</title>
     @include('invoices.partials.tax_invoice_styles')
     @include('invoices.partials.tax_invoice_pdf_styles', ['isPdf' => true])
+    @include('rider_invoices.partials.salary_slip_styles', ['isPdf' => true])
     <style>
         @page {
             size: A4 portrait;
@@ -206,8 +207,9 @@
         .invoice-box.invoice-layout-modern table.items-table th,
         .invoice-box.invoice-layout-modern .secondary-header,
         .invoice-box.invoice-layout-modern .accent-total {
-            background: var(--blue-soft, #eef4fc);
-            color: var(--ink, #0f172a);
+            background-color: #2F5FCF !important;
+            background-image: linear-gradient(90deg, #1E4B8E 0%, #2F5FCF 55%, #4A84E8 100%) !important;
+            color: #ffffff !important;
         }
 
         .invoice-box.invoice-layout-modern th,
@@ -305,9 +307,10 @@
     <div class="invoice-box invoice-layout-{{ $activeTemplate?->layout_key ?? 'modern' }}">
         <div class="band"></div>
         <div class="sheet">
-            @include('invoices.partials.tax_invoice_header', [
+            @include('rider_invoices.partials.salary_slip_header', [
             'settings' => $settings,
             'invoiceTitle' => $invoiceTitle,
+            'invoiceSubtitle' => 'Riders - Invoice',
             'invoiceNumber' => $invoiceNumber,
             'invoiceDateLabel' => $invoiceDateLabel,
             'billingLabel' => $billingLabel,
@@ -376,7 +379,7 @@
             <div class="empty">No line items on this invoice.</div>
             @endif
 
-            @include('invoices.partials.tax_invoice_totals_notes', [
+            @include('rider_invoices.partials.salary_slip_totals_notes', [
             'partyNote' => $partyNote,
             'partyNoteLabel' => $partyNoteLabel,
             'subtotalAmount' => $subtotalAmount,
@@ -393,6 +396,8 @@
             'rider_balance_final' => $rider_balance_final ?? 0,
             'isPdf' => true,
             ])
+
+            @include('rider_invoices.partials.salary_slip_signatures')
 
             @include('invoices.partials.tax_invoice_footnotes', [
             'noteCards' => $noteCards,

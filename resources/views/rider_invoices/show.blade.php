@@ -61,21 +61,30 @@
 
         .invoice-box table.items-table th,
         .invoice-box .secondary-header,
-        .invoice-box .accent-total,
         .invoice-box .light-header,
         .invoice-box .success-highlight,
         .invoice-box .amount-highlight,
         .invoice-box .primary-header {
-            background: {{ $riSoft }} !important;
-            color: #0f172a !important;
+            background: #2F5FCF !important;
+            background-image: none !important;
+            color: #ffffff !important;
             font-weight: 700;
             text-align: center;
             vertical-align: middle;
         }
 
+        .invoice-box .accent-total,
+        .invoice-box tr.accent-total td {
+            background-color: #2F5FCF !important;
+            background-image: linear-gradient(90deg, #1E4B8E 0%, #2F5FCF 55%, #4A84E8 100%) !important;
+            color: #ffffff !important;
+            font-weight: 700;
+        }
+
         .invoice-box .light-header {
-            background: {{ $riSoft }} !important;
-            color: {{ $riBlue }} !important;
+            background: #2F5FCF !important;
+            background-image: none !important;
+            color: #ffffff !important;
         }
 
         .invoice-box td.num {
@@ -196,21 +205,9 @@
             display: none;
         }
 
-        /* Soft salary-slip headers for modern layout (literal colors for DomPDF) */
-        .invoice-box.invoice-layout-modern table.items-table th,
-        .invoice-box.invoice-layout-modern .secondary-header,
-        .invoice-box.invoice-layout-modern .accent-total,
-        .invoice-box.invoice-layout-modern .primary-header {
-            background: {{ $riSoft }} !important;
-            color: #0f172a !important;
-        }
-
-        .invoice-box.invoice-layout-modern .light-header {
-            background: {{ $riSoft }} !important;
-            color: {{ $riBlue }} !important;
-        }
     </style>
     @include('invoices.partials.tax_invoice_pdf_styles')
+    @include('rider_invoices.partials.salary_slip_styles')
     @php
     $settings = $settings ?? company_table('settings')->pluck('value', 'name')->toArray();
     $currency = \App\Helpers\Currency::code();
@@ -277,9 +274,10 @@
     <div class="invoice-box invoice-layout-{{ $activeTemplate?->layout_key ?? 'modern' }}"@if(!empty($invPdf['box'])) style="{{ $invPdf['box'] }}"@endif>
         <div class="band"></div>
         <div class="sheet"@if(!empty($invPdf['sheet'])) style="{{ $invPdf['sheet'] }}"@endif>
-            @include('invoices.partials.tax_invoice_header', [
+            @include('rider_invoices.partials.salary_slip_header', [
             'settings' => $settings,
             'invoiceTitle' => $invoiceTitle,
+            'invoiceSubtitle' => 'Riders - Invoice',
             'invoiceNumber' => $invoiceNumber,
             'invoiceDateLabel' => $invoiceDateLabel,
             'billingLabel' => $billingLabel,
@@ -353,7 +351,7 @@
                 @endif
             </div>
 
-            @include('invoices.partials.tax_invoice_totals_notes', [
+            @include('rider_invoices.partials.salary_slip_totals_notes', [
             'partyNote' => $partyNote,
             'partyNoteLabel' => $partyNoteLabel,
             'subtotalAmount' => $subtotalAmount,
@@ -373,6 +371,8 @@
             @else
             <div class="empty">No line items on this invoice.</div>
             @endif
+
+            @include('rider_invoices.partials.salary_slip_signatures')
 
             @include('invoices.partials.tax_invoice_footnotes', [
             'noteCards' => $noteCards,

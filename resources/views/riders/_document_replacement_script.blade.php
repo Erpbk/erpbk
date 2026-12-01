@@ -88,6 +88,16 @@
       return dirty;
     }
 
+    function keyRequiresUpload(key) {
+      var needs = false;
+      inputsForKey(key).forEach(function (el) {
+        if (el.getAttribute('data-rider-document-role') === 'number' && valuesDiffer(el)) {
+          needs = true;
+        }
+      });
+      return needs;
+    }
+
     function firstDirtyKey(form) {
       var seen = {};
       var scope = form || document;
@@ -102,6 +112,26 @@
         }
         seen[key] = true;
         if (keyIsDirty(key)) {
+          dirty = key;
+        }
+      });
+      return dirty;
+    }
+
+    function firstDirtyKeyRequiringUpload(form) {
+      var seen = {};
+      var scope = form || document;
+      var dirty = null;
+      scope.querySelectorAll('[data-rider-document-key]').forEach(function (el) {
+        if (dirty) {
+          return;
+        }
+        var key = el.getAttribute('data-rider-document-key');
+        if (!key || seen[key]) {
+          return;
+        }
+        seen[key] = true;
+        if (keyRequiresUpload(key)) {
           dirty = key;
         }
       });
@@ -484,19 +514,8 @@
 
     function bind(input) {
       originalValue(input);
-      input.addEventListener('change', function () {
-        if (reverting) {
-          return;
-        }
-        var key = input.getAttribute('data-rider-document-key');
-        if (!key) {
-          return;
-        }
-        if (!keyIsDirty(key)) {
-          return;
-        }
-        openForKey(key);
-      });
+      // Number/expiry edits save with the section form — never open the upload modal here.
+      // Replacement uploads stay available from the Documents tab.
     }
 
     function tagKnownFields() {
@@ -510,29 +529,20 @@
     }
 
     window.riderDocumentReplacementValidate = function (form) {
-      var key = firstDirtyKey(form);
-      if (!key) {
-        return true;
-      }
-      toast(cfg.message, 'error');
-      openForKey(key);
-      return false;
+      // Allow saving number/expiry changes without forcing the upload modal.
+      return true;
     };
 
     window.riderDocumentReplacementShowErrors = function (errors) {
-      var opened = false;
+      // Do not reopen the upload modal from rider info edits.
+      var first = '';
       Object.keys(errors || {}).forEach(function (key) {
-        if (key.indexOf('document_files.') !== 0) {
-          return;
-        }
-        var parts = key.split('.');
-        if (parts[1] && !opened) {
-          opened = true;
-          openForKey(parts[1]);
+        if (!first && errors[key] && errors[key][0]) {
+          first = errors[key][0];
         }
       });
-      if (opened) {
-        showFileErrors(errors);
+      if (first) {
+        toast(first, 'error');
       }
     };
 

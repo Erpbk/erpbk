@@ -466,17 +466,9 @@ class RiderDocumentReplacement
      */
     public static function validationErrors(Riders $rider, Request $request, array $submitted): array
     {
-        $changed = self::changedTypes($rider, $submitted);
-        if ($changed === []) {
-            return [];
-        }
-
-        $errors = [];
-        foreach ($changed as $def) {
-            $errors = array_merge($errors, self::uploadErrorsForType($request, $def));
-        }
-
-        return $errors;
+        // Rider info edits (number / expiry) may save without forcing a replacement upload.
+        // Uploads remain optional from the Documents tab.
+        return [];
     }
 
     /**
@@ -486,13 +478,8 @@ class RiderDocumentReplacement
      */
     public static function storeUploadedFiles(Riders $rider, Request $request, array $submitted): void
     {
-        $changed = self::changedTypes($rider, $submitted);
-        if ($changed === []) {
-            return;
-        }
-
-        foreach ($changed as $key => $def) {
-
+        // If files were provided with the request, store them; otherwise just sync expiry dates.
+        foreach (self::definitions() as $key => $def) {
             $expiryDate = null;
             if ($def['expiry']) {
                 $expiry = array_key_exists($def['expiry'], $submitted)
@@ -518,6 +505,8 @@ class RiderDocumentReplacement
                 self::replaceFile($rider, $key, $file, $expiryDate, null, $def);
             }
         }
+
+        self::syncFileExpiryDates($rider, $submitted);
 
         unset(self::$existingCache[$rider->id], self::$filesMetaCache[$rider->id]);
     }
@@ -650,6 +639,64 @@ class RiderDocumentReplacement
         }
 
         return $changed;
+    }
+
+    /**
+     * Document types that require a new file upload (document number changed).
+     * Expiry-only updates are allowed without re-uploading.
+     *
+     * @param  array<string, mixed>  $submitted
+     * @return array<string, array{key: string, label: string, type: string, number: ?string, expiry: ?string, front_label: ?string, back_label: ?string, single_label: ?string}>
+     */
+    public static function typesRequiringUpload(Riders $rider, array $submitted): array
+    {
+        $changed = [];
+
+        foreach (self::definitions() as $key => $def) {
+            $numberChanged = $def['number']
+                && array_key_exists($def['number'], $submitted)
+                && self::valuesDiffer($rider->{$def['number']} ?? null, $submitted[$def['number']] ?? null, false);
+
+            if ($numberChanged) {
+                $changed[$key] = $def;
+            }
+        }
+
+        return $changed;
+    }
+
+    /**
+     * Keep matching rider files' expiry_date in sync when only the date field is updated.
+     *
+     * @param  array<string, mixed>  $submitted
+     */
+    public static function syncFileExpiryDates(Riders $rider, array $submitted): void
+    {
+        foreach (self::definitions() as $key => $def) {
+            if (! $def['expiry'] || ! array_key_exists($def['expiry'], $submitted)) {
+                continue;
+            }
+            if (! self::valuesDiffer($rider->{$def['expiry']} ?? null, $submitted[$def['expiry']] ?? null, true)) {
+                continue;
+            }
+
+            $expiry = self::normalizeValue($submitted[$def['expiry']] ?? null, true);
+            $expiryDate = $expiry !== '' ? $expiry : null;
+
+            $files = Files::query()
+                ->where('type', 'rider')
+                ->where('type_id', $rider->id)
+                ->get(['id', 'name', 'file_name', 'expiry_date']);
+
+            foreach ($files as $file) {
+                $haystack = trim((string) $file->name.' '.(string) $file->file_name);
+                if (! self::fileMatchesType($haystack, $key)) {
+                    continue;
+                }
+                $file->expiry_date = $expiryDate;
+                $file->save();
+            }
+        }
     }
 
     public static function fileMatchesType(string $fileName, string $key, ?string $side = null): bool

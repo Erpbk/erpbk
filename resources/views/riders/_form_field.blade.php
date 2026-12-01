@@ -32,9 +32,29 @@ if ($docFieldMeta) {
 $expiryBadge = ($docFieldMeta && ($docFieldMeta['role'] ?? '') === 'expiry' && isset($riders) && $riders instanceof \App\Models\Riders)
   ? \App\Support\RiderDocumentReplacement::expiryBadgeForField($riders, (string) ($item->field_key ?? ''), $value)
   : null;
+$fieldType = $item->kind === 'fixed'
+  ? (string) (($item->spec['type'] ?? 'text'))
+  : (string) ($item->field->data_type ?? 'text');
+$fieldLabel = (string) ($item->kind === 'fixed' ? ($item->label ?? '') : ($item->field->label ?? ''));
+$fieldKeyLower = strtolower((string) ($item->kind === 'fixed' ? ($item->field_key ?? '') : ''));
+$labelLower = strtolower($fieldLabel);
+$isReferenceField = $fieldKeyLower === 'rider_reference'
+  || str_contains($fieldKeyLower, 'rider_reference')
+  || str_contains($labelLower, 'reference of rider')
+  || $labelLower === 'reference rider'
+  || $labelLower === 'rider reference';
+$isMultiline = $isReferenceField
+  || in_array($fieldType, ['textarea', 'text_area', 'longtext'], true);
+$fieldClasses = 'rider-info-field';
+if ($isMultiline) {
+  $fieldClasses .= ' is-multiline';
+}
+if ($isReferenceField) {
+  $fieldClasses .= ' is-full-row';
+}
 @endphp
 @if ($rfpVisible)
-<div class="form-group col-sm-4" data-rfp-entity="rider" data-rfp-field="{{ $rfpField }}">
+<div class="{{ $fieldClasses }}" data-rfp-entity="rider" data-rfp-field="{{ $rfpField }}">
   @if ($item->kind === 'fixed')
   @php
   $spec = $item->spec;

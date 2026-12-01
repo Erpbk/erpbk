@@ -37,28 +37,28 @@
     </div>
     @endif
   </div>
-  <div class="loan-mbody">
-    <div class="table-responsive">
-      <table class="lm-tbl">
+  <div class="loan-mbody p-0">
+    <div class="rl-tbox" id="tbox">
+      <table class="table">
         <thead>
-          <tr>
-            <th>#</th>
-            <th>Document</th>
-            <th>Type</th>
-            <th>Uploaded</th>
-            <th>Actions</th>
+          <tr id="rlHead">
+            <th class="sorting" tabindex="0">#<span class="ar">⇅</span></th>
+            <th class="sorting" tabindex="0">Document<span class="ar">⇅</span></th>
+            <th class="sorting" tabindex="0">Type<span class="ar">⇅</span></th>
+            <th class="sorting" tabindex="0">Uploaded<span class="ar">⇅</span></th>
+            <th class="nosort" tabindex="0">Actions</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody id="rlBody">
           @forelse($files as $i => $file)
           @php
             $displayName = $file->name ?: ($file->file_name ?? 'Document');
             $ext = strtoupper($fileExtOf($file) ?: 'FILE');
             $url = storage_url(trim(($file->type ?? 'loan').'/'.($file->type_id ?? $loan->id).'/'.($file->file_name ?? ''), '/'));
           @endphp
-          <tr data-file-id="{{ $file->id }}">
+          <tr class="text-center" data-file-id="{{ $file->id }}">
             <td>{{ $i + 1 }}</td>
-            <td class="l">
+            <td class="name text-start">
               <span class="nd-fn-name" data-name="{{ $displayName }}">{{ $displayName }}</span>
             </td>
             <td><span class="nd-ty">{{ $ext }}</span></td>
@@ -75,7 +75,7 @@
             </td>
           </tr>
           @empty
-          <tr><td colspan="5" class="text-center text-muted py-4">No documents uploaded yet.</td></tr>
+          <tr><td colspan="5" class="rl-empty text-center">No documents uploaded yet.</td></tr>
           @endforelse
         </tbody>
       </table>

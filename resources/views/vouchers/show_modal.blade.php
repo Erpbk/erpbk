@@ -57,7 +57,7 @@ $pdfUrl = route('vouchers.show', array_merge($voucherRouteParams($voucher->id), 
       @endcanany
       <x-voucher-approval.panel :voucher="$voucher" />
       @canany(['vouchers_create', 'voucher_create'])
-      @if(!in_array($voucher->voucher_type, ['VL', 'LV', 'RFV', 'SV', 'RI']))
+      @if(!in_array($voucher->voucher_type, ['VL', 'LV', 'RFV', 'SV', 'RI', 'BL'], true))
       <a href="javascript:void(0);" class="btn btn-sm btn-outline-primary show-modal" data-size="xl" data-title="Clone Voucher {{ $voucher_number }}" data-action="{{ route('vouchers.clone', $voucherCloneParams($voucher->trans_code)) }}" data-collapse-sidebar="1"><i class="ti ti-copy me-1"></i> Clone</a>
       @endif
       @endcanany

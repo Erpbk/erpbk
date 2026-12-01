@@ -6,15 +6,70 @@
 </button>
 <input class="rl-search" id="q" type="search" placeholder="Quick Search..." aria-label="Quick search" value="{{ request('quick_search') }}">
 <button type="button" class="rl-btn openFilterSidebar" id="filterBtn">
-  <i class="ti ti-search"></i> Filter Loans
+  <i class="ti ti-search"></i> Filter
 </button>
 @endsection
 
+@section('page_kpis')
+@php
+  $active = (int) ($summary['active_count'] ?? 0);
+  $draft = (int) ($summary['draft_count'] ?? 0);
+  $closed = (int) ($summary['closed_count'] ?? 0);
+@endphp
+<div class="lm-cards lm-cards--list">
+  <div class="lm-card c-blue">
+    <div class="l"><i class="ti ti-building-bank"></i> Active Loans</div>
+    <div class="v">{{ $active }}</div>
+    <div class="lm-foot">
+      <span class="lm-pill"><i class="ti ti-stack-2"></i>{{ ($active + $draft + $closed) }} {{ \Illuminate\Support\Str::plural('loan', $active + $draft + $closed) }} total</span>
+    </div>
+  </div>
+  <div class="lm-card c-red">
+    <div class="l"><i class="ti ti-scale"></i> Outstanding</div>
+    <div class="v red">{{ \App\Helpers\Currency::format($summary['total_outstanding'] ?? 0, 2) }}</div>
+    <div class="lm-foot">
+      <span class="lm-pill"><i class="ti ti-building-bank"></i>{{ $active }} {{ \Illuminate\Support\Str::plural('loan', $active) }}</span>
+    </div>
+  </div>
+  <div class="lm-card c-green">
+    <div class="l"><i class="ti ti-check"></i> Paid Principal</div>
+    <div class="v">{{ \App\Helpers\Currency::format($summary['paid_principal'] ?? 0, 2) }}</div>
+    <div class="lm-foot">
+      <span class="lm-pill"><i class="ti ti-building-bank"></i>{{ $active }} {{ \Illuminate\Support\Str::plural('loan', $active) }}</span>
+    </div>
+  </div>
+  <div class="lm-card c-teal">
+    <div class="l"><i class="ti ti-percentage"></i> Paid Interest</div>
+    <div class="v">{{ \App\Helpers\Currency::format($summary['paid_interest'] ?? 0, 2) }}</div>
+    <div class="lm-foot">
+      <span class="lm-pill"><i class="ti ti-building-bank"></i>{{ $active }} {{ \Illuminate\Support\Str::plural('loan', $active) }}</span>
+    </div>
+  </div>
+  <div class="lm-card c-amber">
+    <div class="l"><i class="ti ti-list"></i> Status</div>
+    <div class="sr" style="color:#15803d"><span>Active</span><b>{{ $active }}</b></div>
+    <div class="sr" style="color:#d97706"><span>Draft</span><b>{{ $draft }}</b></div>
+    <div class="sr" style="color:#475569"><span>Closed</span><b>{{ $closed }}</b></div>
+  </div>
+</div>
+@endsection
+
 @section('page_content')
+<div class="rl-tbox" id="tbox">
+  @include('loans.table', ['data' => $data, 'favoriteLoanIds' => $favoriteLoanIds ?? []])
+</div>
+<div id="rlPagerWrap">
+  @if(method_exists($data, 'links'))
+  @include('components.riders-demo-pagination', ['paginator' => $data, 'entityLabel' => 'loans'])
+  @endif
+</div>
+@endsection
+
+@section('loan_page_after')
 <div id="filterOverlay" class="filter-overlay"></div>
-<div id="filterSidebar" class="filter-sidebar" style="z-index: 1111;">
+<div id="filterSidebar" class="filter-sidebar riders-filter-sidebar">
   <div class="filter-header">
-    <h5>Filter Loans</h5>
+    <h5>Filter</h5>
     <button type="button" class="btn-close" id="closeSidebar" aria-label="Close"></button>
   </div>
   <div class="filter-body" id="searchTopbody">
@@ -41,7 +96,7 @@
         <div class="form-group col-md-12">
           <label for="status">Status</label>
           <select class="form-control" id="status" name="status">
-            <option value="">All</option>
+            <option value="" {{ request('status') ? '' : 'selected' }}>Select</option>
             <option value="draft" {{ request('status') == 'draft' ? 'selected' : '' }}>Draft</option>
             <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>Active</option>
             <option value="closed" {{ request('status') == 'closed' ? 'selected' : '' }}>Closed</option>
@@ -57,51 +112,6 @@
         </div>
       </div>
     </form>
-  </div>
-</div>
-
-@php
-  $active = (int) ($summary['active_count'] ?? 0);
-  $draft = (int) ($summary['draft_count'] ?? 0);
-  $closed = (int) ($summary['closed_count'] ?? 0);
-@endphp
-<div class="lm-cards">
-  <div class="lm-card c-blue">
-    <div class="l"><i class="ti ti-building-bank"></i> Active Loans</div>
-    <div class="v">{{ $active }}</div>
-    <div class="s">{{ ($active + $draft + $closed) }} loans total</div>
-  </div>
-  <div class="lm-card c-red">
-    <div class="l"><i class="ti ti-scale"></i> Outstanding</div>
-    <div class="v red">{{ \App\Helpers\Currency::format($summary['total_outstanding'] ?? 0, 2) }}</div>
-  </div>
-  <div class="lm-card c-green">
-    <div class="l"><i class="ti ti-check"></i> Paid Principal</div>
-    <div class="v">{{ \App\Helpers\Currency::format($summary['paid_principal'] ?? 0, 2) }}</div>
-  </div>
-  <div class="lm-card c-teal">
-    <div class="l"><i class="ti ti-percentage"></i> Paid Interest</div>
-    <div class="v">{{ \App\Helpers\Currency::format($summary['paid_interest'] ?? 0, 2) }}</div>
-  </div>
-  <div class="lm-card c-red">
-    <div class="l"><i class="ti ti-alert-circle"></i> Overdue EMIs</div>
-    <div class="v">{{ $summary['overdue_count'] ?? 0 }}</div>
-  </div>
-  <div class="lm-card c-amber">
-    <div class="l"><i class="ti ti-file"></i> Draft Loans</div>
-    <div class="v">{{ $draft }}</div>
-  </div>
-  <div class="lm-card c-amber">
-    <div class="l"><i class="ti ti-list"></i> Status</div>
-    <div class="sr" style="color:#15803d"><span>Active</span><b>{{ $active }}</b></div>
-    <div class="sr" style="color:#d97706"><span>Draft</span><b>{{ $draft }}</b></div>
-    <div class="sr" style="color:#475569"><span>Closed</span><b>{{ $closed }}</b></div>
-  </div>
-</div>
-
-<div class="lm-box">
-  <div class="card-body table-responsive px-0 py-0" id="table-data">
-    @include('loans.table', ['data' => $data, 'favoriteLoanIds' => $favoriteLoanIds ?? []])
   </div>
 </div>
 @endsection
@@ -139,36 +149,64 @@ function confirmDisburse(url) {
 }
 
 $(document).ready(function() {
-  $('#status, #branch_id').select2({ dropdownParent: $('#searchTopbody'), allowClear: true });
+  $('#status, #branch_id').each(function () {
+    $(this).select2({ dropdownParent: $('#searchTopbody'), allowClear: true, placeholder: 'Select' });
+  });
+
+  function refreshLoansTable(extra) {
+    $('#loading-overlay').show();
+    const params = $('#filterForm').serializeArray()
+      .filter(f => f.name !== '_token' && String(f.value || '').trim() !== '');
+    if (extra) {
+      Object.keys(extra).forEach(function (k) {
+        params.push({ name: k, value: extra[k] });
+      });
+    }
+    const qs = $.param(params);
+    $.get("{{ route('loans.index') }}", qs, function(data) {
+      if (data.tableData) $('#tbox').html(data.tableData);
+      if (data.pagination !== undefined) $('#rlPagerWrap').html(data.pagination);
+      history.pushState(null, '', "{{ route('loans.index') }}" + (qs ? '?' + qs : ''));
+      $('#loading-overlay').hide();
+    }).fail(function () {
+      $('#loading-overlay').hide();
+    });
+  }
 
   $('#filterForm').on('submit', function(e) {
     e.preventDefault();
-    $('#loading-overlay').show();
-    let formData = $(this).serializeArray().filter(f => f.name !== '_token' && String(f.value || '').trim() !== '');
-    $.get("{{ route('loans.index') }}", $.param(formData), function(data) {
-      $('#table-data').html(data.tableData);
-      history.pushState(null, '', "{{ route('loans.index') }}" + (formData.length ? '?' + $.param(formData) : ''));
-      $('#loading-overlay').hide();
-    });
+    refreshLoansTable({ page: 1 });
   });
 
-  $('.openFilterSidebar').on('click', function() {
-    $('#filterSidebar, #filterOverlay').addClass('active');
+  $('#rlPagerWrap').on('click', 'a.rl-pg[data-page]', function (e) {
+    e.preventDefault();
+    refreshLoansTable({ page: this.dataset.page });
+    const tbox = document.getElementById('tbox');
+    if (tbox) tbox.scrollTop = 0;
+  });
+  $('#rlPagerWrap').on('change', '#rlPerPage', function () {
+    refreshLoansTable({ per_page: this.value, page: 1 });
+  });
+
+  $('#filterBtn, .openFilterSidebar').on('click', function() {
+    $('#filterSidebar').addClass('open');
+    $('#filterOverlay').addClass('show');
   });
   $('#closeSidebar, #filterOverlay').on('click', function() {
-    $('#filterSidebar, #filterOverlay').removeClass('active');
+    $('#filterSidebar').removeClass('open');
+    $('#filterOverlay').removeClass('show');
   });
 
   $('#q').on('input', function () {
     const q = this.value.toLowerCase();
-    $('#table-data tbody tr').each(function () {
+    $('#tbox tbody tr').each(function () {
       $(this).toggle($(this).text().toLowerCase().indexOf(q) !== -1);
     });
   });
 
   $('#copyBtn').on('click', function () {
     const rows = [];
-    $('#table-data table tr').each(function () {
+    $('#tbox table tr').each(function () {
       const cols = [];
       $(this).find('th,td').each(function () { cols.push($(this).text().trim()); });
       rows.push(cols.join('\t'));

@@ -1725,6 +1725,16 @@ class VouchersController extends Controller
   {
     /** @var Vouchers $vouchers */
     $vouchers = Vouchers::where('trans_code', $id)->first();
+    if (empty($vouchers)) {
+      Flash::error('Vouchers not found');
+
+      return redirect(route('vouchers.index'));
+    }
+    if ($vouchers->voucher_type === 'BL') {
+      Flash::error('Bank Loan vouchers cannot be cloned.');
+
+      return redirect()->back();
+    }
     $vouchers->trans_code = null;
     $vouchers->billing_month = Carbon::parse($vouchers->billing_month)->format('Y-m');
     if ($vouchers->voucher_type == 'RV') {
@@ -1753,12 +1763,6 @@ class VouchersController extends Controller
       $data = Transactions::forVoucherForm($id);
     } else {
       $data = Transactions::forVoucherForm($id)->where('debit', '>', 0)->values();
-    }
-
-    if (empty($vouchers)) {
-      Flash::error('Vouchers not found');
-
-      return redirect(route('vouchers.index'));
     }
 
     $voucherCustomFields = VoucherCustomField::orderBy('display_order')->get();

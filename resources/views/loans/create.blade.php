@@ -1,9 +1,9 @@
-@extends('layouts.app')
+@extends('layouts.app', ['hideModuleTopBarSlider' => true])
 @section('title', 'Add Bank Loan')
 
 @push('third_party_stylesheets')
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="{{ asset('css/loan-module.css') }}?v=20261201-ledger">
+<link rel="stylesheet" href="{{ asset('css/loan-module.css') }}?v=20260301-navload1">
 @endpush
 
 @section('content')
@@ -12,7 +12,7 @@
   $banks = \App\Models\Banks::orderBy('name')->pluck('name', 'id')->prepend('Select Bank', '');
   $branchDropdown = auth()->user()->branchDropdown(true);
 @endphp
-<div class="loan-module loan-prof px-2 px-md-3 pt-3">
+<div class="loan-module loan-prof pt-3">
   @include('flash::message')
   <div class="lp-grid">
     <aside class="lp-side">
@@ -158,4 +158,8 @@
     <button type="submit" form="loanCreateForm" class="loan-btn green"><i class="ti ti-check"></i> Save Account &amp; Next</button>
   </div>
 </div>
+@endsection
+
+@section('page-script')
+<script src="{{ asset('js/loans-content-nav.js') }}?v=20260301c"></script>
 @endsection

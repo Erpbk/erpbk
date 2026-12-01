@@ -159,6 +159,11 @@ $currencyMark = \App\Helpers\Currency::mark();
 .voucher-posted-transactions .vpt-table .vpt-col-narration {
     text-align: left !important;
 }
+.voucher-posted-transactions .vpt-table .vpt-col-account {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
 .voucher-posted-transactions .vpt-table .vpt-col-debit,
 .voucher-posted-transactions .vpt-table .vpt-col-credit {
     text-align: right !important;

@@ -962,8 +962,6 @@ Route::prefix('app/{company_slug}')->middleware(['web', 'tenant', 'company.route
     Route::put('loans/{id}/information', [LoansController::class, 'updateInformation'])->name('loans.updateInformation');
     Route::post('loans/{id}/logo', [LoansController::class, 'uploadLogo'])->name('loans.uploadLogo');
     Route::post('loans/{id}/installments/{installmentId}', [LoansController::class, 'updateInstallment'])->name('loans.updateInstallment');
-    Route::post('loans/{id}/add-month', [LoansController::class, 'addMonth'])->name('loans.addMonth');
-    Route::post('loans/{id}/delete-installments', [LoansController::class, 'deleteInstallments'])->name('loans.deleteInstallments');
     Route::get('loans/{id}/new-plan', [LoansController::class, 'createNewPlan'])->name('loans.createNewPlan');
     Route::get('loanInstallments/{id}/pay', [LoansController::class, 'payInstallmentForm'])->name('loanInstallments.payForm');
     Route::post('loanInstallments/{id}/pay', [LoansController::class, 'payInstallment'])->name('loanInstallments.pay');

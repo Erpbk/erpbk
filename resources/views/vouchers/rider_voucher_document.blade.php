@@ -78,7 +78,7 @@ $voucherCloneParams = static function ($transCode) use ($__companySlug): array {
                 @endcanany
                 <x-voucher-approval.panel :voucher="$voucher" />
                 @canany(['vouchers_create', 'voucher_create'])
-                @if(!in_array($voucher->voucher_type, ['VL', 'LV', 'RFV', 'SV', 'RI'], true))
+                @if(!in_array($voucher->voucher_type, ['VL', 'LV', 'RFV', 'SV', 'RI', 'BL'], true))
                 <a href="javascript:void(0);" class="btn btn-sm btn-outline-primary show-modal"
                    data-size="xl"
                    data-title="Clone Voucher {{ $voucherNo ?? '' }}"

@@ -1,34 +1,38 @@
 @php
   $vf = static fn (string $f): bool => field_visible('loan', $f);
   $favoriteIds = collect($favoriteLoanIds ?? (auth()->user()->favorite_loan_ids ?? []))->map(fn ($id) => (int) $id)->all();
+  $cols = 1; // Actions
+  foreach (['bank_name','loan_number','principal_amount','outstanding_principal','interest_rate','interest_calculation_method','emi_amount','maturity_date','status'] as $f) {
+    if ($vf($f)) $cols++;
+  }
 @endphp
-<table class="lm-tbl" id="dataTableBuilder">
+<table class="table" id="dataTableBuilder">
   <thead>
-    <tr>
-      @if($vf('bank_name'))<th>Lender</th>@endif
-      @if($vf('loan_number'))<th>Loan #</th>@endif
-      @if($vf('principal_amount'))<th>Principal</th>@endif
-      @if($vf('outstanding_principal'))<th>Outstanding</th>@endif
-      @if($vf('interest_rate'))<th>Rate %</th>@endif
-      @if($vf('interest_calculation_method'))<th>Interest</th>@endif
-      @if($vf('emi_amount'))<th>EMI</th>@endif
-      @if($vf('maturity_date'))<th>Maturity</th>@endif
-      @if($vf('status'))<th>Status</th>@endif
-      <th width="80">Actions</th>
+    <tr id="rlHead">
+      @if($vf('bank_name'))<th class="sorting" data-k="bank_name" tabindex="0">Lender<span class="ar">⇅</span></th>@endif
+      @if($vf('loan_number'))<th class="sorting" data-k="loan_number" tabindex="0">Loan #<span class="ar">⇅</span></th>@endif
+      @if($vf('principal_amount'))<th class="sorting" data-k="principal_amount" tabindex="0">Principal<span class="ar">⇅</span></th>@endif
+      @if($vf('outstanding_principal'))<th class="sorting" data-k="outstanding_principal" tabindex="0">Outstanding<span class="ar">⇅</span></th>@endif
+      @if($vf('interest_rate'))<th class="sorting" data-k="interest_rate" tabindex="0">Rate %<span class="ar">⇅</span></th>@endif
+      @if($vf('interest_calculation_method'))<th class="sorting" data-k="interest_calculation_method" tabindex="0">Interest<span class="ar">⇅</span></th>@endif
+      @if($vf('emi_amount'))<th class="sorting" data-k="emi_amount" tabindex="0">EMI<span class="ar">⇅</span></th>@endif
+      @if($vf('maturity_date'))<th class="sorting" data-k="maturity_date" tabindex="0">Maturity<span class="ar">⇅</span></th>@endif
+      @if($vf('status'))<th class="sorting" data-k="status" tabindex="0">Status<span class="ar">⇅</span></th>@endif
+      <th class="nosort" tabindex="0">Actions</th>
     </tr>
   </thead>
-  <tbody>
+  <tbody id="rlBody">
     @forelse($data as $loan)
     @php $isFav = in_array((int) $loan->id, $favoriteIds, true); @endphp
-    <tr class="{{ $isFav ? 'lm-fav' : '' }}" data-id="{{ $loan->id }}">
+    <tr class="text-center" data-id="{{ $loan->id }}">
       @if($vf('bank_name'))
-      <td class="l">
-        <button type="button" class="lm-star {{ $isFav ? 'on' : '' }}" data-id="{{ $loan->id }}" title="Favorite">★</button>
-        <a class="lm-link" href="{{ route('loans.show', $loan->id) }}">{{ $loan->bank_name ?: '-' }}</a>
+      <td class="name text-start">
+        <button type="button" class="rl-star{{ $isFav ? ' on' : '' }}" data-fav="{{ $loan->id }}" aria-label="{{ $isFav ? 'Remove from' : 'Add to' }} favorites">★</button>
+        <a href="{{ route('loans.show', $loan->id) }}">{{ $loan->bank_name ?: '-' }}</a>
       </td>
       @endif
       @if($vf('loan_number'))
-      <td><a class="lm-link" href="{{ route('loans.show', $loan->id) }}">{{ $loan->loan_number }}</a></td>
+      <td><a href="{{ route('loans.show', $loan->id) }}">{{ $loan->loan_number }}</a></td>
       @endif
       @if($vf('principal_amount'))<td>{{ number_format($loan->principal_amount, 2) }}</td>@endif
       @if($vf('outstanding_principal'))<td>{{ number_format($loan->outstanding_principal, 2) }}</td>@endif
@@ -38,8 +42,8 @@
       @if($vf('maturity_date'))<td>{{ $loan->maturity_date ? $loan->maturity_date->format('d M Y') : '-' }}</td>@endif
       @if($vf('status'))<td>{!! $loan->lm_status_badge !!}</td>@endif
       <td>
-        <div class="dropdown d-inline-block">
-          <button class="lm-dots" type="button" id="actiondropdown_{{ $loan->id }}" data-bs-toggle="dropdown" aria-expanded="false">···</button>
+        <div class="dropdown">
+          <button class="rl-dots" type="button" id="actiondropdown_{{ $loan->id }}" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Row actions">⋯</button>
           <div class="dropdown-menu dropdown-menu-end" aria-labelledby="actiondropdown_{{ $loan->id }}">
             @include('layouts.partials.module_contract_action', [
               'module' => 'loans',
@@ -70,11 +74,10 @@
       </td>
     </tr>
     @empty
-    <tr><td colspan="10" class="text-center text-muted">No loans found.</td></tr>
+    <tr>
+      <td colspan="{{ $cols }}" class="rl-empty text-center">No loans match this search.</td>
+    </tr>
     @endforelse
   </tbody>
 </table>
-@if(method_exists($data, 'links'))
-{!! $data->links('components.global-pagination') !!}
-@endif
 @include('delete_requests._pending_table_script', ['items' => $data])

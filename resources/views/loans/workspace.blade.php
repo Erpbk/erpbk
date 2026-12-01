@@ -1,9 +1,10 @@
-@extends('layouts.app')
+@extends('layouts.app', ['hideModuleTopBarSlider' => true])
 @section('title', ($loan->loan_number ?? 'Bank Loan').' — '.($pageTitle ?? 'Overview'))
 
 @push('third_party_stylesheets')
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="{{ asset('css/loan-module.css') }}?v=20261201-ledger">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261201-loans">
+<link rel="stylesheet" href="{{ asset('css/loan-module.css') }}?v=20260301-navload1">
 @endpush
 
 @section('content')
@@ -11,7 +12,7 @@
   <div class="spinner-border text-primary" role="status"></div>
 </div>
 
-<div class="loan-module loan-prof px-2 px-md-3 pt-3">
+<div class="module-list loan-module loan-prof pt-3">
   @include('flash::message')
   <div class="lp-grid">
     @include('loans.partials.loan_sidebar', ['loan' => $loan])
@@ -30,6 +31,7 @@
 @endsection
 
 @section('page-script')
+<script src="{{ asset('js/loans-content-nav.js') }}?v=20260301c"></script>
 <script>
 (function () {
   const side = document.getElementById('loanSide');

@@ -81,7 +81,10 @@ class LoansController extends AppBaseController
                     'data' => $data,
                     'favoriteLoanIds' => $favoriteLoanIds,
                 ])->render(),
-                'paginationLinks' => $data->links('components.global-pagination')->render(),
+                'pagination' => view('components.riders-demo-pagination', [
+                    'paginator' => $data,
+                    'entityLabel' => 'loans',
+                ])->render(),
             ]);
         }
 
@@ -131,7 +134,10 @@ class LoansController extends AppBaseController
         if ($request->ajax()) {
             return response()->json([
                 'tableData' => view('loans.upcoming_table', ['data' => $data])->render(),
-                'paginationLinks' => $data->links('components.global-pagination')->render(),
+                'pagination' => view('components.riders-demo-pagination', [
+                    'paginator' => $data,
+                    'entityLabel' => 'installments',
+                ])->render(),
             ]);
         }
 
@@ -240,7 +246,19 @@ class LoansController extends AppBaseController
                 : 'plan';
         }
 
-        return view('loans.show', compact('loan', 'nextInstallment', 'coaBalance', 'activeTab'));
+        $canManagePayments = $this->userCanManageLoanPayments();
+        $installmentPayments = $activeTab === 'plan'
+            ? $this->buildInstallmentPaymentsMap($loan)
+            : [];
+
+        return view('loans.show', compact(
+            'loan',
+            'nextInstallment',
+            'coaBalance',
+            'activeTab',
+            'canManagePayments',
+            'installmentPayments'
+        ));
     }
 
     public function edit($company_slug, $id)
@@ -408,85 +426,6 @@ class LoansController extends AppBaseController
         $installment->total_amount = round((float) $installment->principal_amount + (float) $installment->interest_amount, 2);
         $installment->save();
 
-        $loan->maturity_date = $loan->installments()->max('due_date');
-        $loan->save();
-
-        return response()->json(['success' => true]);
-    }
-
-    public function addMonth(Request $request, $company_slug, $id)
-    {
-        if (! user_can('loan_edit')) {
-            abort(403, 'Unauthorized action.');
-        }
-
-        $loan = $this->loanRepository->find($id);
-        if (! $loan || ! $loan->isEditable()) {
-            return response()->json(['success' => false, 'message' => 'Cannot add month.'], 422);
-        }
-
-        $last = $loan->installments()->orderByDesc('installment_no')->first();
-        $due = $last
-            ? Carbon::parse($last->due_date)->addMonth()
-            : Carbon::parse($loan->first_payment_date ?: now());
-        $opening = $last
-            ? max(0, round((float) $last->opening_balance - (float) $last->principal_amount, 2))
-            : (float) $loan->principal_amount;
-        $principal = round((float) ($loan->emi_amount ?: 0) > 0
-            ? min($opening, (float) $loan->emi_amount * 0.7)
-            : ($opening > 0 ? $opening / max(1, (int) $loan->term_months) : 0), 2);
-        $interest = round(max(0, (float) ($loan->emi_amount ?: 0) - $principal), 2);
-        if ($principal <= 0 && $opening > 0) {
-            $principal = $opening;
-            $interest = 0;
-        }
-
-        LoanInstallment::create([
-            'loan_id' => $loan->id,
-            'installment_no' => ($last?->installment_no ?? 0) + 1,
-            'due_date' => $due->format('Y-m-d'),
-            'opening_balance' => $opening,
-            'principal_amount' => $principal,
-            'interest_amount' => $interest,
-            'total_amount' => round($principal + $interest, 2),
-            'status' => LoanInstallment::STATUS_PENDING,
-        ]);
-
-        $loan->term_months = $loan->installments()->count();
-        $loan->maturity_date = $due->format('Y-m-d');
-        $loan->save();
-
-        return response()->json(['success' => true]);
-    }
-
-    public function deleteInstallments(Request $request, $company_slug, $id)
-    {
-        if (! user_can('loan_edit')) {
-            abort(403, 'Unauthorized action.');
-        }
-
-        $loan = $this->loanRepository->find($id);
-        if (! $loan || ! $loan->isEditable()) {
-            return response()->json(['success' => false, 'message' => 'Cannot delete installments.'], 422);
-        }
-
-        $ids = $request->input('ids', []);
-        if (! is_array($ids) || $ids === []) {
-            return response()->json(['success' => false, 'message' => 'No installments selected.'], 422);
-        }
-
-        LoanInstallment::where('loan_id', $loan->id)
-            ->whereIn('id', $ids)
-            ->where('status', LoanInstallment::STATUS_PENDING)
-            ->delete();
-
-        $n = 1;
-        foreach ($loan->installments()->orderBy('due_date')->orderBy('id')->get() as $row) {
-            $row->installment_no = $n++;
-            $row->save();
-        }
-
-        $loan->term_months = $loan->installments()->count();
         $loan->maturity_date = $loan->installments()->max('due_date');
         $loan->save();
 
@@ -1071,6 +1010,85 @@ class LoansController extends AppBaseController
             || user_can('loan_edit')
             || (bool) $user?->can('loans_create')
             || (bool) $user?->can('loans_edit');
+    }
+
+    /**
+     * Payment rows for paid/partial installments on the plan schedule expand UI.
+     *
+     * @return array<int, list<object>>
+     */
+    protected function buildInstallmentPaymentsMap(Loan $loan): array
+    {
+        $targets = $loan->installments->filter(function (LoanInstallment $inst) {
+            return in_array($inst->status, [
+                LoanInstallment::STATUS_PAID,
+                LoanInstallment::STATUS_PARTIAL,
+            ], true);
+        });
+
+        if ($targets->isEmpty()) {
+            return [];
+        }
+
+        $vouchersByInstallment = Vouchers::query()
+            ->where('voucher_type', 'BL')
+            ->whereIn('ref_id', $targets->pluck('id')->all())
+            ->orderBy('trans_date')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('ref_id');
+
+        $map = [];
+        $bankCache = [];
+
+        foreach ($targets as $installment) {
+            $rows = collect($vouchersByInstallment->get($installment->id, collect()))
+                ->map(function (Vouchers $voucher) use ($installment, &$bankCache) {
+                    try {
+                        $breakdown = $this->loanVoucherService->paymentBreakdown($voucher, $installment);
+                    } catch (\Throwable $e) {
+                        $breakdown = [
+                            'principal' => 0,
+                            'interest' => 0,
+                            'late_charges' => 0,
+                            'total' => (float) $voucher->amount,
+                            'paying_bank_id' => null,
+                        ];
+                    }
+
+                    $bankId = $breakdown['paying_bank_id'] ?? null;
+                    if ($bankId && ! array_key_exists($bankId, $bankCache)) {
+                        $bankCache[$bankId] = Banks::find($bankId)?->name ?? '—';
+                    }
+
+                    $voucherLabel = $voucher->formatted_id;
+                    $voucherTypeLabel = \App\Helpers\General::VoucherType($voucher->voucher_type) ?: 'Bank Loan';
+
+                    return (object) [
+                        'voucher_id' => $voucher->id,
+                        'voucher_label' => $voucherLabel,
+                        'voucher_title' => $voucherTypeLabel.' #'.$voucherLabel,
+                        'voucher_url' => route('vouchers.show', $voucher->id),
+                        'edit_url' => route('loanInstallments.editPayment', [
+                            'installmentId' => $installment->id,
+                            'voucherId' => $voucher->id,
+                        ]),
+                        'date' => Carbon::parse($voucher->trans_date)->format('d M Y'),
+                        'bank_name' => $bankId ? ($bankCache[$bankId] ?? '—') : '—',
+                        'principal' => (float) $breakdown['principal'],
+                        'interest' => (float) $breakdown['interest'],
+                        'late_charges' => (float) $breakdown['late_charges'],
+                        'total' => (float) $breakdown['total'],
+                        'remarks' => (string) ($voucher->remarks ?? ''),
+                    ];
+                })
+                ->values()
+                ->all();
+
+            $map[(int) $installment->id] = $rows;
+        }
+
+        return $map;
     }
 
     protected function formatAccountLabel($account, string $fallback): string

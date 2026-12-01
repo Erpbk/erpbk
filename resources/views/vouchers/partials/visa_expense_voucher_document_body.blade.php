@@ -221,18 +221,13 @@
 }
 .rpv-kv .v-link { color: var(--rpv-blue); }
 .rpv-kv .v-nowrap {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 100%;
-}
-.rpv-doc--pdf .rpv-kv .v-nowrap {
     white-space: normal;
     overflow: visible;
     text-overflow: clip;
     word-break: break-word;
     overflow-wrap: anywhere;
     line-height: 1.35;
+    max-width: 100%;
 }
 .rpv-box {
     border: 1px solid var(--rpv-line);

@@ -5,6 +5,9 @@
  */
 :root {
   --bs-root-font-size: 12.8px;
+  --nb-navy: #1E4B8E;
+  --nb-blue: #2F5FCF;
+  --nb-blue2: #4A84E8;
 }
 
 /*
@@ -653,11 +656,11 @@ th {
   --sb-active-dot: #22c55e;
   --sb-active-dot-glow: rgba(34, 197, 94, 0.28);
   --sb-accent-bar: #f2a900;
-  --sb-open-bg: linear-gradient(100deg, #1E4B8E 0%, #2F5FCF 55%, #4A84E8 100%);
+  --sb-open-bg: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%);
   --sb-text: #3d4f6f;
   --sb-text-strong: #0f1e36;
   --sb-hover-bg: #eef4ff;
-  --sb-active-row: #e8eef6;
+  --sb-active-row: #E9EEF6;
   --sb-sub-border: #eef1f6;
 }
 
@@ -753,34 +756,73 @@ th {
   background: transparent !important;
 }
 
-/* Active leaf / submenu row */
-#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-item.active > .menu-link:not(.menu-toggle) {
+/* Active submenu leaf — light row + gold accent */
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-sub > .menu-item.active > .menu-link:not(.menu-toggle),
+#layout-menu.menu-vertical:not(.settings-panel-sidebar).bg-menu-theme .menu-sub > .menu-item.active > .menu-link:not(.menu-toggle) {
   background: var(--sb-active-row) !important;
   color: var(--sb-text-strong) !important;
   font-weight: 700 !important;
   box-shadow: inset 3px 0 0 var(--sb-accent-bar) !important;
 }
 
-#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.active:not(.open) > .menu-link:not(.menu-toggle) {
-  border-radius: 10px;
-  margin-left: 0.875rem;
-  margin-right: 0.875rem;
-}
-
-#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-item.active > .menu-link:not(.menu-toggle) div,
-#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-item.active > .menu-link:not(.menu-toggle) {
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-sub > .menu-item.active > .menu-link:not(.menu-toggle) div {
   color: var(--sb-text-strong) !important;
 }
 
-/* Green active point (right side) */
-#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-item.active > .menu-link:not(.menu-toggle)::after {
+/* Single top-level module (no submenu) — blue gradient pill like Visa Expense */
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.active:not(.open) > .menu-link:not(.menu-toggle),
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.active:not(:has(> .menu-sub)) > .menu-link,
+#layout-menu.menu-vertical:not(.settings-panel-sidebar).bg-menu-theme .menu-inner > .menu-item.active:not(:has(> .menu-sub)) > .menu-link {
+  background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
+  border-radius: 10px !important;
+  margin-left: 0.875rem;
+  margin-right: 0.875rem;
+  padding-right: 0.85rem !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 14px rgba(30, 75, 142, 0.28), inset 3px 0 0 var(--sb-accent-bar) !important;
+}
+
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.active:not(.open) > .menu-link:not(.menu-toggle) div,
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.active:not(:has(> .menu-sub)) > .menu-link div {
+  color: #fff !important;
+}
+
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.active:not(.open) > .menu-link:not(.menu-toggle) .menu-icon,
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.active:not(.open) > .menu-link:not(.menu-toggle) .menu-icon-custom,
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.active:not(.open) > .menu-link:not(.menu-toggle) i,
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.active:not(:has(> .menu-sub)) > .menu-link .menu-icon,
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.active:not(:has(> .menu-sub)) > .menu-link .menu-icon-custom,
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.active:not(:has(> .menu-sub)) > .menu-link i {
+  color: #fff !important;
+}
+
+/* Keep icons visible on single top-level modules (submenu icons stay hidden) */
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.active:not(:has(> .menu-sub)) > .menu-link .menu-icon-slot,
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item:not(:has(> .menu-sub)) > .menu-link .menu-icon-slot {
+  display: inline-flex !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* Green active point — submenu (light) + single modules (on blue) */
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-sub > .menu-item.active > .menu-link:not(.menu-toggle)::after,
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.active:not(.open) > .menu-link:not(.menu-toggle)::after,
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.active:not(:has(> .menu-sub)) > .menu-link::after {
   content: "";
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--sb-active-dot);
-  box-shadow: 0 0 0 5px var(--sb-active-dot-glow);
+  box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.35);
   margin-left: auto;
   flex: 0 0 8px;
   align-self: center;
+}
+
+/* Stronger glow ring on blue single-module pills */
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.active:not(:has(> .menu-sub)) > .menu-link::after {
+  box-shadow: 0 0 0 4px rgba(15, 60, 140, 0.45), 0 0 0 5px rgba(34, 197, 94, 0.4);
 }

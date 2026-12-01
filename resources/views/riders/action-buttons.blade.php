@@ -99,18 +99,20 @@ $riderPendingDeletion = record_is_pending_deletion($riderModel);
     .rider-profile-actions-grid .rider-btn:hover,
     .rider-prof .rider-profile-actions-grid .rider-btn:active,
     .rider-profile-actions-grid .rider-btn:active {
-        background: #2563EB !important;
+        background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
         color: #fff !important;
-        border-color: #2563EB !important;
-        box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
+        border-color: #1E4B8E !important;
+        box-shadow: 0 4px 14px rgba(30, 75, 142, 0.4) !important;
         transform: none;
     }
 
     .rider-prof .rider-profile-actions-grid .rider-btn:hover::after,
-    .rider-profile-actions-grid .rider-btn:hover::after {
-        border-bottom-color: #1D4ED8;
-        border-left-color: #1D4ED8;
-        border-right-color: #1D4ED8;
+    .rider-profile-actions-grid .rider-btn:hover::after,
+    .rider-prof .rider-profile-actions-grid .rider-btn:active::after,
+    .rider-profile-actions-grid .rider-btn:active::after {
+        border-bottom-color: #1E3A8A;
+        border-left-color: #1E3A8A;
+        border-right-color: #1E3A8A;
     }
 
     .rider-prof .rider-profile-actions-grid .rider-btn i,

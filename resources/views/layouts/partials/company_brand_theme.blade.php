@@ -288,7 +288,7 @@
   }
 
   .bg-menu-theme.menu-vertical .menu-inner > .menu-item.open > .menu-link.menu-toggle {
-    background: linear-gradient(100deg, #1E4B8E 0%, #2F5FCF 55%, #4A84E8 100%) !important;
+    background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
     box-shadow: 0 6px 16px rgba(30, 75, 142, 0.35), inset 3px 0 0 #F2A900 !important;
     color: #fff !important;
   }

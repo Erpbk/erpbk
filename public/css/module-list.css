@@ -1,4 +1,4 @@
-ï»¿/* Shared module list kit â€” scoped under .module-list */
+/* Shared module list kit — scoped under .module-list */
 .module-list {
   --rl-bg: #f5f8fe;
   --rl-surface: #ffffff;
@@ -50,7 +50,7 @@
   color: var(--rl-ink-2);
 }
 
-/* Ticker cards â€” match navbar / ALERTS blue + orange top border */
+/* Ticker cards — match navbar / ALERTS blue + orange top border */
 .module-list .rl-ticker {
   overflow: hidden;
   cursor: grab;
@@ -91,7 +91,7 @@
   transform: translateY(-3px);
 }
 
-/* Active / selected card â€” bluish shine glow */
+/* Active / selected card — bluish shine glow */
 .module-list .rl-card.sel {
   border-color: #93C5FD;
   outline: none;
@@ -443,7 +443,7 @@
   position: relative;
 }
 
-/* Actions / All / Copy / Filter â€” same gradient on hover + open */
+/* Actions / All / Copy / Filter — same gradient on hover + open */
 .module-list #actBtn:hover,
 .module-list #actBtn.is-open,
 .module-list .rl-dd.is-open > #actBtn,
@@ -453,7 +453,7 @@
 .module-list #copyBtn.is-open,
 .module-list #filterBtn:hover,
 .module-list #filterBtn.is-open {
-  background: linear-gradient(100deg, #1E4B8E 0%, #2F5FCF 55%, #4A84E8 100%) !important;
+  background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
   border-color: #1E4B8E !important;
   color: #fff !important;
   box-shadow: 0 4px 14px rgba(30, 75, 142, 0.4);
@@ -537,7 +537,7 @@
   align-items: center;
   gap: 8px;
   padding: 11px 14px 11px 16px;
-  background: linear-gradient(100deg, #1E4B8E 0%, #2F5FCF 55%, #4A84E8 100%);
+  background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%);
   color: #fff;
 }
 
@@ -732,7 +732,7 @@
   cursor: default;
 }
 
-/* Theme core.css also paints th.sorting::after (â‡…); keep only the list-demo .ar marker. */
+/* Theme core.css also paints th.sorting::after (?); keep only the list-demo .ar marker. */
 .module-list .rl-tbox thead th.sorting::after,
 .module-list .rl-tbox thead th.sorting.sorted-asc::after,
 .module-list .rl-tbox thead th.sorting.sorted-desc::after {
@@ -863,7 +863,7 @@
   color: var(--rl-ink-2);
 }
 
-/* Pager â†’ public/css/demo-pagination.css */
+/* Pager ? public/css/demo-pagination.css */
 
 /* Modals */
 .module-list .rl-ov,
@@ -1094,7 +1094,7 @@
   display: none !important;
 }
 
-/* Column control â†’ modal look on riders list */
+/* Column control ? modal look on riders list */
 .module-list ~ .column-control-overlay.show,
 body:has(.module-list) .column-control-overlay.show {
   background: rgba(15, 23, 42, 0.35);
@@ -1168,7 +1168,7 @@ body:has(.module-list) .export-btn[data-format="pdf"] {
   color: #fff !important;
 }
 
-/* Filter sidebar â€” ensure it slides above page chrome */
+/* Filter sidebar — ensure it slides above page chrome */
 .filter-overlay.show {
   display: block !important;
   z-index: 11050 !important;
@@ -1419,7 +1419,7 @@ body:has(.module-list) .export-btn[data-format="pdf"] {
   margin-left: -6px !important;
   margin-top: -2px !important;
 }
-/* Select2 clear (Ã—) â€” match rider create form chip */
+/* Select2 clear (×) — match rider create form chip */
 .filter-sidebar.riders-filter-sidebar .select2-container--default .select2-selection--single .select2-selection__clear {
   position: absolute !important;
   right: 30px !important;
@@ -1443,7 +1443,7 @@ body:has(.module-list) .export-btn[data-format="pdf"] {
   z-index: 2;
 }
 .filter-sidebar.riders-filter-sidebar .select2-container--default .select2-selection--single .select2-selection__clear::before {
-  content: "Ã—";
+  content: "×";
   color: #4338CA !important;
   font-size: 14px !important;
   font-weight: 700 !important;

@@ -3,7 +3,7 @@
 
 @section('content')
 @include('partials.entity_profile_styles')
-<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}?v=20261201m">
+<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}?v=20261201-nbgrad">
 @include('riders.partials.design_modals')
 <style>
   .myform .required:after {
@@ -1003,16 +1003,17 @@
     overflow: hidden;
   }
 
-  /* Section titles like voucher "PAID TO" banner */
+  /* Section titles — blue gradient + gold accent (matches rider-profile-demo) */
   .rider-info-section .rider-info-group>.card>.card-header,
   .rider-info-section [data-rfp-entity="rider"]>.card>.card-header {
-    background: #e3e4f9 !important;
+    background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
     border-top: 0 !important;
-    border-bottom: 1px solid #d8daf0 !important;
+    border-bottom: 0 !important;
+    border-left: 5px solid #F2A900 !important;
     border-radius: 0;
-    padding: 0.7rem 1.15rem;
-    color: var(--company-brand-primary, #4338ca);
-    font-size: 0.72rem;
+    padding: 10px 16px;
+    color: #fff;
+    font-size: 14px;
     margin: 0;
   }
 
@@ -1021,12 +1022,12 @@
     display: block;
     width: 100%;
     margin: 0;
-    font-weight: 700;
-    font-size: 0.72rem;
+    font-weight: 800;
+    font-size: 14px;
     line-height: 1.3;
-    letter-spacing: 0.45px;
-    text-transform: uppercase;
-    color: var(--company-brand-primary, #4338ca);
+    letter-spacing: 0;
+    text-transform: none;
+    color: #fff !important;
   }
 
   .rider-info-section .rider-info-group>.card>.card-header b::before,

@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="{{ asset('assets/vendor/libs/toastr/toastr.css') }}" />
 <link rel="stylesheet" href="{{ asset('assets/vendor/libs/spinkit/spinkit.css') }}" />
 <link rel="stylesheet" href="{{ asset('assets/vendor/libs/select2/select2.css') }}" />
-<link rel="stylesheet" href="{{ asset('css/custom.css') }}?v=20261201-menugrad" />
+<link rel="stylesheet" href="{{ asset('css/custom.css') }}?v=20261201-singleblue" />
 <link rel="stylesheet" href="{{ asset('css/fixed-footer.css') }}?v=1.3" />
 <link rel="stylesheet" href="{{ asset('css/demo-pagination.css') }}?v=20261130b" />
 @include('layouts.partials.company_brand_theme')

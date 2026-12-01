@@ -201,8 +201,8 @@
 }
 .rider-prof .entity-view-card-camera {
   position: absolute !important;
-  right: 10px !important;
-  bottom: 10px !important;
+  right: -17px !important;
+  bottom: -10px !important;
   z-index: 3;
   display: inline-flex !important;
   align-items: center;

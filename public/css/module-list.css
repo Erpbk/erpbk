@@ -50,7 +50,7 @@
   color: var(--rl-ink-2);
 }
 
-/* Ticker cards */
+/* Ticker cards — match navbar / ALERTS blue + orange top border */
 .module-list .rl-ticker {
   overflow: hidden;
   cursor: grab;
@@ -64,65 +64,114 @@
 
 .module-list .rl-track {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   width: max-content;
 }
 
 .module-list .rl-card {
-  width: 160px;
-  flex: 0 0 160px;
-  background: var(--rl-surface);
-  border: 1px solid var(--rl-edge-soft);
-  border-radius: 10px;
-  padding: 10px 12px;
-  box-shadow: var(--rl-glow);
+  --rl-card-navy: #1E4B8E;
+  --rl-card-blue: #2F5FCF;
+  --rl-card-blue2: #4A84E8;
+  --rl-card-gold: #F2A900;
+  width: 138px;
+  flex: 0 0 138px;
+  background: #fff;
+  border: 1px solid #D5DEEC;
+  border-radius: 9px;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(47, 95, 207, 0.12);
   cursor: pointer;
-  transition: border-color 0.15s;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .module-list .rl-card:hover,
 .module-list .rl-card.sel {
-  border-color: var(--rl-edge-strong);
+  box-shadow: 0 8px 18px rgba(47, 95, 207, 0.26);
+  transform: translateY(-3px);
 }
 
-.module-list .rl-card h4 {
+.module-list .rl-card.sel {
+  outline: 2px solid rgba(47, 95, 207, 0.35);
+  outline-offset: 1px;
+}
+
+.module-list .rl-card-hd {
+  background: linear-gradient(100deg, var(--rl-card-navy) 0%, var(--rl-card-blue) 55%, var(--rl-card-blue2) 100%);
+  padding: 6px 8px 16px;
+  min-height: 0;
+}
+
+.module-list .rl-card h4,
+.module-list .rl-card-hd h4 {
   margin: 0;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--rl-ink);
+  color: #fff;
+  line-height: 1.2;
 }
 
-.module-list .rl-card small {
+.module-list .rl-card small,
+.module-list .rl-card-hd small {
   display: block;
-  font-size: 9px;
-  color: var(--rl-ink-2);
-  margin-bottom: 7px;
+  font-size: 8px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.9);
+  margin: 1px 0 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .module-list .rl-boxes {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
+  margin: -12px 6px 6px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  position: relative;
+  z-index: 1;
+  box-shadow: none;
 }
 
 .module-list .rl-box {
   border-radius: 7px;
-  padding: 4px 4px 5px;
+  padding: 4px 3px 5px;
   text-align: center;
-  border: 1px solid var(--rl-head);
+  border: 1px solid #E2E8F2;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 30, 54, 0.06);
+  transition: box-shadow 0.18s ease, transform 0.18s ease;
 }
 
 .module-list .rl-box.a {
-  background: var(--rl-ok-bg);
-  color: var(--rl-ok);
+  background: #fff;
+  border-color: #BBF7D0;
+  border-top: 2px solid #22C55E;
+  color: #15803D;
 }
 
 .module-list .rl-box.i {
-  background: var(--rl-bad-bg);
-  color: var(--rl-bad);
+  background: #fff;
+  border-color: #FECACA;
+  border-top: 2px solid #EF4444;
+  color: #B91C1C;
+}
+
+.module-list .rl-box.a:hover {
+  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.45);
+  transform: translateY(-2px);
+}
+
+.module-list .rl-box.i:hover {
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.45);
+  transform: translateY(-2px);
 }
 
 .module-list .rl-box svg {
@@ -130,20 +179,40 @@
   height: 10px;
   display: block;
   margin: 0 auto 1px;
+  stroke: currentColor;
+}
+
+.module-list .rl-box.a svg {
+  color: #22C55E;
+}
+
+.module-list .rl-box.i svg {
+  color: #EF4444;
 }
 
 .module-list .rl-box span {
   display: block;
-  font-size: 8px;
-  letter-spacing: 0.06em;
-  font-weight: 600;
+  font-size: 7px;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+  color: #64748B;
 }
 
 .module-list .rl-box b {
   display: block;
-  font-size: 15px;
+  font-size: 13px;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
-  line-height: 1.15;
+  line-height: 1.1;
+  margin-top: 1px;
+}
+
+.module-list .rl-box.a b {
+  color: #16A34A;
+}
+
+.module-list .rl-box.i b {
+  color: #DC2626;
 }
 
 /* Toolbar */

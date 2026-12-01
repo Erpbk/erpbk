@@ -27,7 +27,7 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}">
-<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261201-filter5">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261201-topbar5">
 @endpush
 
 @section('content')
@@ -73,8 +73,10 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
         @endphp
         @forelse($flatCards as $c)
         <div class="rl-card{{ $c['sel'] ? ' sel' : '' }}" data-option-id="{{ $c['id'] }}" title="{{ $c['name'] }}">
-          <h4>{{ $c['name'] }}</h4>
-          <small>{{ $c['category'] }}</small>
+          <div class="rl-card-hd">
+            <h4>{{ $c['name'] }}</h4>
+            <small>{{ $c['category'] }}</small>
+          </div>
           <div class="rl-boxes">
             <div class="rl-box a">{!! $cardIco !!}<span>ACTIVE</span><b>{{ $c['active'] }}</b></div>
             <div class="rl-box i">{!! $cardIco !!}<span>INACTIVE</span><b>{{ $c['inactive'] }}</b></div>
@@ -86,8 +88,10 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
         {{-- Duplicate for seamless loop --}}
         @foreach($flatCards as $c)
         <div class="rl-card{{ $c['sel'] ? ' sel' : '' }}" data-option-id="{{ $c['id'] }}" title="{{ $c['name'] }}" aria-hidden="true">
-          <h4>{{ $c['name'] }}</h4>
-          <small>{{ $c['category'] }}</small>
+          <div class="rl-card-hd">
+            <h4>{{ $c['name'] }}</h4>
+            <small>{{ $c['category'] }}</small>
+          </div>
           <div class="rl-boxes">
             <div class="rl-box a">{!! $cardIco !!}<span>ACTIVE</span><b>{{ $c['active'] }}</b></div>
             <div class="rl-box i">{!! $cardIco !!}<span>INACTIVE</span><b>{{ $c['inactive'] }}</b></div>

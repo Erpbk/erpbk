@@ -1366,9 +1366,10 @@
   overflow: hidden !important;
 }
 
-/* Rider ledger height fill is controlled in ledger.blade.php (sidebar-aligned) */
+/* Rider ledger height is controlled in ledger.blade.php (content-sized, sidebar max) */
 .rider-prof .rider-ledger-card.rider-mcard {
-  max-height: none !important;
+  height: auto !important;
+  min-height: 0 !important;
 }
 
 .rider-prof .rider-mbody .tab-pane > p.text-muted {

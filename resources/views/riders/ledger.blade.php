@@ -195,34 +195,71 @@
 
       function syncLedgerColumnHeight() {
         var layout = document.querySelector('.rider-view-layout.rider-ledger-active, .rider-view-layout');
-        if (!layout || !document.getElementById('rider-ledger-card')) return;
+        var card = document.getElementById('rider-ledger-card');
+        if (!layout || !card) return;
         var side = layout.querySelector('.col-xl-3, .col-lg-5, .col-md-5');
         var main = layout.querySelector('.col-xl-9, .col-lg-7, .col-md-7');
+        var wrap = card.querySelector('.rider-ledger-table-wrap');
+        var body = card.querySelector('.rider-ledger-body');
+        var pager = document.getElementById('rider-ledger-pager');
+        var nav = main ? main.querySelector('.rider-view-nav-wrap') : null;
+        var cardBody = document.getElementById('cardBody');
         if (!side || !main) return;
 
-        // Keep sidebar natural — clear any previous stretch styles.
+        function resetBox(el) {
+          if (!el) return;
+          el.style.height = 'auto';
+          el.style.minHeight = '0';
+          el.style.maxHeight = '';
+          el.style.flexGrow = '0';
+        }
+
+        // Never stretch columns / card to sidebar height.
         side.style.height = 'auto';
         side.style.minHeight = '';
         side.style.maxHeight = '';
+        side.style.alignSelf = 'start';
         Array.prototype.forEach.call(side.children, function (child) {
           child.style.height = 'auto';
           child.style.minHeight = '';
           child.style.maxHeight = '';
           child.style.flex = 'none';
         });
-        main.style.height = '';
-        main.style.minHeight = '';
-        main.style.maxHeight = '';
+        main.style.alignSelf = 'start';
+        main.style.overflow = 'visible';
+        resetBox(main);
+        resetBox(cardBody);
+        resetBox(card);
+        resetBox(body);
+        resetBox(wrap);
 
-        // Measure the profile card itself (not a stretched column).
         var profile = side.querySelector('.card, .entity-profile-card, [class*="profile"]') || side.firstElementChild || side;
         var sideH = Math.ceil(profile.getBoundingClientRect().height || side.scrollHeight);
         if (sideH < 240) return;
 
-        // Ledger column matches sidebar length exactly; table scrolls inside.
-        main.style.height = sideH + 'px';
-        main.style.maxHeight = sideH + 'px';
-        main.style.overflow = 'hidden';
+        // Measure natural content; only cap/scroll when it exceeds sidebar.
+        requestAnimationFrame(function () {
+          var navH = nav ? Math.ceil(nav.getBoundingClientRect().height) : 0;
+          var pagerH = pager ? Math.ceil(pager.getBoundingClientRect().height) + 8 : 0;
+          var cardH = Math.ceil(card.getBoundingClientRect().height);
+          var natural = navH + cardH + pagerH;
+          if (natural <= sideH + 1) {
+            // Few rows: keep auto height, no forced fill.
+            return;
+          }
+          if (!wrap) return;
+          var totals = card.querySelector('.rider-ledger-totals');
+          var hdr = card.querySelector('.rider-mhdr');
+          var bar = card.querySelector('.rider-ledger-bar');
+          var chrome =
+            (hdr ? Math.ceil(hdr.getBoundingClientRect().height) : 0) +
+            (bar ? Math.ceil(bar.getBoundingClientRect().height) : 0) +
+            (totals ? Math.ceil(totals.getBoundingClientRect().height) : 0);
+          var wrapMax = Math.max(120, sideH - navH - pagerH - chrome);
+          wrap.style.maxHeight = wrapMax + 'px';
+          main.style.maxHeight = sideH + 'px';
+          main.style.overflow = 'hidden';
+        });
       }
 
       document.addEventListener('DOMContentLoaded', function () {
@@ -300,16 +337,16 @@
 
 <style>
   /*
-   * Keep rider sidebar at its natural height (do not stretch it).
-   * Match ledger column to that same height; table scrolls inside.
+   * Sidebar keeps natural height. Ledger card sizes to rows.
+   * Max height = sidebar; table scrolls only when content exceeds that.
    */
   body:has(#rider-ledger-card) .rider-view-layout.rider-prof,
   .rider-view-layout.rider-ledger-active {
-    align-items: flex-start !important;
+    align-items: start !important;
   }
   body:has(#rider-ledger-card) .rider-view-layout > .col-xl-3,
   .rider-view-layout.rider-ledger-active > .col-xl-3 {
-    align-self: flex-start !important;
+    align-self: start !important;
     height: auto !important;
     min-height: 0 !important;
   }
@@ -323,7 +360,8 @@
   .rider-view-layout.rider-ledger-active > .col-xl-9 {
     display: flex !important;
     flex-direction: column !important;
-    align-self: flex-start !important;
+    align-self: start !important;
+    height: auto !important;
     min-height: 0 !important;
     overflow: hidden !important;
   }
@@ -333,13 +371,17 @@
   }
   body:has(#rider-ledger-card) #cardBody.rider-info-section,
   .rider-view-layout.rider-ledger-active #cardBody {
-    flex: 1 1 auto !important;
-    display: flex !important;
-    flex-direction: column !important;
+    flex: 0 1 auto !important;
+    flex-grow: 0 !important;
+    display: block !important;
+    height: auto !important;
     min-height: 0 !important;
     margin-bottom: 0 !important;
     padding: 0 !important;
-    overflow: hidden !important;
+    overflow: visible !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
   }
 
   .rider-prof #cardBody .rider-ledger-card,
@@ -348,11 +390,14 @@
     width: 100% !important;
     max-width: 100% !important;
     overflow: hidden !important;
-    border: 1px solid #E2E8F2 !important;
-    flex: 1 1 auto !important;
+    border: none !important;
+    flex: 0 0 auto !important;
+    flex-grow: 0 !important;
     display: flex !important;
     flex-direction: column !important;
+    height: auto !important;
     min-height: 0 !important;
+    max-height: none !important;
     margin-bottom: 8px !important;
   }
   .rider-prof .rider-ledger-card > .rider-mhdr,
@@ -366,7 +411,9 @@
     overflow: hidden !important;
     display: flex !important;
     flex-direction: column !important;
-    flex: 1 1 auto !important;
+    flex: 0 0 auto !important;
+    flex-grow: 0 !important;
+    height: auto !important;
     min-height: 0 !important;
   }
   .rider-prof .rider-ledger-bar {
@@ -417,7 +464,7 @@
     pointer-events: none;
   }
 
-  /* Table fills remaining height and scrolls; Total stays above pager */
+  /* Table height follows rows; JS sets max-height only when content exceeds sidebar */
   .rider-prof .rider-mbody .rider-ledger-table-wrap.rider-tw.table-responsive,
   .rider-prof .rider-ledger-card .rider-ledger-table-wrap.rider-tw,
   .rider-prof .rider-ledger-table-wrap {
@@ -427,9 +474,9 @@
     border-radius: 12px 12px 0 0 !important;
     overflow-x: auto !important;
     overflow-y: auto !important;
-    flex: 1 1 auto !important;
-    min-height: 180px !important;
-    max-height: none !important;
+    flex: 0 0 auto !important;
+    flex-grow: 0 !important;
+    min-height: 0 !important;
     height: auto !important;
   }
   .rider-prof .rider-ledger-totals {
@@ -513,12 +560,12 @@
     font-size: 13px;
   }
 
-  /* Pager sits at the bottom of the content column (= sidebar bottom) */
+  /* Pager stays directly under the card (no stretch gap) */
   .rider-prof #rider-ledger-pager.rl-pager {
     display: flex !important;
     width: 100%;
     flex: 0 0 auto !important;
-    margin-top: auto !important;
+    margin-top: 8px !important;
     margin-bottom: 0 !important;
   }
   .rider-prof #rider-ledger-pager .rl-pg {

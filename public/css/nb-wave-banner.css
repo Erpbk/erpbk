@@ -377,10 +377,12 @@ a.nb-wave-banner__stat {
   cursor: pointer;
 }
 
-.nb-wave-banner__stat.is-danger { border-left: 3px solid #EF4444; }
-.nb-wave-banner__stat.is-success { border-left: 3px solid #22C55E; }
-.nb-wave-banner__stat.is-warning { border-left: 3px solid #F59E0B; }
-.nb-wave-banner__stat.is-info { border-left: 3px solid #38BDF8; }
+.nb-wave-banner__stat.is-danger,
+.nb-wave-banner__stat.is-success,
+.nb-wave-banner__stat.is-warning,
+.nb-wave-banner__stat.is-info {
+  border-left: 1px solid rgba(255, 255, 255, .35);
+}
 
 a.nb-wave-banner__stat:hover,
 .nb-wave-banner__stat.is-clickable:hover {

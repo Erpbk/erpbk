@@ -666,7 +666,7 @@ th {
 
 #layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item > .menu-link {
   color: var(--sb-text);
-  border-radius: 10px;
+  border-radius: 8px;
   transition:
     background-color 0.2s ease,
     color 0.2s ease,

@@ -311,7 +311,7 @@ trait ManagesVisaInstallments
         // Auto-mark installments silently in the background
         $this->checkAndAutoMarkInstallments($account);
 
-        $account->loadMissing(['rider.branch', 'employee.branch']);
+        $account->loadMissing(['rider.branch', 'employee.branch', 'renewalCategory', 'licenseCategory']);
         $person = $this->resolveExpenseAccountPerson($account);
         if (!$person) {
             abort(404, 'Person not found for this expense account.');

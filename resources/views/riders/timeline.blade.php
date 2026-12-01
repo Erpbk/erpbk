@@ -100,14 +100,22 @@ $initialShow = 6;
   }
 
   .rt-head {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
     background: linear-gradient(100deg, var(--g1), var(--g2) 55%, var(--g3));
     border-left: 5px solid var(--gold);
     border-radius: 12px;
     padding: 16px 18px;
     box-shadow: 0 6px 18px rgba(47, 95, 207, .18);
+    --nb-wave-band: 45px;
+    --nb-wave-front-h: 45px;
+    --nb-wave-back-h: 36px;
   }
 
   .rt-top {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     gap: 14px;
@@ -115,8 +123,11 @@ $initialShow = 6;
   }
 
   .rt-top .rt-stats {
-    flex: 1 1 320px;
+    flex: 1 1 280px;
     justify-content: flex-end;
+    flex-wrap: wrap;
+    overflow: visible;
+    max-width: 100%;
   }
 
   .rt-ico {
@@ -158,51 +169,20 @@ $initialShow = 6;
     display: flex;
     gap: 8px;
     max-width: 100%;
-    overflow-x: auto;
-    flex-wrap: nowrap;
+    overflow: visible;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 
+  /* Glass chips styled globally in rider-profile-demo.css (.rt-stat) */
   .rt-stat {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 2px;
-    min-width: 94px;
-    padding: 6px 12px;
-    border-radius: 8px;
-    cursor: pointer;
-    background: rgba(255, 255, 255, .18);
-    border: 1px solid rgba(255, 255, 255, .38);
-    border-left: 3px solid var(--c, var(--blue));
-    color: inherit;
     font: inherit;
     text-align: left;
   }
 
-  .rt-stat:hover {
-    background: rgba(255, 255, 255, .28);
-  }
-
-  .rt-stat[aria-pressed="true"] {
-    background: rgba(255, 255, 255, .42);
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, .55);
-  }
-
   .rt-stat b {
     display: block;
-    font: 800 17px/1.15 Public Sans, system-ui, sans-serif;
-    color: var(--ink);
-  }
-
-  .rt-stat em {
-    font-style: normal;
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    color: var(--ink2);
-    letter-spacing: .04em;
-    white-space: nowrap;
+    font: 800 16px/1.15 Public Sans, system-ui, sans-serif;
   }
 
   .rt-pill {

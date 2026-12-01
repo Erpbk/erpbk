@@ -8,13 +8,16 @@
 <input type="hidden" name="rider_id" value="{{ $data->id }}">
 <input type="hidden" name="renewal_category_id" value="{{ $activeRenewalCategory->id ?? '' }}">
 
-<div class="visa-expense-ticket-grid">
-    @include('visa_expenses.fields')
+<div class="modal-body">
+    <div class="row">
+        @include('visa_expenses.fields')
+    </div>
 </div>
 
-<div class="visa-expense-ticket-actions">
-    <button type="button" class="visa-expense-ticket-cancel" data-bs-dismiss="modal">Cancel</button>
-    {!! Form::submit('Save', ['class' => 'visa-expense-ticket-save']) !!}
+<div class="action-btn visa-expense-ticket-actions">
+    <button type="submit" class="rider-btn visa-expense-ticket-save">
+        <i class="ti ti-device-floppy"></i>Save
+    </button>
 </div>
 
 {!! Form::close() !!}

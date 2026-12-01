@@ -4,18 +4,40 @@
     'method' => 'GET',
 ])
 <script type="text/javascript">
+  function applyNbWaveModalHeader($modal) {
+    var header = $modal.find('.modal-header').get(0);
+    if (!header) return;
+    if (window.NbWaveBanner && typeof window.NbWaveBanner.applyModal === 'function') {
+      window.NbWaveBanner.applyModal(header, { plus: true });
+    } else {
+      header.classList.add('nb-wave-modal', 'nb-wave-modal--plus');
+    }
+  }
+
   $(document).on('click', '.show-modal[data-title^="New expense entry"]', function () {
-    $('#modalTop').addClass('visa-expense-modal');
+    $('#modalTop').addClass('visa-expense-modal').removeClass('visa-installment-modal');
+  });
+  $(document).on('click', '.show-modal[data-title^="Create Installment Entry"]', function () {
+    $('#modalTop').addClass('visa-installment-modal').removeClass('visa-expense-modal');
   });
   $('#modalTop').on('shown.bs.modal', function () {
-    if ($(this).find('.visa-expense-ticket-form').length) {
-      $(this).addClass('visa-expense-modal');
+    var $modal = $(this);
+    if ($modal.find('.visa-expense-ticket-form').length) {
+      $modal.addClass('visa-expense-modal').removeClass('visa-installment-modal');
+      applyNbWaveModalHeader($modal);
+    }
+    if ($modal.find('.visa-installment-form').length) {
+      $modal.addClass('visa-installment-modal').removeClass('visa-expense-modal');
+      applyNbWaveModalHeader($modal);
     }
   });
   $('#modalTop').on('hidden.bs.modal', function () {
-    $(this).removeClass('visa-expense-modal');
+    $(this).removeClass('visa-expense-modal visa-installment-modal');
+    $(this).find('.modal-header')
+      .removeClass('nb-wave-banner nb-wave-banner--sm nb-wave-modal nb-wave-modal--plus');
+    $(this).find('.modal-header .nb-wave-banner__layer').remove();
   });
-  $(document).on('click', '#modalTop.visa-expense-modal .btn-close', function (e) {
+  $(document).on('click', '#modalTop.visa-expense-modal .btn-close, #modalTop.visa-installment-modal .btn-close', function (e) {
     e.preventDefault();
     e.stopPropagation();
     var modalEl = document.getElementById('modalTop');

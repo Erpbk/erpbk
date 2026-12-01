@@ -1,0 +1,482 @@
+/**
+ * Shared wave banner
+ * Usage: add class "nb-wave-banner" (optional: nb-wave-banner--sm | --lg)
+ * Wave layers are auto-injected by public/js/nb-wave-banner.js
+ */
+.nb-wave-banner {
+  --nb-wave-band: 52px;
+  --nb-wave-front-h: var(--nb-wave-band);
+  --nb-wave-back-h: calc(var(--nb-wave-band) * 0.8);
+  --nb-wave-accent: #F2A900;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 0;
+  border-left: 5px solid var(--nb-wave-accent);
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff;
+  background: linear-gradient(
+    90deg,
+    var(--nb-navy, #1E4B8E) 0%,
+    var(--nb-blue, #2F5FCF) 55%,
+    var(--nb-blue2, #4A84E8) 100%
+  );
+  box-sizing: border-box;
+}
+
+.nb-wave-banner--sm {
+  --nb-wave-band: 45px;
+  margin: 0;
+  padding: 0 16px;
+  border-radius: 0;
+  height: 69px;
+  min-height: 69px;
+  max-height: 69px;
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+
+/**
+ * Dedicated modal header wave style
+ * Usage: class="modal-header nb-wave-modal"
+ * Separate geometry + faster wave animation from page banners.
+ */
+.modal-header.nb-wave-modal,
+.nb-wave-modal.modal-header,
+.nb-wave-modal {
+  --nb-wave-band: 48px;
+  --nb-wave-front-h: var(--nb-wave-band);
+  --nb-wave-back-h: calc(var(--nb-wave-band) * 0.82);
+  --nb-wave-accent: #F2A900;
+  --nb-wave-modal-speed-back: 96;
+  --nb-wave-modal-speed-front: 88;
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 12px !important;
+  flex-wrap: nowrap !important;
+  margin: 0 !important;
+  padding: 12px 16px !important;
+  height: 69px !important;
+  min-height: 69px !important;
+  max-height: 69px !important;
+  border: 0 !important;
+  border-bottom: 0 !important;
+  border-radius: 0 !important;
+  border-left: 5px solid var(--nb-wave-accent) !important;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff !important;
+  box-sizing: border-box;
+  z-index: 1;
+  background-color: #2F5FCF !important;
+  background-image: linear-gradient(
+    100deg,
+    var(--nb-navy, #1E4B8E) 0%,
+    var(--nb-blue, #2F5FCF) 55%,
+    var(--nb-blue2, #4A84E8) 100%
+  ) !important;
+  background-repeat: no-repeat !important;
+  background-size: 100% 100% !important;
+  animation: nb-wave-modal-in 0.35s ease-out both;
+}
+
+@keyframes nb-wave-modal-in {
+  from { opacity: 0.65; }
+  to { opacity: 1; }
+}
+
+/* Modal waves: slightly brighter + dedicated keyframes (faster than page banners) */
+.nb-wave-modal .nb-wave-banner__layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.nb-wave-modal .nb-wave-banner__wave {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: var(--nb-wave-back-h);
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-position: 0 bottom;
+  background-size: 640px 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 36' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' fill-opacity='0.26' d='M0 20c53-12 107 12 160 0s107-12 160 0 107 12 160 0 107-12 160 0v16H0z'/%3E%3C/svg%3E");
+  will-change: background-position;
+  animation: nb-wave-modal-drift 5.5s linear infinite;
+}
+
+.nb-wave-modal .nb-wave-banner__wave--front {
+  height: var(--nb-wave-front-h);
+  background-size: 360px 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 45' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' fill-opacity='0.34' d='M0 24c30-12 60 12 90 0s60-12 90 0 60 12 90 0 60-12 90 0v21H0z'/%3E%3C/svg%3E");
+  animation: nb-wave-modal-drift-front 3.8s linear infinite;
+}
+
+@keyframes nb-wave-modal-drift {
+  0% { background-position: 0 bottom; }
+  100% { background-position: -640px bottom; }
+}
+
+@keyframes nb-wave-modal-drift-front {
+  0% { background-position: 0 bottom; }
+  100% { background-position: -360px bottom; }
+}
+
+.nb-wave-modal > *:not(.nb-wave-banner__layer) {
+  position: relative;
+  z-index: 1;
+}
+
+.nb-wave-modal .modal-title,
+.modal-header.nb-wave-modal .modal-title {
+  flex: 1 1 auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  color: #fff !important;
+  position: relative !important;
+  z-index: 2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Kill theme absolute/floating close button on wave modals */
+.modal .nb-wave-modal .btn-close,
+.modal-header.nb-wave-modal .btn-close,
+.nb-wave-modal .btn-close {
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  left: auto !important;
+  bottom: auto !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  margin: 0 0 0 auto !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  opacity: 1 !important;
+  flex: 0 0 32px !important;
+  z-index: 6 !important;
+  cursor: pointer;
+  pointer-events: auto !important;
+  box-shadow: none !important;
+  filter: none !important;
+  transform: none !important;
+  -webkit-transform: none !important;
+  background-color: #ffffff !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%230F1E36'%3e%3cpath d='M.293.293a1 1 0 011.414 0L8 6.586 14.293.293a1 1 0 111.414 1.414L9.414 8l6.293 6.293a1 1 0 01-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 01-1.414-1.414L6.586 8 .293 1.707a1 1 0 010-1.414z'/%3e%3c/svg%3e") !important;
+  background-size: 12px 12px !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+
+.modal .nb-wave-modal .btn-close:hover,
+.modal .nb-wave-modal .btn-close:focus,
+.modal .nb-wave-modal .btn-close:active,
+.nb-wave-modal .btn-close:hover,
+.nb-wave-modal .btn-close:focus,
+.nb-wave-modal .btn-close:active {
+  opacity: 1 !important;
+  outline: none !important;
+  transform: none !important;
+  -webkit-transform: none !important;
+  background-color: #F8FAFC !important;
+}
+
+.nb-wave-modal .btn-close::before,
+.nb-wave-modal .btn-close::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* Optional orange + glyph when header has no brand icon markup */
+.nb-wave-modal.nb-wave-modal--plus::before {
+  content: "+" !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px;
+  border-radius: 50%;
+  background: #F2A900;
+  color: #0B2A5B;
+  display: grid !important;
+  place-items: center;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1;
+  flex: 0 0 34px !important;
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  z-index: 2;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.22);
+}
+
+.nb-wave-banner--lg {
+  --nb-wave-band: 56px;
+  padding: 18px 20px;
+}
+
+/* When used as the top of a rider/module card */
+.card > .nb-wave-banner,
+.rider-mcard > .nb-wave-banner,
+.exp-card > .nb-wave-banner {
+  margin-bottom: 0;
+  border-radius: 12px 12px 0 0;
+}
+
+/* Full-bleed wave layer */
+.nb-wave-banner__layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.nb-wave-banner__wave {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: var(--nb-wave-back-h);
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-position: 0 bottom;
+  background-size: 640px 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 36' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' fill-opacity='0.22' d='M0 20c53-12 107 12 160 0s107-12 160 0 107 12 160 0 107-12 160 0v16H0z'/%3E%3C/svg%3E");
+  will-change: background-position;
+  animation: nb-wave-drift 7s linear infinite;
+}
+
+.nb-wave-banner__wave--front {
+  height: var(--nb-wave-front-h);
+  background-size: 360px 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 45' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' fill-opacity='0.28' d='M0 24c30-12 60 12 90 0s60-12 90 0 60 12 90 0 60-12 90 0v21H0z'/%3E%3C/svg%3E");
+  animation: nb-wave-drift-front 5s linear infinite;
+}
+
+@keyframes nb-wave-drift {
+  0% { background-position: 0 bottom; }
+  100% { background-position: -640px bottom; }
+}
+
+@keyframes nb-wave-drift-front {
+  0% { background-position: 0 bottom; }
+  100% { background-position: -360px bottom; }
+}
+
+.nb-wave-banner > *:not(.nb-wave-banner__layer) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Brand block */
+.nb-wave-banner__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.nb-wave-banner__ico {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 50%;
+  background: var(--nb-wave-accent);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.22);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.nb-wave-banner--sm .nb-wave-banner__ico {
+  width: 34px;
+  height: 34px;
+  flex-basis: 34px;
+  font-size: 18px;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.22);
+}
+
+.nb-wave-banner__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #fff;
+}
+
+.nb-wave-banner--sm .nb-wave-banner__title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.nb-wave-banner__sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+/* Glass stats */
+.nb-wave-banner__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+}
+
+.nb-wave-banner__stat {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 92px;
+  max-width: 160px;
+  background: rgba(15, 40, 90, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: 0 4px 14px rgba(15, 30, 54, 0.18);
+  text-decoration: none;
+  color: #fff;
+  transition: background .15s ease, transform .15s ease, box-shadow .15s ease, filter .15s ease;
+  cursor: default;
+  backdrop-filter: blur(6px);
+}
+
+a.nb-wave-banner__stat {
+  cursor: pointer;
+}
+
+.nb-wave-banner__stat.is-danger { border-left: 3px solid #EF4444; }
+.nb-wave-banner__stat.is-success { border-left: 3px solid #22C55E; }
+.nb-wave-banner__stat.is-warning { border-left: 3px solid #F59E0B; }
+.nb-wave-banner__stat.is-info { border-left: 3px solid #38BDF8; }
+
+a.nb-wave-banner__stat:hover,
+.nb-wave-banner__stat.is-clickable:hover {
+  background: rgba(15, 40, 90, 0.4);
+  transform: translateY(-5px) scale(1.04);
+  filter: brightness(1.12);
+  box-shadow: 0 10px 20px rgba(10, 30, 100, .45), 0 0 0 2px rgba(255, 255, 255, .55);
+  z-index: 3;
+  color: #fff;
+}
+
+.nb-wave-banner__stat.is-on {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 1px;
+  background: rgba(15, 40, 90, 0.48);
+}
+
+.nb-wave-banner__stat-value {
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nb-wave-banner__stat-label {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: rgba(255, 255, 255, 0.82);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Modal header close button on wave banners */
+.modal-header.nb-wave-banner .btn-close {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  margin: 0 0 0 auto !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  opacity: 1 !important;
+  flex: 0 0 32px;
+  z-index: 6;
+  position: relative;
+  cursor: pointer;
+  pointer-events: auto !important;
+  box-shadow: none !important;
+  filter: none !important;
+  background-color: #ffffff !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%230F1E36'%3e%3cpath d='M.293.293a1 1 0 011.414 0L8 6.586 14.293.293a1 1 0 111.414 1.414L9.414 8l6.293 6.293a1 1 0 01-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 01-1.414-1.414L6.586 8 .293 1.707a1 1 0 010-1.414z'/%3e%3c/svg%3e") !important;
+  background-size: 12px 12px !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+
+.modal-header.nb-wave-banner .btn-close::before,
+.modal-header.nb-wave-banner .btn-close::after {
+  content: none !important;
+  display: none !important;
+}
+
+.modal-header.nb-wave-banner .modal-title {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  position: relative;
+  z-index: 2;
+}
+
+@media (max-width: 992px) {
+  .nb-wave-banner:not(.nb-wave-banner--sm) {
+    align-items: flex-start;
+  }
+  .nb-wave-banner__stats {
+    justify-content: flex-start;
+    width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .nb-wave-banner__stat {
+    min-width: calc(50% - 8px);
+    max-width: none;
+    flex: 1 1 calc(50% - 8px);
+  }
+}

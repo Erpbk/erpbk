@@ -33,94 +33,11 @@
 @push('third_party_stylesheets')
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}">
-<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261030-tbox">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20260301-search-border">
 <style>
   .module-list .rl-box.on {
     outline: 2px solid currentColor;
     outline-offset: 1px;
-  }
-  .visa-totals-cards {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 0 0 12px 0;
-  }
-  .visa-totals-cards .total-card {
-    flex: 1 1 calc(12% - 8px);
-    min-width: 118px;
-    background: #fff;
-    border: 1px solid #e5e7eb;
-    border-left-width: 4px;
-    border-radius: 8px;
-    padding: 8px 10px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-    text-decoration: none;
-    color: inherit;
-    transition: box-shadow .15s ease, transform .15s ease;
-    cursor: pointer;
-  }
-  .visa-totals-cards .total-card:hover {
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
-    transform: translateY(-1px);
-  }
-  .visa-totals-cards .total-card.is-on {
-    outline: 2px solid currentColor;
-    outline-offset: 1px;
-  }
-  .visa-totals-cards .total-card .label {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: .3px;
-    color: #6b7280;
-    margin-bottom: 2px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .visa-totals-cards .total-card .label i {
-    font-size: 10px;
-    flex-shrink: 0;
-  }
-  .visa-totals-cards .total-card .value {
-    font-size: 16px;
-    font-weight: 700;
-    color: #111827;
-  }
-  .visa-totals-cards .total-card .meta {
-    margin-top: 2px;
-    font-size: 11px;
-    color: #6b7280;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .visa-totals-cards .total-card .meta .unpaid-zero { color: #059669; font-weight: 600; }
-  .visa-totals-cards .total-card .meta .unpaid-due { color: #6b7280; }
-  .visa-totals-cards .total-card .value.unpaid-zero { color: #059669; }
-  .visa-totals-cards .total-card .value.unpaid-due { color: #dc2626; }
-  .visa-totals-cards .total-category {
-    border-left-color: #7c3aed;
-    background: linear-gradient(180deg, rgba(124, 58, 237, 0.06), rgba(124, 58, 237, 0.02));
-  }
-  .visa-totals-cards .total-category .label { color: #7c3aed; }
-  .visa-totals-cards .total-next-unpaid {
-    border-left-color: #dc2626;
-    background: linear-gradient(180deg, rgba(220, 38, 38, 0.06), rgba(220, 38, 38, 0.02));
-  }
-  .visa-totals-cards .total-next-unpaid .label { color: #dc2626; }
-  .visa-totals-cards .total-wps {
-    border-left-color: #059669;
-    background: linear-gradient(180deg, rgba(5, 150, 105, 0.06), rgba(5, 150, 105, 0.02));
-  }
-  .visa-totals-cards .total-wps .label { color: #059669; }
-  @media (max-width: 768px) {
-    .visa-totals-cards .total-card {
-      flex: 1 1 calc(50% - 8px);
-      min-width: 140px;
-    }
   }
 </style>
 @endpush
@@ -201,10 +118,10 @@
         @endphp
         @forelse($flatCards as $c)
         <div class="rl-card{{ $c['sel'] ? ' sel' : '' }}" data-status-id="{{ $c['id'] }}" title="{{ $c['name'] }}">
-          <h4>{{ $c['name'] }}</h4>
-          @if($c['category'] !== '')
-          <small>{{ $c['category'] }}</small>
-          @endif
+          <div class="rl-card-hd">
+            <h4>{{ $c['name'] }}</h4>
+            <small>{{ $c['category'] !== '' ? $c['category'] : 'Visa Status' }}</small>
+          </div>
           <div class="rl-boxes">
             <div class="rl-box a{{ $c['sel'] && $selectedPaymentStatus === 'paid' ? ' on' : '' }}" data-payment="paid">{!! $cardIcoPaid !!}<span>PAID</span><b>{{ $c['paid'] }}</b></div>
             <div class="rl-box i{{ $c['sel'] && $selectedPaymentStatus === 'unpaid' ? ' on' : '' }}" data-payment="unpaid">{!! $cardIcoUnpaid !!}<span>UNPAID</span><b>{{ $c['unpaid'] }}</b></div>
@@ -215,10 +132,10 @@
         @endforelse
         @foreach($flatCards as $c)
         <div class="rl-card{{ $c['sel'] ? ' sel' : '' }}" data-status-id="{{ $c['id'] }}" title="{{ $c['name'] }}" aria-hidden="true">
-          <h4>{{ $c['name'] }}</h4>
-          @if($c['category'] !== '')
-          <small>{{ $c['category'] }}</small>
-          @endif
+          <div class="rl-card-hd">
+            <h4>{{ $c['name'] }}</h4>
+            <small>{{ $c['category'] !== '' ? $c['category'] : 'Visa Status' }}</small>
+          </div>
           <div class="rl-boxes">
             <div class="rl-box a{{ $c['sel'] && $selectedPaymentStatus === 'paid' ? ' on' : '' }}" data-payment="paid">{!! $cardIcoPaid !!}<span>PAID</span><b>{{ $c['paid'] }}</b></div>
             <div class="rl-box i{{ $c['sel'] && $selectedPaymentStatus === 'unpaid' ? ' on' : '' }}" data-payment="unpaid">{!! $cardIcoUnpaid !!}<span>UNPAID</span><b>{{ $c['unpaid'] }}</b></div>
@@ -291,56 +208,54 @@
       $statsNextUnpaidOn = request('payment_status') === 'unpaid' && !request()->filled('visa_status_id') && !request()->filled('renewal_category_id') && !request()->filled('wps');
       $nextUnpaidAmount = (float) ($accountStats['next_unpaid_amount'] ?? 0);
     @endphp
-    <div class="visa-totals-cards" aria-label="Visa account stats">
-      @foreach($wpsOptions as $wpsValue => $wpsLabel)
-      @php
-        $wpsStat = $accountStats['by_wps'][$wpsValue] ?? ['count' => 0, 'unpaid_amount' => 0, 'label' => $wpsLabel];
-        $wpsOn = (string) request('wps') === (string) $wpsValue
-          && !request()->filled('renewal_category_id')
-          && !request()->filled('payment_status')
-          && !request()->filled('visa_status_id');
-        $wpsParams = $wpsOn ? $statsBaseParams : array_merge($statsBaseParams, ['wps' => $wpsValue]);
-        $wpsUnpaidAmount = (float) ($wpsStat['unpaid_amount'] ?? 0);
-      @endphp
-      <a class="total-card total-wps{{ $wpsOn ? ' is-on' : '' }}"
-         href="{{ route('VisaExpense.index', $wpsParams) }}"
-         title="Accounts for {{ $wpsLabel }}">
-        <div class="label"><i class="ti ti-badge"></i>{{ $wpsLabel }}</div>
-        <div class="value">{{ number_format((int) ($wpsStat['count'] ?? 0)) }} accounts</div>
-        <div class="meta">
-          Next unpaid:
-          <span class="{{ $wpsUnpaidAmount <= 0 ? 'unpaid-zero' : 'unpaid-due' }}">{!! \App\Helpers\Currency::format($wpsUnpaidAmount, 2) !!}</span>
+    <div class="nb-wave-banner" aria-label="Visa account stats">
+      <div class="nb-wave-banner__brand">
+        <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-id"></i></div>
+        <div>
+          <h2 class="nb-wave-banner__title">Visa Expenses</h2>
+          <p class="nb-wave-banner__sub">Employee visa costs, status and payments</p>
         </div>
-      </a>
-      @endforeach
-      <a class="total-card total-next-unpaid{{ $statsNextUnpaidOn ? ' is-on' : '' }}"
-         href="{{ route('VisaExpense.index', $statsNextUnpaidOn ? $statsBaseParams : array_merge($statsBaseParams, ['payment_status' => 'unpaid'])) }}"
-         title="Accounts with unpaid visa documents">
-        <div class="label"><i class="ti ti-alert-circle"></i>Next Unpaid</div>
-        <div class="value {{ $nextUnpaidAmount <= 0 ? 'unpaid-zero' : 'unpaid-due' }}">{!! \App\Helpers\Currency::format($nextUnpaidAmount, 2) !!}</div>
-        <div class="meta">{{ number_format((int) ($accountStats['next_unpaid_documents'] ?? 0)) }} unpaid documents</div>
-      </a>
-      @foreach(($renewalCategories ?? []) as $statCat)
-      @php
-        $catId = (int) $statCat->id;
-        $catOn = (string) request('renewal_category_id') === (string) $catId
-          && !request()->filled('wps')
-          && !request()->filled('payment_status')
-          && !request()->filled('visa_status_id');
-        $catParams = $catOn ? $statsBaseParams : array_merge($statsBaseParams, ['renewal_category_id' => $catId]);
-        $catUnpaidAmount = (float) ($accountStats['by_category_unpaid_amount'][$catId] ?? 0);
-      @endphp
-      <a class="total-card total-category{{ $catOn ? ' is-on' : '' }}"
-         href="{{ route('VisaExpense.index', $catParams) }}"
-         title="{{ $statCat->name }} accounts">
-        <div class="label"><i class="ti ti-passport"></i>{{ $statCat->name }}</div>
-        <div class="value">{{ number_format((int) ($accountStats['by_category'][$catId] ?? 0)) }} accounts</div>
-        <div class="meta">
-          Next unpaid:
-          <span class="{{ $catUnpaidAmount <= 0 ? 'unpaid-zero' : 'unpaid-due' }}">{!! \App\Helpers\Currency::format($catUnpaidAmount, 2) !!}</span>
-        </div>
-      </a>
-      @endforeach
+      </div>
+      <div class="nb-wave-banner__stats">
+        @foreach($wpsOptions as $wpsValue => $wpsLabel)
+        @php
+          $wpsStat = $accountStats['by_wps'][$wpsValue] ?? ['count' => 0, 'unpaid_amount' => 0, 'label' => $wpsLabel];
+          $wpsOn = (string) request('wps') === (string) $wpsValue
+            && !request()->filled('renewal_category_id')
+            && !request()->filled('payment_status')
+            && !request()->filled('visa_status_id');
+          $wpsParams = $wpsOn ? $statsBaseParams : array_merge($statsBaseParams, ['wps' => $wpsValue]);
+        @endphp
+        <a class="nb-wave-banner__stat{{ $wpsOn ? ' is-on' : '' }}"
+           href="{{ route('VisaExpense.index', $wpsParams) }}"
+           title="Accounts for {{ $wpsLabel }}">
+          <div class="nb-wave-banner__stat-value">{{ number_format((int) ($wpsStat['count'] ?? 0)) }}</div>
+          <div class="nb-wave-banner__stat-label">{{ $wpsLabel }}</div>
+        </a>
+        @endforeach
+        <a class="nb-wave-banner__stat is-danger{{ $statsNextUnpaidOn ? ' is-on' : '' }}"
+           href="{{ route('VisaExpense.index', $statsNextUnpaidOn ? $statsBaseParams : array_merge($statsBaseParams, ['payment_status' => 'unpaid'])) }}"
+           title="Accounts with unpaid visa documents">
+          <div class="nb-wave-banner__stat-value">{!! \App\Helpers\Currency::format($nextUnpaidAmount, 2) !!}</div>
+          <div class="nb-wave-banner__stat-label">Next Unpaid</div>
+        </a>
+        @foreach(($renewalCategories ?? []) as $statCat)
+        @php
+          $catId = (int) $statCat->id;
+          $catOn = (string) request('renewal_category_id') === (string) $catId
+            && !request()->filled('wps')
+            && !request()->filled('payment_status')
+            && !request()->filled('visa_status_id');
+          $catParams = $catOn ? $statsBaseParams : array_merge($statsBaseParams, ['renewal_category_id' => $catId]);
+        @endphp
+        <a class="nb-wave-banner__stat{{ $catOn ? ' is-on' : '' }}"
+           href="{{ route('VisaExpense.index', $catParams) }}"
+           title="{{ $statCat->name }} accounts">
+          <div class="nb-wave-banner__stat-value">{{ number_format((int) ($accountStats['by_category'][$catId] ?? 0)) }}</div>
+          <div class="nb-wave-banner__stat-label">{{ $statCat->name }}</div>
+        </a>
+        @endforeach
+      </div>
     </div>
 
     <div class="rl-tbox" id="tbox">

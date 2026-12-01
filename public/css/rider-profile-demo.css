@@ -1150,25 +1150,29 @@
   align-items: center;
   gap: 16px;
   padding: 14px 18px;
-  background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%);
   border-left: 5px solid #F2A900;
   border-radius: 12px;
   position: relative;
   overflow: hidden;
+  isolation: isolate;
   flex-shrink: 0;
   flex-wrap: wrap;
+  --rider-wave-band: 45px;
+  --rider-wave-front-h: var(--rider-wave-band);
+  --rider-wave-back-h: calc(var(--rider-wave-band) * 0.8);
+  --nb-wave-band: var(--rider-wave-band);
+  --nb-wave-front-h: var(--rider-wave-front-h);
+  --nb-wave-back-h: var(--rider-wave-back-h);
+  background-color: var(--nb-blue, #2F5FCF);
+  background-image: linear-gradient(90deg, var(--nb-navy, #1E4B8E) 0%, var(--nb-blue, #2F5FCF) 55%, var(--nb-blue2, #4A84E8) 100%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  animation: none;
 }
 
 .rider-prof .rider-mhdr::after {
-  content: "";
-  position: absolute;
-  right: -60px;
-  top: -80px;
-  width: 220px;
-  height: 220px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
-  pointer-events: none;
+  content: none;
+  display: none;
 }
 
 .rider-prof .rider-hic {
@@ -1289,45 +1293,99 @@
   display: flex;
   gap: 8px;
   max-width: 100%;
-  overflow-x: auto;
+  overflow: visible;
   position: relative;
   z-index: 1;
-  flex-wrap: nowrap;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
+/* Glass stat chips — same look as nb-wave-banner__stat */
 .rider-prof .rider-stat,
-.rider-prof button.rider-stat {
+.rider-prof button.rider-stat,
+.rider-prof .nb-wave-banner__stat,
+.rt-wrap .rt-stat {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 2px;
-  min-width: 94px;
-  padding: 6px 12px;
-  background: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.38);
-  border-left: 3px solid var(--c, #fff);
-  border-radius: 8px;
+  gap: 4px;
+  flex: 0 1 auto;
+  min-width: 92px;
+  max-width: 160px;
+  padding: 10px 12px;
+  background: rgba(15, 40, 90, 0.28) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  border-left: 3px solid var(--c, rgba(255, 255, 255, 0.55)) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 14px rgba(15, 30, 54, 0.18);
   white-space: nowrap;
   color: #fff !important;
+  text-decoration: none;
+  cursor: default;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: background .15s ease, transform .15s ease, box-shadow .15s ease, filter .15s ease;
+}
+
+.rider-prof button.rider-stat,
+.rider-prof a.rider-stat,
+.rider-prof a.nb-wave-banner__stat,
+.rt-wrap button.rt-stat {
+  cursor: pointer;
+}
+
+.rider-prof .rider-stat:hover,
+.rider-prof button.rider-stat:hover,
+.rider-prof a.nb-wave-banner__stat:hover,
+.rt-wrap .rt-stat:hover {
+  background: rgba(15, 40, 90, 0.4) !important;
+  transform: translateY(-5px) scale(1.04);
+  filter: brightness(1.12);
+  box-shadow: 0 10px 20px rgba(10, 30, 100, .45), 0 0 0 2px rgba(255, 255, 255, .55);
+  z-index: 3;
+  color: #fff !important;
+}
+
+.rider-prof .rider-stat.is-on,
+.rider-prof button.rider-stat[aria-pressed="true"],
+.rt-wrap .rt-stat[aria-pressed="true"] {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 1px;
+  background: rgba(15, 40, 90, 0.48) !important;
 }
 
 .rider-prof .rider-stat b,
-.rider-prof button.rider-stat b {
+.rider-prof button.rider-stat b,
+.rider-prof .nb-wave-banner__stat-value,
+.rt-wrap .rt-stat b {
   color: #fff !important;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 800;
   line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .rider-prof .rider-stat em,
-.rider-prof button.rider-stat em {
+.rider-prof button.rider-stat em,
+.rider-prof .nb-wave-banner__stat-label,
+.rt-wrap .rt-stat em {
+  display: block;
   font-style: normal;
-  color: rgba(255, 255, 255, 0.92) !important;
+  color: rgba(255, 255, 255, 0.82) !important;
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .rider-prof .rider-mbar {
@@ -2214,7 +2272,6 @@
   box-shadow: 0 2px 10px rgba(0,0,0,.06) !important;
 }
 .rider-prof .exp-card .section-header {
-  background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
   border-bottom: 0 !important;
   border-left: 5px solid #F2A900 !important;
   padding: 14px 18px !important;
@@ -2223,13 +2280,8 @@
   flex-wrap: wrap;
 }
 .rider-prof .exp-card .section-header::after {
-  content: "";
-  position: absolute;
-  right: -60px; top: -80px;
-  width: 220px; height: 220px;
-  border-radius: 50%;
-  background: rgba(255,255,255,.06);
-  pointer-events: none;
+  content: none !important;
+  display: none !important;
 }
 .rider-prof .exp-card .section-header .section-icon {
   width: 40px !important;
@@ -2364,8 +2416,9 @@
   overflow: hidden;
   box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
 }
-#modalTop.rider-doc-modal .modal-header,
-#modalTop.visa-expense-modal .modal-header {
+/* Expense / doc modal headers use shared .nb-wave-modal (see nb-wave-banner.css) */
+#modalTop.rider-doc-modal .modal-header:not(.nb-wave-modal),
+#modalTop.visa-expense-modal .modal-header:not(.nb-wave-modal) {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -2375,8 +2428,8 @@
   border-left: 5px solid #F2A900;
   color: #fff;
 }
-#modalTop.rider-doc-modal .modal-header::before,
-#modalTop.visa-expense-modal .modal-header::before {
+#modalTop.rider-doc-modal .modal-header:not(.nb-wave-modal)::before,
+#modalTop.visa-expense-modal .modal-header:not(.nb-wave-modal)::before {
   content: "+";
   width: 34px;
   height: 34px;
@@ -2390,50 +2443,6 @@
   font-size: 20px;
   line-height: 1;
   flex: 0 0 34px;
-}
-#modalTop.rider-doc-modal .modal-title,
-#modalTop.visa-expense-modal .modal-title {
-  flex: 1;
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: #fff;
-}
-#modalTop.rider-doc-modal .btn-close,
-#modalTop.visa-expense-modal .btn-close {
-  width: 32px !important;
-  height: 32px !important;
-  min-width: 32px !important;
-  min-height: 32px !important;
-  padding: 0 !important;
-  margin: 0 0 0 auto !important;
-  border: 0 !important;
-  border-radius: 8px !important;
-  opacity: 1 !important;
-  flex: 0 0 32px;
-  z-index: 6;
-  position: relative;
-  cursor: pointer;
-  pointer-events: auto !important;
-  box-shadow: none !important;
-  filter: none !important;
-  background-color: #ffffff !important;
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%230F1E36'%3e%3cpath d='M.293.293a1 1 0 011.414 0L8 6.586 14.293.293a1 1 0 111.414 1.414L9.414 8l6.293 6.293a1 1 0 01-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 01-1.414-1.414L6.586 8 .293 1.707a1 1 0 010-1.414z'/%3e%3c/svg%3e") !important;
-  background-size: 12px 12px !important;
-  background-position: center !important;
-  background-repeat: no-repeat !important;
-}
-#modalTop.rider-doc-modal .btn-close::before,
-#modalTop.rider-doc-modal .btn-close::after,
-#modalTop.visa-expense-modal .btn-close::before,
-#modalTop.visa-expense-modal .btn-close::after {
-  content: none !important;
-  display: none !important;
-}
-#modalTop.rider-doc-modal .btn-close:hover,
-#modalTop.visa-expense-modal .btn-close:hover {
-  background-color: #F8FAFC !important;
-  opacity: 1 !important;
 }
 #modalTop.rider-doc-modal:has(.rider-doc-upload-form) .btn-close {
   background-color: #ffffff !important;
@@ -2498,100 +2507,477 @@
   display: none;
 }
 
-/* Visa expense ticket create modal */
-#modalTop.visa-expense-modal .visa-expense-ticket-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  padding: 18px 16px;
+/* Visa expense ticket create — match installment form body + rider action Save */
+#modalTop.visa-expense-modal .modal-body {
+  padding: 1rem 1.25rem !important;
 }
-#modalTop.visa-expense-modal .visa-expense-ticket-cell.full {
-  grid-column: 1 / -1;
+#modalTop.visa-expense-modal .visa-expense-ticket-form .form-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 0.35rem;
+  text-transform: none;
+  letter-spacing: 0;
 }
-#modalTop.visa-expense-modal .visa-expense-ticket-label {
-  display: block;
-  font-size: 11.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #51627F;
-  margin-bottom: 6px;
-}
-#modalTop.visa-expense-modal .visa-expense-ticket-label.req::after {
-  content: " *";
-  color: #DC2626;
-}
-#modalTop.visa-expense-modal .visa-expense-ticket-input,
-#modalTop.visa-expense-modal .visa-expense-ticket-cell .form-control,
-#modalTop.visa-expense-modal .visa-expense-ticket-cell .form-select,
-#modalTop.visa-expense-modal .visa-expense-ticket-cell .select2-container .select2-selection--single {
-  width: 100% !important;
-  height: 40px !important;
-  min-height: 40px !important;
+#modalTop.visa-expense-modal .visa-expense-ticket-form .form-control,
+#modalTop.visa-expense-modal .visa-expense-ticket-form .form-select,
+#modalTop.visa-expense-modal .visa-expense-ticket-form .select2-container .select2-selection--single {
   border: 1px solid #E0ECFF !important;
-  border-radius: 11px !important;
-  padding: 0 12px !important;
-  box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.18) !important;
-  font: inherit !important;
+  border-radius: 0.375rem !important;
+  box-shadow: none !important;
   background: #fff !important;
+  min-height: 38px;
 }
-#modalTop.visa-expense-modal .visa-expense-ticket-cell .select2-container {
+#modalTop.visa-expense-modal .visa-expense-ticket-form textarea.form-control {
+  min-height: 90px;
+}
+#modalTop.visa-expense-modal .visa-expense-ticket-form .select2-container {
   width: 100% !important;
 }
-#modalTop.visa-expense-modal .visa-expense-ticket-cell .select2-container .select2-selection--single {
+#modalTop.visa-expense-modal .visa-expense-ticket-form .select2-container .select2-selection--single {
   display: flex !important;
   align-items: center !important;
-}
-#modalTop.visa-expense-modal .visa-expense-ticket-cell .select2-container .select2-selection__rendered {
-  padding: 0 !important;
-  line-height: 38px !important;
-  color: #0F1E36 !important;
-}
-#modalTop.visa-expense-modal .visa-expense-ticket-cell .select2-container .select2-selection__arrow {
   height: 38px !important;
-  right: 8px !important;
+  padding: 0 8px !important;
 }
-#modalTop.visa-expense-modal .visa-expense-ticket-textarea {
-  height: 90px !important;
-  min-height: 90px !important;
-  padding: 10px 12px !important;
-  resize: vertical;
+#modalTop.visa-expense-modal .visa-expense-ticket-form .select2-container .select2-selection__rendered {
+  padding: 0 !important;
+  line-height: 36px !important;
 }
-#modalTop.visa-expense-modal .visa-expense-ticket-hint {
-  display: block;
-  margin-top: 6px;
-  font-size: 12px;
+#modalTop.visa-expense-modal .visa-expense-ticket-form .select2-container .select2-selection__arrow {
+  height: 36px !important;
 }
+#modalTop.visa-expense-modal .action-btn.visa-expense-ticket-actions,
 #modalTop.visa-expense-modal .visa-expense-ticket-actions {
-  display: flex;
-  justify-content: flex-end;
+  display: flex !important;
+  justify-content: flex-end !important;
+  align-items: center;
   gap: 10px;
-  margin: 0;
-  padding: 12px 16px 16px;
+  margin: 0 !important;
+  padding: 12px 16px 16px !important;
   border-top: 1px solid #E0ECFF;
-}
-#modalTop.visa-expense-modal .visa-expense-ticket-cancel,
-#modalTop.visa-expense-modal .visa-expense-ticket-save {
-  height: 40px;
-  padding: 0 18px;
-  border-radius: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  line-height: 1;
-}
-#modalTop.visa-expense-modal .visa-expense-ticket-cancel {
   background: #fff;
-  border: 1px solid #E0ECFF;
-  color: #2563EB;
 }
-#modalTop.visa-expense-modal .visa-expense-ticket-save {
-  background: #2563EB;
-  border: 1px solid #2563EB;
-  color: #fff;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+#modalTop.visa-expense-modal .visa-expense-ticket-save.rider-btn,
+#modalTop.visa-expense-modal button.rider-btn.visa-expense-ticket-save,
+#modalTop.visa-expense-modal .rider-btn {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 7px 12px !important;
+  border: 1px solid #93C5FD !important;
+  border-radius: 9px !important;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
+  color: #2563EB !important;
+  font-weight: 700 !important;
+  font-size: 13.5px !important;
+  line-height: 1.25 !important;
+  white-space: nowrap !important;
+  text-decoration: none !important;
+  box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
+  cursor: pointer !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  outline: 0 !important;
+  transition:
+    background .2s ease,
+    border-color .2s ease,
+    color .2s ease,
+    box-shadow .2s ease,
+    transform .2s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+#modalTop.visa-expense-modal .visa-expense-ticket-save.rider-btn > i,
+#modalTop.visa-expense-modal .rider-btn > i,
+#modalTop.visa-expense-modal .visa-expense-ticket-save.rider-btn > .ti {
+  color: #2563EB !important;
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+}
+#modalTop.visa-expense-modal .visa-expense-ticket-save.rider-btn::after,
+#modalTop.visa-expense-modal .rider-btn::after {
+  content: "" !important;
+  position: absolute !important;
+  left: -1px !important;
+  right: -1px !important;
+  bottom: -1px !important;
+  height: 9px !important;
+  border: 0 !important;
+  border-bottom: 4px solid #2563EB !important;
+  border-left: 1.5px solid #2563EB !important;
+  border-right: 1.5px solid #2563EB !important;
+  border-radius: 0 0 10px 10px !important;
+  pointer-events: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#modalTop.visa-expense-modal .visa-expense-ticket-save.rider-btn:hover,
+#modalTop.visa-expense-modal .visa-expense-ticket-save.rider-btn:focus,
+#modalTop.visa-expense-modal .rider-btn:hover,
+#modalTop.visa-expense-modal .rider-btn:focus {
+  background: linear-gradient(90deg, var(--nb-navy, #1E4B8E) 0%, var(--nb-blue, #2F5FCF) 55%, var(--nb-blue2, #4A84E8) 100%) !important;
+  border-color: #1E4B8E !important;
+  color: #fff !important;
+  box-shadow: 0 6px 16px rgba(30, 75, 142, 0.35) !important;
+  transform: translateY(-1px);
+}
+#modalTop.visa-expense-modal .visa-expense-ticket-save.rider-btn:hover > i,
+#modalTop.visa-expense-modal .visa-expense-ticket-save.rider-btn:hover > .ti,
+#modalTop.visa-expense-modal .rider-btn:hover > i,
+#modalTop.visa-expense-modal .rider-btn:hover > .ti {
+  color: #fff !important;
+}
+#modalTop.visa-expense-modal .visa-expense-ticket-save.rider-btn:hover::after,
+#modalTop.visa-expense-modal .rider-btn:hover::after {
+  border-bottom-color: #1E3A8A !important;
+  border-left-color: #1E3A8A !important;
+  border-right-color: #1E3A8A !important;
 }
 #modalTop.visa-expense-modal .visa-expense-ticket-form > input[type="hidden"] {
   display: none;
+}
+
+/* ---------- Visa installment create modal ---------- */
+#modalTop.visa-installment-modal .modal-dialog {
+  max-width: 860px;
+  margin: 1.25rem auto;
+  max-height: calc(100vh - 2.5rem);
+}
+#modalTop.visa-installment-modal .modal-content {
+  border: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+  max-height: calc(100vh - 2.5rem);
+  display: flex;
+  flex-direction: column;
+}
+/* Installment modal header uses shared .nb-wave-modal (see nb-wave-banner.css) */
+#modalTop.visa-installment-modal .modal-header.nb-wave-modal {
+  z-index: 1;
+}
+#modalTop.visa-installment-modal .modal-body,
+#modalTop.visa-installment-modal .visa-inst-body {
+  padding: 18px 20px !important;
+  min-height: min(62vh, 640px) !important;
+  max-height: calc(100vh - 180px) !important;
+  overflow: auto;
+  flex: 1 1 auto;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge legacy */
+}
+#modalTop.visa-installment-modal .modal-body::-webkit-scrollbar,
+#modalTop.visa-installment-modal .visa-inst-body::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+#modalTop.visa-installment-modal .modal-content {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+#modalTop.visa-installment-modal .modal-content::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+#modalTop.visa-installment-modal .modal-footer {
+  display: none !important;
+}
+#modalTop.visa-installment-modal .visa-inst-rider {
+  background: #EFF6FF;
+  border: 1px solid #E0ECFF;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+#modalTop.visa-installment-modal .visa-inst-rider-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #51627F;
+  margin-bottom: 4px;
+}
+#modalTop.visa-installment-modal .visa-inst-rider-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0F1E36;
+}
+#modalTop.visa-installment-modal .visa-inst-rider-meta {
+  font-size: 12px;
+  color: #64748B;
+  margin-top: 2px;
+}
+#modalTop.visa-installment-modal .visa-inst-form .form-label,
+#modalTop.visa-installment-modal .visa-installment-form .form-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 4px;
+}
+/* Match rider create form input height (38px), not oversized mockup fields */
+#modalTop.visa-installment-modal .visa-inst-input,
+#modalTop.visa-installment-modal .visa-installment-form .form-control,
+#modalTop.visa-installment-modal .visa-installment-form .form-select {
+  min-height: 38px !important;
+  height: 38px !important;
+  padding: 6px 12px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  color: #0F1E36 !important;
+  border: 1px solid #D5DEEC !important;
+  border-left: 3px solid #2F5FCF !important;
+  border-radius: 7px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  line-height: 1.25 !important;
+}
+#modalTop.visa-installment-modal .visa-inst-money .input-group-text {
+  height: 38px;
+  min-height: 38px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1E4B8E;
+  background: #EFF6FF;
+  border: 1px solid #D5DEEC;
+  border-right: 0;
+  border-radius: 7px 0 0 7px;
+}
+#modalTop.visa-installment-modal .visa-inst-money .form-control {
+  border-left: 1px solid #D5DEEC !important;
+  border-radius: 0 7px 7px 0 !important;
+}
+#modalTop.visa-installment-modal .visa-inst-amounts {
+  margin-top: 16px;
+  border: 1px solid #E0ECFF;
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+}
+#modalTop.visa-installment-modal .visa-inst-amounts-hd {
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0F1E36;
+  border-bottom: 1px solid #E0ECFF;
+  background: #F8FAFC;
+}
+#modalTop.visa-installment-modal .visa-inst-amounts-hd span {
+  display: inline;
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748B;
+}
+#modalTop.visa-installment-modal .visa-inst-amounts > .row {
+  padding: 14px;
+  margin: 0;
+}
+#modalTop.visa-installment-modal .visa-inst-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  border-top: 1px solid #E0ECFF;
+}
+#modalTop.visa-installment-modal .visa-inst-sum {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #F8FAFC;
+}
+#modalTop.visa-installment-modal .visa-inst-sum + .visa-inst-sum {
+  border-left: 1px solid #E0ECFF;
+}
+#modalTop.visa-installment-modal .visa-inst-sum > i {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  flex: 0 0 28px;
+}
+#modalTop.visa-installment-modal .visa-inst-sum.is-total > i {
+  background: #DBEAFE;
+  color: #1D4ED8;
+}
+#modalTop.visa-installment-modal .visa-inst-sum.is-remain > i {
+  background: #DCFCE7;
+  color: #15803D;
+}
+#modalTop.visa-installment-modal .visa-inst-sum.is-warn > i {
+  background: #FEF3C7;
+  color: #B45309;
+}
+#modalTop.visa-installment-modal .visa-inst-sum.is-bad > i {
+  background: #FEE2E2;
+  color: #B91C1C;
+}
+#modalTop.visa-installment-modal .visa-inst-sum em {
+  display: block;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748B;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+#modalTop.visa-installment-modal .visa-inst-sum b {
+  display: block;
+  font-size: 14px;
+  color: #0F1E36;
+}
+#modalTop.visa-installment-modal .visa-inst-preview {
+  margin-top: 16px;
+  border: 1px solid #E0ECFF;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+#modalTop.visa-installment-modal .visa-inst-preview-hd {
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(100deg, #1E4B8E 0%, #2F5FCF 55%, #4A84E8 100%);
+}
+#modalTop.visa-installment-modal .visa-inst-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+#modalTop.visa-installment-modal .visa-inst-table thead th {
+  background: #F8FAFC;
+  color: #51627F;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 10px 12px;
+  border-bottom: 1px solid #E0ECFF;
+  text-align: left;
+}
+#modalTop.visa-installment-modal .visa-inst-table tbody td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #E0ECFF;
+  color: #0F1E36;
+  vertical-align: middle;
+}
+#modalTop.visa-installment-modal .visa-inst-table tfoot td {
+  padding: 10px 12px;
+  background: #EFF6FF;
+  font-weight: 700;
+  border-top: 1px solid #E0ECFF;
+}
+#modalTop.visa-installment-modal .visa-inst-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #FFF7ED;
+  color: #C2410C;
+  font-size: 12px;
+  font-weight: 700;
+}
+#modalTop.visa-installment-modal .visa-inst-pill::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #F97316;
+}
+#modalTop.visa-installment-modal .visa-inst-actions {
+  display: flex !important;
+  justify-content: flex-end !important;
+  align-items: center;
+  gap: 10px;
+  margin: 0 !important;
+  padding: 12px 16px 16px !important;
+  border-top: 1px solid #E0ECFF;
+  background: #fff;
+}
+#modalTop.visa-installment-modal .visa-inst-cancel {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1px solid #D5DEEC;
+  background: #fff;
+  color: #64748B;
+  font-weight: 600;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+#modalTop.visa-installment-modal .visa-inst-save.rider-btn,
+#modalTop.visa-installment-modal .rider-btn.visa-inst-save {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 7px 12px !important;
+  border: 1px solid #93C5FD !important;
+  border-radius: 9px !important;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
+  color: #2563EB !important;
+  font-weight: 700 !important;
+  font-size: 13.5px !important;
+  line-height: 1.25 !important;
+  box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
+  cursor: pointer !important;
+}
+#modalTop.visa-installment-modal .visa-inst-save.rider-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none !important;
+}
+#modalTop.visa-installment-modal .visa-inst-save.rider-btn > i,
+#modalTop.visa-installment-modal .visa-inst-save.rider-btn > .ti {
+  color: #2563EB !important;
+  font-size: 18px !important;
+}
+#modalTop.visa-installment-modal .visa-inst-save.rider-btn::after {
+  content: "" !important;
+  position: absolute !important;
+  left: -1px !important;
+  right: -1px !important;
+  bottom: -1px !important;
+  height: 9px !important;
+  border: 0 !important;
+  border-bottom: 4px solid #2563EB !important;
+  border-left: 1.5px solid #2563EB !important;
+  border-right: 1.5px solid #2563EB !important;
+  border-radius: 0 0 10px 10px !important;
+  pointer-events: none !important;
+}
+#modalTop.visa-installment-modal .visa-inst-save.rider-btn:not(:disabled):hover {
+  background: linear-gradient(90deg, var(--nb-navy, #1E4B8E) 0%, var(--nb-blue, #2F5FCF) 55%, var(--nb-blue2, #4A84E8) 100%) !important;
+  border-color: #1E4B8E !important;
+  color: #fff !important;
+  box-shadow: 0 6px 16px rgba(30, 75, 142, 0.35) !important;
+  transform: translateY(-1px);
+}
+#modalTop.visa-installment-modal .visa-inst-save.rider-btn:not(:disabled):hover > i,
+#modalTop.visa-installment-modal .visa-inst-save.rider-btn:not(:disabled):hover > .ti {
+  color: #fff !important;
+}
+@media (max-width: 576px) {
+  #modalTop.visa-installment-modal .visa-inst-summary {
+    grid-template-columns: 1fr;
+  }
+  #modalTop.visa-installment-modal .visa-inst-sum + .visa-inst-sum {
+    border-left: 0;
+    border-top: 1px solid #E0ECFF;
+  }
 }
 
 .rider-fm {
@@ -2688,15 +3074,73 @@
 }
 .rider-toast.show { opacity: 1; }
 
-/* —— Unified profile section headers (all tabs) —— */
+/* —— Unified profile section headers (all tabs) — waves via NbWaveBanner layers —— */
 .rider-prof .card > .card-header,
 .rider-prof .rider-mhdr,
 .rider-prof .rider-docs-header,
 .rider-prof .section-header,
-.rider-prof .exp-card .section-header {
-  background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
+.rider-prof .exp-card .section-header,
+.rider-prof .rt-head,
+.rt-wrap .rt-head {
+  --rider-wave-band: 45px;
+  --rider-wave-front-h: var(--rider-wave-band);
+  --rider-wave-back-h: calc(var(--rider-wave-band) * 0.8);
+  --nb-wave-band: var(--rider-wave-band);
+  --nb-wave-front-h: var(--rider-wave-front-h);
+  --nb-wave-back-h: var(--rider-wave-back-h);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   border-left: 5px solid #F2A900 !important;
   color: #fff !important;
+  background-color: var(--nb-blue, #2F5FCF) !important;
+  background-image: linear-gradient(90deg, var(--nb-navy, #1E4B8E) 0%, var(--nb-blue, #2F5FCF) 55%, var(--nb-blue2, #4A84E8) 100%) !important;
+  background-repeat: no-repeat !important;
+  background-size: 100% 100% !important;
+  animation: none !important;
+}
+
+.rider-prof .card > .card-header > *:not(.nb-wave-banner__layer),
+.rider-prof .rider-mhdr > *:not(.nb-wave-banner__layer),
+.rider-prof .rider-docs-header > *:not(.nb-wave-banner__layer),
+.rider-prof .section-header > *:not(.nb-wave-banner__layer),
+.rider-prof .rt-head > *:not(.nb-wave-banner__layer),
+.rt-wrap .rt-head > *:not(.nb-wave-banner__layer) {
+  position: relative;
+  z-index: 1;
+}
+
+.rider-prof .nb-wave-banner__layer,
+.rt-wrap .nb-wave-banner__layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.rider-prof .nb-wave-banner__wave,
+.rt-wrap .nb-wave-banner__wave {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: var(--nb-wave-back-h, 36px);
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-position: 0 bottom;
+  background-size: 640px 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 36' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' fill-opacity='0.22' d='M0 20c53-12 107 12 160 0s107-12 160 0 107 12 160 0 107-12 160 0v16H0z'/%3E%3C/svg%3E");
+}
+
+.rider-prof .nb-wave-banner__wave--front,
+.rt-wrap .nb-wave-banner__wave--front {
+  height: var(--nb-wave-front-h, 45px);
+  background-size: 360px 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 45' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' fill-opacity='0.28' d='M0 24c30-12 60 12 90 0s60-12 90 0 60 12 90 0 60-12 90 0v21H0z'/%3E%3C/svg%3E");
 }
 
 .rider-prof .card > .card-header b,

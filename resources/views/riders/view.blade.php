@@ -3,7 +3,7 @@
 
 @section('content')
 @include('partials.entity_profile_styles')
-<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}?v=20260301-visa-modal-always">
+<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}?v=20260302-no-scroll">
 @include('riders.partials.design_modals')
 <style>
   .myform .required:after {

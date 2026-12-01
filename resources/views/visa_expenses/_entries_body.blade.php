@@ -126,10 +126,10 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
   .rider-prof .exp-tab-nav .nav-link.active .badge {
     background: #F43F5E !important;
   }
-  .rider-prof .rider-visa-card .rider-mhdr {
+  .rider-prof .rider-visa-card > .nb-wave-banner {
     flex-wrap: wrap;
   }
-  .rider-prof .rider-visa-card .rider-stats .rider-stat {
+  .rider-prof .rider-visa-card .nb-wave-banner__stat {
     min-width: 118px;
   }
   .rider-prof .rider-visa-card .rider-visa-bar {
@@ -316,29 +316,31 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
     {{-- ── Visa Expenses card (rider module design) ── --}}
     @can('visa_expense_entries_view')
     <div class="card rider-mcard rider-visa-card mb-4" id="rider-visa-expenses-card">
-      <div class="rider-mhdr">
-        <div class="rider-hic"><i class="ti ti-file-text"></i></div>
-        <div class="rider-htt">
-          <b>{{ $activeCategoryName }}</b>
-          <span>Visa process expenses for this rider.</span>
+      <div class="nb-wave-banner">
+        <div class="nb-wave-banner__brand">
+          <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-file-text"></i></div>
+          <div>
+            <h2 class="nb-wave-banner__title">{{ $activeCategoryName }}</h2>
+            <p class="nb-wave-banner__sub">Visa process expenses for this rider.</p>
+          </div>
         </div>
-        <div class="rider-stats">
-          <span class="rider-stat" style="--c:#DC2626">
-            <b>{{ \App\Helpers\Currency::symbol() }} {{ number_format((float) $totalUnpaid, 2) }}</b>
-            <em>Unpaid Amount</em>
-          </span>
-          <span class="rider-stat" style="--c:#16A34A">
-            <b>{{ \App\Helpers\Currency::symbol() }} {{ number_format((float) $totalPaid, 2) }}</b>
-            <em>Paid Amount</em>
-          </span>
-          <span class="rider-stat" style="--c:#D97706">
-            <b>{{ (int) $unpaidCount }}</b>
-            <em>Unpaid Expenses</em>
-          </span>
-          <span class="rider-stat" style="--c:#1E3A8A">
-            <b>{{ (int) $paidCount }}</b>
-            <em>Paid Expenses</em>
-          </span>
+        <div class="nb-wave-banner__stats">
+          <div class="nb-wave-banner__stat is-danger">
+            <div class="nb-wave-banner__stat-value">{!! \App\Helpers\Currency::format((float) $totalUnpaid, 2) !!}</div>
+            <div class="nb-wave-banner__stat-label">Unpaid Amount</div>
+          </div>
+          <div class="nb-wave-banner__stat is-success">
+            <div class="nb-wave-banner__stat-value">{!! \App\Helpers\Currency::format((float) $totalPaid, 2) !!}</div>
+            <div class="nb-wave-banner__stat-label">Paid Amount</div>
+          </div>
+          <div class="nb-wave-banner__stat is-warning">
+            <div class="nb-wave-banner__stat-value">{{ (int) $unpaidCount }}</div>
+            <div class="nb-wave-banner__stat-label">Unpaid Expenses</div>
+          </div>
+          <div class="nb-wave-banner__stat is-info">
+            <div class="nb-wave-banner__stat-value">{{ (int) $paidCount }}</div>
+            <div class="nb-wave-banner__stat-label">Paid Expenses</div>
+          </div>
         </div>
       </div>
 
@@ -388,29 +390,31 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
     {{-- ── Visa Installments card ── --}}
     @can('visa_expense_installments_view')
     <div class="card rider-mcard rider-visa-card mb-4" id="rider-visa-installments-card">
-      <div class="rider-mhdr">
-        <div class="rider-hic"><i class="ti ti-calendar-check"></i></div>
-        <div class="rider-htt">
-          <b>Installments of loans</b>
-          <span>Installment plans linked to this loan account.</span>
+      <div class="nb-wave-banner">
+        <div class="nb-wave-banner__brand">
+          <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-calendar-check"></i></div>
+          <div>
+            <h2 class="nb-wave-banner__title">Installments of loans</h2>
+            <p class="nb-wave-banner__sub">Installment plans linked to this loan account.</p>
+          </div>
         </div>
-        <div class="rider-stats">
-          <span class="rider-stat" style="--c:#DC2626">
-            <b>{{ \App\Helpers\Currency::symbol() }} {{ number_format((float) $installmentStats['unpaid_amount'], 2) }}</b>
-            <em>Unpaid Amount</em>
-          </span>
-          <span class="rider-stat" style="--c:#16A34A">
-            <b>{{ \App\Helpers\Currency::symbol() }} {{ number_format((float) $installmentStats['paid_amount'], 2) }}</b>
-            <em>Paid Amount</em>
-          </span>
-          <span class="rider-stat" style="--c:#D97706">
-            <b>{{ (int) $installmentStats['unpaid_count'] }}</b>
-            <em>Unpaid Installments</em>
-          </span>
-          <span class="rider-stat" style="--c:#1E3A8A">
-            <b>{{ (int) $installmentStats['paid_count'] }}</b>
-            <em>Paid Installments</em>
-          </span>
+        <div class="nb-wave-banner__stats">
+          <div class="nb-wave-banner__stat is-danger">
+            <div class="nb-wave-banner__stat-value">{!! \App\Helpers\Currency::format((float) $installmentStats['unpaid_amount'], 2) !!}</div>
+            <div class="nb-wave-banner__stat-label">Unpaid Amount</div>
+          </div>
+          <div class="nb-wave-banner__stat is-success">
+            <div class="nb-wave-banner__stat-value">{!! \App\Helpers\Currency::format((float) $installmentStats['paid_amount'], 2) !!}</div>
+            <div class="nb-wave-banner__stat-label">Paid Amount</div>
+          </div>
+          <div class="nb-wave-banner__stat is-warning">
+            <div class="nb-wave-banner__stat-value">{{ (int) $installmentStats['unpaid_count'] }}</div>
+            <div class="nb-wave-banner__stat-label">Unpaid Installments</div>
+          </div>
+          <div class="nb-wave-banner__stat is-info">
+            <div class="nb-wave-banner__stat-value">{{ (int) $installmentStats['paid_count'] }}</div>
+            <div class="nb-wave-banner__stat-label">Paid Installments</div>
+          </div>
         </div>
       </div>
 
@@ -446,7 +450,7 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
             href="javascript:void(0);"
             data-action="{{ route('Installments.createInstallmentPlanForm', $account->id) }}"
             data-size="lg"
-            data-title="Create Installment Entry">
+            data-title="Create Installment Entry — {{ $activeCategoryName }}">
             <i class="ti ti-plus"></i>Installments
           </a>
           @endcan
@@ -485,14 +489,35 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
     @if($licenseAccount ?? null)
     {{-- ── License Expenses card ── --}}
     <div class="card exp-card mb-4">
-      <div class="section-header">
-        <div class="section-icon">
-          <i class="fa fa-file-invoice-dollar"></i>
+      <div class="nb-wave-banner">
+        <div class="nb-wave-banner__brand">
+          <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-file-invoice"></i></div>
+          <div>
+            <h2 class="nb-wave-banner__title">{{ $activeLicenseCategory->name ?? 'License Expense' }}</h2>
+            <p class="nb-wave-banner__sub">License process expenses for this rider.</p>
+          </div>
         </div>
-        <div class="flex-grow-1">
-          <h5>{{ $activeLicenseCategory->name ?? 'License Expense' }}</h5>
+        <div class="nb-wave-banner__stats">
+          <div class="nb-wave-banner__stat is-danger">
+            <div class="nb-wave-banner__stat-value">{!! \App\Helpers\Currency::format((float) ($licenseExpenseTotals['unpaid_amount'] ?? 0), 2) !!}</div>
+            <div class="nb-wave-banner__stat-label">Unpaid Amount</div>
+          </div>
+          <div class="nb-wave-banner__stat is-success">
+            <div class="nb-wave-banner__stat-value">{!! \App\Helpers\Currency::format((float) ($licenseExpenseTotals['paid_amount'] ?? 0), 2) !!}</div>
+            <div class="nb-wave-banner__stat-label">Paid Amount</div>
+          </div>
+          <div class="nb-wave-banner__stat is-warning">
+            <div class="nb-wave-banner__stat-value">{{ (int) ($licenseExpenseTotals['unpaid_count'] ?? 0) }}</div>
+            <div class="nb-wave-banner__stat-label">Unpaid Expenses</div>
+          </div>
+          <div class="nb-wave-banner__stat is-info">
+            <div class="nb-wave-banner__stat-value">{{ (int) ($licenseExpenseTotals['paid_count'] ?? 0) }}</div>
+            <div class="nb-wave-banner__stat-label">Paid Expenses</div>
+          </div>
         </div>
-        @can('license_expense_create')
+      </div>
+      @can('license_expense_create')
+      <div class="px-3 pt-3 d-flex justify-content-end">
         <a class="btn btn-sm btn-primary action-btn show-modal"
           href="javascript:void(0);"
           data-action="{{ route('LicenseExpense.create', $licenseAccount->id) }}"
@@ -500,39 +525,8 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
           data-title="New expense entry — {{ $activeLicenseCategory->name ?? 'License' }}">
           <i class="fa fa-plus me-1"></i> Expense
         </a>
-        @endcan
       </div>
-
-      <div class="stat-strip">
-        <div class="stat-pill danger">
-          <div class="sp-icon"><i class="fa fa-arrow-down"></i></div>
-          <div class="sp-body">
-            <span class="sp-label">Unpaid Amount</span>
-            <span class="sp-value">{{ \App\Helpers\Currency::symbol() }} {{ number_format((float)($licenseExpenseTotals['unpaid_amount'] ?? 0),2) }}</span>
-          </div>
-        </div>
-        <div class="stat-pill success">
-          <div class="sp-icon"><i class="fa fa-check"></i></div>
-          <div class="sp-body">
-            <span class="sp-label">Paid Amount</span>
-            <span class="sp-value">{{ \App\Helpers\Currency::symbol() }} {{ number_format((float)($licenseExpenseTotals['paid_amount'] ?? 0),2) }}</span>
-          </div>
-        </div>
-        <div class="stat-pill warning">
-          <div class="sp-icon"><i class="fa fa-exclamation"></i></div>
-          <div class="sp-body">
-            <span class="sp-label">Unpaid Expenses</span>
-            <span class="sp-value">{{ (int)($licenseExpenseTotals['unpaid_count'] ?? 0) }}</span>
-          </div>
-        </div>
-        <div class="stat-pill info">
-          <div class="sp-icon"><i class="fa fa-check"></i></div>
-          <div class="sp-body">
-            <span class="sp-label">Paid Expenses</span>
-            <span class="sp-value">{{ (int)($licenseExpenseTotals['paid_count'] ?? 0) }}</span>
-          </div>
-        </div>
-      </div>
+      @endcan
 
       <div class="card-body table-responsive px-2 py-0" id="license-table-data">
         @include('license_expenses.table', ['data' => $licenseExpenseData ?? collect()])
@@ -541,64 +535,52 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
 
     {{-- ── License Installments card ── --}}
     <div class="card exp-card mb-4">
-      <div class="section-header">
-        <div class="section-icon">
-          <i class="fa fa-calendar-check"></i>
+      <div class="nb-wave-banner">
+        <div class="nb-wave-banner__brand">
+          <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-calendar-check"></i></div>
+          <div>
+            <h2 class="nb-wave-banner__title">License Installments</h2>
+            <p class="nb-wave-banner__sub">Installment plans linked to this license account.</p>
+          </div>
         </div>
-        <div class="flex-grow-1">
-          <h5>License Installments</h5>
-        </div>
-        <div class="d-flex gap-2">
-          @if(user_can('license_expense_create') || user_can('licenseexpense_create'))
-          <a class="btn btn-sm btn-primary action-btn show-modal"
-            href="javascript:void(0);"
-            data-action="{{ route('LicenseExpense.createInstallmentPlanForm', $licenseAccount->id) }}"
-            data-size="lg"
-            data-title="Create License Installment Plan">
-            <i class="fa fa-plus me-1"></i> Installments
-          </a>
-          @endif
-          @if($licInstallmentData->count() > 0)
-          <a class="btn btn-sm btn-outline-primary action-btn show-modal-right"
-            href="javascript:void(0);"
-            data-action="{{ route('LicenseExpense.generateInstallmentInvoice', ['riderId' => $licenseAccount->id]) }}"
-            data-size="xl"
-            data-title="License Installment Invoice — {{ $licenseAccount->name }}">
-            <i class="fa fa-file-invoice me-1"></i> Invoice
-          </a>
-          @endif
+        <div class="nb-wave-banner__stats">
+          <div class="nb-wave-banner__stat is-danger">
+            <div class="nb-wave-banner__stat-value">{!! \App\Helpers\Currency::format((float) $licInstallmentStats['unpaid_amount'], 2) !!}</div>
+            <div class="nb-wave-banner__stat-label">Unpaid Amount</div>
+          </div>
+          <div class="nb-wave-banner__stat is-success">
+            <div class="nb-wave-banner__stat-value">{!! \App\Helpers\Currency::format((float) $licInstallmentStats['paid_amount'], 2) !!}</div>
+            <div class="nb-wave-banner__stat-label">Paid Amount</div>
+          </div>
+          <div class="nb-wave-banner__stat is-warning">
+            <div class="nb-wave-banner__stat-value">{{ (int) $licInstallmentStats['unpaid_count'] }}</div>
+            <div class="nb-wave-banner__stat-label">Unpaid Installments</div>
+          </div>
+          <div class="nb-wave-banner__stat is-info">
+            <div class="nb-wave-banner__stat-value">{{ (int) $licInstallmentStats['paid_count'] }}</div>
+            <div class="nb-wave-banner__stat-label">Paid Installments</div>
+          </div>
         </div>
       </div>
-
-      <div class="stat-strip">
-        <div class="stat-pill danger">
-          <div class="sp-icon"><i class="fa fa-arrow-down"></i></div>
-          <div class="sp-body">
-            <span class="sp-label">Unpaid Amount</span>
-            <span class="sp-value">{{ \App\Helpers\Currency::symbol() }} {{ number_format((float)$licInstallmentStats['unpaid_amount'],2) }}</span>
-          </div>
-        </div>
-        <div class="stat-pill success">
-          <div class="sp-icon"><i class="fa fa-check"></i></div>
-          <div class="sp-body">
-            <span class="sp-label">Paid Amount</span>
-            <span class="sp-value">{{ \App\Helpers\Currency::symbol() }} {{ number_format((float)$licInstallmentStats['paid_amount'],2) }}</span>
-          </div>
-        </div>
-        <div class="stat-pill warning">
-          <div class="sp-icon"><i class="fa fa-exclamation"></i></div>
-          <div class="sp-body">
-            <span class="sp-label">Unpaid Installments</span>
-            <span class="sp-value">{{ (int)$licInstallmentStats['unpaid_count'] }}</span>
-          </div>
-        </div>
-        <div class="stat-pill info">
-          <div class="sp-icon"><i class="fa fa-check"></i></div>
-          <div class="sp-body">
-            <span class="sp-label">Paid Installments</span>
-            <span class="sp-value">{{ (int)$licInstallmentStats['paid_count'] }}</span>
-          </div>
-        </div>
+      <div class="px-3 pt-3 d-flex justify-content-end gap-2 flex-wrap">
+        @if(user_can('license_expense_create') || user_can('licenseexpense_create'))
+        <a class="btn btn-sm btn-primary action-btn show-modal"
+          href="javascript:void(0);"
+          data-action="{{ route('LicenseExpense.createInstallmentPlanForm', $licenseAccount->id) }}"
+          data-size="lg"
+          data-title="Create License Installment Plan">
+          <i class="fa fa-plus me-1"></i> Installments
+        </a>
+        @endif
+        @if($licInstallmentData->count() > 0)
+        <a class="btn btn-sm btn-outline-primary action-btn show-modal-right"
+          href="javascript:void(0);"
+          data-action="{{ route('LicenseExpense.generateInstallmentInvoice', ['riderId' => $licenseAccount->id]) }}"
+          data-size="xl"
+          data-title="License Installment Invoice — {{ $licenseAccount->name }}">
+          <i class="fa fa-file-invoice me-1"></i> Invoice
+        </a>
+        @endif
       </div>
 
       <div class="card-body table-responsive px-2 py-0">
@@ -638,3 +620,9 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
   @endif
 
 </div>{{-- /content --}}
+
+<script>
+  if (window.NbWaveBanner && typeof window.NbWaveBanner.refresh === 'function') {
+    window.NbWaveBanner.refresh(document);
+  }
+</script>

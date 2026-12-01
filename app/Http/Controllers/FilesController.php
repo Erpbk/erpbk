@@ -380,7 +380,11 @@ class FilesController extends AppBaseController
       $input['file_name']->storeAs($storageDir . '/', $name, 'public');
 
       if (empty($input['suggested_name'])) {
-        $input['name'] = $input['file_name']->getClientOriginalName();
+        // Prefer the pre-sanitized original client name when AJAX upload renames the File.
+        $original = trim((string) ($input['original_filename'] ?? ''));
+        $input['name'] = $original !== ''
+          ? $original
+          : $input['file_name']->getClientOriginalName();
       } else {
         $input['name'] = $input['suggested_name'];
       }

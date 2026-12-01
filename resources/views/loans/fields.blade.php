@@ -20,6 +20,36 @@ $selectedMethod = old('interest_calculation_method', isset($loan) ? $loan->inter
     {!! Form::select('paying_bank_id', $banks, null, ['class' => 'form-select select2']) !!}
 </div>
 
+<div class="form-group col-sm-4">
+    {!! Form::label('loan_account_no', 'Loan Account No.') !!}
+    {!! Form::text('loan_account_no', null, ['class' => 'form-control', 'maxlength' => 100]) !!}
+</div>
+
+<div class="form-group col-sm-4">
+    {!! Form::label('iban', 'IBAN') !!}
+    {!! Form::text('iban', null, ['class' => 'form-control', 'maxlength' => 64]) !!}
+</div>
+
+<div class="form-group col-sm-4">
+    {!! Form::label('bank_branch_city', 'Bank Branch / City') !!}
+    {!! Form::text('bank_branch_city', null, ['class' => 'form-control', 'maxlength' => 120]) !!}
+</div>
+
+<div class="form-group col-sm-4">
+    {!! Form::label('relationship_manager', 'Relationship Manager') !!}
+    {!! Form::text('relationship_manager', null, ['class' => 'form-control', 'maxlength' => 120]) !!}
+</div>
+
+<div class="form-group col-sm-4">
+    {!! Form::label('rm_contact', 'RM Contact') !!}
+    {!! Form::text('rm_contact', null, ['class' => 'form-control', 'maxlength' => 40]) !!}
+</div>
+
+<div class="form-group col-sm-4">
+    {!! Form::label('rm_email', 'RM Email') !!}
+    {!! Form::email('rm_email', null, ['class' => 'form-control', 'maxlength' => 120]) !!}
+</div>
+
 {{-- <div class="form-group col-sm-6">
     {!! Form::label('agreement_ref', 'Agreement Reference') !!}
     {!! Form::text('agreement_ref', null, ['class' => 'form-control', 'maxlength' => 255]) !!}

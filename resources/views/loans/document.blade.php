@@ -1,70 +1,127 @@
-@extends('layouts.app')
-@section('title', 'Loan Documents')
-@section('content')
-<section class="content-header">
-    <div class="container-fluid">
-        <div class="row mb-2">
-            <div class="col-sm-6">
-                <h3>{{ $loan->loan_number }} <small class="text-muted">Documents</small></h3>
-            </div>
-            <div class="col-sm-6 text-end">
-                <a href="{{ route('loans.index') }}" class="btn btn-outline-secondary">
-                    <i class="ti ti-arrow-left me-1"></i> Back to Loans
-                </a>
-            </div>
-        </div>
-    </div>
-</section>
+@extends('loans.workspace')
+@php
+  $activeTab = 'documents';
+  $pageTitle = 'Documents';
+  $canEdit = user_can('loan_edit') || auth()->user()->can('loans_edit');
+  $fileExtOf = function ($f) {
+    return strtolower(pathinfo((string) ($f->file_name ?? $f->file_type ?? ''), PATHINFO_EXTENSION) ?: (string) ($f->file_type ?? ''));
+  };
+  $pdfCount = collect($files)->filter(fn ($f) => $fileExtOf($f) === 'pdf')->count();
+  $imgCount = collect($files)->filter(fn ($f) => in_array($fileExtOf($f), ['jpg', 'jpeg', 'png'], true))->count();
+@endphp
 
-@include('loans.view', ['loan' => $loan])
-
-<div class="content">
-    @include('flash::message')
-    <div class="card">
-        <div class="card-header d-flex justify-content-between">
-            <h5 class="mb-0">Documents</h5>
-            <button class="btn btn-primary btn-sm" onclick="$('#uploadModal').modal('show')"><i class="fa fa-upload"></i> Upload</button>
-        </div>
-        <div class="card-body table-responsive">
-            <table class="table table-striped">
-                <thead><tr><th>File</th><th>Uploaded</th><th></th></tr></thead>
-                <tbody>
-                    @forelse($files as $file)
-                    <tr>
-                        <td>{{ $file->file_name }}</td>
-                        <td>{{ \Carbon\Carbon::parse($file->created_at)->format('d M Y') }}</td>
-                        <td><a href="{{ url('storage/files/'.$file->file_path) }}" class="btn btn-sm btn-primary" target="_blank">Download</a></td>
-                    </tr>
-                    @empty
-                    <tr><td colspan="3" class="text-center text-muted">No documents.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </div>
+@section('loan_content')
+<div class="lm-cards">
+  <div class="lm-card c-blue"><div class="l"><i class="ti ti-folder"></i>Total Documents</div><div class="v">{{ count($files) }}</div></div>
+  <div class="lm-card c-purple"><div class="l"><i class="ti ti-file"></i>PDF Files</div><div class="v">{{ $pdfCount }}</div></div>
+  <div class="lm-card c-green"><div class="l"><i class="ti ti-photo"></i>Images</div><div class="v">{{ $imgCount }}</div></div>
+  <div class="lm-card c-amber"><div class="l"><i class="ti ti-calendar"></i>Last Uploaded</div><div class="v" style="font-size:14px">{{ count($files) ? \Carbon\Carbon::parse($files[0]->created_at)->format('d M Y') : '—' }}</div></div>
 </div>
 
-<div class="modal fade" id="uploadModal" tabindex="-1">
-    <div class="modal-dialog">
-        <form action="{{ route('files.store') }}" method="POST" enctype="multipart/form-data" class="modal-content">
-            @csrf
-            <input type="hidden" name="type" value="loan">
-            <input type="hidden" name="type_id" value="{{ $loan->id }}">
-            <div class="modal-header"><h5 class="modal-title">Upload Document</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-            <div class="modal-body">
-                @include('partials.universal_document_upload', [
-                  'name' => 'file',
-                  'label' => 'Document',
-                  'required' => true,
-                  'inputClass' => 'form-control',
-                  'showHint' => true,
-                ])
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                <button type="submit" class="btn btn-primary">Upload</button>
-            </div>
-        </form>
+<div class="card loan-mcard mb-3">
+  <div class="loan-mhdr">
+    <div class="loan-hic"><i class="ti ti-files"></i></div>
+    <div class="loan-htt">
+      <b>Documents</b>
+      <span>Loan files</span>
     </div>
+    @if($canEdit)
+    <div class="loan-mhdr-actions">
+      <a class="loan-btn show-modal"
+         href="javascript:void(0);"
+         data-action="{{ route('files.create', ['type_id' => $loan->id, 'type' => 'loan']) }}"
+         data-size="md"
+         data-title="Upload File">
+        <i class="ti ti-upload"></i> Upload File
+      </a>
+    </div>
+    @endif
+  </div>
+  <div class="loan-mbody">
+    <div class="table-responsive">
+      <table class="lm-tbl">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Document</th>
+            <th>Type</th>
+            <th>Uploaded</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @forelse($files as $i => $file)
+          @php
+            $displayName = $file->name ?: ($file->file_name ?? 'Document');
+            $ext = strtoupper($fileExtOf($file) ?: 'FILE');
+            $url = storage_url(trim(($file->type ?? 'loan').'/'.($file->type_id ?? $loan->id).'/'.($file->file_name ?? ''), '/'));
+          @endphp
+          <tr data-file-id="{{ $file->id }}">
+            <td>{{ $i + 1 }}</td>
+            <td class="l">
+              <span class="nd-fn-name" data-name="{{ $displayName }}">{{ $displayName }}</span>
+            </td>
+            <td><span class="nd-ty">{{ $ext }}</span></td>
+            <td>{{ \Carbon\Carbon::parse($file->created_at)->format('d M Y') }}</td>
+            <td>
+              <div class="nd-ac">
+                <a href="{{ $url }}" target="_blank" title="View"><i class="ti ti-eye"></i></a>
+                <a href="{{ $url }}" download title="Download"><i class="ti ti-download"></i></a>
+                @if($canEdit)
+                <button type="button" class="rename-doc" title="Rename" data-id="{{ $file->id }}" data-name="{{ $displayName }}"><i class="ti ti-pencil"></i></button>
+                <button type="button" class="del del-doc" title="Delete" data-id="{{ $file->id }}" data-url="{{ route('files.destroy', $file->id) }}"><i class="ti ti-trash"></i></button>
+                @endif
+              </div>
+            </td>
+          </tr>
+          @empty
+          <tr><td colspan="5" class="text-center text-muted py-4">No documents uploaded yet.</td></tr>
+          @endforelse
+        </tbody>
+      </table>
+    </div>
+  </div>
 </div>
+@endsection
+
+@section('loan_page_script')
+<script>
+(function () {
+  document.querySelectorAll('.rename-doc').forEach(btn => {
+    btn.addEventListener('click', function () {
+      const name = prompt('Rename document', this.dataset.name);
+      if (!name || name === this.dataset.name) return;
+      const fd = new FormData();
+      fd.append('_token', '{{ csrf_token() }}');
+      fd.append('file_name', name);
+      const url = @json(route('loans.renameFile', ['id' => $loan->id, 'fileId' => 0])).replace(/\/0\/rename$/, '/' + this.dataset.id + '/rename');
+      fetch(url, {
+        method: 'POST', body: fd,
+        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+      }).then(r => r.json()).then(function (data) {
+        if (data.success) location.reload();
+        else Swal.fire({ icon: 'error', title: data.message || 'Rename failed' });
+      });
+    });
+  });
+
+  document.querySelectorAll('.del-doc').forEach(btn => {
+    btn.addEventListener('click', function () {
+      if (this.dataset.confirm !== '1') {
+        this.dataset.confirm = '1';
+        this.classList.add('cf');
+        this.title = 'Click again to confirm';
+        return;
+      }
+      const fd = new FormData();
+      fd.append('_token', '{{ csrf_token() }}');
+      fd.append('_method', 'DELETE');
+      fetch(this.dataset.url, {
+        method: 'POST', body: fd,
+        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+      }).then(() => location.reload());
+    });
+  });
+})();
+</script>
 @endsection

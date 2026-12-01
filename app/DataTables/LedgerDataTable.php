@@ -50,7 +50,7 @@ class LedgerDataTable extends DataTable
         $totalDebit = 0;
         $totalCredit = 0;
 
-        $isRiderLedger = ($this->ledger_context ?? '') === 'rider';
+        $isProfileLedger = $this->usesProfileLedgerUi();
 
         // Add Balance Forward row at the top
         $data[] = [
@@ -62,10 +62,10 @@ class LedgerDataTable extends DataTable
             'narration' => '<b>Balance Forward</b>',
             'debit' => '',
             'credit' => '',
-            'balance' => $isRiderLedger
+            'balance' => $isProfileLedger
                 ? '<b>' . number_format($openingBalance, 2) . '</b>'
                 : number_format($openingBalance, 2),
-            'DT_RowClass' => $isRiderLedger ? 'rider-ledger-forward' : '',
+            'DT_RowClass' => $isProfileLedger ? $this->profileLedgerForwardClass() : '',
         ];
 
         // Process transactions and maintain running balance
@@ -450,14 +450,14 @@ class LedgerDataTable extends DataTable
                 'narration' => $naration,
                 'debit' => number_format($row->debit, 2),
                 'credit' => number_format($row->credit, 2),
-                'balance' => $isRiderLedger
+                'balance' => $isProfileLedger
                     ? '<b>' . number_format($runningBalance, 2) . '</b>'
                     : number_format($runningBalance, 2),
             ];
         }
-        // Rider profile shows Total in a fixed bar under the table (ledger.blade.php).
+        // Profile ledgers (rider/loan) show Total in a fixed bar under the table.
         // Other ledgers keep Total as the final data row.
-        if (! $isRiderLedger) {
+        if (! $isProfileLedger) {
             $data[] = [
                 'date' => '',
                 'account_name' => '',
@@ -561,20 +561,20 @@ class LedgerDataTable extends DataTable
             $accountName = $account ? $account->account_code . '-' . $account->name : 'All Accounts';
         }
 
-        $isRiderLedger = ($this->ledger_context ?? '') === 'rider';
-        $debitIdx = $isRiderLedger ? 5 : 6;
-        $creditIdx = $isRiderLedger ? 6 : 7;
-        $balanceIdx = $isRiderLedger ? 7 : 8;
+        $isProfileLedger = $this->usesProfileLedgerUi();
+        $debitIdx = $isProfileLedger ? 5 : 6;
+        $creditIdx = $isProfileLedger ? 6 : 7;
+        $balanceIdx = $isProfileLedger ? 7 : 8;
 
-        // Rider ledger uses a custom demo pager in ledger.blade.php (not DataTables i/l/p).
-        $dom = $isRiderLedger
+        // Profile ledgers use a custom demo pager in blade (not DataTables i/l/p).
+        $dom = $isProfileLedger
             ? 't'
             : "<'row'<'col-md-6'><'col-md-6 d-flex justify-content-end'B>>" .
                 "<'row'<'col-md-6'><'col-md-6'f>>" .
                 "<'row'<'col-md-12'tr>>" .
                 "<'row'<'col-md-5'i l><'col-md-7'p>>";
 
-        $buttons = $isRiderLedger ? [] : [
+        $buttons = $isProfileLedger ? [] : [
             [
                 'text' => '<i class="fa fa-file-excel"></i>&nbsp;Export to Excel',
                 'className' => 'btn btn-success btn-sm no-corner',
@@ -598,7 +598,7 @@ class LedgerDataTable extends DataTable
             'order' => [],
             // Collection engine treats length=-1 as 10 — use a large page size for "All".
             'pageLength' => 50,
-            'lengthMenu' => $isRiderLedger
+            'lengthMenu' => $isProfileLedger
                 ? [[25, 50, 100, 1000], [25, 50, 100, 'All']]
                 : [
                     [50, 100, 150, 200, 1000],
@@ -616,14 +616,16 @@ class LedgerDataTable extends DataTable
                     }
                     return params.toString();
                   };
-                  if (typeof window.onRiderLedgerReady === 'function') {
+                  if (typeof window.onProfileLedgerReady === 'function') {
+                    window.onProfileLedgerReady(this.api());
+                  } else if (typeof window.onRiderLedgerReady === 'function') {
                     window.onRiderLedgerReady(this.api());
                   }
                 }",
             'buttons' => $buttons,
         ];
 
-        if ($isRiderLedger) {
+        if ($isProfileLedger) {
             $parameters['language'] = [
                 'search' => '',
                 'searchPlaceholder' => 'Quick Search...',
@@ -639,7 +641,9 @@ class LedgerDataTable extends DataTable
             $parameters['drawCallback'] = "function(settings) {
                   var api = this.api();
                   var json = api.ajax.json() || {};
-                  if (typeof window.applyRiderLedgerTotals === 'function') {
+                  if (typeof window.applyProfileLedgerTotals === 'function') {
+                    window.applyProfileLedgerTotals(json);
+                  } else if (typeof window.applyRiderLedgerTotals === 'function') {
                     window.applyRiderLedgerTotals(json);
                   }
                   try { api.columns.adjust(); } catch (e) {}
@@ -732,17 +736,35 @@ class LedgerDataTable extends DataTable
     }
 
     /**
+     * Rider / loan profile ledgers share the same compact UI chrome.
+     */
+    protected function usesProfileLedgerUi(): bool
+    {
+        return in_array((string) ($this->ledger_context ?? ''), ['rider', 'loan'], true);
+    }
+
+    protected function profileLedgerForwardClass(): string
+    {
+        return ($this->ledger_context ?? '') === 'loan' ? 'loan-ledger-forward' : 'rider-ledger-forward';
+    }
+
+    protected function profileLedgerNarrationClass(): string
+    {
+        return ($this->ledger_context ?? '') === 'loan' ? 'loan-ledger-narration' : 'rider-ledger-narration';
+    }
+
+    /**
      * Get columns.
      */
     protected function getColumns()
     {
-        if (($this->ledger_context ?? '') === 'rider') {
+        if ($this->usesProfileLedgerUi()) {
             return [
                 'date' => ['title' => 'Date', 'className' => 'text-start'],
                 'billing_month' => ['title' => 'Month', 'className' => 'text-start'],
                 'reference_number' => ['title' => 'Reference', 'className' => 'text-center'],
                 'voucher' => ['title' => 'Voucher', 'className' => 'text-start'],
-                'narration' => ['title' => 'Narration', 'className' => 'text-start rider-ledger-narration'],
+                'narration' => ['title' => 'Narration', 'className' => 'text-start '.$this->profileLedgerNarrationClass()],
                 'debit' => ['title' => 'Debit', 'className' => 'text-end'],
                 'credit' => ['title' => 'Credit', 'className' => 'text-end'],
                 'balance' => ['title' => 'Balance', 'className' => 'text-end'],

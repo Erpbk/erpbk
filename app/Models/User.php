@@ -79,6 +79,7 @@ class User extends Authenticatable
     'branch_ids' => 'array',
     'favorite_rider_ids' => 'array',
     'favorite_employee_ids' => 'array',
+    'favorite_loan_ids' => 'array',
   ];
 
   public function company()

@@ -49,6 +49,13 @@ class Loan extends BaseModel
         'emi_amount',
         'agreement_ref',
         'notes',
+        'logo_path',
+        'loan_account_no',
+        'iban',
+        'bank_branch_city',
+        'relationship_manager',
+        'rm_contact',
+        'rm_email',
         'created_by',
         'deleted_by',
         'updated_by'
@@ -80,8 +87,67 @@ class Loan extends BaseModel
         'first_payment_date' => 'required|date',
         'agreement_ref' => 'nullable|string|max:255',
         'notes' => 'nullable|string|max:65535',
+        'logo_path' => 'nullable|string|max:255',
+        'loan_account_no' => 'nullable|string|max:100',
+        'iban' => 'nullable|string|max:64',
+        'bank_branch_city' => 'nullable|string|max:120',
+        'relationship_manager' => 'nullable|string|max:120',
+        'rm_contact' => 'nullable|string|max:40',
+        'rm_email' => 'nullable|email|max:120',
         'branch_id' => 'nullable|integer',
     ];
+
+    /** Information-only save (bank account) — Plan tab can stay locked until these exist. */
+    public static array $informationRules = [
+        'bank_name' => 'required|string|max:255',
+        'receiving_bank_id' => 'nullable|exists:banks,id',
+        'paying_bank_id' => 'nullable|exists:banks,id',
+        'branch_id' => 'nullable|integer',
+        'loan_account_no' => 'nullable|string|max:100',
+        'iban' => 'nullable|string|max:64',
+        'bank_branch_city' => 'nullable|string|max:120',
+        'relationship_manager' => 'nullable|string|max:120',
+        'rm_contact' => 'nullable|string|max:40',
+        'rm_email' => 'nullable|email|max:120',
+        'notes' => 'nullable|string|max:65535',
+    ];
+
+    public function hasBankAccountSaved(): bool
+    {
+        return filled($this->bank_name) && (float) $this->principal_amount > 0;
+    }
+
+    public function logoUrl(): ?string
+    {
+        if (! $this->logo_path) {
+            return null;
+        }
+
+        return url('storage/'.$this->logo_path);
+    }
+
+    public function statusChipClass(): string
+    {
+        return match ($this->status) {
+            self::STATUS_ACTIVE => 'st-active',
+            self::STATUS_CLOSED => 'st-closed',
+            self::STATUS_DEFAULTED => 'st-defaulted',
+            default => 'st-draft',
+        };
+    }
+
+    public function getLmStatusBadgeAttribute(): string
+    {
+        $label = ucfirst((string) $this->status);
+        $cls = match ($this->status) {
+            self::STATUS_ACTIVE => 'ok',
+            self::STATUS_CLOSED => 'muted',
+            self::STATUS_DEFAULTED => 'bad',
+            default => 'dr',
+        };
+
+        return '<span class="lm-badge '.$cls.'">'.$label.'</span>';
+    }
 
     public function bank()
     {

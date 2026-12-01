@@ -1,11 +1,4 @@
-{!! Form::model($loan, ['route' => ['loans.update', $loan->id], 'method' => 'patch', 'id' => 'formajax']) !!}
-<div class="card-body">
-    <div class="row">
-        @include('loans.fields')
-    </div>
-</div>
-<div class="action-btn">
-    <button type="button" class="btn btn-default" data-bs-dismiss="modal">Cancel</button>
-    {!! Form::submit('Update', ['class' => 'btn btn-primary']) !!}
-</div>
-{!! Form::close() !!}
+@php
+  // Full-page edit now lives on the loan workspace Information tab.
+@endphp
+<script>window.location.href = @json(route('loans.show', $loan->id) . '?tab=information&edit=1');</script>

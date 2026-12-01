@@ -32,6 +32,8 @@ class LoanInstallment extends BaseModel
         'late_payment_charges',
         'status',
         'paid_amount',
+        'paid_principal',
+        'paid_interest',
         'paid_date',
         'voucher_id',
         'payment_id',
@@ -49,6 +51,8 @@ class LoanInstallment extends BaseModel
         'total_amount' => 'decimal:2',
         'late_payment_charges' => 'decimal:2',
         'paid_amount' => 'decimal:2',
+        'paid_principal' => 'decimal:2',
+        'paid_interest' => 'decimal:2',
         'deleted_at' => 'datetime',
     ];
 
@@ -108,5 +112,45 @@ class LoanInstallment extends BaseModel
     public function outstandingPrincipalAfter(): float
     {
         return max(0, round((float) $this->opening_balance - (float) $this->principal_amount, 2));
+    }
+
+    public function remainingPrincipal(): float
+    {
+        return max(0, round((float) $this->principal_amount - (float) ($this->paid_principal ?? 0), 2));
+    }
+
+    public function remainingInterest(): float
+    {
+        return max(0, round((float) $this->interest_amount - (float) ($this->paid_interest ?? 0), 2));
+    }
+
+    public function remainingTotal(): float
+    {
+        return round($this->remainingPrincipal() + $this->remainingInterest(), 2);
+    }
+
+    public function isFullyPaid(): bool
+    {
+        return $this->remainingTotal() <= 0.004;
+    }
+
+    public function getLmStatusBadgeAttribute(): string
+    {
+        return match ($this->status) {
+            self::STATUS_PAID => '<span class="lm-badge ok">Paid</span>',
+            self::STATUS_PARTIAL => '<span class="lm-badge dr">Partially Paid</span>',
+            self::STATUS_OVERDUE => '<span class="lm-badge bad">Overdue</span>',
+            default => '<span class="lm-badge dr">Pending</span>',
+        };
+    }
+
+    public function paymentVouchers()
+    {
+        return Vouchers::query()
+            ->where('voucher_type', 'BL')
+            ->where('ref_id', $this->id)
+            ->orderBy('trans_date')
+            ->orderBy('id')
+            ->get();
     }
 }

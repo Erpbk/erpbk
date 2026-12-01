@@ -131,9 +131,9 @@ if ($isReferenceField) {
   @if ($item->field_key === 'rider_id')
   <div class="invalid-feedback" id="rider_id_error" style="display: none;"></div>
   @endif
-  @elseif (($spec['type'] ?? '') === 'textarea')
+  @elseif (($spec['type'] ?? '') === 'textarea' || $isReferenceField)
   {!! Form::label($item->field_key, $item->label . ($req ? ':' : ''), $req ? ['class' => 'required fw-bold'] : []) !!}
-  {!! Form::textarea($item->field_key, $value, ['class' => 'form-control', 'rows' => $spec['rows'] ?? 3] + ($req ? ['required' => true] : []) + $readonlyAttrs + $docInputAttrs) !!}
+  {!! Form::textarea($item->field_key, $value, ['class' => 'form-control', 'rows' => $spec['rows'] ?? ($isReferenceField ? 6 : 3)] + ($req ? ['required' => true] : []) + $readonlyAttrs + $docInputAttrs) !!}
   @elseif (($spec['type'] ?? '') === 'checkbox')
   <div class="form-check mt-4">
     <input type="hidden" name="{{ $item->field_key }}" value="{{ in_array($item->field_key, ['vat'], true) ? '2' : '0' }}" />
@@ -173,7 +173,7 @@ if ($isReferenceField) {
   @endif
   @switch($f->data_type)
   @case('textarea')
-  {!! Form::textarea($name, $value, ['class' => 'form-control', 'rows' => $f->config['rows'] ?? 4] + ($req ? ['required' => true] : []) + $readonlyAttrs) !!}
+  {!! Form::textarea($name, $value, ['class' => 'form-control', 'rows' => $f->config['rows'] ?? ($isReferenceField ? 6 : 4)] + ($req ? ['required' => true] : []) + $readonlyAttrs) !!}
   @break
   @case('number')
   @case('decimal')

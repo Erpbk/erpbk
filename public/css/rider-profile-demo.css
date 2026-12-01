@@ -873,6 +873,15 @@
   align-items: flex-start !important;
 }
 
+.rider-prof .rider-form-layout .rider-info-field.is-full-row textarea.form-control,
+.rider-prof .rider-form-layout .rider-info-field.is-multiline textarea.form-control,
+.rider-prof .rider-form-layout .rider-info-field[data-rfp-field="rider_reference"] textarea.form-control,
+.rider-prof .rider-form-layout .rider-info-field[data-rfp-field*="rider_reference"] textarea.form-control {
+  min-height: 140px !important;
+  height: 140px !important;
+  resize: vertical;
+}
+
 .rider-prof .rider-form-layout .rider-info-field .form-control:focus,
 .rider-prof .rider-form-layout .rider-info-field .form-select:focus,
 .rider-prof .rider-info-section .edit-form .form-control:focus,

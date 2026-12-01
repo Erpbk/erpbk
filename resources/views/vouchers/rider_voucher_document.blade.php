@@ -118,6 +118,4 @@ $voucherCloneParams = static function ($transCode) use ($__companySlug): array {
         data-amount="{{ \App\Helpers\Currency::formatPlain((float) ($amount ?? 0), 2) }}"
         style="display:none;"
         aria-hidden="true"></div>
-    {{-- Doc viewer markup lives in commonMaster; keep script/style @once only. --}}
-    @include('vouchers.partials.doc_viewer', ['omitDocViewerMarkup' => true])
 @endif

@@ -702,5 +702,5 @@
   }
 </style>
 
-@include('vouchers.partials.doc_viewer', ['omitDocViewerMarkup' => true])
+{{-- Document viewer is included once from layouts.commonMaster --}}
 @endsection

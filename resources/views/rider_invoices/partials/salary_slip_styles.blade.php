@@ -194,12 +194,12 @@ $ssRadius = $ssPdf ? '0' : '10px';
         font-weight: 800 !important;
     }
 
-    /* ===== Signature row ===== */
+    /* ===== Signature row: [stamp space] → [line] → [label] ===== */
     .ri-ss-signs {
         display: table;
         width: 100%;
         table-layout: fixed;
-        margin: {{ $ssPdf ? '14px' : '22px' }} 0 {{ $ssPdf ? '10px' : '16px' }};
+        margin: {{ $ssPdf ? '24px' : '36px' }} 0 {{ $ssPdf ? '12px' : '16px' }};
         border-collapse: separate;
         border-spacing: {{ $ssPdf ? '16px' : '28px' }} 0;
     }
@@ -209,10 +209,98 @@ $ssRadius = $ssPdf ? '0' : '10px';
         width: 33.33%;
         text-align: center;
         vertical-align: bottom;
-        padding-top: {{ $ssPdf ? '28px' : '40px' }};
-        border-top: 1px solid #94a3b8;
+        padding-top: 0;
+        border-top: 0;
         font-size: {{ $ssPdf ? '7.5px' : '12px' }};
         font-weight: 600;
         color: #475569;
     }
+
+    .ri-ss-signs .ri-ss-stamp {
+        display: block;
+        height: {{ $ssPdf ? '48px' : '64px' }};
+        width: 100%;
+    }
+
+    .ri-ss-signs .ri-ss-line {
+        display: block;
+        width: 100%;
+        border-top: 1px solid #94a3b8;
+        margin: 0 0 4px;
+        height: 0;
+        overflow: hidden;
+    }
+
+    .ri-ss-signs .ri-ss-label {
+        display: block;
+        line-height: 1.25;
+    }
+
+    /* Browser print: always fill one full A4 page; signatures/terms at bottom */
+    @if(!$ssPdf)
+    @@media print {
+        @@page {
+            size: A4 portrait;
+            margin: 6mm;
+        }
+
+        html, body {
+            height: 100% !important;
+            min-height: 100% !important;
+            background: #fff !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .invoice-box {
+            max-width: none !important;
+            width: 100% !important;
+            min-height: 285mm !important;
+            height: auto !important;
+            box-shadow: none !important;
+            margin: 0 !important;
+        }
+
+        .invoice-box .sheet {
+            display: flex !important;
+            flex-direction: column !important;
+            min-height: 285mm !important;
+            height: 285mm !important;
+            box-sizing: border-box !important;
+            padding: 8px 10px !important;
+        }
+
+        .invoice-box .ri-ss-signs,
+        .invoice-box .invoice-print-foot {
+            margin-top: auto !important;
+            margin-bottom: 10px !important;
+            width: 100% !important;
+        }
+
+        .invoice-box .invoice-print-foot .ri-ss-signs {
+            margin-top: 0 !important;
+        }
+
+        .invoice-box .ri-ss-signs .cell {
+            padding-top: 0 !important;
+            border-top: 0 !important;
+        }
+
+        .invoice-box .ri-ss-signs .ri-ss-stamp {
+            height: 56px !important;
+        }
+
+        .invoice-box .ri-ss-signs .ri-ss-line {
+            margin-bottom: 4px !important;
+        }
+
+        .invoice-box .inv-footnotes {
+            margin-top: 8px !important;
+        }
+
+        .controls, .no-print {
+            display: none !important;
+        }
+    }
+    @endif
 </style>

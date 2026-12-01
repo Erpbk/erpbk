@@ -171,7 +171,28 @@
             }
 
             .invoice-box .sheet {
+                display: flex !important;
+                flex-direction: column !important;
+                min-height: 285mm !important;
+                height: 285mm !important;
                 padding: 8px 10px !important;
+                box-sizing: border-box !important;
+            }
+
+            .invoice-box .ri-ss-signs .cell {
+                padding-top: 0 !important;
+                border-top: 0 !important;
+            }
+
+            .invoice-box .ri-ss-signs .ri-ss-stamp {
+                display: block !important;
+                height: 56px !important;
+            }
+
+            .invoice-box .ri-ss-signs .ri-ss-line {
+                display: block !important;
+                border-top: 1px solid #94a3b8 !important;
+                margin: 0 0 4px !important;
             }
 
             .invoice-box.invoice-print-tall .sheet {
@@ -370,6 +391,11 @@
             ])
             @else
             <div class="empty">No line items on this invoice.</div>
+            @endif
+
+            {{-- DomPDF: fixed mm spacer pushes signatures/terms to the bottom of a short 1-page invoice --}}
+            @if(!empty($isPdf) && (float) ($pdfFillSpacerMm ?? 0) > 0)
+            <div class="pdf-fill-spacer" style="height: {{ rtrim(rtrim(number_format((float) $pdfFillSpacerMm, 2, '.', ''), '0'), '.') }}mm; line-height: {{ rtrim(rtrim(number_format((float) $pdfFillSpacerMm, 2, '.', ''), '0'), '.') }}mm; font-size: 1px; width: 100%;">&nbsp;</div>
             @endif
 
             @include('rider_invoices.partials.salary_slip_signatures')

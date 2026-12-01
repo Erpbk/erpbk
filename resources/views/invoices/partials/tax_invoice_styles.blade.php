@@ -260,6 +260,11 @@
         margin: 4mm;
     }
 
+    @@page :first {
+        size: A4 portrait;
+        margin: 4mm;
+    }
+
     #invoice-print-root {
         position: fixed !important;
         left: -10000px !important;
@@ -343,6 +348,11 @@
             print-color-adjust: exact !important;
         }
 
+        body.printing-invoice #invoice-print-root .invoice-box.invoice-print-fill {
+            height: 100% !important;
+            min-height: 285mm !important;
+        }
+
         body.printing-invoice #invoice-print-root .invoice-box .sheet,
         body.printing-invoice #invoice-print-root .invoice-box table,
         body.printing-invoice #invoice-print-root .invoice-box .tbl-wrap,
@@ -350,6 +360,53 @@
         body.printing-invoice #invoice-print-root .invoice-box .desc {
             width: 100% !important;
             max-width: none !important;
+        }
+
+        body.printing-invoice #invoice-print-root .invoice-box .sheet {
+            display: flex !important;
+            flex-direction: column !important;
+            box-sizing: border-box !important;
+        }
+
+        body.printing-invoice #invoice-print-root .invoice-print-foot {
+            width: 100% !important;
+            display: block !important;
+        }
+
+        body.printing-invoice #invoice-print-root .invoice-print-spacer {
+            display: block !important;
+            width: 100% !important;
+        }
+
+        body.printing-invoice #invoice-print-root .ri-ss-signs {
+            width: 100% !important;
+            margin-bottom: 10px !important;
+        }
+
+        body.printing-invoice #invoice-print-root .ri-ss-signs .cell {
+            padding-top: 0 !important;
+            border-top: 0 !important;
+        }
+
+        body.printing-invoice #invoice-print-root .ri-ss-signs .ri-ss-stamp {
+            display: block !important;
+            height: 56px !important;
+        }
+
+        body.printing-invoice #invoice-print-root .ri-ss-signs .ri-ss-line {
+            display: block !important;
+            border-top: 1px solid #94a3b8 !important;
+            margin: 0 0 4px !important;
+        }
+
+        /* Force single page — hide anything that would spill to page 2 */
+        body.printing-invoice #invoice-print-root,
+        body.printing-invoice #invoice-print-root .invoice-print-fit,
+        body.printing-invoice #invoice-print-root .invoice-box {
+            page-break-after: avoid !important;
+            page-break-before: avoid !important;
+            break-after: avoid-page !important;
+            break-before: avoid-page !important;
         }
 
         .controls,

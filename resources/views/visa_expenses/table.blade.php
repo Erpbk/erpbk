@@ -176,26 +176,29 @@ $voucherEditDeleteFlags = \App\Models\VoucherType::getEditDeleteFlagsByModule('v
             </td>@endif
             <td>
                @php
-               $attachedVouchers = $r->vouchers->filter(fn ($v) => filled($v->attach_file));
+               $viewableVouchers = $r->vouchers->filter(fn ($v) => filled($v->attach_file));
                @endphp
-               @if($attachedVouchers->isNotEmpty())
+               @if($viewableVouchers->isNotEmpty())
                <div class="d-inline-flex flex-wrap align-items-center justify-content-center gap-1">
-                  @foreach($attachedVouchers as $attachedVoucher)
+                  @foreach($viewableVouchers as $attachedVoucher)
                   @php
+                  $voucherNumber = $attachedVoucher->voucher_type . '-' . str_pad((string) $attachedVoucher->id, 4, '0', STR_PAD_LEFT);
                   $attachPath = ltrim((string) $attachedVoucher->attach_file, '/');
                   $attachUrl = str_contains($attachPath, '/')
-                  ? url('storage/' . $attachPath)
-                  : url('storage/vouchers/' . $attachPath);
+                     ? url('storage/' . $attachPath)
+                     : url('storage/vouchers/' . $attachPath);
                   $attachName = basename($attachPath);
-                  $attachExt = strtolower(pathinfo($attachName, PATHINFO_EXTENSION));
-                  $isImage = in_array($attachExt, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true);
                   @endphp
                   <a href="{{ $attachUrl }}"
-                     class="btn btn-sm btn-outline-primary"
-                     target="_blank"
+                     class="btn btn-sm btn-outline-primary js-vc-doc-view"
+                     rel="noopener"
+                     data-file-url="{{ $attachUrl }}"
+                     data-file-name="{{ $attachName }}"
+                     data-file-meta="{{ $voucherNumber }}"
+                     data-file-context="{{ $voucherNumber }}"
                      title="{{ $attachName }}">
-                     <i class="fa {{ $isImage ? 'fa-file-image' : 'fa-file' }}"></i>
-                     @if($attachedVouchers->count() === 1)
+                     <i class="fa fa-file"></i>
+                     @if($viewableVouchers->count() === 1)
                      View
                      @endif
                   </a>

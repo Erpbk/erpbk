@@ -31,7 +31,17 @@
             <td><strong>{{ \App\Helpers\Currency::format($invoice->total ?? 0) }}</strong></td>
             <td>
                @if($invoice->attachment)
-               <a href="{{ asset('storage/' . $invoice->attachment) }}" target="_blank">
+               @php
+                  $invAttachUrl = asset('storage/' . $invoice->attachment);
+                  $invAttachName = basename((string) $invoice->attachment);
+               @endphp
+               <a href="{{ $invAttachUrl }}"
+                  class="js-vc-doc-view"
+                  rel="noopener"
+                  data-file-url="{{ $invAttachUrl }}"
+                  data-file-name="{{ $invAttachName }}"
+                  data-file-meta="{{ $invoice->invoice_number ?? ('Invoice #'.$invoice->id) }}"
+                  data-file-context="{{ $invoice->invoice_number ?? 'this invoice' }}">
                   <i class="fa fa-file-pdf-o"></i> View Attachment
                </a>
                @else

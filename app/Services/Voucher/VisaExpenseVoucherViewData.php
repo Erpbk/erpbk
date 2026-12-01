@@ -105,6 +105,10 @@ class VisaExpenseVoucherViewData
         if ($narration === '') {
             $narration = trim((string) ($voucher->transactions->first()->narration ?? '')) ?: '—';
         }
+        // Remarks may contain light markup (<b>); keep a safe HTML string for the document.
+        if ($narration !== '' && $narration !== '—' && $narration !== '-') {
+            $narration = strip_tags($narration, '<b><strong><i><em><br>');
+        }
 
         $amountInWords = Account::convertNumberToWord(number_format($amount, 2, '.', ''));
         if (is_string($amountInWords) && $amountInWords !== '') {
@@ -147,8 +151,13 @@ class VisaExpenseVoucherViewData
             : '—';
         $payeeName = $context['payeeName'] ?: '—';
         $counterAccountLabel = $this->accountLabel($counterAccount);
-        // VL installment vouchers: show rider/employee on Paid By (no bank credit side).
-        $paidBy = $typeCode === 'VL' ? $payeeName : $counterAccountLabel;
+        // Paid By = bank/cash (or payment mode), never the same party as Paid To.
+        $paidBy = $counterAccountLabel;
+        if ($paidBy === '' || $paidBy === '—' || $paidBy === '-') {
+            $paidBy = $typedPaymentMode !== '' && $typedPaymentMode !== '—' && $typedPaymentMode !== '-'
+                ? $typedPaymentMode
+                : '—';
+        }
 
         $allocations = collect([[
             'line_label' => $detailValue,
@@ -236,10 +245,26 @@ class VisaExpenseVoucherViewData
         if ($typeCode === 'LV') {
             $expense = visa_expenses::withTrashed()->find($voucher->ref_id);
             if (! $expense) {
-                return $empty;
+                $person = $this->personFromVoucherTransactions($voucher);
+                $party = $this->partyAccountFromPerson($person['rider'], $person['employee'])
+                    ?: $this->debitAccount($voucher);
+
+                return array_merge($empty, [
+                    'payeeName' => $person['name'],
+                    'payeeCode' => $person['code'],
+                    'personLabel' => $person['label'],
+                    'partyAccount' => $party,
+                    'detailLabel' => 'Visa Status',
+                ]);
             }
 
             $person = $this->personFromExpense($expense);
+            if ($person['name'] === '' || (! $person['rider'] && ! $person['employee'])) {
+                $fromTx = $this->personFromVoucherTransactions($voucher);
+                if ($fromTx['name'] !== '' || $fromTx['rider'] || $fromTx['employee']) {
+                    $person = $fromTx;
+                }
+            }
             $party = $this->partyAccountFromPerson($person['rider'], $person['employee'])
                 ?: $this->debitAccount($voucher);
 
@@ -256,11 +281,29 @@ class VisaExpenseVoucherViewData
 
         $plan = visa_installment_plan::withTrashed()->find($voucher->ref_id);
         if (! $plan) {
-            return $empty;
+            // No installment plan: still try party from voucher ledger lines.
+            $person = $this->personFromVoucherTransactions($voucher);
+            $party = $this->partyAccountFromPerson($person['rider'], $person['employee'])
+                ?: $this->debitAccount($voucher);
+
+            return array_merge($empty, [
+                'payeeName' => $person['name'],
+                'payeeCode' => $person['code'],
+                'personLabel' => $person['label'],
+                'partyAccount' => $party,
+                'detailLabel' => 'Installment',
+            ]);
         }
 
         $expenseAccount = ExpenseAccount::query()->find($plan->rider_id);
         $person = $this->personFromExpenseAccount($expenseAccount);
+        // expense_accounts.rider_id may be empty — resolve rider/employee from voucher accounts.
+        if ($person['name'] === '' || (! $person['rider'] && ! $person['employee'])) {
+            $fromTx = $this->personFromVoucherTransactions($voucher);
+            if ($fromTx['name'] !== '' || $fromTx['rider'] || $fromTx['employee']) {
+                $person = $fromTx;
+            }
+        }
         $party = $this->partyAccountFromPerson($person['rider'], $person['employee'])
             ?: ($expenseAccount?->account_id ? Accounts::query()->find($expenseAccount->account_id) : null)
             ?: $this->debitAccount($voucher);
@@ -271,7 +314,7 @@ class VisaExpenseVoucherViewData
         }
 
         return [
-            'payeeName' => $person['name'] ?: ($expenseAccount->name ?? ''),
+            'payeeName' => $person['name'] ?: (string) ($expenseAccount->name ?? ''),
             'payeeCode' => $person['code'] ?: (string) ($plan->rider_id ?? ''),
             'personLabel' => $person['label'],
             'partyAccount' => $party,
@@ -352,6 +395,19 @@ class VisaExpenseVoucherViewData
             }
         }
 
+        // No rider_id/employee_id on expense account — try linked GL account ref.
+        if ($account->account_id) {
+            $gl = Accounts::query()->find($account->account_id);
+            $fromGl = $this->personFromAccount($gl);
+            if ($fromGl['name'] !== '' || $fromGl['rider'] || $fromGl['employee']) {
+                if ($fromGl['name'] === '' && ! empty($account->name)) {
+                    $fromGl['name'] = (string) $account->name;
+                }
+
+                return $fromGl;
+            }
+        }
+
         return [
             'name' => (string) ($account->name ?? ''),
             'code' => (string) ($account->id ?? ''),
@@ -359,6 +415,90 @@ class VisaExpenseVoucherViewData
             'rider' => null,
             'employee' => null,
         ];
+    }
+
+    /**
+     * Resolve rider/employee from voucher debit (or other party) ledger lines
+     * when expense_accounts.rider_id is not stored.
+     *
+     * @return array{name: string, code: string, label: string, rider: ?Riders, employee: ?Employee}
+     */
+    private function personFromVoucherTransactions(Vouchers $voucher): array
+    {
+        $empty = ['name' => '', 'code' => '', 'label' => 'Rider', 'rider' => null, 'employee' => null];
+        $transactions = $voucher->transactions ?? collect();
+        if ($transactions->isEmpty()) {
+            return $empty;
+        }
+
+        // Prefer debit side (person liability), then any non-empty party account.
+        $ordered = $transactions
+            ->sortByDesc(fn ($t) => (float) ($t->debit ?? 0))
+            ->values();
+
+        foreach ($ordered as $tx) {
+            $account = $tx->account ?? Accounts::query()->find($tx->account_id ?? 0);
+            $person = $this->personFromAccount($account);
+            if ($person['name'] !== '' || $person['rider'] || $person['employee']) {
+                return $person;
+            }
+        }
+
+        return $empty;
+    }
+
+    /**
+     * @return array{name: string, code: string, label: string, rider: ?Riders, employee: ?Employee}
+     */
+    private function personFromAccount(?Accounts $account): array
+    {
+        $empty = ['name' => '', 'code' => '', 'label' => 'Rider', 'rider' => null, 'employee' => null];
+        if (! $account) {
+            return $empty;
+        }
+
+        $refName = strtolower(trim((string) ($account->ref_name ?? '')));
+        $refId = (int) ($account->ref_id ?? 0);
+
+        if ($refId > 0 && in_array($refName, ['rider', 'riders'], true)) {
+            $rider = Riders::withTrashed()->find($refId);
+            if ($rider) {
+                return [
+                    'name' => (string) ($rider->name ?? $account->name ?? ''),
+                    'code' => (string) ($rider->rider_id ?? $rider->id ?? ''),
+                    'label' => 'Rider',
+                    'rider' => $rider,
+                    'employee' => null,
+                ];
+            }
+        }
+
+        if ($refId > 0 && in_array($refName, ['employee', 'employees'], true)) {
+            $employee = Employee::withTrashed()->find($refId);
+            if ($employee) {
+                return [
+                    'name' => (string) ($employee->name ?? $account->name ?? ''),
+                    'code' => (string) ($employee->employee_id ?? $employee->id ?? ''),
+                    'label' => 'Employee',
+                    'rider' => null,
+                    'employee' => $employee,
+                ];
+            }
+        }
+
+        // Last resort: account name if it looks like a person liability line.
+        $name = trim((string) ($account->name ?? ''));
+        if ($name !== '' && ! preg_match('/\b(cash|bank|petty)\b/i', $name)) {
+            return [
+                'name' => $name,
+                'code' => (string) ($account->account_code ?? $account->id ?? ''),
+                'label' => 'Rider',
+                'rider' => null,
+                'employee' => null,
+            ];
+        }
+
+        return $empty;
     }
 
     private function partyAccountFromPerson(?Riders $rider, ?Employee $employee): ?Accounts

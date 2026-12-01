@@ -171,6 +171,6 @@
 {{-- Row action menu (positioned by JS) --}}
 <div class="vc-menu vc-rmenu" id="vcRowMenu" hidden></div>
 
-@include('vouchers.partials.doc_viewer')
+@include('vouchers.partials.doc_viewer', ['omitDocViewerMarkup' => true])
 
 <div class="vc-toast" id="vcToast" hidden></div>

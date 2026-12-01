@@ -7,7 +7,13 @@
     : null;
 @endphp
 @if($existingUrl)
-<a href="{{ $existingUrl }}" class="btn btn-default" target="_blank">
+<a href="{{ $existingUrl }}"
+   class="btn btn-default js-vc-doc-view"
+   rel="noopener"
+   data-file-url="{{ $existingUrl }}"
+   data-file-name="{{ $existingFile }}"
+   data-file-meta="{{ $existingFile }}"
+   data-file-context="this expense">
   @if(in_array(strtolower(pathinfo($existingFile, PATHINFO_EXTENSION)), ['jpeg','jpg','png','gif','webp'], true))
       <i class="fa fa-file-image text-primary"></i>
   @else

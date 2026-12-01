@@ -83,7 +83,13 @@ $invoiceTermsLabel = isset($invoice) && $invoice->customer
                 <small class="text-muted d-block mt-1">Max: 5MB</small>
                 @if(!empty($invoice?->attachment))
                 <div class="mt-1">
-                    <a href="{{ asset('storage/' . $invoice->attachment) }}" target="_blank" class="d-inline-block text-primary small">
+                    <a href="{{ asset('storage/' . $invoice->attachment) }}"
+                       class="js-vc-doc-view d-inline-block text-primary small"
+                       rel="noopener"
+                       data-file-url="{{ asset('storage/' . $invoice->attachment) }}"
+                       data-file-name="{{ basename($invoice->attachment) }}"
+                       data-file-meta="{{ $invoice->invoice_number ?? ('Invoice #'.$invoice->id) }}"
+                       data-file-context="{{ $invoice->invoice_number ?? 'this invoice' }}">
                         <i class="fa fa-paperclip"></i> {{ basename($invoice->attachment) }}
                     </a>
                     <small class="text-muted d-block">Leave empty to keep the existing attachment.</small>

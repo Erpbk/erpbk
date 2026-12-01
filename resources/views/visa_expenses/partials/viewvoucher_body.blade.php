@@ -134,7 +134,13 @@ $hideActions = !empty($deleteRequestPreview);
                                                     : url('storage/vouchers/' . $attachPath);
                                                 $attachName = basename($attachPath);
                                             @endphp
-                                            <a href="{{ $attachUrl }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                                            <a href="{{ $attachUrl }}"
+                                               class="btn btn-sm btn-outline-primary js-vc-doc-view"
+                                               rel="noopener"
+                                               data-file-url="{{ $attachUrl }}"
+                                               data-file-name="{{ $attachName }}"
+                                               data-file-meta="{{ $attachName }}"
+                                               data-file-context="this expense">
                                                 <i class="fa fa-file me-1"></i>{{ $attachName }}
                                             </a>
                                         @empty

@@ -702,5 +702,5 @@
   }
 </style>
 
-@include('vouchers.partials.doc_viewer')
+@include('vouchers.partials.doc_viewer', ['omitDocViewerMarkup' => true])
 @endsection

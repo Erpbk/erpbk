@@ -55,6 +55,7 @@ $contentLayout = (isset($container) ? (($container === 'container-xxl') ? "layou
   @include('_partials.modal')
   @include('_partials.offcanvas')
   @include('_partials.voucher_panel')
+  @include('vouchers.partials.doc_viewer')
   @include('partials.document_scan_script')
   <!-- Include Scripts -->
   <!-- $isFront is used to append the front layout scripts only on the front layout otherwise the variable will be blank -->

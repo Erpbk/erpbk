@@ -63,8 +63,28 @@
     return m ? m[1] : '';
   }
 
+  /** Keep a single overlay on <body> so AJAX panel reloads never destroy it. */
+  function getViewer() {
+    var nodes = document.querySelectorAll('.vc-docv');
+    var ov = null;
+    Array.prototype.forEach.call(nodes, function (el) {
+      if (!ov) {
+        ov = el;
+        if (!ov.id) ov.id = 'vcDocViewer';
+      } else {
+        el.parentNode && el.parentNode.removeChild(el);
+      }
+    });
+    if (ov && ov.parentElement !== document.body) {
+      document.body.appendChild(ov);
+    }
+    return ov;
+  }
+
+  getViewer();
+
   function closeViewer() {
-    var ov = document.getElementById('vcDocViewer');
+    var ov = getViewer();
     if (!ov) return;
     ov.classList.remove('open');
     ov.setAttribute('hidden', 'hidden');
@@ -85,11 +105,8 @@
   }
 
   function openViewer(opts) {
-    var ov = document.getElementById('vcDocViewer');
+    var ov = getViewer();
     if (!ov) return;
-    if (ov.parentElement !== document.body) {
-      document.body.appendChild(ov);
-    }
     var url = String((opts && opts.url) || '');
     if (!url) return;
     var name = String((opts && opts.name) || 'Document');
@@ -153,8 +170,10 @@
       closeViewer();
       return;
     }
-    var a = e.target.closest && e.target.closest('.js-vc-doc-view, a.vc-fbtn');
+    var a = e.target.closest && e.target.closest('.js-vc-doc-view');
     if (!a) return;
+    // List "File" buttons use show-voucher-panel; only explicit doc-view links open the popup.
+    if (a.classList.contains('show-voucher-panel') || a.classList.contains('show-modal')) return;
     var url = a.getAttribute('data-file-url') || a.getAttribute('href');
     if (!url || url === '#' || url.indexOf('javascript:') === 0) return;
     e.preventDefault();

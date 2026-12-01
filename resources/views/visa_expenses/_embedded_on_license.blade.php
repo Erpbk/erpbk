@@ -1,4 +1,5 @@
-﻿@php
+﻿@include('visa_expenses.partials.ticket_modal_assets')
+@php
 $showVisaSection = !empty($showVisaExpenseSection);
 $visaAccount = $visaAccount ?? null;
 $visaExpenseData = $visaExpenseData ?? collect();

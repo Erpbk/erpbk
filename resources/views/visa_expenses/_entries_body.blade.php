@@ -1,3 +1,4 @@
+@include('visa_expenses.partials.ticket_modal_assets')
 @php
 $accountId = $account->rider_id;
 $categoryId = (int) ($activeRenewalCategory->id ?? 0);

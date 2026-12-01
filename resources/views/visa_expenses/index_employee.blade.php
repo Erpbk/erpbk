@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title','Visa Expenses')
 @section('content')
+@include('visa_expenses.partials.ticket_modal_assets')
 <section class="content-header">
     <div class="container-fluid">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">

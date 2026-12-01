@@ -636,6 +636,8 @@ $('body').on('click', '.show-modal', function () {
     $('.modal-dialog').addClass('modal-' + size);
   }
   $('#modalTopTitle').text(title);
+  // Reset ticket chrome; re-applied below if the loaded body is a visa ticket form.
+  $('#modalTop').removeClass('visa-expense-modal');
   loadHtmlInto($('#modalTopbody'), action, function (response, status, xhr) {
     unblock();
 
@@ -657,6 +659,10 @@ $('body').on('click', '.show-modal', function () {
         toastr.error(err.message);
       }
       return;
+    }
+
+    if ($('#modalTopbody .visa-expense-ticket-form').length) {
+      $('#modalTop').addClass('visa-expense-modal');
     }
 
     if (window.Helpers && typeof window.Helpers.initPasswordToggle === 'function') {
@@ -737,6 +743,7 @@ $('body').on('click', '.show-modal', function () {
 });
 
 $('#modalTop').on('hidden.bs.modal', function () {
+  $('#modalTop').removeClass('visa-expense-modal');
   // Keep module menu state while All Vouchers is open.
   if (!$('body').hasClass('voucher-panels-open')) {
     $('.layout-wrapper').removeClass('layout-menu-collapsed');

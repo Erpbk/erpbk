@@ -34,13 +34,14 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
 @endphp
 
 @include('partials.expense_panel_styles')
-<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261031-visa-tables">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261201-e0ecff">
 <style>
   .exp-panel .module-list .rl-tbox {
     max-height: none;
     border-radius: 12px;
-    border: 1px solid #BFDBFE;
-    overflow: hidden;
+    border: 1px solid #E0ECFF !important;
+    overflow: auto;
+    max-width: 100%;
     background: #fff;
   }
   .rider-prof .exp-panel {
@@ -226,18 +227,23 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
     padding: 0 16px 16px;
   }
   .rider-prof .rider-visa-card .rider-tw {
-    border: 1px solid #BFDBFE;
+    border: 1px solid #E0ECFF !important;
     border-radius: 12px;
     overflow: hidden;
     background: #fff;
+    max-width: 100%;
   }
   .rider-prof .rider-visa-card .rider-tw .module-list {
     margin: 0;
+    max-width: 100%;
   }
   .rider-prof .rider-visa-card .rider-tw .rl-tbox {
     border: 0 !important;
     border-radius: 0 !important;
+    overflow: auto !important;
+    max-width: 100%;
   }
+
 </style>
 
 <div class="content exp-panel">

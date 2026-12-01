@@ -540,8 +540,8 @@
     margin: 0;
     padding: 11px 12px;
     background: #F1F5F9;
-    border: 1px solid #BFDBFE;
-    border-top: 1px solid #CBD5E1;
+    border: 1px solid #E0ECFF !important;
+    border-top: 1px solid #E0ECFF !important;
     border-radius: 0 0 12px 12px;
     color: #334155;
   }
@@ -570,7 +570,7 @@
   }
   .rider-prof #rider-ledger-pager .rl-pg {
     appearance: none;
-    border: 1px solid #D7E3F4;
+    border: 1px solid #E0ECFF !important;
     background: #fff;
     color: #334155;
     border-radius: 6px;

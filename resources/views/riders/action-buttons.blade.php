@@ -75,7 +75,12 @@ $riderPendingDeletion = record_is_pending_deletion($riderModel);
         line-height: 1.25;
         cursor: pointer;
         box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
-        transition: background .15s ease, border-color .15s ease, color .15s ease;
+        transition:
+            background .2s ease,
+            border-color .2s ease,
+            color .2s ease,
+            box-shadow .2s ease,
+            transform .2s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .rider-prof .rider-profile-actions-grid .rider-btn::after,
@@ -96,21 +101,30 @@ $riderPendingDeletion = record_is_pending_deletion($riderModel);
     }
 
     .rider-prof .rider-profile-actions-grid .rider-btn:hover,
-    .rider-profile-actions-grid .rider-btn:hover,
+    .rider-profile-actions-grid .rider-btn:hover {
+        background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
+        color: #fff !important;
+        border-color: #1E4B8E !important;
+        box-shadow: 0 6px 16px rgba(30, 75, 142, 0.35) !important;
+        transform: translateY(-2px);
+    }
+
     .rider-prof .rider-profile-actions-grid .rider-btn:active,
     .rider-profile-actions-grid .rider-btn:active {
-        background: #2563EB !important;
+        background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
         color: #fff !important;
-        border-color: #2563EB !important;
-        box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
-        transform: none;
+        border-color: #1E4B8E !important;
+        box-shadow: 0 2px 8px rgba(30, 75, 142, 0.2) !important;
+        transform: translateY(0) scale(0.97);
     }
 
     .rider-prof .rider-profile-actions-grid .rider-btn:hover::after,
-    .rider-profile-actions-grid .rider-btn:hover::after {
-        border-bottom-color: #1D4ED8;
-        border-left-color: #1D4ED8;
-        border-right-color: #1D4ED8;
+    .rider-profile-actions-grid .rider-btn:hover::after,
+    .rider-prof .rider-profile-actions-grid .rider-btn:active::after,
+    .rider-profile-actions-grid .rider-btn:active::after {
+        border-bottom-color: #1E3A8A;
+        border-left-color: #1E3A8A;
+        border-right-color: #1E3A8A;
     }
 
     .rider-prof .rider-profile-actions-grid .rider-btn i,

@@ -16,8 +16,8 @@
   --link: #2563EB;
   --text: #0F1E36;
   --muted: #51627F;
-  --line: #EEF2F8;
-  --border: #BFDBFE;
+  --line: #E0ECFF;
+  --border: #E0ECFF;
   --soft: #F7F9FD;
   --ink: #0F1E36;
   color: var(--text);
@@ -216,7 +216,12 @@
   color: #2563EB !important;
   box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
   cursor: pointer;
-  transition: background .15s ease, border-color .15s ease, color .15s ease;
+  transition:
+    background .2s ease,
+    border-color .2s ease,
+    color .2s ease,
+    box-shadow .2s ease,
+    transform .2s cubic-bezier(0.22, 1, 0.36, 1);
   appearance: none;
   -webkit-appearance: none;
 }
@@ -233,17 +238,29 @@
   border-right: 1.5px solid #2563EB;
   border-radius: 0 0 10px 10px;
   pointer-events: none;
-  transition: border-color .15s ease;
+  transition: border-color .2s ease;
 }
+
 .rider-prof .entity-view-card-camera:hover {
-  background: #2563EB !important;
-  border-color: #2563EB !important;
+  background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
+  border-color: #1E4B8E !important;
   color: #fff !important;
+  box-shadow: 0 6px 16px rgba(30, 75, 142, 0.35);
+  transform: translateY(-2px);
 }
-.rider-prof .entity-view-card-camera:hover::after {
-  border-bottom-color: #1D4ED8;
-  border-left-color: #1D4ED8;
-  border-right-color: #1D4ED8;
+
+.rider-prof .entity-view-card-camera:active {
+  background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
+  border-color: #1E4B8E !important;
+  color: #fff !important;
+  transform: translateY(0) scale(0.97);
+  box-shadow: 0 2px 8px rgba(30, 75, 142, 0.2);
+}
+.rider-prof .entity-view-card-camera:hover::after,
+.rider-prof .entity-view-card-camera:active::after {
+  border-bottom-color: #1E3A8A;
+  border-left-color: #1E3A8A;
+  border-right-color: #1E3A8A;
 }
 .rider-prof .entity-view-card-camera i {
   font-size: 18px !important;
@@ -744,7 +761,7 @@
 .rider-prof .rider-info-section .rider-info-group > .card,
 .rider-prof .rider-info-section [data-rfp-entity="rider"] > .card {
   background: #fff !important;
-  border: 1px solid #E2E8F2 !important;
+  border: 1px solid #E0ECFF !important;
   border-top: 0 !important;
   border-radius: 10px !important;
   box-shadow: none !important;
@@ -760,16 +777,16 @@
 }
 .rider-prof .rider-info-section .rider-info-group > .card > .card-header,
 .rider-prof .rider-info-section [data-rfp-entity="rider"] > .card > .card-header {
-  background: linear-gradient(90deg, var(--navy), var(--blue)) !important;
+  background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
   color: #fff !important;
   border: 0 !important;
-  border-left: 4px solid var(--gold) !important;
+  border-left: 5px solid #F2A900 !important;
   border-radius: 0 !important;
-  padding: 8px 14px !important;
+  padding: 10px 16px !important;
   min-height: 0 !important;
-  font-size: 12px !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.06em !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0 !important;
 }
 
 .rider-prof .rider-info-section .rider-info-group > .card > .card-header .rider-hic,
@@ -780,9 +797,9 @@
 .rider-prof .rider-info-section .rider-info-group > .card > .card-header b,
 .rider-prof .rider-info-section [data-rfp-entity="rider"] > .card > .card-header b {
   color: #fff !important;
-  font-size: 12px !important;
-  letter-spacing: 0.06em !important;
-  text-transform: uppercase !important;
+  font-size: 14px !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
 }
 
 /* Strict 4-column information grid like demo .ifields */
@@ -1113,7 +1130,7 @@
 .rider-prof .rider-mcard,
 .rider-prof .card.rider-mcard {
   background: var(--bs-body-bg, #f8f7fa) !important;
-  border: 1px solid #E2E8F2 !important;
+  border: 1px solid #E0ECFF !important;
   border-radius: 12px !important;
   overflow: hidden;
   box-shadow: none !important;
@@ -1133,7 +1150,7 @@
   align-items: center;
   gap: 16px;
   padding: 14px 18px;
-  background: linear-gradient(100deg, #2F5FCF 0%, #3B7BE6 55%, #7AB0F5 100%);
+  background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%);
   border-left: 5px solid #F2A900;
   border-radius: 12px;
   position: relative;
@@ -1206,8 +1223,8 @@
   display: flex !important;
   align-items: center !important;
   gap: 8px !important;
-  padding: 8px 14px !important;
-  background: linear-gradient(100deg, #2F5FCF 0%, #3B7BE6 55%, #7AB0F5 100%) !important;
+  padding: 10px 16px !important;
+  background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
   border: 0 !important;
   border-left: 5px solid #F2A900 !important;
   border-radius: 0 !important;
@@ -1361,7 +1378,7 @@
   max-width: 100% !important;
   margin: 0 !important;
   padding: 0 !important;
-  border: 1px solid #BFDBFE !important;
+  border: 1px solid #E0ECFF !important;
   border-radius: 12px !important;
   overflow: hidden !important;
 }
@@ -1411,10 +1428,13 @@
   box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
 }
 
-.rider-prof .rider-subtabs .rider-subtabs-acts .rider-btn:hover {
-  background: #2563EB !important;
-  border-color: #2563EB !important;
+.rider-prof .rider-subtabs .rider-subtabs-acts .rider-btn:hover,
+.rider-prof .rider-subtabs .rider-subtabs-acts .rider-btn:active,
+.rider-prof .rider-subtabs .rider-subtabs-acts .rider-btn.is-open {
+  background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
+  border-color: #1E4B8E !important;
   color: #fff !important;
+  box-shadow: 0 4px 14px rgba(30, 75, 142, 0.4) !important;
 }
 
 .rider-prof .rider-subtabs .rider-subtabs-acts .rider-btn::after {
@@ -1522,9 +1542,15 @@
   text-decoration: none;
   box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
   cursor: pointer;
-  transition: background .15s ease, border-color .15s ease, color .15s ease;
+  transition:
+    background .2s ease,
+    border-color .2s ease,
+    color .2s ease,
+    box-shadow .2s ease,
+    transform .2s cubic-bezier(0.22, 1, 0.36, 1);
   appearance: none;
   -webkit-appearance: none;
+  will-change: transform;
 }
 
 .rider-prof .rider-form-footer {
@@ -1542,11 +1568,13 @@
 .rider-prof .rider-btn > .fas {
   display: inline-block !important;
   font-size: 18px !important;
+  font-weight: 600 !important;
   line-height: 1 !important;
   opacity: 1 !important;
   visibility: visible !important;
   flex-shrink: 0;
   color: #2563EB !important;
+  transition: transform .2s ease, color .2s ease;
 }
 
 .rider-prof .rider-btn > i::before,
@@ -1580,16 +1608,42 @@
   transition: border-color .15s ease;
 }
 
-.rider-prof .rider-btn:hover {
-  background: #2563EB !important;
-  border-color: #2563EB !important;
+.rider-prof .rider-btn:hover,
+.rider-prof .rider-btn.is-open,
+.rider-prof .rider-btn.active,
+.rider-prof button.rider-btn:hover,
+.rider-prof a.rider-btn:hover {
+  background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
+  border-color: #1E4B8E !important;
   color: #fff !important;
+  box-shadow: 0 6px 16px rgba(30, 75, 142, 0.35);
+  transform: translateY(-2px);
 }
 
-.rider-prof .rider-btn:hover::after {
-  border-bottom-color: #1D4ED8;
-  border-left-color: #1D4ED8;
-  border-right-color: #1D4ED8;
+.rider-prof .rider-btn:active,
+.rider-prof button.rider-btn:active,
+.rider-prof a.rider-btn:active {
+  background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
+  border-color: #1E4B8E !important;
+  color: #fff !important;
+  transform: translateY(0) scale(0.97);
+  box-shadow: 0 2px 8px rgba(30, 75, 142, 0.2);
+}
+
+.rider-prof .rider-btn:hover > i,
+.rider-prof .rider-btn:hover > .ti,
+.rider-prof .rider-btn:hover > .fa,
+.rider-prof .rider-btn:hover > .fas {
+  transform: scale(1.08);
+}
+
+.rider-prof .rider-btn:hover::after,
+.rider-prof .rider-btn:active::after,
+.rider-prof .rider-btn.is-open::after,
+.rider-prof .rider-btn.active::after {
+  border-bottom-color: #1E3A8A;
+  border-left-color: #1E3A8A;
+  border-right-color: #1E3A8A;
 }
 
 .rider-prof .rider-btn:hover > i,
@@ -1599,7 +1653,19 @@
 .rider-prof .rider-btn:hover > i::before,
 .rider-prof .rider-btn:hover > .ti::before,
 .rider-prof .rider-btn:hover > .fa::before,
-.rider-prof .rider-btn:hover > .fas::before {
+.rider-prof .rider-btn:hover > .fas::before,
+.rider-prof .rider-btn:active > i,
+.rider-prof .rider-btn:active > .ti,
+.rider-prof .rider-btn:active > .fa,
+.rider-prof .rider-btn:active > .fas,
+.rider-prof .rider-btn:active > i::before,
+.rider-prof .rider-btn:active > .ti::before,
+.rider-prof .rider-btn:active > .fa::before,
+.rider-prof .rider-btn:active > .fas::before,
+.rider-prof .rider-btn.is-open > i,
+.rider-prof .rider-btn.is-open > .ti,
+.rider-prof .rider-btn.is-open > i::before,
+.rider-prof .rider-btn.is-open > .ti::before {
   color: #fff !important;
 }
 
@@ -1743,8 +1809,10 @@
 /* Tables — continuous outer frame + clean inner grid (demo .tw / .t) */
 .rider-prof .rider-tw,
 .rider-prof .rider-mbody .table-responsive,
-.rider-prof .rider-mcard .table-responsive {
-  border: 1px solid #BFDBFE !important;
+.rider-prof .rider-mcard .table-responsive,
+.rider-prof .rl-tbox,
+.rider-prof .module-list .rl-tbox {
+  border: 1px solid #E0ECFF !important;
   border-radius: 12px !important;
   overflow: hidden !important;
   min-height: 0;
@@ -1774,7 +1842,9 @@
 
 .rider-prof .rider-mcard .table thead th,
 .rider-prof .rider-tw .table thead th,
-.rider-prof .rider-mbody .table thead th {
+.rider-prof .rider-mbody .table thead th,
+.rider-prof .rl-tbox thead th,
+.rider-prof .module-list .rl-tbox thead th {
   background: #F7F8FA !important;
   color: #1F2937 !important;
   font-size: 12px !important;
@@ -1784,8 +1854,8 @@
   padding: 13px 10px !important;
   border-top: 0 !important;
   border-left: 0 !important;
-  border-bottom: 1px solid #E5E9F0 !important;
-  border-right: 1px solid #EEF1F5 !important;
+  border-bottom: 1px solid #E0ECFF !important;
+  border-right: 1px solid #E0ECFF !important;
   text-align: center;
   white-space: nowrap;
   vertical-align: middle;
@@ -1793,27 +1863,36 @@
 
 .rider-prof .rider-mcard .table thead th:last-child,
 .rider-prof .rider-tw .table thead th:last-child,
-.rider-prof .rider-mbody .table thead th:last-child {
+.rider-prof .rider-mbody .table thead th:last-child,
+.rider-prof .rl-tbox thead th:last-child,
+.rider-prof .module-list .rl-tbox thead th:last-child {
   border-right: 0 !important;
 }
 
 .rider-prof .rider-mcard .table tbody td,
 .rider-prof .rider-tw .table tbody td,
-.rider-prof .rider-mbody .table tbody td {
+.rider-prof .rider-mbody .table tbody td,
+.rider-prof .rl-tbox td,
+.rider-prof .module-list .rl-tbox td,
+.rider-prof .rl-tbox table > :not(caption) > * > td,
+.rider-prof .module-list .rl-tbox table > :not(caption) > * > td {
   padding: 11px 10px !important;
   border-top: 0 !important;
   border-left: 0 !important;
-  border-bottom: 1px solid #EEF2F8 !important;
-  border-right: 1px solid #EEF1F5 !important;
+  border-bottom: 1px solid #E0ECFF !important;
+  border-right: 1px solid #E0ECFF !important;
   text-align: center;
   background: #fff;
   white-space: nowrap;
   vertical-align: middle;
+  box-shadow: none !important;
 }
 
 .rider-prof .rider-mcard .table tbody td:last-child,
 .rider-prof .rider-tw .table tbody td:last-child,
-.rider-prof .rider-mbody .table tbody td:last-child {
+.rider-prof .rider-mbody .table tbody td:last-child,
+.rider-prof .rl-tbox td:last-child,
+.rider-prof .module-list .rl-tbox td:last-child {
   border-right: 0 !important;
 }
 
@@ -1908,8 +1987,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  background: linear-gradient(100deg, #2F5FCF 0%, #3B7BE6 55%, #7AB0F5 100%);
-  border: 1px solid #2F5FCF;
+  background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%);
+  border: 1px solid #1E4B8E;
   border-top: 2px solid #F2A900;
   border-radius: 0 0 12px 12px;
   margin-top: -1px;
@@ -1939,12 +2018,12 @@
 .rider-prof .rider-info-section > .card.mb-3 > .card-header,
 .rider-prof .rider-info-section > .card.mb-6 > .card-header,
 .rider-prof .rider-docs-card > .rider-docs-header {
-  background: linear-gradient(100deg, #2F5FCF 0%, #3B7BE6 55%, #7AB0F5 100%) !important;
+  background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
   border: 0 !important;
   border-left: 5px solid #F2A900 !important;
   border-radius: 0 !important;
   padding: 14px 18px !important;
-  color: #0F1E36 !important;
+  color: #fff !important;
   position: relative;
   overflow: hidden;
 }
@@ -1970,7 +2049,7 @@
 .rider-prof .rider-info-section > .card.mb-3 > .card-header h5,
 .rider-prof .rider-info-section > .card.mb-6 > .card-header h5,
 .rider-prof .rider-docs-title {
-  color: #0F1E36 !important;
+  color: #fff !important;
   font-size: 17px !important;
   font-weight: 800 !important;
   text-transform: none !important;
@@ -1982,14 +2061,14 @@
 .rider-prof .rider-info-section > .card.mb-3,
 .rider-prof .rider-info-section > .card.mb-6,
 .rider-prof .rider-docs-card {
-  border: 1px solid #E2E8F2 !important;
+  border: 1px solid #E0ECFF !important;
   border-radius: 12px !important;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06) !important;
   overflow: hidden;
 }
 
 .rider-prof .rider-docs-subtitle {
-  color: #1E293B !important;
+  color: rgba(255, 255, 255, 0.9) !important;
   font-size: 11px !important;
 }
 
@@ -2058,14 +2137,14 @@
 
 /* Activities page overrides inside profile */
 .rider-prof .rider-activities-page .card-header {
-  background: linear-gradient(100deg, #2F5FCF 0%, #3B7BE6 55%, #7AB0F5 100%) !important;
+  background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
   border-bottom: 0 !important;
   border-left: 5px solid #F2A900 !important;
   padding: 14px 18px !important;
 }
 
 .rider-prof .rider-activities-page .card-action-title {
-  color: #0F1E36 !important;
+  color: #fff !important;
   font-size: 17px !important;
   font-weight: 800 !important;
   text-transform: none !important;
@@ -2073,7 +2152,7 @@
 }
 
 .rider-prof .rider-activities-page .card {
-  border: 1px solid #E2E8F2 !important;
+  border: 1px solid #E0ECFF !important;
   border-radius: 12px !important;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06) !important;
   overflow: hidden;
@@ -2130,12 +2209,12 @@
 }
 
 .rider-prof .exp-card {
-  border: 1px solid #E2E8F2 !important;
+  border: 1px solid #E0ECFF !important;
   border-radius: 12px !important;
   box-shadow: 0 2px 10px rgba(0,0,0,.06) !important;
 }
 .rider-prof .exp-card .section-header {
-  background: linear-gradient(100deg, #2F5FCF 0%, #3B7BE6 55%, #7AB0F5 100%) !important;
+  background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
   border-bottom: 0 !important;
   border-left: 5px solid #F2A900 !important;
   padding: 14px 18px !important;
@@ -2164,7 +2243,7 @@
   z-index: 1;
 }
 .rider-prof .exp-card .section-header h5 {
-  color: #0F1E36 !important;
+  color: #fff !important;
   font-size: 17px !important;
   font-weight: 800 !important;
   text-transform: none !important;
@@ -2230,7 +2309,7 @@
 .rider-prof .rider-dt-body ul { margin: 0 0 8px; padding-left: 18px; font-size: 13px; line-height: 1.75; }
 .rider-prof .rider-dt-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 8px; }
 .rider-prof .rider-dt-table th,
-.rider-prof .rider-dt-table td { padding: 8px 10px; border-bottom: 1px solid #EEF1F5; vertical-align: top; text-align: left; }
+.rider-prof .rider-dt-table td { padding: 8px 10px; border-bottom: 1px solid #E0ECFF; vertical-align: top; text-align: left; }
 .rider-prof .rider-dt-table th { background: #F7F8FA; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
 .rider-prof .rider-dt-table td:first-child { width: 28%; font-weight: 600; color: #1E293B; }
 .rider-prof .rider-dt-sw {
@@ -2501,3 +2580,79 @@
   font-size: 13px; z-index: 1200; opacity: 0; transition: opacity .2s;
 }
 .rider-toast.show { opacity: 1; }
+
+/* —— Unified profile section headers (all tabs) —— */
+.rider-prof .card > .card-header,
+.rider-prof .rider-mhdr,
+.rider-prof .rider-docs-header,
+.rider-prof .section-header,
+.rider-prof .exp-card .section-header {
+  background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
+  border-left: 5px solid #F2A900 !important;
+  color: #fff !important;
+}
+
+.rider-prof .card > .card-header b,
+.rider-prof .card > .card-header h5,
+.rider-prof .card > .card-header .card-action-title,
+.rider-prof .card > .card-header .rider-htt b,
+.rider-prof .rider-mhdr .rider-htt b,
+.rider-prof .rider-docs-title,
+.rider-prof .section-header h5,
+.rider-prof .exp-card .section-header h5 {
+  color: #fff !important;
+}
+
+.rider-prof .card > .card-header .rider-htt span,
+.rider-prof .rider-mhdr .rider-htt span,
+.rider-prof .rider-docs-subtitle,
+.rider-prof .section-header small,
+.rider-prof .section-header .text-muted {
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rider-prof .rider-btn,
+  .rider-prof button.rider-btn,
+  .rider-prof a.rider-btn,
+  .rider-prof .entity-view-card-camera {
+    transition: background .15s ease, border-color .15s ease, color .15s ease !important;
+  }
+  .rider-prof .rider-btn:hover,
+  .rider-prof .rider-btn:active,
+  .rider-prof .entity-view-card-camera:hover,
+  .rider-prof .entity-view-card-camera:active {
+    transform: none !important;
+  }
+}
+
+/* Unified rider-module border color */
+.rider-prof .rider-tw,
+.rider-prof .table-responsive,
+.rider-prof .rl-tbox,
+.rider-prof .module-list .rl-tbox,
+.rider-prof .rider-email-scroll,
+.rider-prof .exp-card,
+.rider-prof .rider-mcard,
+.rider-prof .rl-pager,
+.rider-prof .global-pagination-container,
+.rider-prof .demo-pager,
+.rider-prof .rider-inv-pager {
+  border-color: #E0ECFF !important;
+}
+
+.rider-prof table thead th,
+.rider-prof table tbody td,
+.rider-prof .rl-tbox thead th,
+.rider-prof .rl-tbox td,
+.rider-prof .module-list .rl-tbox thead th,
+.rider-prof .module-list .rl-tbox td {
+  border-right-color: #E0ECFF !important;
+  border-bottom-color: #E0ECFF !important;
+}
+
+.rider-prof .rl-pg:not(.cur):not(.disabled),
+.rider-prof .rl-per-page,
+.rider-prof .gp-per-page {
+  border-color: #E0ECFF !important;
+}

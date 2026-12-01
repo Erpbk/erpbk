@@ -641,7 +641,7 @@
         @if(!empty($narration) && $narration !== '—')
         <div class="rpv-box">
             <div class="rpv-box-title">Narration / Description</div>
-            <div class="rpv-box-body">{{ $narration }}</div>
+            <div class="rpv-box-body">{!! $narration !!}</div>
         </div>
         @endif
 

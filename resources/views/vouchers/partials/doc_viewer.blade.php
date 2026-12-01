@@ -63,8 +63,64 @@
     return m ? m[1] : '';
   }
 
-  function closeViewer() {
+  function ensureViewerMarkup() {
     var ov = document.getElementById('vcDocViewer');
+    if (ov) return ov;
+    ov = document.createElement('div');
+    ov.className = 'vc-docv';
+    ov.id = 'vcDocViewer';
+    ov.hidden = true;
+    ov.setAttribute('aria-hidden', 'true');
+    ov.innerHTML =
+      '<div class="vc-docv-panel" role="dialog" aria-modal="true" aria-labelledby="vcDocVTitle">' +
+        '<div class="vc-docv-hd">' +
+          '<div class="vc-docv-hd-l">' +
+            '<span class="vc-docv-ico" aria-hidden="true">' +
+              '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">' +
+                '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>' +
+                '<path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>' +
+              '</svg>' +
+            '</span>' +
+            '<div class="vc-docv-titles">' +
+              '<div class="vc-docv-name" id="vcDocVTitle">Document</div>' +
+              '<div class="vc-docv-meta" id="vcDocVMeta"></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="vc-docv-hd-r">' +
+            '<a href="#" class="vc-docv-dl" id="vcDocVDownload" download target="_blank" rel="noopener">Download</a>' +
+            '<button type="button" class="vc-docv-x" id="vcDocVClose" aria-label="Close">&times;</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="vc-docv-body" id="vcDocVBody"></div>' +
+        '<div class="vc-docv-note" id="vcDocVNote" hidden></div>' +
+      '</div>';
+    document.body.appendChild(ov);
+    return ov;
+  }
+
+  /** Keep a single overlay on <body> so AJAX panel reloads never destroy it. */
+  function getViewer() {
+    ensureViewerMarkup();
+    var nodes = document.querySelectorAll('.vc-docv');
+    var ov = null;
+    Array.prototype.forEach.call(nodes, function (el) {
+      if (!ov) {
+        ov = el;
+        if (!ov.id) ov.id = 'vcDocViewer';
+      } else {
+        el.parentNode && el.parentNode.removeChild(el);
+      }
+    });
+    if (ov && ov.parentElement !== document.body) {
+      document.body.appendChild(ov);
+    }
+    return ov;
+  }
+
+  getViewer();
+
+  function closeViewer() {
+    var ov = getViewer();
     if (!ov) return;
     ov.classList.remove('open');
     ov.setAttribute('hidden', 'hidden');
@@ -85,11 +141,8 @@
   }
 
   function openViewer(opts) {
-    var ov = document.getElementById('vcDocViewer');
+    var ov = getViewer();
     if (!ov) return;
-    if (ov.parentElement !== document.body) {
-      document.body.appendChild(ov);
-    }
     var url = String((opts && opts.url) || '');
     if (!url) return;
     var name = String((opts && opts.name) || 'Document');
@@ -153,8 +206,10 @@
       closeViewer();
       return;
     }
-    var a = e.target.closest && e.target.closest('.js-vc-doc-view, a.vc-fbtn');
+    var a = e.target.closest && e.target.closest('.js-vc-doc-view');
     if (!a) return;
+    // List "File" buttons use show-voucher-panel; only explicit doc-view links open the popup.
+    if (a.classList.contains('show-voucher-panel') || a.classList.contains('show-modal')) return;
     var url = a.getAttribute('data-file-url') || a.getAttribute('href');
     if (!url || url === '#' || url.indexOf('javascript:') === 0) return;
     e.preventDefault();

@@ -234,7 +234,7 @@
     letter-spacing: .02em;
   }
   .rider-prof .rider-email-panel .rider-email-scroll {
-    border: 1px solid #E3EAF6;
+    border: 1px solid #E0ECFF !important;
     border-radius: 12px;
     overflow: hidden;
     background: #fff;
@@ -262,7 +262,7 @@
   }
   .rider-prof .rider-email-table tbody td {
     padding: 13px 16px !important;
-    border-top: 1px solid #E3EAF6 !important;
+    border-top: 1px solid #E0ECFF !important;
     border-bottom: 0 !important;
     border-right: 0 !important;
     border-left: 0 !important;
@@ -343,7 +343,7 @@
     width: 34px;
     height: 34px;
     border-radius: 9px;
-    border: 1px solid #BFDBFE;
+    border: 1px solid #E0ECFF !important;
     background: #fff;
     color: #2563EB;
     text-decoration: none;

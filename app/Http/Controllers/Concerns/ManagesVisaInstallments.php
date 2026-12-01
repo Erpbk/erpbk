@@ -2429,9 +2429,9 @@ trait ManagesVisaInstallments
                 'billing_month' => $billingMonth,
                 'payment_type' => 1,
                 'voucher_type' => $this->installmentVoucherType(),
-                'remarks' => $this->installmentVoucherRemarksPrefix() . $categorySuffix . ' - <b>Installment ' . $installmentNumber . ' of '
-                    . ($numberOfInstallments + $existingInstallmentCount) . '</b>'
-                    . ' (Amount: <b>' . number_format($installmentAmount, 2) . '</b>)',
+                'remarks' => $this->installmentVoucherRemarksPrefix() . $categorySuffix . ' - Installment ' . $installmentNumber . ' of '
+                    . ($numberOfInstallments + $existingInstallmentCount)
+                    . ' (Amount: ' . number_format($installmentAmount, 2) . ')',
                 'amount' => $installmentAmount,
                 'reference_number' => $referenceNumber,
                 'Created_By' => auth()->user()->id ?? null,

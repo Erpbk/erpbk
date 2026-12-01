@@ -1,10 +1,55 @@
-@push('third_party_stylesheets')
-@endpush
 @php
 $vf = static fn (string $f): bool => field_visible('visaexpense', $f);
 $__companySlug = \App\Support\CompanyRouteContext::slug();
 $voucherEditDeleteFlags = \App\Models\VoucherType::getEditDeleteFlagsByModule('vouchers');
 @endphp
+<style>
+  #visa-expenses-inline-edit-scope .rl-tbox {
+    overflow: auto;
+    max-width: 100%;
+  }
+  #visaExpensesDataTable {
+    min-width: 980px;
+  }
+  #visaExpensesDataTable th.rl-pin-status,
+  #visaExpensesDataTable td.rl-pin-status,
+  #visaExpensesDataTable th.rl-pin-action,
+  #visaExpensesDataTable td.rl-pin-action {
+    position: sticky;
+    z-index: 4;
+    background: #fff;
+  }
+  #visaExpensesDataTable thead th.rl-pin-status,
+  #visaExpensesDataTable thead th.rl-pin-action {
+    z-index: 6;
+    background: var(--rl-head, #eff6ff);
+  }
+  #visaExpensesDataTable tbody tr:nth-child(even) td.rl-pin-status,
+  #visaExpensesDataTable tbody tr:nth-child(even) td.rl-pin-action {
+    background: var(--rl-zebra, #f8fafc);
+  }
+  #visaExpensesDataTable tbody tr:hover td.rl-pin-status,
+  #visaExpensesDataTable tbody tr:hover td.rl-pin-action {
+    background: var(--rl-hover, #f1f5f9);
+  }
+  #visaExpensesDataTable tbody tr.table-warning td.rl-pin-status,
+  #visaExpensesDataTable tbody tr.table-warning td.rl-pin-action {
+    background: #fff3cd;
+  }
+  #visaExpensesDataTable th.rl-pin-action,
+  #visaExpensesDataTable td.rl-pin-action {
+    right: 0;
+    min-width: 88px;
+    width: 88px;
+    box-shadow: -6px 0 10px -8px rgba(15, 30, 54, 0.22);
+  }
+  #visaExpensesDataTable th.rl-pin-status,
+  #visaExpensesDataTable td.rl-pin-status {
+    right: 88px;
+    min-width: 120px;
+    box-shadow: -6px 0 10px -8px rgba(15, 30, 54, 0.16);
+  }
+</style>
 <div class="module-list" id="visa-expenses-inline-edit-scope">
    <div class="d-flex justify-content-end mb-2 px-1 js-visa-expense-delete-toolbar">
       @can('visa_expense_entries_delete')
@@ -29,8 +74,8 @@ $voucherEditDeleteFlags = \App\Models\VoucherType::getEditDeleteFlagsByModule('v
             @if($vf('amount'))<th title="Amount" class="sorting" tabindex="0">Amount <span class="ar">⇅</span></th>@endif
             @if($vf('expiry_date'))<th title="Expiry Date" class="sorting" tabindex="0">Expiry Date <span class="ar">⇅</span></th>@endif
             <th title="File" class="nosort">File</th>
-            @if($vf('payment_status'))<th title="Payment Status" class="sorting" tabindex="0">Payment Status <span class="ar">⇅</span></th>@endif
-            <th title="Action" class="nosort" width="120px">Action</th>
+            @if($vf('payment_status'))<th title="Payment Status" class="sorting rl-pin-status" tabindex="0">Payment Status <span class="ar">⇅</span></th>@endif
+            <th title="Action" class="nosort rl-pin-action" width="120px">Action</th>
          </tr>
       </thead>
       <tbody id="rlBody">
@@ -176,26 +221,29 @@ $voucherEditDeleteFlags = \App\Models\VoucherType::getEditDeleteFlagsByModule('v
             </td>@endif
             <td>
                @php
-               $attachedVouchers = $r->vouchers->filter(fn ($v) => filled($v->attach_file));
+               $viewableVouchers = $r->vouchers->filter(fn ($v) => filled($v->attach_file));
                @endphp
-               @if($attachedVouchers->isNotEmpty())
+               @if($viewableVouchers->isNotEmpty())
                <div class="d-inline-flex flex-wrap align-items-center justify-content-center gap-1">
-                  @foreach($attachedVouchers as $attachedVoucher)
+                  @foreach($viewableVouchers as $attachedVoucher)
                   @php
+                  $voucherNumber = $attachedVoucher->voucher_type . '-' . str_pad((string) $attachedVoucher->id, 4, '0', STR_PAD_LEFT);
                   $attachPath = ltrim((string) $attachedVoucher->attach_file, '/');
                   $attachUrl = str_contains($attachPath, '/')
-                  ? url('storage/' . $attachPath)
-                  : url('storage/vouchers/' . $attachPath);
+                     ? url('storage/' . $attachPath)
+                     : url('storage/vouchers/' . $attachPath);
                   $attachName = basename($attachPath);
-                  $attachExt = strtolower(pathinfo($attachName, PATHINFO_EXTENSION));
-                  $isImage = in_array($attachExt, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true);
                   @endphp
                   <a href="{{ $attachUrl }}"
-                     class="btn btn-sm btn-outline-primary"
-                     target="_blank"
+                     class="btn btn-sm btn-outline-primary js-vc-doc-view"
+                     rel="noopener"
+                     data-file-url="{{ $attachUrl }}"
+                     data-file-name="{{ $attachName }}"
+                     data-file-meta="{{ $voucherNumber }}"
+                     data-file-context="{{ $voucherNumber }}"
                      title="{{ $attachName }}">
-                     <i class="fa {{ $isImage ? 'fa-file-image' : 'fa-file' }}"></i>
-                     @if($attachedVouchers->count() === 1)
+                     <i class="fa fa-file"></i>
+                     @if($viewableVouchers->count() === 1)
                      View
                      @endif
                   </a>
@@ -205,14 +253,14 @@ $voucherEditDeleteFlags = \App\Models\VoucherType::getEditDeleteFlagsByModule('v
                <span class="text-muted">-</span>
                @endif
             </td>
-            @if($vf('payment_status'))<td>
+            @if($vf('payment_status'))<td class="rl-pin-status">
                @if($isPaidExpense)
                <span class="badge-payment-paid">Paid</span>
                @else
                <span class="badge-payment-unpaid">Unpaid</span>
                @endif
             </td>@endif
-            <td>
+            <td class="rl-pin-action">
                @if($expensePendingDeletion)
                @include('delete_requests._locked_cell', ['model' => $r])
                @elseif($voucherPendingDeletion)

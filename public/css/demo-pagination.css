@@ -18,7 +18,7 @@
   margin: 10px 0 0 !important;
   padding: 6px 10px !important;
   background: #fff !important;
-  border: 1px solid #D7E3F4 !important;
+  border: 1px solid #E0ECFF !important;
   border-radius: 8px !important;
   box-shadow: none !important;
   float: none !important;
@@ -60,7 +60,7 @@
   min-width: 52px;
   width: auto !important;
   padding: 0 22px 0 8px !important;
-  border: 1px solid #C9D7EA !important;
+  border: 1px solid #E0ECFF !important;
   border-radius: 6px !important;
   background: #fff !important;
   color: #2563EB !important;
@@ -145,7 +145,7 @@
   box-sizing: border-box;
   background: #fff !important;
   color: #2563EB !important;
-  border: 1px solid #D5DEE9 !important;
+  border: 1px solid #E0ECFF !important;
   border-radius: 6px !important;
   font-size: 12px !important;
   font-weight: 600 !important;
@@ -176,7 +176,7 @@
 .rider-inv-pager .page-item.disabled .page-link {
   color: #94A3B8 !important;
   background: #fff !important;
-  border-color: #E2E8F0 !important;
+  border-color: #E0ECFF !important;
   cursor: default !important;
   pointer-events: none !important;
   opacity: 1 !important;

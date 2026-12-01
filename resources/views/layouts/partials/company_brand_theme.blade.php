@@ -275,8 +275,7 @@
     background-color: {{ $themePrimarySoft }};
   }
 
-  /* —— Sidebar / menu —— */
-  .bg-menu-theme.menu-vertical .menu-item.active > .menu-link:not(.menu-toggle),
+  /* —— Sidebar / menu (horizontal keeps brand fill; vertical uses custom.css redesign) —— */
   .bg-menu-theme.menu-horizontal .menu-inner > .menu-item.active > .menu-link.menu-toggle {
     background: linear-gradient(72.47deg, {{ $themePrimary }} 22.16%, {{ $themeSecondary }} 76.47%) !important;
     box-shadow: 0px 2px 6px 0px rgba({{ $themePrimaryRgb }}, 0.35) !important;
@@ -288,20 +287,15 @@
     color: {{ $themePrimary }} !important;
   }
 
-  .menu-vertical .menu-item.active > .menu-link:not(.menu-toggle),
-  .menu-vertical .menu-item.active > .menu-link.menu-toggle {
-    color: {{ $themePrimary }};
+  .bg-menu-theme.menu-vertical .menu-inner > .menu-item.open > .menu-link.menu-toggle {
+    background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
+    box-shadow: 0 6px 16px rgba(30, 75, 142, 0.35), inset 3px 0 0 #F2A900 !important;
+    color: #fff !important;
   }
 
-  .layout-wrapper:not(.layout-horizontal) .bg-menu-theme .menu-inner > .menu-item.active:before,
-  .layout-menu-fixed .menu-vertical .menu-item.active > .menu-link:not(.menu-toggle)::before,
-  .menu-vertical .menu-item.active > .menu-link:not(.menu-toggle)::before {
-    background: {{ $themePrimary }} !important;
-  }
-
-  .bg-menu-theme .menu-inner .menu-item.open > .menu-link.menu-toggle,
-  .bg-menu-theme .menu-inner .menu-item.active > .menu-link.menu-toggle {
-    color: {{ $themePrimary }} !important;
+  .bg-menu-theme.menu-vertical .menu-inner > .menu-item.open > .menu-link.menu-toggle .menu-icon,
+  .bg-menu-theme.menu-vertical .menu-inner > .menu-item.open > .menu-link.menu-toggle div {
+    color: #fff !important;
   }
 
   /* —— Links —— */

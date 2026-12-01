@@ -49,7 +49,18 @@
       @if($vf('updated_by'))<td>{{ \App\Helpers\Common::UserName($voucher->Updated_By) }}</td>@endif
       @if($vf('attach_file'))<td>
         @if($voucher->attach_file)
-        <a href="{{ url('storage/vouchers/' . $voucher->attach_file) }}" class="btn btn-sm btn-outline-primary" target="_blank">
+        @php
+          $expAttachUrl = url('storage/vouchers/' . ltrim((string) $voucher->attach_file, '/'));
+          $expAttachName = basename((string) $voucher->attach_file);
+        @endphp
+        <a href="{{ $expAttachUrl }}"
+           class="btn btn-sm btn-outline-primary js-vc-doc-view"
+           rel="noopener"
+           data-file-url="{{ $expAttachUrl }}"
+           data-file-name="{{ $expAttachName }}"
+           data-file-meta="{{ $voucherId }}"
+           data-file-context="{{ $voucherId }}"
+           title="{{ $expAttachName }}">
           <i class="fa fa-file"></i> View
         </a>
         @else

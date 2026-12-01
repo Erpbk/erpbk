@@ -27,7 +27,7 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}">
-<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261201-acts2">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261201-allhov">
 @endpush
 
 @section('content')
@@ -106,9 +106,6 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
       <div class="rl-tb-left">
         <div class="rl-dd">
           <button type="button" class="rl-btn" id="actBtn" aria-haspopup="true" aria-expanded="false">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
             Actions
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" id="chev">
               <path d="m6 9 6 6 6-6" />
@@ -390,9 +387,12 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
         const menu = document.getElementById('actMenu');
         const btn = document.getElementById('actBtn');
         const chev = document.getElementById('chev');
+        const dd = btn?.closest('.rl-dd');
         if (!menu || !btn) return;
         menu.hidden = !open;
         btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        btn.classList.toggle('is-open', open);
+        dd?.classList.toggle('is-open', open);
         if (chev) chev.innerHTML = open ? '<path d="m6 15 6-6 6 6"/>' : '<path d="m6 9 6 6 6-6"/>';
       }
 

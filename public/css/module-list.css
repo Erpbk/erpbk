@@ -82,18 +82,63 @@
   overflow: hidden;
   box-shadow: 0 2px 8px rgba(47, 95, 207, 0.12);
   cursor: pointer;
-  transition: box-shadow 0.2s ease, transform 0.2s ease;
+  transition: box-shadow 0.22s ease, transform 0.22s ease, border-color 0.22s ease, filter 0.22s ease;
+  position: relative;
 }
 
-.module-list .rl-card:hover,
-.module-list .rl-card.sel {
+.module-list .rl-card:hover {
   box-shadow: 0 8px 18px rgba(47, 95, 207, 0.26);
   transform: translateY(-3px);
 }
 
+/* Active / selected card — bluish shine glow */
 .module-list .rl-card.sel {
-  outline: 2px solid rgba(47, 95, 207, 0.35);
-  outline-offset: 1px;
+  border-color: #93C5FD;
+  outline: none;
+  transform: translateY(-3px);
+  box-shadow:
+    0 0 0 2px rgba(59, 130, 246, 0.35),
+    0 0 18px rgba(59, 130, 246, 0.45),
+    0 0 36px rgba(37, 99, 235, 0.28),
+    0 10px 22px rgba(30, 64, 175, 0.22);
+  filter: drop-shadow(0 0 6px rgba(96, 165, 250, 0.55));
+}
+
+.module-list .rl-card.sel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    120deg,
+    transparent 0%,
+    rgba(147, 197, 253, 0.28) 40%,
+    rgba(219, 234, 254, 0.4) 50%,
+    rgba(147, 197, 253, 0.22) 60%,
+    transparent 100%
+  );
+  background-size: 220% 100%;
+  animation: rlCardShine 2.4s ease-in-out infinite;
+  mix-blend-mode: soft-light;
+  z-index: 3;
+}
+
+@keyframes rlCardShine {
+  0% { background-position: 120% 0; opacity: 0.55; }
+  50% { background-position: 0% 0; opacity: 0.9; }
+  100% { background-position: -120% 0; opacity: 0.55; }
+}
+
+.module-list .rl-card.sel .rl-boxes,
+.module-list .rl-card.sel .rl-card-hd {
+  position: relative;
+  z-index: 1;
+}
+
+.module-list .rl-card.sel .rl-box {
+  box-shadow: 0 2px 10px rgba(59, 130, 246, 0.18);
+  border-color: #BFDBFE;
 }
 
 .module-list .rl-card-hd {
@@ -398,22 +443,80 @@
   position: relative;
 }
 
+/* Actions + All — same gradient on hover + open */
+.module-list #actBtn:hover,
+.module-list #actBtn.is-open,
+.module-list .rl-dd.is-open > #actBtn,
+.module-list #allBtn:hover,
+.module-list a#allBtn:hover {
+  background: linear-gradient(100deg, #1E4B8E 0%, #2F5FCF 55%, #4A84E8 100%) !important;
+  border-color: #1E4B8E !important;
+  color: #fff !important;
+  box-shadow: 0 4px 14px rgba(30, 75, 142, 0.4);
+}
+
+.module-list #actBtn:hover::after,
+.module-list #actBtn.is-open::after,
+.module-list .rl-dd.is-open > #actBtn::after,
+.module-list #allBtn:hover::after,
+.module-list a#allBtn:hover::after {
+  border-bottom-color: #1E3A8A;
+  border-left-color: #1E3A8A;
+  border-right-color: #1E3A8A;
+}
+
+.module-list #actBtn:hover svg,
+.module-list #actBtn.is-open svg,
+.module-list .rl-dd.is-open > #actBtn svg,
+.module-list #allBtn:hover svg,
+.module-list a#allBtn:hover svg {
+  color: #fff !important;
+}
+
 .module-list .rl-menu {
   position: absolute;
   left: 0;
-  top: calc(100% + 6px);
+  top: calc(100% + 8px);
   z-index: 50;
   background: #fff;
   border: 1px solid #D5DEEC;
   border-radius: 12px;
-  box-shadow: 0 14px 36px rgba(15, 30, 54, 0.16);
+  box-shadow:
+    0 4px 6px rgba(15, 30, 54, 0.04),
+    0 16px 40px rgba(15, 30, 54, 0.18),
+    0 0 0 1px rgba(37, 99, 235, 0.06);
   width: 320px;
   padding: 0;
   overflow: hidden;
+  transform-origin: top left;
+  animation: rlMenuIn 0.2s ease-out;
 }
 
 .module-list .rl-menu[hidden] {
   display: none !important;
+  animation: none;
+}
+
+@keyframes rlMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes rlMiIn {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 .module-list .rl-menu-hd {
@@ -468,8 +571,22 @@
   color: inherit;
   font: inherit;
   text-align: left;
-  transition: background .15s ease, color .15s ease;
+  transition: background .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease;
+  animation: rlMiIn 0.28s ease both;
 }
+
+.module-list .rl-menu-body > .mi:nth-child(1),
+.module-list .rl-menu-body > a.mi:nth-child(1),
+.module-list .rl-menu-body > button.mi:nth-child(1) { animation-delay: 0.04s; }
+.module-list .rl-menu-body > .mi:nth-child(2),
+.module-list .rl-menu-body > a.mi:nth-child(2),
+.module-list .rl-menu-body > button.mi:nth-child(2) { animation-delay: 0.08s; }
+.module-list .rl-menu-body > .mi:nth-child(3),
+.module-list .rl-menu-body > a.mi:nth-child(3),
+.module-list .rl-menu-body > button.mi:nth-child(3) { animation-delay: 0.12s; }
+.module-list .rl-menu-body > .mi:nth-child(4),
+.module-list .rl-menu-body > a.mi:nth-child(4),
+.module-list .rl-menu-body > button.mi:nth-child(4) { animation-delay: 0.16s; }
 
 .module-list .rl-menu .mi:hover,
 .module-list .rl-menu a.mi:hover,
@@ -480,6 +597,17 @@
 .module-list .rl-menu button:focus-visible {
   background: #2563EB;
   color: #fff;
+  transform: translateX(3px);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+}
+
+.module-list .rl-menu .mi:active,
+.module-list .rl-menu a.mi:active,
+.module-list .rl-menu button.mi:active,
+.module-list .rl-menu a:active,
+.module-list .rl-menu button:active {
+  transform: translateX(3px) scale(0.985);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22);
 }
 
 .module-list .rl-menu svg {

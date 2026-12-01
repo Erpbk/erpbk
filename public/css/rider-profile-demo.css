@@ -1170,10 +1170,7 @@
   animation: none;
 }
 
-.rider-prof .rider-mhdr::after {
-  content: none;
-  display: none;
-}
+/* Wave ::after comes from nb-wave-banner.css (exact demo SVGs) */
 
 .rider-prof .rider-hic {
   width: 40px;
@@ -3112,47 +3109,42 @@
   animation: none !important;
 }
 
-.rider-prof .card > .card-header > *:not(.nb-wave-banner__layer),
-.rider-prof .rider-mhdr > *:not(.nb-wave-banner__layer),
-.rider-prof .rider-docs-header > *:not(.nb-wave-banner__layer),
-.rider-prof .section-header > *:not(.nb-wave-banner__layer),
-.rider-prof .rt-head > *:not(.nb-wave-banner__layer),
-.rt-wrap .rt-head > *:not(.nb-wave-banner__layer) {
+.rider-prof .card > .card-header::after,
+.rider-prof .rider-mhdr::after,
+.rider-prof .rider-docs-header::after,
+.rider-prof .section-header::after,
+.rider-prof .exp-card .section-header::after,
+.rider-prof .rt-head::after,
+.rt-wrap .rt-head::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 65%;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30 C100 5 200 55 300 30 S500 5 600 30 V60 H0Z' fill='rgba(255,255,255,0.16)'/%3E%3C/svg%3E") 0 100%/600px 100% repeat-x,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 40 C150 20 150 60 300 40 S450 20 600 40 V60 H0Z' fill='rgba(255,255,255,0.13)'/%3E%3C/svg%3E") 0 100%/600px 80% repeat-x;
+  animation: efdWave 5s linear infinite;
+}
+
+.rider-prof .card > .card-header > *,
+.rider-prof .rider-mhdr > *,
+.rider-prof .rider-docs-header > *,
+.rider-prof .section-header > *,
+.rider-prof .rt-head > *,
+.rt-wrap .rt-head > * {
   position: relative;
   z-index: 1;
 }
 
 .rider-prof .nb-wave-banner__layer,
-.rt-wrap .nb-wave-banner__layer {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-  border-radius: inherit;
-}
-
+.rt-wrap .nb-wave-banner__layer,
 .rider-prof .nb-wave-banner__wave,
 .rt-wrap .nb-wave-banner__wave {
-  display: block;
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  height: var(--nb-wave-back-h, 36px);
-  pointer-events: none;
-  background-repeat: repeat-x;
-  background-position: 0 bottom;
-  background-size: 640px 100%;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 36' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' fill-opacity='0.22' d='M0 20c53-12 107 12 160 0s107-12 160 0 107 12 160 0 107-12 160 0v16H0z'/%3E%3C/svg%3E");
-}
-
-.rider-prof .nb-wave-banner__wave--front,
-.rt-wrap .nb-wave-banner__wave--front {
-  height: var(--nb-wave-front-h, 45px);
-  background-size: 360px 100%;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 45' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' fill-opacity='0.28' d='M0 24c30-12 60 12 90 0s60-12 90 0 60 12 90 0 60-12 90 0v21H0z'/%3E%3C/svg%3E");
+  display: none !important;
 }
 
 .rider-prof .card > .card-header b,

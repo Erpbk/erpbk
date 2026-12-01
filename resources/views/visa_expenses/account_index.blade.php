@@ -33,7 +33,7 @@
 @push('third_party_stylesheets')
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}">
-<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20260302-visa-actions">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20260302-ticker-css">
 <style>
   .module-list .rl-box.on {
     outline: 2px solid currentColor;
@@ -567,38 +567,69 @@
     });
   }
 
-  // Ticker scroll / drag / click — scroll the overflow container (#rlTicker), not #rlTrack
+  // Ticker: CSS transform animation (rlTicker). JS only for drag / wheel / click.
   const tk = document.getElementById('rlTicker');
   const track = document.getElementById('rlTrack');
   if (tk && track && track.querySelector('.rl-card[data-status-id]')) {
-    let pos = 0, hover = false, down = false, moved = false, sx = 0, sp = 0;
+    let down = false, moved = false, sx = 0, baseX = 0, half = 0;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const norm = () => {
-      const h = track.scrollWidth / 2;
-      if (h <= 0) return;
-      if (pos >= h) pos -= h;
-      if (pos < 0) pos += h;
-      tk.scrollLeft = pos;
+
+    const measure = () => { half = track.scrollWidth / 2; };
+    measure();
+    window.addEventListener('resize', measure);
+
+    const readX = () => {
+      const t = getComputedStyle(track).transform;
+      if (!t || t === 'none') return 0;
+      try { return new DOMMatrixReadOnly(t).m41; } catch (err) { return 0; }
     };
-    (function loop() {
-      if (!hover && !down && !reduce) { pos += 0.4; norm(); }
-      requestAnimationFrame(loop);
-    })();
-    tk.addEventListener('mouseenter', () => { hover = true; });
-    tk.addEventListener('mouseleave', () => { hover = false; down = false; tk.classList.remove('dragging'); });
-    tk.addEventListener('pointerdown', e => { down = true; moved = false; sx = e.clientX; sp = pos; tk.classList.add('dragging'); });
+    const wrapX = (x) => {
+      if (half <= 0) return x;
+      while (x <= -half) x += half;
+      while (x > 0) x -= half;
+      return x;
+    };
+    const applyX = (x) => {
+      track.style.transform = 'translate3d(' + wrapX(x) + 'px,0,0)';
+    };
+    const enterManual = () => {
+      if (reduce) return;
+      baseX = readX();
+      tk.classList.add('is-manual');
+      applyX(baseX);
+    };
+    const exitManual = () => {
+      tk.classList.remove('is-manual', 'dragging');
+      track.style.removeProperty('transform');
+    };
+
+    tk.addEventListener('mouseleave', () => {
+      down = false;
+      if (!reduce) exitManual();
+    });
+    tk.addEventListener('pointerdown', e => {
+      down = true;
+      moved = false;
+      sx = e.clientX;
+      enterManual();
+      baseX = readX();
+      tk.classList.add('dragging');
+    });
     window.addEventListener('pointermove', e => {
       if (!down) return;
       const dx = e.clientX - sx;
       if (Math.abs(dx) > 4) moved = true;
-      pos = sp - dx;
-      norm();
+      applyX(baseX + dx);
     });
-    window.addEventListener('pointerup', () => { down = false; tk.classList.remove('dragging'); });
+    window.addEventListener('pointerup', () => {
+      down = false;
+      tk.classList.remove('dragging');
+    });
     tk.addEventListener('wheel', e => {
       e.preventDefault();
-      pos += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY);
-      norm();
+      enterManual();
+      baseX = wrapX(readX() - (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY));
+      applyX(baseX);
     }, { passive: false });
 
     tk.addEventListener('click', e => {

@@ -1,5 +1,6 @@
 /**
- * NbWaveBanner — inject full-width wave layers + keep them animating.
+ * NbWaveBanner — mark wave hosts + apply modal header classes.
+ * Wave visuals/SVG animation live in CSS (::after + exact demo SVGs).
  *
  * Page banners:  class="nb-wave-banner"
  * Modal headers: class="modal-header nb-wave-modal" (+ optional nb-wave-modal--plus)
@@ -22,41 +23,10 @@
     '.rt-wrap .rt-head'
   ].join(', ');
 
-  var LAYER = 'nb-wave-banner__layer';
-  var WAVE = 'nb-wave-banner__wave';
-  var FRONT = 'nb-wave-banner__wave--front';
-  var looping = false;
-  var t0 = null;
-
   function ensureLayer(el) {
     if (!el) return null;
     el.setAttribute('data-nb-wave', '1');
-    var layer = el.querySelector('.' + LAYER);
-    if (!layer) {
-      layer = document.createElement('div');
-      layer.className = LAYER;
-      layer.setAttribute('aria-hidden', 'true');
-      layer.innerHTML =
-        '<span class="' + WAVE + '"></span>' +
-        '<span class="' + WAVE + ' ' + FRONT + '"></span>';
-      el.insertBefore(layer, el.firstChild);
-    } else if (!layer.querySelector('.' + WAVE)) {
-      layer.innerHTML =
-        '<span class="' + WAVE + '"></span>' +
-        '<span class="' + WAVE + ' ' + FRONT + '"></span>';
-    }
-
-    var nodes = layer.querySelectorAll('.' + WAVE);
-    for (var i = 0; i < nodes.length; i++) {
-      nodes[i].style.animation = 'none';
-      nodes[i].style.transform = 'none';
-      nodes[i].style.willChange = 'background-position';
-    }
-    return layer;
-  }
-
-  function isModalWave(node) {
-    return !!(node && node.closest && node.closest('.nb-wave-modal'));
+    return el;
   }
 
   function refresh(root) {
@@ -66,7 +36,6 @@
     if (root && root.matches && root.matches(SEL)) {
       ensureLayer(root);
     }
-    startLoop();
   }
 
   function applyModal(header, opts) {
@@ -76,31 +45,7 @@
     if (opts.plus !== false) header.classList.add('nb-wave-modal--plus');
     header.classList.remove('nb-wave-banner', 'nb-wave-banner--sm');
     ensureLayer(header);
-    startLoop();
     return header;
-  }
-
-  function startLoop() {
-    if (looping) return;
-    looping = true;
-    t0 = null;
-    function frame(ts) {
-      if (t0 == null) t0 = ts;
-      var t = (ts - t0) / 1000;
-      var backs = document.querySelectorAll('.' + WAVE + ':not(.' + FRONT + ')');
-      var fronts = document.querySelectorAll('.' + FRONT);
-      var i;
-      for (i = 0; i < backs.length; i++) {
-        var backSpeed = isModalWave(backs[i]) ? 110 : 80;
-        backs[i].style.backgroundPosition = (-((t * backSpeed) % 640)) + 'px bottom';
-      }
-      for (i = 0; i < fronts.length; i++) {
-        var frontSpeed = isModalWave(fronts[i]) ? 95 : 72;
-        fronts[i].style.backgroundPosition = (-((t * frontSpeed) % 360)) + 'px bottom';
-      }
-      window.requestAnimationFrame(frame);
-    }
-    window.requestAnimationFrame(frame);
   }
 
   window.NbWaveBanner = {

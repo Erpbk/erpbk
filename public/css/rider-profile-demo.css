@@ -238,6 +238,8 @@
   background: linear-gradient(135deg, #DDE6F7, #F3F6FC) !important;
   box-shadow: none !important;
   object-fit: cover !important;
+  /* Prefer face/head in square crop (center cuts tops of portraits) */
+  object-position: center top !important;
 }
 .rider-prof .entity-view-card-photo {
   display: block;

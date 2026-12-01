@@ -34,12 +34,12 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
 @endphp
 
 @include('partials.expense_panel_styles')
-<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261201-visa-sticky">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261201-e0ecff">
 <style>
   .exp-panel .module-list .rl-tbox {
     max-height: none;
     border-radius: 12px;
-    border: 1px solid #BFDBFE;
+    border: 1px solid #E0ECFF !important;
     overflow: auto;
     max-width: 100%;
     background: #fff;
@@ -227,7 +227,7 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
     padding: 0 16px 16px;
   }
   .rider-prof .rider-visa-card .rider-tw {
-    border: 1px solid #BFDBFE;
+    border: 1px solid #E0ECFF !important;
     border-radius: 12px;
     overflow: hidden;
     background: #fff;

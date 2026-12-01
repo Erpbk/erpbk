@@ -61,7 +61,7 @@
 
   .total-card {
     background: #fff;
-    border: 1px solid #e5e7eb;
+    border: 1px solid #E0ECFF !important;
     border-left-width: 3px;
     border-radius: 0.5rem;
     padding: 0.45rem 0.55rem;
@@ -138,8 +138,14 @@
     font-size: 0.78rem;
   }
 
+  .rider-activities-page #dataTableBuilder thead th,
+  .rider-activities-page #dataTableBuilder tfoot th,
+  .rider-activities-page #dataTableBuilder tbody td {
+    border-color: #E0ECFF !important;
+  }
+
   .rider-activities-page #dataTableBuilder tbody tr + tr td {
-    border-top: 1px solid #eef0f3;
+    border-top: 1px solid #E0ECFF !important;
   }
 
   .rider-activities-page .badge {

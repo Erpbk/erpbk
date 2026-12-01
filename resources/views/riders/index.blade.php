@@ -27,7 +27,7 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}">
-<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261201-nbgrad">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261201-e0ecff">
 @endpush
 
 @section('content')
@@ -1018,7 +1018,7 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
         <span class="tag t-err">${n.err || 0} with errors (will be skipped)</span>
         ${ignored.length ? `<span class="rl-note">Ignored columns: ${ignored.map(esc).join(', ')}</span>` : ''}
       </div>
-      <div style="overflow-x:auto;border:1px solid #bfdbfe;border-radius:10px">
+      <div style="overflow-x:auto;border:1px solid #E0ECFF;border-radius:10px">
         <table class="pv"><thead><tr><th>Row</th><th>Rider Id</th><th>Action</th><th>Fields</th><th>Problems</th></tr></thead>
         <tbody>${rows.map(p => {
           const act = p.act === 'new' ? 'New' : (p.act === 'upd' ? 'Update' : 'Error');

@@ -3,7 +3,7 @@
 
 @section('content')
 @include('partials.entity_profile_styles')
-<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}?v=20261201-nbgrad">
+<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}?v=20261201-e0ecff">
 @include('riders.partials.design_modals')
 <style>
   .myform .required:after {

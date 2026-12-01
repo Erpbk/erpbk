@@ -491,7 +491,7 @@
 
 <style>
   .rider-docs-card {
-    border: 1px solid #e9ecef;
+    border: 1px solid #E0ECFF !important;
     border-radius: 0.85rem;
     overflow: hidden;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
@@ -589,14 +589,15 @@
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    border-bottom: 1px solid #eef2f7;
+    border-bottom: 1px solid #E0ECFF !important;
+    border-right: 1px solid #E0ECFF !important;
     padding: 0.75rem 1rem;
     white-space: nowrap;
   }
 
   .rider-docs-table tbody td {
     padding: 0.9rem 1rem;
-    border-color: #f1f5f9;
+    border-color: #E0ECFF !important;
     vertical-align: middle;
   }
 

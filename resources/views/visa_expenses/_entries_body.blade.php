@@ -50,29 +50,79 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
     border: 0;
     box-shadow: none;
     background: transparent;
-    padding: 0 0 10px;
-    margin-bottom: 10px;
+    padding: 0 0 12px;
+    margin-bottom: 8px;
   }
   .rider-prof .exp-tab-nav > .nav {
     border-bottom: 0 !important;
     gap: 8px;
+    align-items: center;
   }
+  /* Match rider information / profile tabs */
   .rider-prof .exp-tab-nav .nav-link {
-    border: 1px solid #E2E8F2 !important;
-    border-radius: 10px !important;
-    background: #fff !important;
+    position: relative !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    border: 1px solid transparent !important;
+    border-radius: 9px !important;
+    background: none !important;
+    color: #2563EB !important;
+    font-weight: 600 !important;
+    font-size: 13.5px !important;
+    line-height: 1.25 !important;
+    padding: 7px 12px !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    white-space: nowrap !important;
+    text-decoration: none !important;
+  }
+  .rider-prof .exp-tab-nav .nav-link:hover {
+    background: #EFF6FF !important;
+    color: #2563EB !important;
+    border-color: transparent !important;
+  }
+  .rider-prof .exp-tab-nav .nav-link.active,
+  .rider-prof .exp-tab-nav .nav-link.active:hover {
+    background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
+    border: 1px solid #C9DAFB !important;
+    border-radius: 9px !important;
     color: #2563EB !important;
     font-weight: 700 !important;
-    padding: .45rem .9rem !important;
-    margin: 0 !important;
+    box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
   }
-  .rider-prof .exp-tab-nav .nav-link.active {
-    background: linear-gradient(100deg, #2F5FCF, #3B7BE6) !important;
-    border-color: #2F5FCF !important;
-    color: #fff !important;
+  .rider-prof .exp-tab-nav .nav-link.active::after {
+    content: "" !important;
+    display: block !important;
+    position: absolute;
+    left: -1px;
+    right: -1px;
+    bottom: -1px;
+    height: 9px;
+    border: 0;
+    border-bottom: 4px solid #1E4B8E;
+    border-left: 1.5px solid #1E4B8E;
+    border-right: 1.5px solid #1E4B8E;
+    border-radius: 0 0 10px 10px;
+    pointer-events: none;
+  }
+  .rider-prof .exp-tab-nav .nav-link i,
+  .rider-prof .exp-tab-nav .nav-link i::before {
+    color: inherit !important;
+    font-size: 16px !important;
   }
   .rider-prof .exp-tab-nav .nav-link .badge {
     background: #EF4444 !important;
+    color: #fff !important;
+    border-radius: 10px !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    min-width: 18px;
+    padding: 2px 6px !important;
+    line-height: 1.2 !important;
+  }
+  .rider-prof .exp-tab-nav .nav-link.active .badge {
+    background: #F43F5E !important;
   }
   .rider-prof .rider-visa-card .rider-mhdr {
     flex-wrap: wrap;
@@ -291,6 +341,15 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
           <i class="ti ti-search"></i>
         </div>
         <div class="rider-acts rider-visa-acts">
+          @can('visa_expense_entries_delete')
+          <button type="button"
+            class="rider-btn is-danger js-visa-expense-delete-selected"
+            id="visaExpenseDeleteSelectedBtn"
+            style="display:none;"
+            onclick="deleteSelectedVisaExpenses(this)">
+            <i class="ti ti-trash"></i>Delete Selected
+          </button>
+          @endcan
           <button type="button" class="rider-btn" data-rider-print data-print-root="#rider-visa-expenses-card" data-print-title="{{ $activeCategoryName }} Expenses">
             <i class="ti ti-printer"></i>Print
           </button>
@@ -351,6 +410,15 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
       <div class="rider-mbar rider-visa-bar">
         <div></div>
         <div class="rider-acts rider-visa-acts">
+          @if($canDeleteInstallment ?? \App\Support\VisaExpenseAccess::canManageInstallments('delete'))
+          <button type="button"
+            class="rider-btn is-danger js-installment-delete-selected"
+            id="visa-installment-plan-delete-selected"
+            style="display:none;"
+            onclick="deleteSelectedInstallments(this)">
+            <i class="ti ti-trash"></i>Delete Selected
+          </button>
+          @endif
           <button type="button" class="rider-btn" data-rider-print data-print-root="#rider-visa-installments-card" data-print-title="Visa Installments">
             <i class="ti ti-printer"></i>Print
           </button>

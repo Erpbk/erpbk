@@ -17,8 +17,8 @@ $linkedReceiptsById = $linkedReceiptsById ?? collect();
 <div class="module-list" id="{{ $installmentTableScope }}-inline-edit-scope"
      data-bulk-delete-url="{{ route($installmentBulkDeleteRoute) }}">
     @if($canDeleteInstallment)
-    <div class="d-flex justify-content-end mb-2 px-1">
-        <button type="button" class="btn btn-sm btn-outline-danger js-installment-delete-selected" id="{{ $installmentTableScope }}-delete-selected" style="display:none;" onclick="deleteSelectedInstallments(this)">
+    <div class="d-flex justify-content-end mb-2 px-1 js-installment-delete-toolbar">
+        <button type="button" class="btn btn-sm btn-outline-danger js-installment-delete-selected" id="{{ $installmentTableScope }}-delete-selected-legacy" style="display:none;" onclick="deleteSelectedInstallments(this)">
             <i class="fa fa-trash me-1"></i> Delete Selected
         </button>
     </div>

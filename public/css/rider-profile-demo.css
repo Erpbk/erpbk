@@ -1622,6 +1622,61 @@
   color: #fff !important;
 }
 
+.rider-prof .rider-btn.is-danger,
+.rider-prof button.rider-btn.is-danger,
+.rider-prof a.rider-btn.is-danger {
+  border-color: #FCA5A5;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFF5F5 100%);
+  color: #DC2626;
+  box-shadow: 0 1px 3px rgba(220, 38, 38, 0.10);
+}
+
+.rider-prof .rider-btn.is-danger::after {
+  border-bottom-color: #DC2626;
+  border-left-color: #DC2626;
+  border-right-color: #DC2626;
+}
+
+.rider-prof .rider-btn.is-danger > i,
+.rider-prof .rider-btn.is-danger > .ti,
+.rider-prof .rider-btn.is-danger > .fa,
+.rider-prof .rider-btn.is-danger > .fas,
+.rider-prof .rider-btn.is-danger > i::before,
+.rider-prof .rider-btn.is-danger > .ti::before,
+.rider-prof .rider-btn.is-danger > .fa::before,
+.rider-prof .rider-btn.is-danger > .fas::before {
+  color: #DC2626 !important;
+}
+
+.rider-prof .rider-btn.is-danger:hover {
+  background: #DC2626 !important;
+  border-color: #DC2626 !important;
+  color: #fff !important;
+}
+
+.rider-prof .rider-btn.is-danger:hover::after {
+  border-bottom-color: #B91C1C;
+  border-left-color: #B91C1C;
+  border-right-color: #B91C1C;
+}
+
+.rider-prof .rider-btn.is-danger:hover > i,
+.rider-prof .rider-btn.is-danger:hover > .ti,
+.rider-prof .rider-btn.is-danger:hover > .fa,
+.rider-prof .rider-btn.is-danger:hover > .fas,
+.rider-prof .rider-btn.is-danger:hover > i::before,
+.rider-prof .rider-btn.is-danger:hover > .ti::before,
+.rider-prof .rider-btn.is-danger:hover > .fa::before,
+.rider-prof .rider-btn.is-danger:hover > .fas::before {
+  color: #fff !important;
+}
+
+/* Prefer acts-bar delete controls on rider visa cards */
+.rider-prof .rider-visa-card .js-visa-expense-delete-toolbar,
+.rider-prof .rider-visa-card .js-installment-delete-toolbar {
+  display: none !important;
+}
+
 .rider-prof .rider-field {
   box-sizing: border-box;
   height: 34px;

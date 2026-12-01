@@ -27,7 +27,7 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}">
-<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261201-s2clear1">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261201-filter5">
 @endpush
 
 @section('content')
@@ -113,44 +113,36 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
           <div class="rl-menu" id="actMenu" hidden role="menu">
             @can('riders_rider_create')
             <a role="menuitem" class="mi" href="{{ route('riders.create') }}">
-              <span class="mi-ico" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="10" cy="8" r="4" />
-                  <path d="M3 21c0-4 3-6 7-6M18 14v6M15 17h6" />
-                </svg>
-              </span>
-              <span class="mi-txt"><b>Create New</b><small>Add a new rider to the system</small></span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="10" cy="8" r="4" />
+                <path d="M3 21c0-4 3-6 7-6M18 14v6M15 17h6" />
+              </svg>
+              <span><b>Create New</b><small>Add a new rider to the system</small></span>
             </a>
             @endcan
             @can('riders_export_data_create')
             <a role="menuitem" class="mi" href="{{ route('rider.exportRiders') }}" id="exportRidersLink">
-              <span class="mi-ico" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
-                  <path d="M14 3v6h6M12 12v6M9 15l3 3 3-3" />
-                </svg>
-              </span>
-              <span class="mi-txt"><b>Export</b><small>Export filtered list (all fields, status + days)</small></span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+                <path d="M14 3v6h6M12 12v6M9 15l3 3 3-3" />
+              </svg>
+              <span><b>Export</b><small>Export filtered list (all fields, status + days)</small></span>
             </a>
             @endcan
             @can('riders_rider_create')
             <button type="button" role="menuitem" class="mi" id="importRidersBtn">
-              <span class="mi-ico" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
-                  <path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3" />
-                </svg>
-              </span>
-              <span class="mi-txt"><b>Import</b><small>Add or update from Excel / CSV</small></span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+                <path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3" />
+              </svg>
+              <span><b>Import</b><small>Add or update from Excel / CSV</small></span>
             </button>
             @endcan
             <button type="button" role="menuitem" class="mi openColumnControlSidebar">
-              <span class="mi-ico" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
-              </span>
-              <span class="mi-txt"><b>Column Control</b><small>Show or hide table columns</small></span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+              <span><b>Column Control</b><small>Show or hide table columns</small></span>
             </button>
           </div>
         </div>
@@ -207,7 +199,7 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
 <div id="filterOverlay" class="filter-overlay"></div>
 <div id="filterSidebar" class="filter-sidebar riders-filter-sidebar">
   <div class="filter-header">
-    <div class="rider-htt"><b>Filter</b></div>
+    <div class="rider-htt"><b>Filter</b><span>Narrow the riders list</span></div>
     <button type="button" class="btn-close" id="closeSidebar" aria-label="Close"></button>
   </div>
   <div class="filter-body" id="searchTopbody">
@@ -223,82 +215,101 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
       @if(request()->filled('quick_search'))
       <input type="hidden" name="quick_search" id="filterQuickSearch" value="{{ request('quick_search') }}">
       @endif
-      <div class="rider-info-fields">
-        @fieldVisible('rider', 'rider_id')
-        <div class="rider-info-field">
-          <label for="filter_rider_id">Id</label>
-          <input type="number" id="filter_rider_id" name="rider_id" class="form-control" placeholder="Filter by ID" value="{{ request('rider_id') }}">
+
+      <div class="rider-info-group">
+        <div class="card riders-filter-card">
+          <div class="card-header">
+            <div class="rider-htt"><b>Identity</b></div>
+          </div>
+          <div class="card-body">
+            <div class="rider-info-fields">
+              @fieldVisible('rider', 'rider_id')
+              <div class="rider-info-field">
+                <label for="filter_rider_id">Id</label>
+                <input type="number" id="filter_rider_id" name="rider_id" class="form-control" placeholder="Filter by ID" value="{{ request('rider_id') }}">
+              </div>
+              @endfieldVisible
+              @fieldVisible('rider', 'name')
+              <div class="rider-info-field">
+                <label for="filter_name">Name</label>
+                <input type="text" id="filter_name" name="name" class="form-control" placeholder="Filter by name" value="{{ request('name') }}">
+              </div>
+              @endfieldVisible
+            </div>
+          </div>
         </div>
-        @endfieldVisible
-        @fieldVisible('rider', 'name')
-        <div class="rider-info-field">
-          <label for="filter_name">Name</label>
-          <input type="text" id="filter_name" name="name" class="form-control" placeholder="Filter by name" value="{{ request('name') }}">
-        </div>
-        @endfieldVisible
-        @fieldVisible('rider', 'customer_id')
-        <div class="rider-info-field">
-          <label for="customer_id">Project</label>
-          <select class="form-control form-select" id="customer_id" name="customer_id">
-            @php
-            $customerIds = company_table('riders')->whereNotNull('customer_id')->where('customer_id', '!=', '')->pluck('customer_id')->unique();
-            $customers = company_table('customers')->whereIn('id', $customerIds)->select('id', 'name')->get();
-            @endphp
-            <option value="">Select</option>
-            @foreach($customers as $customer)
-            <option value="{{ $customer->id }}" {{ request('customer_id') == $customer->id ? 'selected' : '' }}>{{ $customer->name }}</option>
-            @endforeach
-          </select>
-        </div>
-        @endfieldVisible
-        @fieldVisible('rider', 'attendance')
-        <div class="rider-info-field">
-          <label for="attendance">Attendance</label>
-          <select class="form-control form-select" id="attendance" name="attendance">
-            @php
-            $attandence = company_table('riders')->whereNotNull('attendance')->where('attendance', '!=', '')->select('attendance')->distinct()->pluck('attendance');
-            @endphp
-            <option value="">Select</option>
-            @foreach($attandence as $att)
-            <option value="{{ $att }}" {{ request('attendance') == $att ? 'selected' : '' }}>{{ $att }}</option>
-            @endforeach
-          </select>
-        </div>
-        @endfieldVisible
-        <div class="rider-info-field">
-          <label for="bike_assignment_status">Status</label>
-          <select class="form-control form-select" id="bike_assignment_status" name="bike_assignment_status">
-            <option value="">Select</option>
-            @foreach(($riderTopStatusFilterOptions ?? []) as $statusOption)
-            <option value="{{ $statusOption['value'] }}" {{ request('bike_assignment_status') == $statusOption['value'] ? 'selected' : '' }}>
-              {{ $statusOption['label'] }}
-            </option>
-            @endforeach
-          </select>
-        </div>
-        @fieldVisible('rider', 'fleet_supervisor')
-        <div class="rider-info-field">
-          <label for="fleet_supervisor">Supervisor</label>
-          <select class="form-control form-select" id="fleet_supervisor" name="fleet_supervisor">
-            @php
-            $supervisors = company_table('riders')->select('fleet_supervisor')->distinct()->pluck('fleet_supervisor')->toArray();
-            @endphp
-            <option value="">Select</option>
-            @foreach($supervisors as $supervisor)
-            <option value="{{ $supervisor }}" {{ request('fleet_supervisor') == $supervisor ? 'selected' : '' }}>{{ $supervisor }}</option>
-            @endforeach
-          </select>
-        </div>
-        @endfieldVisible
       </div>
+
+      <div class="rider-info-group">
+        <div class="card riders-filter-card">
+          <div class="card-header">
+            <div class="rider-htt"><b>Assignment</b></div>
+          </div>
+          <div class="card-body">
+            <div class="rider-info-fields">
+              @fieldVisible('rider', 'customer_id')
+              <div class="rider-info-field">
+                <label for="customer_id">Project</label>
+                <select class="form-control form-select" id="customer_id" name="customer_id">
+                  @php
+                  $customerIds = company_table('riders')->whereNotNull('customer_id')->where('customer_id', '!=', '')->pluck('customer_id')->unique();
+                  $customers = company_table('customers')->whereIn('id', $customerIds)->select('id', 'name')->get();
+                  @endphp
+                  <option value="">Select</option>
+                  @foreach($customers as $customer)
+                  <option value="{{ $customer->id }}" {{ request('customer_id') == $customer->id ? 'selected' : '' }}>{{ $customer->name }}</option>
+                  @endforeach
+                </select>
+              </div>
+              @endfieldVisible
+              @fieldVisible('rider', 'attendance')
+              <div class="rider-info-field">
+                <label for="attendance">Attendance</label>
+                <select class="form-control form-select" id="attendance" name="attendance">
+                  @php
+                  $attandence = company_table('riders')->whereNotNull('attendance')->where('attendance', '!=', '')->select('attendance')->distinct()->pluck('attendance');
+                  @endphp
+                  <option value="">Select</option>
+                  @foreach($attandence as $att)
+                  <option value="{{ $att }}" {{ request('attendance') == $att ? 'selected' : '' }}>{{ $att }}</option>
+                  @endforeach
+                </select>
+              </div>
+              @endfieldVisible
+              <div class="rider-info-field">
+                <label for="bike_assignment_status">Status</label>
+                <select class="form-control form-select" id="bike_assignment_status" name="bike_assignment_status">
+                  <option value="">Select</option>
+                  @foreach(($riderTopStatusFilterOptions ?? []) as $statusOption)
+                  <option value="{{ $statusOption['value'] }}" {{ request('bike_assignment_status') == $statusOption['value'] ? 'selected' : '' }}>
+                    {{ $statusOption['label'] }}
+                  </option>
+                  @endforeach
+                </select>
+              </div>
+              @fieldVisible('rider', 'fleet_supervisor')
+              <div class="rider-info-field">
+                <label for="fleet_supervisor">Supervisor</label>
+                <select class="form-control form-select" id="fleet_supervisor" name="fleet_supervisor">
+                  @php
+                  $supervisors = company_table('riders')->select('fleet_supervisor')->distinct()->pluck('fleet_supervisor')->toArray();
+                  @endphp
+                  <option value="">Select</option>
+                  @foreach($supervisors as $supervisor)
+                  <option value="{{ $supervisor }}" {{ request('fleet_supervisor') == $supervisor ? 'selected' : '' }}>{{ $supervisor }}</option>
+                  @endforeach
+                </select>
+              </div>
+              @endfieldVisible
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="riders-filter-ft">
-        <a href="{{ route('riders.index') }}" class="rl-btn rl-btn-ghost" id="clearFilterBtn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
-          Clear
-        </a>
-        <button type="submit" class="rl-btn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          Apply
+        <a href="{{ route('riders.index') }}" class="rider-btn" id="clearFilterBtn">Reset</a>
+        <button type="submit" class="rider-btn">
+          <i class="ti ti-search"></i>Search
         </button>
       </div>
     </form>

@@ -386,19 +386,19 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
     position: relative;
     display: flex;
     align-items: center;
-    gap: .4rem;
-    height: 2.1rem;
+    gap: .45rem;
+    height: 2.35rem;
     margin-top: auto;
     margin-bottom: auto;
   }
   .nav-notification-banner__summary {
     display: inline-flex;
     align-items: center;
-    gap: .3rem;
+    gap: .4rem;
     flex: 0 0 auto;
-    height: 1.4rem;
-    padding: 0 .5rem 0 .2rem;
-    border-radius: 999px;
+    height: 2rem;
+    padding: 0 .7rem 0 .28rem;
+    border-radius: 10px;
     background: rgba(255, 255, 255, .22);
     color: #fff;
     border: 1px solid rgba(255, 255, 255, .55);
@@ -409,20 +409,20 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 1.15rem;
-    height: 1.15rem;
-    padding: 0 .25rem;
-    border-radius: .35rem;
+    min-width: 1.45rem;
+    height: 1.45rem;
+    padding: 0 .3rem;
+    border-radius: .4rem;
     background: var(--nb-gold);
     color: var(--nb-text);
-    font-size: .68rem;
-    font-weight: 700;
+    font-size: .82rem;
+    font-weight: 800;
     line-height: 1;
   }
   .nav-notification-banner__summary-label {
-    font-size: .62rem;
-    font-weight: 700;
-    letter-spacing: .05em;
+    font-size: .78rem;
+    font-weight: 800;
+    letter-spacing: .06em;
     text-transform: uppercase;
     white-space: nowrap;
     color: #fff;

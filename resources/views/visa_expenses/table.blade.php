@@ -6,9 +6,9 @@ $__companySlug = \App\Support\CompanyRouteContext::slug();
 $voucherEditDeleteFlags = \App\Models\VoucherType::getEditDeleteFlagsByModule('vouchers');
 @endphp
 <div class="module-list" id="visa-expenses-inline-edit-scope">
-   <div class="d-flex justify-content-end mb-2 px-1">
+   <div class="d-flex justify-content-end mb-2 px-1 js-visa-expense-delete-toolbar">
       @can('visa_expense_entries_delete')
-      <button type="button" class="btn btn-sm btn-outline-danger js-visa-expense-delete-selected" id="visaExpenseDeleteSelectedBtn" style="display:none;" onclick="deleteSelectedVisaExpenses(this)">
+      <button type="button" class="btn btn-sm btn-outline-danger js-visa-expense-delete-selected" id="visaExpenseDeleteSelectedBtnLegacy" style="display:none;" onclick="deleteSelectedVisaExpenses(this)">
          <i class="fa fa-trash me-1"></i> Delete Selected
       </button>
       @endcan

@@ -200,30 +200,55 @@
   position: relative !important;
 }
 .rider-prof .entity-view-card-camera {
+  position: absolute !important;
+  right: -17px !important;
+  bottom: -10px !important;
+  z-index: 3;
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
-  position: absolute !important;
-  right: 10px !important;
-  bottom: 10px !important;
-  width: 42px !important;
-  height: 42px !important;
-  border-radius: 50% !important;
-  border: 2px solid #fff !important;
-  background: #2563EB !important;
-  color: #fff !important;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35) !important;
-  z-index: 3;
+  width: 40px !important;
+  height: 40px !important;
+  padding: 0 !important;
+  border-radius: 9px !important;
+  border: 1px solid #93C5FD !important;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
+  color: #2563EB !important;
+  box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
   cursor: pointer;
-  padding: 0;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.rider-prof .entity-view-card-camera::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -1px;
+  height: 9px;
+  border: 0;
+  border-bottom: 4px solid #2563EB;
+  border-left: 1.5px solid #2563EB;
+  border-right: 1.5px solid #2563EB;
+  border-radius: 0 0 10px 10px;
+  pointer-events: none;
+  transition: border-color .15s ease;
 }
 .rider-prof .entity-view-card-camera:hover {
-  background: #1D4ED8 !important;
+  background: #2563EB !important;
+  border-color: #2563EB !important;
   color: #fff !important;
+}
+.rider-prof .entity-view-card-camera:hover::after {
+  border-bottom-color: #1D4ED8;
+  border-left-color: #1D4ED8;
+  border-right-color: #1D4ED8;
 }
 .rider-prof .entity-view-card-camera i {
   font-size: 18px !important;
   line-height: 1 !important;
+  color: inherit !important;
 }
 .rider-prof .entity-view-card .user-avatar-section > .card-body.pt-3 {
   padding-top: 0 !important;
@@ -238,6 +263,8 @@
   background: linear-gradient(135deg, #DDE6F7, #F3F6FC) !important;
   box-shadow: none !important;
   object-fit: cover !important;
+  /* Prefer face/head in square crop (center cuts tops of portraits) */
+  object-position: center top !important;
 }
 .rider-prof .entity-view-card-photo {
   display: block;
@@ -1339,9 +1366,10 @@
   overflow: hidden !important;
 }
 
-/* Rider ledger height fill is controlled in ledger.blade.php (sidebar-aligned) */
+/* Rider ledger height is controlled in ledger.blade.php (content-sized, sidebar max) */
 .rider-prof .rider-ledger-card.rider-mcard {
-  max-height: none !important;
+  height: auto !important;
+  min-height: 0 !important;
 }
 
 .rider-prof .rider-mbody .tab-pane > p.text-muted {
@@ -1620,6 +1648,61 @@
 .rider-prof a.rider-btn.green:hover > i::before,
 .rider-prof a.rider-btn.green:hover > .ti::before {
   color: #fff !important;
+}
+
+.rider-prof .rider-btn.is-danger,
+.rider-prof button.rider-btn.is-danger,
+.rider-prof a.rider-btn.is-danger {
+  border-color: #FCA5A5;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFF5F5 100%);
+  color: #DC2626;
+  box-shadow: 0 1px 3px rgba(220, 38, 38, 0.10);
+}
+
+.rider-prof .rider-btn.is-danger::after {
+  border-bottom-color: #DC2626;
+  border-left-color: #DC2626;
+  border-right-color: #DC2626;
+}
+
+.rider-prof .rider-btn.is-danger > i,
+.rider-prof .rider-btn.is-danger > .ti,
+.rider-prof .rider-btn.is-danger > .fa,
+.rider-prof .rider-btn.is-danger > .fas,
+.rider-prof .rider-btn.is-danger > i::before,
+.rider-prof .rider-btn.is-danger > .ti::before,
+.rider-prof .rider-btn.is-danger > .fa::before,
+.rider-prof .rider-btn.is-danger > .fas::before {
+  color: #DC2626 !important;
+}
+
+.rider-prof .rider-btn.is-danger:hover {
+  background: #DC2626 !important;
+  border-color: #DC2626 !important;
+  color: #fff !important;
+}
+
+.rider-prof .rider-btn.is-danger:hover::after {
+  border-bottom-color: #B91C1C;
+  border-left-color: #B91C1C;
+  border-right-color: #B91C1C;
+}
+
+.rider-prof .rider-btn.is-danger:hover > i,
+.rider-prof .rider-btn.is-danger:hover > .ti,
+.rider-prof .rider-btn.is-danger:hover > .fa,
+.rider-prof .rider-btn.is-danger:hover > .fas,
+.rider-prof .rider-btn.is-danger:hover > i::before,
+.rider-prof .rider-btn.is-danger:hover > .ti::before,
+.rider-prof .rider-btn.is-danger:hover > .fa::before,
+.rider-prof .rider-btn.is-danger:hover > .fas::before {
+  color: #fff !important;
+}
+
+/* Prefer acts-bar delete controls on rider visa cards */
+.rider-prof .rider-visa-card .js-visa-expense-delete-toolbar,
+.rider-prof .rider-visa-card .js-installment-delete-toolbar {
+  display: none !important;
 }
 
 .rider-prof .rider-field {

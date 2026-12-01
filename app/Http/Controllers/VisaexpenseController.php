@@ -46,6 +46,7 @@ use App\Traits\GlobalPagination;
 use App\Traits\TracksCascadingDeletions;
 use App\Support\CompanyQuery;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Schema;
 use Flash;
 use DB;
@@ -1726,7 +1727,7 @@ class VisaexpenseController extends AppBaseController
                 'billing_month' => 'required|date_format:Y-m',
                 'amount' => 'required|numeric|min:0',
                 'reference_number' => 'required|string|max:255',
-                'narration' => 'nullable|string|max:1000',
+                'narration' => 'nullable|string|max:255',
                 'vat_percent' => 'nullable|numeric|min:0|max:100',
                 'vat_amount' => 'nullable|numeric|min:0',
                 'attach_file' => 'nullable|file|max:10240',
@@ -1752,14 +1753,20 @@ class VisaexpenseController extends AppBaseController
                 throw new \RuntimeException('Visa expense account not found for this payment.');
             }
 
+            $entriesUrl = VisaRenewalCategoryService::generatentriesUrl(
+                (int) $expenseAccount->id,
+                (int) $expenseAccount->rider_id
+            );
+
             if ($expense->payment_status === 'paid') {
-                Flash::error('This Visa Expense is already paid.');
                 DB::rollBack();
 
-                return redirect(VisaRenewalCategoryService::generatentriesUrl(
-                    (int) $expenseAccount->id,
-                    (int) $expenseAccount->rider_id
-                ));
+                return $this->visaExpenseFormResponse(
+                    $request,
+                    false,
+                    'This Visa Expense is already paid.',
+                    $entriesUrl
+                );
             }
 
             $billingMonth = $validated['billing_month'].'-01';
@@ -1893,26 +1900,59 @@ class VisaexpenseController extends AppBaseController
 
             $expense->save();
             DB::commit();
-            Flash::success('Visa Expense Paid Successfully with Transaction and Ledger Entries.');
+
+            return $this->visaExpenseFormResponse(
+                $request,
+                true,
+                'Visa Expense Paid Successfully with Transaction and Ledger Entries.',
+                $entriesUrl
+            );
+        } catch (ValidationException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
-            Flash::error('Error: ' . $e->getMessage());
 
-            if (isset($expenseAccount) && $expenseAccount) {
-                return redirect(VisaRenewalCategoryService::generatentriesUrl(
-                    (int) $expenseAccount->id,
-                    (int) $expenseAccount->rider_id
-                ))->withInput();
-            }
+            return $this->visaExpenseFormResponse(
+                $request,
+                false,
+                'Error: ' . $e->getMessage(),
+                isset($expenseAccount) && $expenseAccount
+                    ? VisaRenewalCategoryService::generatentriesUrl(
+                        (int) $expenseAccount->id,
+                        (int) $expenseAccount->rider_id
+                    )
+                    : null
+            );
+        }
+    }
 
-            return redirect()->back()->withInput();
+    /**
+     * Pay / unpaid-edit / LV-edit forms post through form#formajax, which only accepts JSON.
+     */
+    private function visaExpenseFormResponse(Request $request, bool $success, string $message, ?string $redirect = null)
+    {
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => $success,
+                'message' => $message,
+                'reload_page' => $success ? 1 : 0,
+            ], $success ? 200 : 422);
         }
 
-        return redirect(VisaRenewalCategoryService::generatentriesUrl(
-            (int) $expenseAccount->id,
-            (int) $expenseAccount->rider_id
-        ));
+        if ($success) {
+            Flash::success($message);
+        } else {
+            Flash::error($message);
+        }
+
+        if ($redirect) {
+            return $success ? redirect($redirect) : redirect($redirect)->withInput();
+        }
+
+        return $success ? redirect()->back() : redirect()->back()->withInput();
     }
+
     /**
      * Display the specified resource.
      */
@@ -1994,9 +2034,12 @@ class VisaexpenseController extends AppBaseController
             $visaExpenses = visa_expenses::findOrFail($request->id);
             if (DeleteRequestService::isPaidExpense($visaExpenses)) {
                 DB::rollBack();
-                Flash::error('Paid visa expenses cannot be edited. Edit the LV voucher instead.');
 
-                return redirect()->back();
+                return $this->visaExpenseFormResponse(
+                    $request,
+                    false,
+                    'Paid visa expenses cannot be edited. Edit the LV voucher instead.'
+                );
             }
 
             $validated = $request->validate([
@@ -2005,7 +2048,7 @@ class VisaexpenseController extends AppBaseController
                 'billing_month' => 'required|date_format:Y-m',
                 'amount' => 'required|numeric|min:0',
                 'visa_status' => 'required|string|max:50',
-                'detail' => 'required|string|max:500',
+                'detail' => 'required|string|max:255',
             ]);
 
             $previousBillingMonth = $visaExpenses->billing_month;
@@ -2023,13 +2066,20 @@ class VisaexpenseController extends AppBaseController
             $this->syncPaidExpenseFinancials($visaExpenses, 'LV', 'LV', $previousBillingMonth);
 
             DB::commit();
-            Flash::success('Visa Expense updated successfully');
+
+            return $this->visaExpenseFormResponse($request, true, 'Visa Expense updated successfully');
+        } catch (ValidationException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
-            Flash::error('Error updating Visa Expense: ' . $e->getMessage());
-        }
 
-        return redirect()->back();
+            return $this->visaExpenseFormResponse(
+                $request,
+                false,
+                'Error updating Visa Expense: ' . $e->getMessage()
+            );
+        }
     }
 
     /**
@@ -2153,7 +2203,7 @@ class VisaexpenseController extends AppBaseController
                 'billing_month' => 'required|date_format:Y-m',
                 'amount' => 'required|numeric|min:0',
                 'reference_number' => 'required|string|max:255',
-                'narration' => 'nullable|string|max:1000',
+                'narration' => 'nullable|string|max:255',
                 'vat_percent' => 'nullable|numeric|min:0|max:100',
                 'vat_amount' => 'nullable|numeric|min:0',
                 'attach_file' => 'nullable|file|max:10240',
@@ -2162,9 +2212,12 @@ class VisaexpenseController extends AppBaseController
             $expense = visa_expenses::findOrFail($validated['id']);
             if ($expense->payment_status !== 'paid') {
                 DB::rollBack();
-                Flash::error('Only paid visa expenses can update the LV voucher.');
 
-                return redirect()->back()->withInput();
+                return $this->visaExpenseFormResponse(
+                    $request,
+                    false,
+                    'Only paid visa expenses can update the LV voucher.'
+                );
             }
 
             $voucher = null;
@@ -2339,15 +2392,20 @@ class VisaexpenseController extends AppBaseController
             DeleteRequestService::recalculateExpenseRiderLedger($expense);
 
             DB::commit();
-            Flash::success('LV voucher updated successfully.');
+
+            return $this->visaExpenseFormResponse($request, true, 'LV voucher updated successfully.');
+        } catch (ValidationException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
-            Flash::error('Error updating LV voucher: ' . $e->getMessage());
 
-            return redirect()->back()->withInput();
+            return $this->visaExpenseFormResponse(
+                $request,
+                false,
+                'Error updating LV voucher: ' . $e->getMessage()
+            );
         }
-
-        return redirect()->back();
     }
 
     public function inlineUpdate(Request $request)

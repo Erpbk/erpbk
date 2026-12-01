@@ -39,7 +39,7 @@ class Files extends BaseModel
 
   public static array $rules = [
     'name' => 'nullable|string',
-    'file_name' => 'required|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:2048',
+    'file_name' => 'required|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:5120',
     'type' => 'nullable|string|max:50',
     'type_id' => 'nullable|integer|min:1',
     'expiry_date' => 'nullable|date',

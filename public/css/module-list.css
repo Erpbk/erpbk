@@ -405,14 +405,49 @@
   z-index: 50;
   background: #fff;
   border: 1px solid #D5DEEC;
-  border-radius: 10px;
-  box-shadow: 0 10px 28px rgba(30, 58, 138, 0.14);
-  width: 300px;
-  padding: 6px;
+  border-radius: 12px;
+  box-shadow: 0 14px 36px rgba(15, 30, 54, 0.16);
+  width: 320px;
+  padding: 0;
+  overflow: hidden;
 }
 
 .module-list .rl-menu[hidden] {
   display: none !important;
+}
+
+.module-list .rl-menu-hd {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px 11px 16px;
+  background: linear-gradient(100deg, #1E4B8E 0%, #2F5FCF 55%, #4A84E8 100%);
+  color: #fff;
+}
+
+.module-list .rl-menu-hd-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: #F2A900;
+}
+
+.module-list .rl-menu-hd b {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #fff;
+}
+
+.module-list .rl-menu-body {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .module-list .rl-menu .mi,
@@ -424,8 +459,8 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 9px 10px;
-  border-radius: 8px;
+  padding: 10px 11px;
+  border-radius: 9px;
   cursor: pointer;
   width: 100%;
   box-sizing: border-box;
@@ -433,6 +468,7 @@
   color: inherit;
   font: inherit;
   text-align: left;
+  transition: background .15s ease, color .15s ease;
 }
 
 .module-list .rl-menu .mi:hover,
@@ -442,26 +478,45 @@
 .module-list .rl-menu button:hover,
 .module-list .rl-menu a:focus-visible,
 .module-list .rl-menu button:focus-visible {
-  background: #EEF4FF;
+  background: #2563EB;
+  color: #fff;
 }
 
 .module-list .rl-menu svg {
-  width: 15px;
-  height: 15px;
-  color: #51627F;
+  width: 16px;
+  height: 16px;
+  color: #64748B;
   flex: none;
   margin-top: 2px;
   stroke: currentColor;
+  transition: color .15s ease;
+}
+
+.module-list .rl-menu .mi:hover svg,
+.module-list .rl-menu a.mi:hover svg,
+.module-list .rl-menu button.mi:hover svg,
+.module-list .rl-menu a:hover svg,
+.module-list .rl-menu button:hover svg {
+  color: #fff;
 }
 
 .module-list .rl-menu .mi b,
 .module-list .rl-menu strong {
   display: block;
-  color: #2563EB;
-  font-size: 12.5px;
+  color: #0F1E36;
+  font-size: 13px;
   font-weight: 700;
   margin-bottom: 2px;
   line-height: 1.25;
+  transition: color .15s ease;
+}
+
+.module-list .rl-menu .mi:hover b,
+.module-list .rl-menu a.mi:hover b,
+.module-list .rl-menu button.mi:hover b,
+.module-list .rl-menu a:hover b,
+.module-list .rl-menu button:hover b {
+  color: #fff;
 }
 
 .module-list .rl-menu .mi small,
@@ -470,8 +525,29 @@
   font-style: normal;
   font-size: 11px;
   font-weight: 500;
-  color: #51627F;
+  color: #64748B;
   line-height: 1.35;
+  transition: color .15s ease;
+}
+
+.module-list .rl-menu .mi:hover small,
+.module-list .rl-menu a.mi:hover small,
+.module-list .rl-menu button.mi:hover small,
+.module-list .rl-menu a:hover small,
+.module-list .rl-menu button:hover small,
+.module-list .rl-menu .mi:hover em,
+.module-list .rl-menu a:hover em,
+.module-list .rl-menu button:hover em {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.module-list .rl-menu-ft {
+  padding: 9px 14px;
+  border-top: 1px solid #E2E8F2;
+  background: #F8FAFC;
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748B;
 }
 
 /* Table frame */

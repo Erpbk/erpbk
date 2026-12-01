@@ -27,7 +27,7 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}">
-<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261201-topbar5">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261201-acts2">
 @endpush
 
 @section('content')
@@ -115,39 +115,51 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
             </svg>
           </button>
           <div class="rl-menu" id="actMenu" hidden role="menu">
-            @can('riders_rider_create')
-            <a role="menuitem" class="mi" href="{{ route('riders.create') }}">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="10" cy="8" r="4" />
-                <path d="M3 21c0-4 3-6 7-6M18 14v6M15 17h6" />
-              </svg>
-              <span><b>Create New</b><small>Add a new rider to the system</small></span>
-            </a>
-            @endcan
-            @can('riders_export_data_create')
-            <a role="menuitem" class="mi" href="{{ route('rider.exportRiders') }}" id="exportRidersLink">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
-                <path d="M14 3v6h6M12 12v6M9 15l3 3 3-3" />
-              </svg>
-              <span><b>Export</b><small>Export filtered list (all fields, status + days)</small></span>
-            </a>
-            @endcan
-            @can('riders_rider_create')
-            <button type="button" role="menuitem" class="mi" id="importRidersBtn">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
-                <path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3" />
-              </svg>
-              <span><b>Import</b><small>Add or update from Excel / CSV</small></span>
-            </button>
-            @endcan
-            <button type="button" role="menuitem" class="mi openColumnControlSidebar">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-              <span><b>Column Control</b><small>Show or hide table columns</small></span>
-            </button>
+            <div class="rl-menu-hd">
+              <span class="rl-menu-hd-bar" aria-hidden="true"></span>
+              <b>Rider Actions</b>
+            </div>
+            <div class="rl-menu-body">
+              @php $rlActCount = 0; @endphp
+              @can('riders_rider_create')
+              @php $rlActCount++; @endphp
+              <a role="menuitem" class="mi" href="{{ route('riders.create') }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="10" cy="8" r="4" />
+                  <path d="M3 21c0-4 3-6 7-6M18 14v6M15 17h6" />
+                </svg>
+                <span><b>Create New</b><small>Add a new rider to the system</small></span>
+              </a>
+              @endcan
+              @can('riders_export_data_create')
+              @php $rlActCount++; @endphp
+              <a role="menuitem" class="mi" href="{{ route('rider.exportRiders') }}" id="exportRidersLink">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+                  <path d="M14 3v6h6M12 12v6M9 15l3 3 3-3" />
+                </svg>
+                <span><b>Export</b><small>Export filtered list (all fields, status + days)</small></span>
+              </a>
+              @endcan
+              @can('riders_rider_create')
+              @php $rlActCount++; @endphp
+              <button type="button" role="menuitem" class="mi" id="importRidersBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+                  <path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3" />
+                </svg>
+                <span><b>Import</b><small>Add or update from Excel / CSV</small></span>
+              </button>
+              @endcan
+              @php $rlActCount++; @endphp
+              <button type="button" role="menuitem" class="mi openColumnControlSidebar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+                <span><b>Column Control</b><small>Show or hide table columns</small></span>
+              </button>
+            </div>
+            <div class="rl-menu-ft">Riders · {{ $rlActCount }} actions</div>
           </div>
         </div>
         <a class="rl-btn" id="allBtn" href="{{ route('riders.index') }}">

@@ -647,3 +647,140 @@ th {
 .btn-outline-secondary:hover {
   color: #ffffff !important;
 }
+
+/* —— Vertical sidebar redesign (active green point + open parent fill) —— */
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) {
+  --sb-active-dot: #22c55e;
+  --sb-active-dot-glow: rgba(34, 197, 94, 0.28);
+  --sb-accent-bar: #f2a900;
+  --sb-open-bg: var(--company-brand-primary, #2563eb);
+  --sb-text: #3d4f6f;
+  --sb-text-strong: #0f1e36;
+  --sb-hover-bg: #eef4ff;
+  --sb-active-row: #e8eef6;
+  --sb-sub-border: #eef1f6;
+}
+
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item > .menu-link {
+  color: var(--sb-text);
+  border-radius: 10px;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item:not(.open) > .menu-link:hover {
+  background: var(--sb-hover-bg);
+  color: var(--sb-text-strong);
+}
+
+/* Expanded parent: solid brand fill + gold left accent */
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.open > .menu-link.menu-toggle,
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.open > .menu-link.menu-toggle:hover {
+  background: var(--sb-open-bg) !important;
+  color: #fff !important;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.32), inset 3px 0 0 var(--sb-accent-bar);
+}
+
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.open > .menu-link.menu-toggle .menu-icon,
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.open > .menu-link.menu-toggle .menu-icon-custom,
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.open > .menu-link.menu-toggle div {
+  color: #fff !important;
+}
+
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.open > .menu-link.menu-toggle::after {
+  border-color: #fff !important;
+}
+
+/* Submenu card under open parent */
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.open > .menu-sub {
+  margin: 0.35rem 0.875rem 0.5rem;
+  padding: 0.2rem 0;
+  background: #fff;
+  border: 1px solid var(--sb-sub-border);
+  border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(15, 30, 54, 0.08);
+  overflow: hidden;
+}
+
+#layout-menu.menu-vertical:not(.settings-panel-sidebar).bg-menu-theme .menu-sub > .menu-item > .menu-link:before {
+  content: none !important;
+  display: none !important;
+}
+
+/* Hide submenu icons/slots so every label shares the same left edge */
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-sub > .menu-item > .menu-link .menu-icon-slot,
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-sub > .menu-item > .menu-link .menu-icon,
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-sub > .menu-item > .menu-link .menu-icon-custom {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-sub > .menu-item > .menu-link {
+  margin: 0;
+  padding: 0.65rem 1rem 0.65rem 1.15rem !important;
+  border-radius: 0;
+  color: #6b7c99;
+  font-weight: 500;
+  gap: 0;
+  align-items: center;
+}
+
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-sub > .menu-item > .menu-link > div {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  line-height: 1.35;
+}
+
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-sub > .menu-item:not(:last-child) > .menu-link {
+  border-bottom: 1px solid #f0f3f8;
+}
+
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-sub > .menu-item > .menu-link:hover {
+  background: #f5f8fc;
+  color: var(--sb-text-strong);
+}
+
+/* Hide theme right-edge active bar — gold inset + green point replace it */
+.layout-wrapper:not(.layout-horizontal) #layout-menu.menu-vertical:not(.settings-panel-sidebar).bg-menu-theme .menu-inner > .menu-item.active:before,
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-item.active > .menu-link:not(.menu-toggle)::before {
+  display: none !important;
+  content: none !important;
+  background: transparent !important;
+}
+
+/* Active leaf / submenu row */
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-item.active > .menu-link:not(.menu-toggle) {
+  background: var(--sb-active-row) !important;
+  color: var(--sb-text-strong) !important;
+  font-weight: 700 !important;
+  box-shadow: inset 3px 0 0 var(--sb-accent-bar) !important;
+}
+
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-inner > .menu-item.active:not(.open) > .menu-link:not(.menu-toggle) {
+  border-radius: 10px;
+  margin-left: 0.875rem;
+  margin-right: 0.875rem;
+}
+
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-item.active > .menu-link:not(.menu-toggle) div,
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-item.active > .menu-link:not(.menu-toggle) {
+  color: var(--sb-text-strong) !important;
+}
+
+/* Green active point (right side) */
+#layout-menu.menu-vertical:not(.settings-panel-sidebar) .menu-item.active > .menu-link:not(.menu-toggle)::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sb-active-dot);
+  box-shadow: 0 0 0 5px var(--sb-active-dot-glow);
+  margin-left: auto;
+  flex: 0 0 8px;
+  align-self: center;
+}

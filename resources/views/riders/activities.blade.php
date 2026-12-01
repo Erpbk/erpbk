@@ -192,17 +192,23 @@
       <input type="month" name="month" value="{{ request('month') ?? date('Y-m') }}" class="rider-field" style="width:190px" onchange="this.form.submit();" title="Month" />
     </form>
     <div class="rider-acts rider-activities-toolbar">
-      <a href="{{ route('riders.activities.print', ['id' => $filters['rider_id'], 'month' => request('month') ?? date('Y-m')]) }}"
-        class="rider-btn" target="_blank">
+      <button type="button" class="rider-btn" id="rider-act-print">
         <i class="ti ti-printer"></i>Print
-      </a>
-      <a href="{{ route('riders.activities.pdf', ['id' => $filters['rider_id'], 'month' => request('month') ?? date('Y-m')]) }}"
-        class="rider-btn" target="_blank">
+      </button>
+      <button type="button" class="rider-btn" id="rider-act-pdf">
         <i class="fas fa-file-pdf"></i>PDF
-      </a>
+      </button>
     </div>
   </div>
-  <div class="card-body rider-mbody pt-0 px-3">
+  <div class="card-body rider-mbody pt-0 px-3" id="rider-activities-print-root"
+    data-period="{{ \Carbon\Carbon::parse((request('month') ?? date('Y-m')) . '-01')->format('M-Y') }}"
+    data-working="{{ (int) ($totals['working_days'] ?? 0) }}"
+    data-valid="{{ (int) ($totals['valid_days'] ?? 0) }}"
+    data-invalid="{{ (int) ($totals['invalid_days'] ?? 0) }}"
+    data-off="{{ (int) ($totals['off_days'] ?? 0) }}"
+    data-orders="{{ (float) ($totals['total_orders'] ?? 0) }}"
+    data-rejected="{{ (float) ($totals['total_rejected'] ?? 0) }}"
+    data-hours="{{ number_format((float) ($totals['total_hours'] ?? 0), 2, '.', '') }}">
     @push('third_party_stylesheets')
     @include('layouts.datatables_css')
     @endpush
@@ -319,16 +325,115 @@
   </div>
 </div>
 
-@push('scripts')
+@push('page-scripts')
 <script>
   $(document).ready(function() {
-    // Only recalculate totals when DataTable is filtered/redrawn (if using DataTables)
-    // Initial values come from database, so we don't need to calculate on page load
     if ($.fn.DataTable) {
       $('#dataTableBuilder').on('draw.dt', function() {
         calculateTotals();
       });
     }
+
+    function openActivitiesPrint(mode) {
+      if (!window.RiderProfileUI || typeof window.RiderProfileUI.openPrintPreview !== 'function') {
+        console.warn('RiderProfileUI print preview is not available');
+        return;
+      }
+      var root = document.getElementById('rider-activities-print-root');
+      var table = document.getElementById('dataTableBuilder');
+      var meta = window.RiderProfileUI.getPrintMeta ? window.RiderProfileUI.getPrintMeta() : {};
+      var rider = meta.rider || {};
+      var working = root ? (root.getAttribute('data-working') || '0') : '0';
+      var valid = root ? (root.getAttribute('data-valid') || '0') : '0';
+      var invalid = root ? (root.getAttribute('data-invalid') || '0') : '0';
+      var off = root ? (root.getAttribute('data-off') || '0') : '0';
+      var orders = root ? (root.getAttribute('data-orders') || '0') : '0';
+      var rejected = root ? (root.getAttribute('data-rejected') || '0') : '0';
+      var hours = root ? (root.getAttribute('data-hours') || '0') : '0';
+      var period = root ? (root.getAttribute('data-period') || '') : '';
+
+      // Sync from live totals bar when present
+      var wEl = document.getElementById('working_days');
+      var vEl = document.getElementById('valid_days');
+      var iEl = document.getElementById('invalid_days');
+      var oEl = document.getElementById('off_days');
+      var orEl = document.getElementById('total_orders');
+      var hEl = document.getElementById('total_hours');
+      var rjEl = document.getElementById('total_rejected');
+      if (wEl) working = (wEl.textContent || working).replace(/,/g, '').trim();
+      if (vEl) valid = (vEl.textContent || valid).replace(/,/g, '').trim();
+      if (iEl) invalid = (iEl.textContent || invalid).replace(/,/g, '').trim();
+      if (oEl) off = (oEl.textContent || off).replace(/,/g, '').trim();
+      if (orEl) orders = (orEl.textContent || orders).replace(/,/g, '').trim();
+      if (hEl) hours = (hEl.textContent || hours).replace(/,/g, '').trim();
+      if (rjEl) rejected = (rjEl.textContent || rejected).replace(/,/g, '').trim();
+
+      var keepIdx = [0, 1, 4, 5, 7, 8, 9, 10, 11];
+      var bodyHtml = '<p style="text-align:center;color:#6B7280;padding:24px 0">No activities to print.</p>';
+      if (table) {
+        var headers = Array.from(table.querySelectorAll('thead th'));
+        var thead = keepIdx.map(function (i) {
+          var th = headers[i];
+          return '<th class="ctr">' + String(th ? th.textContent : '').replace(/\s+/g, ' ').trim() + '</th>';
+        }).join('');
+        var rows = Array.from(table.querySelectorAll('tbody tr')).map(function (tr) {
+          if (tr.classList.contains('dataTables_empty')) return '';
+          var cells = Array.from(tr.children);
+          var tds = keepIdx.map(function (i) {
+            var td = cells[i];
+            var val = td ? (td.textContent || '').replace(/\s+/g, ' ').trim() : '';
+            var cls = ' class="ctr"';
+            if (i === 7) cls = ' class="ctr num"';
+            if (i === 11) {
+              if (/invalid/i.test(val)) cls = ' class="ctr bad"';
+              else if (/valid/i.test(val)) cls = ' class="ctr ok"';
+            }
+            return '<td' + cls + '>' + val.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</td>';
+          }).join('');
+          return tds ? '<tr>' + tds + '</tr>' : '';
+        }).filter(Boolean).join('');
+        if (rows) {
+          bodyHtml = '<table class="tbl"><thead><tr>' + thead + '</tr></thead><tbody>' + rows + '</tbody></table>';
+        }
+      }
+
+      var printMeta = Object.assign({}, meta, { reportType: 'RIDER ACTIVITIES' });
+      var html = window.RiderProfileUI.buildModulePrintHtml(
+        'Rider Daily Activities',
+        bodyHtml,
+        printMeta,
+        [
+          { label: 'Working Days', value: working },
+          { label: 'Valid / Invalid / Off', value: valid + ' - ' + invalid + ' - ' + off },
+          { label: 'Total Hours', value: hours },
+          { label: 'Rejection', value: rejected },
+          { label: 'Total Orders', value: orders }
+        ],
+        [
+          { label: 'Period:', value: period || '—' },
+          { label: 'Bike Number:', value: rider.bike || '—' },
+          { label: 'Nationality:', value: rider.nationality || '—' },
+          { label: 'Date of Joining:', value: rider.doj || '—' },
+          { label: 'Phone:', value: rider.phone || '—' }
+        ]
+      );
+      html = String(html || '').replace('class="doc"', 'class="doc doc-fit"');
+      html = '<div class="page-shell">' + html + '</div>';
+
+      window.RiderProfileUI.openPrintPreview({
+        mode: mode || 'print',
+        title: 'Rider Daily Activities',
+        html: html,
+        css: window.RiderProfileUI.activitiesPrintCss || window.RiderProfileUI.modulePrintCss,
+        fitSinglePage: true,
+        pageOrientation: 'portrait'
+      });
+    }
+
+    var printBtn = document.getElementById('rider-act-print');
+    var pdfBtn = document.getElementById('rider-act-pdf');
+    if (printBtn) printBtn.addEventListener('click', function () { openActivitiesPrint('print'); });
+    if (pdfBtn) pdfBtn.addEventListener('click', function () { openActivitiesPrint('pdf'); });
   });
 
   function calculateTotals() {
@@ -351,36 +456,20 @@
       const invalid = parseInt($(this).data('invalid')) || 0;
       const off = parseInt($(this).data('off')) || 0;
 
-      // Count working days (all rows)
       workingDays++;
-
-      // Count day types
-      if (valid === 1) {
-        validDays++;
-      }
-      if (invalid === 1) {
-        invalidDays++;
-      }
-      if (off === 1) {
-        offDays++;
-      }
-
-      // Sum orders and hours
+      if (valid === 1) validDays++;
+      if (invalid === 1) invalidDays++;
+      if (off === 1) offDays++;
       totalOrders += delivered;
       totalRejected += rejected;
       totalHours += hours;
-
-      // Calculate ontime percentage
       if (ontime > 0) {
         totalOntime += ontime;
         ontimeCount++;
       }
     });
 
-    // Calculate average ontime percentage
     const avgOntime = ontimeCount > 0 ? (totalOntime / ontimeCount) * 100 : 0;
-
-    // Update the totals display
     $('#working_days').text(workingDays);
     $('#valid_days').text(validDays);
     $('#invalid_days').text(invalidDays);
@@ -389,6 +478,17 @@
     $('#avg_ontime').text(avgOntime.toFixed(2) + '%');
     $('#total_rejected').text(totalRejected.toLocaleString());
     $('#total_hours').text(totalHours.toFixed(2));
+
+    var root = document.getElementById('rider-activities-print-root');
+    if (root) {
+      root.setAttribute('data-working', String(workingDays));
+      root.setAttribute('data-valid', String(validDays));
+      root.setAttribute('data-invalid', String(invalidDays));
+      root.setAttribute('data-off', String(offDays));
+      root.setAttribute('data-orders', String(totalOrders));
+      root.setAttribute('data-rejected', String(totalRejected));
+      root.setAttribute('data-hours', totalHours.toFixed(2));
+    }
   }
 </script>
 @endpush

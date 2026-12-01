@@ -7,10 +7,14 @@
 <div class="card-body card-body-with-footer">
     @include('riders.fields')
 </div>
-<div class="card-footer bg-light border-top fixed-footer">
-    <div class="d-flex justify-content-end gap-3">
-        <a href="{{ route('riders.index') }}" class="btn btn-outline-secondary">Cancel</a>
-        <button type="submit" class="btn btn-primary">Save Information</button>
+<div class="card-footer bg-light border-top fixed-footer rider-form-footer">
+    <div class="rider-acts d-flex justify-content-end gap-2 flex-wrap">
+        <a href="{{ route('riders.index') }}" class="rider-btn">
+            <i class="ti ti-x"></i>Cancel
+        </a>
+        <button type="submit" class="rider-btn">
+            <i class="ti ti-device-floppy"></i>Save Information
+        </button>
     </div>
 </div>
 

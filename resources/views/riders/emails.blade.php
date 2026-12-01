@@ -64,7 +64,7 @@
         data-action="{{ route('rider.sendemail', ['id' => $riders->id]) }}"
         data-size="md"
         data-title="Send Email">
-        <i class="ti ti-send"></i>Send Email
+        <i class="ti ti-send"></i>Send
       </a>
       @endcan
     </div>
@@ -153,8 +153,15 @@
 
 <style>
   .rider-prof .rider-email-log-bar {
-    align-items: flex-start;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 12px;
+    width: 100%;
+  }
+  .rider-prof .rider-email-log-bar > .d-flex {
+    flex: 1 1 auto;
+    min-width: 0;
   }
   .rider-prof .rider-email-user-filters {
     display: flex;
@@ -187,7 +194,10 @@
     flex: none;
   }
   .rider-prof .rider-email-log-acts {
-    margin-left: auto;
+    margin-left: auto !important;
+    margin-right: 0;
+    flex: 0 0 auto;
+    justify-content: flex-end;
   }
   .rider-prof .rider-email-log-bar .rider-inv-search-wrap {
     position: relative;

@@ -32,9 +32,29 @@ if ($docFieldMeta) {
 $expiryBadge = ($docFieldMeta && ($docFieldMeta['role'] ?? '') === 'expiry' && isset($riders) && $riders instanceof \App\Models\Riders)
   ? \App\Support\RiderDocumentReplacement::expiryBadgeForField($riders, (string) ($item->field_key ?? ''), $value)
   : null;
+$fieldType = $item->kind === 'fixed'
+  ? (string) (($item->spec['type'] ?? 'text'))
+  : (string) ($item->field->data_type ?? 'text');
+$fieldLabel = (string) ($item->kind === 'fixed' ? ($item->label ?? '') : ($item->field->label ?? ''));
+$fieldKeyLower = strtolower((string) ($item->kind === 'fixed' ? ($item->field_key ?? '') : ''));
+$labelLower = strtolower($fieldLabel);
+$isReferenceField = $fieldKeyLower === 'rider_reference'
+  || str_contains($fieldKeyLower, 'rider_reference')
+  || str_contains($labelLower, 'reference of rider')
+  || $labelLower === 'reference rider'
+  || $labelLower === 'rider reference';
+$isMultiline = $isReferenceField
+  || in_array($fieldType, ['textarea', 'text_area', 'longtext'], true);
+$fieldClasses = 'rider-info-field';
+if ($isMultiline) {
+  $fieldClasses .= ' is-multiline';
+}
+if ($isReferenceField) {
+  $fieldClasses .= ' is-full-row';
+}
 @endphp
 @if ($rfpVisible)
-<div class="form-group col-sm-4" data-rfp-entity="rider" data-rfp-field="{{ $rfpField }}">
+<div class="{{ $fieldClasses }}" data-rfp-entity="rider" data-rfp-field="{{ $rfpField }}">
   @if ($item->kind === 'fixed')
   @php
   $spec = $item->spec;
@@ -111,9 +131,9 @@ $expiryBadge = ($docFieldMeta && ($docFieldMeta['role'] ?? '') === 'expiry' && i
   @if ($item->field_key === 'rider_id')
   <div class="invalid-feedback" id="rider_id_error" style="display: none;"></div>
   @endif
-  @elseif (($spec['type'] ?? '') === 'textarea')
+  @elseif (($spec['type'] ?? '') === 'textarea' || $isReferenceField)
   {!! Form::label($item->field_key, $item->label . ($req ? ':' : ''), $req ? ['class' => 'required fw-bold'] : []) !!}
-  {!! Form::textarea($item->field_key, $value, ['class' => 'form-control', 'rows' => $spec['rows'] ?? 3] + ($req ? ['required' => true] : []) + $readonlyAttrs + $docInputAttrs) !!}
+  {!! Form::textarea($item->field_key, $value, ['class' => 'form-control', 'rows' => $spec['rows'] ?? ($isReferenceField ? 6 : 3)] + ($req ? ['required' => true] : []) + $readonlyAttrs + $docInputAttrs) !!}
   @elseif (($spec['type'] ?? '') === 'checkbox')
   <div class="form-check mt-4">
     <input type="hidden" name="{{ $item->field_key }}" value="{{ in_array($item->field_key, ['vat'], true) ? '2' : '0' }}" />
@@ -153,7 +173,7 @@ $expiryBadge = ($docFieldMeta && ($docFieldMeta['role'] ?? '') === 'expiry' && i
   @endif
   @switch($f->data_type)
   @case('textarea')
-  {!! Form::textarea($name, $value, ['class' => 'form-control', 'rows' => $f->config['rows'] ?? 4] + ($req ? ['required' => true] : []) + $readonlyAttrs) !!}
+  {!! Form::textarea($name, $value, ['class' => 'form-control', 'rows' => $f->config['rows'] ?? ($isReferenceField ? 6 : 4)] + ($req ? ['required' => true] : []) + $readonlyAttrs) !!}
   @break
   @case('number')
   @case('decimal')

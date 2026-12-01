@@ -495,6 +495,38 @@ class RidersController extends AppBaseController
   }
 
   /**
+   * Company letterhead payload for rider print / PDF documents.
+   *
+   * @return array{name:string,brand:string,tagline:string,logo:?string,logo_src:?string,trn:string,tel:string,email:string,address:string}
+   */
+  private function riderPrintCompanyPayload(): array
+  {
+    $company = view()->shared('currentCompany');
+    $companyId = ($company->id ?? null) ?: CompanyContext::id();
+    $branding = app(\App\Services\Agreements\AgreementPdfBranding::class)->forCompany(
+      $companyId !== null ? (int) $companyId : null
+    );
+
+    $name = trim((string) ($branding['name'] ?? optional($company)->name ?? \App\Helpers\Common::getSetting('company_name') ?? config('app.name') ?? 'Company'));
+    $brand = trim((string) (\App\Helpers\Common::getSetting('company_short_name') ?? ''));
+    if ($brand === '') {
+      $brand = explode(' ', $name)[0] ?: 'Company';
+    }
+
+    return [
+      'name' => $name,
+      'brand' => $brand,
+      'tagline' => trim((string) (\App\Helpers\Common::getSetting('company_tagline') ?? 'FAST DELIVERY')),
+      'logo' => $branding['logo_url'] ?? null,
+      'logo_src' => $branding['logo_src'] ?? ($branding['logo_url'] ?? null),
+      'trn' => trim((string) (\App\Helpers\Common::getSetting('vat_number') ?? optional($company)->ntn_number ?? $branding['trn'] ?? '')),
+      'tel' => trim((string) (\App\Helpers\Common::getSetting('company_phone') ?? $branding['phone'] ?? '')),
+      'email' => trim((string) (\App\Helpers\Common::getSetting('company_email') ?? $branding['email'] ?? '')),
+      'address' => trim((string) (\App\Helpers\Common::getSetting('company_address') ?? $branding['address'] ?? '')),
+    ];
+  }
+
+  /**
    * Normalize billing month input to first day of month (Y-m-01).
    */
   private function normalizeBillingMonth($input)
@@ -1942,19 +1974,42 @@ class RidersController extends AppBaseController
     // Convert average ontime to percentage
     $totals['avg_ontime'] = $totals['avg_ontime'] * 100;
 
-    // Get rider info
-    // Use dompdf directly (dompdf/dompdf package is installed)
-    $dompdf = new Dompdf;
-    $html = view('riders.activities_pdf', compact('data', 'filters', 'totals', 'rider', 'month'))->render();
-    $dompdf->loadHtml($html);
-    $dompdf->setPaper('A4', 'landscape');
+    $printCompany = $this->riderPrintCompanyPayload();
+    $printRider = [
+      'name' => trim((string) ($rider->name ?? '')),
+      'id' => trim((string) ($rider->rider_id ?? $rider->id ?? '')),
+      'project' => trim((string) (optional($rider->customer)->name ?? '—')) ?: '—',
+      'bike' => trim((string) ($rider->bike_number ?? optional($rider->bikes()->orderByDesc('id')->first())->plate ?? '—')) ?: '—',
+      'nationality' => trim((string) ($rider->nationality_name ?? '')) ?: '—',
+      'doj' => ! empty($rider->doj) ? General::DateFormat($rider->doj) : '—',
+      'phone' => trim((string) ($rider->personal_contact ?? $rider->company_contact ?? '—')) ?: '—',
+    ];
+    if ($printRider['nationality'] === '—' && ! empty($rider->nationality)) {
+      $printRider['nationality'] = trim((string) (company_table('countries')->where('id', $rider->nationality)->value('name') ?? '—')) ?: '—';
+    }
+    $issued = now()->format('d-M-Y');
+    $periodLabel = date('M-Y', strtotime($month . '-01'));
 
-    // Set options to fit exactly 30 rows on one page with absolute minimal margins
+    $dompdf = new Dompdf;
+    $html = view('riders.activities_pdf', compact(
+      'data',
+      'filters',
+      'totals',
+      'rider',
+      'month',
+      'printCompany',
+      'printRider',
+      'issued',
+      'periodLabel'
+    ))->render();
+    $dompdf->loadHtml($html);
+    $dompdf->setPaper('A4', 'portrait');
+
     $options = $dompdf->getOptions();
     $options->set([
       'defaultFont' => 'Arial',
       'isHtml5ParserEnabled' => true,
-      'isRemoteEnabled' => false,
+      'isRemoteEnabled' => true,
       'marginTop' => 2,
       'marginBottom' => 2,
       'marginLeft' => 2,
@@ -2019,8 +2074,33 @@ class RidersController extends AppBaseController
     // Convert average ontime to percentage
     $totals['avg_ontime'] = $totals['avg_ontime'] * 100;
 
-    // Get rider info
-    return view('riders.activities_print', compact('data', 'filters', 'totals', 'rider', 'month'));
+    $printCompany = $this->riderPrintCompanyPayload();
+    $printRider = [
+      'name' => trim((string) ($rider->name ?? '')),
+      'id' => trim((string) ($rider->rider_id ?? $rider->id ?? '')),
+      'project' => trim((string) (optional($rider->customer)->name ?? '—')) ?: '—',
+      'bike' => trim((string) ($rider->bike_number ?? optional($rider->bikes()->orderByDesc('id')->first())->plate ?? '—')) ?: '—',
+      'nationality' => trim((string) ($rider->nationality_name ?? '')) ?: '—',
+      'doj' => ! empty($rider->doj) ? General::DateFormat($rider->doj) : '—',
+      'phone' => trim((string) ($rider->personal_contact ?? $rider->company_contact ?? '—')) ?: '—',
+    ];
+    if ($printRider['nationality'] === '—' && ! empty($rider->nationality)) {
+      $printRider['nationality'] = trim((string) (company_table('countries')->where('id', $rider->nationality)->value('name') ?? '—')) ?: '—';
+    }
+    $issued = now()->format('d-M-Y');
+    $periodLabel = date('M-Y', strtotime($month . '-01'));
+
+    return view('riders.activities_print', compact(
+      'data',
+      'filters',
+      'totals',
+      'rider',
+      'month',
+      'printCompany',
+      'printRider',
+      'issued',
+      'periodLabel'
+    ));
   }
 
   public function invoices($company_slug, $rider_id, RiderInvoicesDataTable $riderInvoicesDataTable)

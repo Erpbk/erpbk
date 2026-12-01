@@ -661,9 +661,10 @@
 
 <style>
     .edit-form {
-        background-color: #f8f9fa;
-        border-top: 1px solid #dee2e6;
-        border-radius: 23px;
+        background-color: #fff;
+        border-top: 0;
+        border-radius: 0;
+        padding: 0 !important;
     }
 
     .edit-btn {

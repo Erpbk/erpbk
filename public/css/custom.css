@@ -653,7 +653,7 @@ th {
   --sb-active-dot: #22c55e;
   --sb-active-dot-glow: rgba(34, 197, 94, 0.28);
   --sb-accent-bar: #f2a900;
-  --sb-open-bg: var(--company-brand-primary, #2563eb);
+  --sb-open-bg: linear-gradient(100deg, #1E4B8E 0%, #2F5FCF 55%, #4A84E8 100%);
   --sb-text: #3d4f6f;
   --sb-text-strong: #0f1e36;
   --sb-hover-bg: #eef4ff;

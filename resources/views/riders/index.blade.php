@@ -27,7 +27,7 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}">
-<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261201-allhov">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261201-btngrad">
 @endpush
 
 @section('content')
@@ -439,11 +439,13 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
         }
         document.getElementById('filterSidebar')?.classList.add('open');
         document.getElementById('filterOverlay')?.classList.add('show');
+        document.getElementById('filterBtn')?.classList.add('is-open');
       }
 
       function closeFilter() {
         document.getElementById('filterSidebar')?.classList.remove('open');
         document.getElementById('filterOverlay')?.classList.remove('show');
+        document.getElementById('filterBtn')?.classList.remove('is-open');
       }
       document.getElementById('filterBtn')?.addEventListener('click', openFilter);
       document.getElementById('closeSidebar')?.addEventListener('click', closeFilter);

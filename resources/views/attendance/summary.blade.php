@@ -67,7 +67,6 @@
 <link rel="stylesheet" href="{{ asset('css/attendance-demo.css') }}?v={{ @filemtime(public_path('css/attendance-demo.css')) ?: time() }}">
 <style>
   .att-demo.module-list .rl-wrap { gap: 12px; }
-  .att-demo #attStatsBanner { margin: 14px 0 10px; border-radius: 16px 16px 0 0; border-bottom: 0; }
   .att-demo #attStatsBanner .nb-wave-banner__stat { text-decoration: none; color: #fff; }
   .att-demo .rl-btn.is-active {
     background: #fff;
@@ -100,9 +99,8 @@
     text-decoration: none;
     cursor: pointer;
   }
-  .att-demo .rl-wrap > .nb-wave-banner + .sheet { margin-top: -14px !important; border-top-left-radius: 0; border-top-right-radius: 0; }
-  .att-demo .sheet { margin-top: 12px; }
-  .att-demo .sheet-top { margin-bottom: 10px; }
+  .att-demo .nb-wave-stack > .sheet { margin-top: 0 !important; border-top: 0; }
+  .att-demo .sheet-top { margin-bottom: 0; }
   .att-filter-range {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -269,6 +267,7 @@
       </div>
     </div>
 
+    <div class="nb-wave-stack">
     <div class="nb-wave-banner" id="attStatsBanner" aria-label="{{ $personLabel }} attendance stats">
       <div class="nb-wave-banner__brand">
         <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-calendar-check"></i></div>
@@ -450,6 +449,7 @@
       </div>
     </div>
   </section>
+    </div>{{-- /.nb-wave-stack --}}
   </div>{{-- /.rl-wrap --}}
 
   {{-- Mark modal --}}

@@ -214,13 +214,18 @@
   scrollbar-color: #9ca3af #f1f3f5;
 }
 
-/* Stat strip sits flush on the table card (sidebar/tooltip between are out of flow) */
-.rr-demo > .nb-wave-banner {
+/* Stat strip + table share one card frame */
+.rr-demo > .nb-wave-stack {
+  margin: 0;
+}
+
+.rr-demo .nb-wave-stack > .nb-wave-banner {
   margin-bottom: 0;
 }
 
-.rr-demo > .nb-wave-banner ~ .rr-wrap {
+.rr-demo .nb-wave-stack > .rr-wrap {
   margin-top: 0;
+  border-top: 0;
   border-top-left-radius: 0;
   border-top-right-radius: 0;
 }

@@ -29,10 +29,15 @@
     .rr-demo .bg-label-success { background-color: #dcfce7; color: #15803d; }
     .rr-demo .bg-label-danger { background-color: #fee2e2; color: #dc2626; }
     .rr-demo .bg-label-secondary { background-color: #eceff3; color: #6b7280; }
-    .rr-demo #totalsBar {
-        margin-bottom: 12px;
+    .rr-demo .nb-wave-stack > #totalsBar {
+        margin: 0;
         border-radius: 16px 16px 0 0;
         border-bottom: 0;
+    }
+    .rr-demo .nb-wave-stack > .rr-wrap {
+        margin-top: 0 !important;
+        border-top: 0;
+        border-radius: 0 0 12px 12px;
     }
     .rr-demo #totalsBar .nb-wave-banner__stat { cursor: default; }
     .rr-demo #totalsBar .nb-wave-banner__stat-value.pos { color: #bbf7d0 !important; }
@@ -127,6 +132,7 @@ $tableColumns = [
         </div>
     </div>
 
+    <div class="nb-wave-stack">
     <div class="nb-wave-banner" id="totalsBar" aria-label="Rider report stats">
         <div class="nb-wave-banner__brand">
             <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-chart-bar"></i></div>
@@ -163,14 +169,6 @@ $tableColumns = [
         </div>
     </div>
 
-    @include('components.column-control-panel', [
-        'tableColumns' => $tableColumns,
-        'exportRoute' => route('rider.exportCustomizableRiders'),
-        'tableIdentifier' => 'rider_report_table'
-    ])
-
-    <div class="emp-hv" id="riderHv" role="tooltip" aria-hidden="true"></div>
-
     <div class="rr-wrap" id="table-data">
         <table id="dataTableBuilder" class="table">
             <thead>
@@ -205,6 +203,16 @@ $tableColumns = [
             <tbody id="get_data"></tbody>
         </table>
     </div>
+    </div>{{-- /.nb-wave-stack --}}
+
+    @include('components.column-control-panel', [
+        'tableColumns' => $tableColumns,
+        'exportRoute' => route('rider.exportCustomizableRiders'),
+        'tableIdentifier' => 'rider_report_table'
+    ])
+
+    <div class="emp-hv" id="riderHv" role="tooltip" aria-hidden="true"></div>
+
     <div id="paginationLinks"></div>
 </div>
 

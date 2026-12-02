@@ -85,16 +85,20 @@
 .att-demo .kpi .tr { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line2); overflow: hidden; }
 .att-demo .kpi .tr i { display: block; height: 100%; border-radius: 3px; background: var(--c); width: var(--w, 0%); }
 
-.att-demo .sheet { background: #fff; border: 1px solid var(--line); border-radius: 16px; margin-top: 12px; overflow: hidden; }
+.att-demo .sheet { background: #fff; border: 1px solid var(--line); border-radius: 16px; margin-top: 0; overflow: hidden; }
+.att-demo .nb-wave-stack > .sheet { border-top: 0; border-radius: 0 0 16px 16px; }
 .att-demo .sheet-top {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
   padding: 0 20px; border-bottom: 1px solid var(--line2);
 }
+.att-demo .nb-wave-stack .sheet-top { padding-top: 0; }
 .att-demo .btabs { display: flex; gap: 4px; overflow-x: auto; }
 .att-demo .btab {
   border: none; background: transparent; padding: 16px 12px 14px; font-size: 14px; font-weight: 600;
   color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; text-decoration: none;
 }
+.att-demo .nb-wave-stack .btab { padding-top: 10px; padding-bottom: 10px; }
+.att-demo .nb-wave-stack .viewbar { padding-top: 8px; padding-bottom: 8px; }
 .att-demo .btab em { font-style: normal; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: #F1F3F8; color: var(--muted); margin-left: 4px; }
 .att-demo .btab.on { color: var(--blue); border-bottom-color: var(--blue); }
 .att-demo .btab.on em { background: #EEF2FF; color: var(--blue); }

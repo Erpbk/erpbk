@@ -32,10 +32,13 @@
   box-sizing: border-box;
 }
 
-/* Space between toolbar buttons and wave banner */
+/* Space between toolbar buttons and wave banner / stack */
 .rl-toolbar + .nb-wave-banner,
+.rl-toolbar + .nb-wave-stack,
 .rr-module-toolbar + .nb-wave-banner,
-.module-list .rl-toolbar + .nb-wave-banner {
+.rr-module-toolbar + .nb-wave-stack,
+.module-list .rl-toolbar + .nb-wave-banner,
+.module-list .rl-toolbar + .nb-wave-stack {
   margin-top: 14px;
 }
 
@@ -243,6 +246,39 @@
 .nb-wave-banner + .rr-wrap {
   border-top-left-radius: 0;
   border-top-right-radius: 0;
+}
+
+/* Single card: banner + table/sheet share one frame (no flex-gap / margin seam) */
+.nb-wave-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.nb-wave-stack > .nb-wave-banner {
+  margin: 0 !important;
+  border-radius: 16px 16px 0 0;
+  border-bottom: 0;
+  flex: 0 0 auto;
+}
+
+.nb-wave-stack > .sheet,
+.nb-wave-stack > section.sheet,
+.nb-wave-stack > .rr-wrap,
+.nb-wave-stack > .rl-tbox,
+.nb-wave-stack > .chq-results {
+  margin: 0 !important;
+  border-top: 0 !important;
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+  border-bottom-left-radius: 16px;
+  border-bottom-right-radius: 16px;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 /* Legacy JS layer kept hidden — waves now come from ::after (exact demo SVGs) */

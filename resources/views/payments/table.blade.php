@@ -1,19 +1,19 @@
 <table class="table dataTable no-footer" id="dataTableBuilder">
-    <thead class="text-center">
-        <tr role="row">
-            <th title="Date of Payment" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Date of Payment: activate to sort column ascending">Date of Payment</th>
-            <th title="Billing Month" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Billing Month: activate to sort column ascending">Billing Month</th>
-            <th title="Voucher" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Voucher: activate to sort column ascending">Voucher</th>
-            <th title="Reference" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-sort="descending" aria-label="Reference: activate to sort column ascending">Reference</th>
-            <th title="Sender" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Sender: activate to sort column ascending">Sender</th>
-            <th title="Description" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Description: activate to sort column ascending">Description</th>
-            <th title="Receiver" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Receiver: activate to sort column ascending">Receiver</th>
-            <th title="Amount" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Amount: activate to sort column ascending">Amount</th>
-            <th title="Attachment" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Attachment: activate to sort column ascending">Attachment</th>
-            <th title="Action" width="120px" class="sorting_disabled" rowspan="1" colspan="1" aria-label="Action">Actions</th>
+    <thead>
+        <tr id="rlHead">
+            <th title="Date of Payment" class="sorting" tabindex="0">Date of Payment<span class="ar">⇅</span></th>
+            <th title="Billing Month" class="sorting" tabindex="0">Billing Month<span class="ar">⇅</span></th>
+            <th title="Voucher" class="sorting" tabindex="0">Voucher<span class="ar">⇅</span></th>
+            <th title="Reference" class="sorting" tabindex="0">Reference<span class="ar">⇅</span></th>
+            <th title="Sender" class="sorting" tabindex="0">Sender<span class="ar">⇅</span></th>
+            <th title="Description" class="sorting" tabindex="0">Description<span class="ar">⇅</span></th>
+            <th title="Receiver" class="sorting" tabindex="0">Receiver<span class="ar">⇅</span></th>
+            <th title="Amount" class="sorting" tabindex="0">Amount<span class="ar">⇅</span></th>
+            <th title="Attachment" class="sorting" tabindex="0">Attachment<span class="ar">⇅</span></th>
+            <th title="Actions" class="nosort" tabindex="0">Actions</th>
         </tr>
     </thead>
-    <tbody>
+    <tbody id="rlBody">
         @php
         $__companySlug = \App\Support\CompanyRouteContext::slug();
         $voucherShowParams = static function ($voucherId) use ($__companySlug): array {
@@ -31,7 +31,7 @@
         };
         $listSidebarParams = array_filter(['company_slug' => $__companySlug]);
         @endphp
-        @foreach($data as $payment)
+        @forelse($data as $payment)
         @php
             $voucherId = $payment->voucher_id;
             $voucherType = $payment->voucher->voucher_type ?? 'PV';
@@ -108,9 +108,7 @@
                 @include('delete_requests._locked_cell', ['model' => $pendingDeletionModel])
                 @else
                 <div class="dropdown">
-                    <button class="btn btn-text-secondary rounded-pill text-body-secondary border-0 p-2 me-n1 waves-effect" type="button" id="actiondropdown_{{ $payment->id }}" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                        <i class="icon-base ti ti-dots icon-md text-body-secondary"></i>
-                    </button>
+                    <button class="rl-dots" type="button" id="actiondropdown_{{ $payment->id }}" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Row actions">⋯</button>
                     <div class="dropdown-menu dropdown-menu-end" aria-labelledby="actiondropdown_{{ $payment->id }}">
                         @if($viewVoucherAction)
                         @can('voucher_view')
@@ -202,16 +200,15 @@
                 @endif
             </td>
         </tr>
-        @endforeach
+        @empty
+        <tr>
+            <td colspan="10" class="rl-empty text-center">No payments match this search.</td>
+        </tr>
+        @endforelse
     </tbody>
 </table>
-@if($data->isEmpty())
-<div class="text-center mt-5">
-    <h3>No Payments found</h3>
-</div>
-@endif
-@if(method_exists($data, 'links'))
-{!! $data->links('components.global-pagination') !!}
+@if(($showPagination ?? true) && method_exists($data, 'links'))
+{!! $data->links('pagination', ['itemLabel' => $paginationItemLabel ?? 'payments']) !!}
 @endif
 
 @push('page-scripts')

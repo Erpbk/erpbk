@@ -267,6 +267,15 @@
           </svg>
           Attendance Report
         </a>
+        @if(($userType ?? 'employee') === 'rider')
+        <a class="rl-btn" href="{{ route('attendance.roster', array_filter(['project_id' => $projectId ?? null])) }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6" />
+          </svg>
+          Roster
+        </a>
+        @endif
         @if($selectedProjectName)
         <span class="rl-chip" id="attProjectChip">
           <span>{{ $selectedProjectName }}</span>
@@ -1228,6 +1237,9 @@
     tip.addEventListener('mouseleave', hide);
   })();
 })();
+if (location.hash === '#roster' && @json(($userType ?? 'employee') === 'rider')) {
+  location.replace(@json(route('attendance.roster', array_filter(['project_id' => $projectId ?? null]))) + '#roster');
+}
 </script>
 @endpush
 @endcanany

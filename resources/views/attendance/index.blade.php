@@ -46,6 +46,12 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
         Attendance Report
       </a>
+      @if(($refType ?? 'employee') === 'rider')
+      <a class="ptab" href="{{ route('attendance.roster', array_filter(['project_id' => request('project_id')])) }}">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6"/></svg>
+        Roster
+      </a>
+      @endif
     </div>
     <div class="actions">
       @canany(['employees_attendance_create', 'riders_attendance_create'])
@@ -886,6 +892,9 @@ $(document).ready(function() {
   tip.addEventListener('mouseenter', () => clearTimeout(hideT));
   tip.addEventListener('mouseleave', hide);
 })();
+if (location.hash === '#roster' && @json(($refType ?? 'employee') === 'rider')) {
+  location.replace(@json(route('attendance.roster', array_filter(['project_id' => request('project_id')]))) + '#roster');
+}
 </script>
 @endpush
 @endcanany

@@ -1,8 +1,11 @@
 @php
-  $activeActivitiesTab = $activeActivitiesTab
-    ?? ($isLiveTab ?? false
-      ? 'live'
-      : (($isAllTab ?? false) ? 'summary' : 'activities'));
+  // Prefer explicit tab; otherwise detect from current route / query
+  if (!isset($activeActivitiesTab) || $activeActivitiesTab === '' || $activeActivitiesTab === null) {
+    $onLive = ($isLiveTab ?? false)
+      || request()->routeIs('rider.liveactivities', 'rider.live_activities_import_page', 'rider.live_activities_import_errors');
+    $onSummary = ($isAllTab ?? false) || request('tab') === 'all';
+    $activeActivitiesTab = $onLive ? 'live' : ($onSummary ? 'summary' : 'activities');
+  }
 @endphp
 
 @can('riders_activities_view')

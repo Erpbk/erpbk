@@ -163,12 +163,19 @@
     ['key' => 'unmarked', 'label' => 'Not Marked', 'n' => (int) ($todayKpis['unmarked'] ?? 0), 'class' => 'is-info'],
   ];
 @endphp
+@php
+  $favoriteIds = collect(auth()->user()->favorite_rider_ids ?? [])->map(fn ($id) => (int) $id)->all();
+  $toggleFavoriteBase = $userType === 'rider'
+    ? preg_replace('#/0$#', '', route('riders.toggleFavorite', ['id' => 0]))
+    : '';
+@endphp
 <div class="module-list att-demo"
      id="attDemo"
      data-upsert="{{ $attUpsertUrl }}"
      data-clear="{{ $attClearUrl }}"
      data-csrf="{{ csrf_token() }}"
      data-user-type="{{ $userType }}"
+     data-toggle-favorite="{{ $toggleFavoriteBase }}"
      data-users-url="{{ str_replace('___TYPE___', '__TYPE__', route('attendance.users', ['refType' => '___TYPE___'])) }}">
 
   <div class="emp-hv" id="riderHv" role="tooltip" aria-hidden="true"></div>
@@ -401,29 +408,36 @@
               $photoUrl = ($userType === 'rider' && $imageName !== '' && ! in_array(strtolower($imageName), ['default.png', 'default.jpg'], true))
                 ? (storage_url('profile/' . $imageName) ?: null)
                 : null;
+              $isFav = $userType === 'rider' && in_array((int) $user->id, $favoriteIds, true);
             @endphp
             <tr data-name="{{ strtolower($user->name) }}" data-code="{{ strtolower($personCode) }}">
               <td class="stick">
                 <div class="emp">
+                  @if($userType === 'rider')
+                  <button type="button"
+                          class="rl-star{{ $isFav ? ' on' : '' }}"
+                          data-fav="{{ $user->id }}"
+                          aria-label="{{ $isFav ? 'Remove from' : 'Add to' }} favorites">★</button>
+                  @endif
                   <a class="av{{ $photoUrl ? ' has-img' : '' }}" href="{{ $profileUrl }}" title="Open profile">
                     <span class="av-ini">{{ $initials }}</span>
                     @if($photoUrl)
-                      <img src="{{ $photoUrl }}" alt="" loading="lazy" onerror="this.remove(); this.parentElement.classList.remove('has-img');">
+                      <img src="{{ $photoUrl }}" alt="" loading="lazy"
+                           onload="this.parentElement.classList.add('has-img')"
+                           onerror="this.remove()">
                     @endif
                   </a>
-                  <div class="emp-txt">
-                    <a class="nm emp-name-link"
-                       href="{{ $profileUrl }}"
-                       data-hv-id="{{ $personCode }}"
-                       data-hv-name="{{ $user->name }}"
-                       data-hv-photo="{{ $photoUrl ?? '' }}"
-                       data-hv-initials="{{ $initials }}">
-                      @if($personCode !== '')
-                        <span class="id">{{ $personCode }}</span><span class="id-sep"> - </span>
-                      @endif
-                      {{ $user->name }}
-                    </a>
-                  </div>
+                  <a class="nm emp-name-link"
+                     href="{{ $profileUrl }}"
+                     data-hv-id="{{ $personCode }}"
+                     data-hv-name="{{ $user->name }}"
+                     data-hv-photo="{{ $photoUrl ?? '' }}"
+                     data-hv-initials="{{ $initials }}">
+                    @if($personCode !== '')
+                      <span class="id">{{ $personCode }}</span><span class="id-sep"> - </span>
+                    @endif
+                    {{ $user->name }}
+                  </a>
                 </div>
               </td>
               <td class="stc">
@@ -1125,6 +1139,36 @@
     } catch (err) {
       toast(err.message || 'Error clearing');
     }
+  });
+
+  // Favorites — same API as riders list (shared favorite_rider_ids)
+  const favBase = root.dataset.toggleFavorite || '';
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('#attDemo [data-fav]');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!favBase) return;
+    fetch(favBase + '/' + btn.dataset.fav, {
+      method: 'POST',
+      headers: {
+        'X-CSRF-TOKEN': csrf,
+        'X-Requested-With': 'XMLHttpRequest',
+        'Accept': 'application/json',
+      },
+      body: new URLSearchParams({ _token: csrf }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!data.success) {
+          toast(data.message || 'Could not update favorite');
+          return;
+        }
+        btn.classList.toggle('on', !!data.favorited);
+        btn.setAttribute('aria-label', data.favorited ? 'Remove from favorites' : 'Add to favorites');
+        toast(data.message || (data.favorited ? 'Added to favorites' : 'Removed from favorites'));
+      })
+      .catch(() => toast('Could not update favorite'));
   });
 
   // Name hover card (photo → ID → name), same as riders list

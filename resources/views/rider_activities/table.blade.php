@@ -2,12 +2,12 @@
 $isConsolidated = $isConsolidated ?? false;
 $isAllTab = !empty($isAllTab);
 $hideDay = !empty($hideDay) || !$isAllTab; // activities: day stacked under DATE
+$favoriteIds = collect(auth()->user()->favorite_rider_ids ?? [])->map(fn ($id) => (int) $id)->all();
 @endphp
 <table class="table table-striped dataTable no-footer" id="dataTableBuilder">
    <thead class="text-center">
       <tr role="row">
          <th title="Date" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-sort="descending" aria-label="Date: activate to sort column ascending">Date</th>
-         <th title="ID" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="ID: activate to sort column ascending">ID</th>
          <th title="Name" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Name: activate to sort column ascending">Name</th>
          <th title="Fleet Supr" class="sorting_disabled" rowspan="1" colspan="1" aria-label="Fleet Supr">Fleet Supr</th>
          <th title="Project" class="sorting_disabled" rowspan="1" colspan="1" aria-label="Project">Project</th>
@@ -61,6 +61,8 @@ $hideDay = !empty($hideDay) || !$isAllTab; // activities: day stacked under DATE
         ->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))
         ->implode('');
       $initials = $initials !== '' ? $initials : 'R';
+      $personCode = trim((string) ($rider->rider_id ?? $r->d_rider_id ?? ''));
+      $isFav = $rider && in_array((int) $rider->id, $favoriteIds, true);
       @endphp
       <tr class="text-center"
          data-delivered="{{ $r->delivered_orders ?? 0 }}"
@@ -79,11 +81,14 @@ $hideDay = !empty($hideDay) || !$isAllTab; // activities: day stacked under DATE
               <small>{{ \Carbon\Carbon::parse($r->date)->format('l') }}</small>
             @endif
          </td>
-         <td class="ra-id">{{ $r->d_rider_id }}</td>
-         <td class="text-left">
+         <td class="text-left name">
             @if($rider)
             <div class="ra-nmw">
-              <div class="ra-av" data-ini="{{ $initials }}">
+              <button type="button"
+                      class="rl-star{{ $isFav ? ' on' : '' }}"
+                      data-fav="{{ $rider->id }}"
+                      aria-label="{{ $isFav ? 'Remove from' : 'Add to' }} favorites">★</button>
+              <div class="ra-av{{ $photoUrl ? ' has-img' : '' }}" data-ini="{{ $initials }}">
                 <span class="ra-av-ini">{{ $initials }}</span>
                 @if($photoUrl)
                   <img src="{{ $photoUrl }}" alt="" loading="lazy"
@@ -91,8 +96,20 @@ $hideDay = !empty($hideDay) || !$isAllTab; // activities: day stacked under DATE
                        onerror="this.remove()">
                 @endif
               </div>
-              <a href="{{ route('rider.activities', $r->rider_id) }}">{{ $rider->name }}</a>
+              <a class="emp-name-link"
+                 href="{{ route('rider.activities', $r->rider_id) }}"
+                 data-hv-id="{{ $personCode }}"
+                 data-hv-name="{{ $rider->name }}"
+                 data-hv-photo="{{ $photoUrl ?? '' }}"
+                 data-hv-initials="{{ $initials }}">
+                @if($personCode !== '')
+                  <span class="id">{{ $personCode }}</span><span class="id-sep"> - </span>
+                @endif
+                {{ $rider->name }}
+              </a>
             </div>
+            @elseif($personCode !== '')
+              {{ $personCode }}
             @else
             -
             @endif

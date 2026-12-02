@@ -246,7 +246,13 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
     </div>
 </div>
 
-<div class="ra-demo" id="riderActivitiesDemo">
+@php
+  $toggleFavoriteBase = preg_replace('#/0$#', '', route('riders.toggleFavorite', ['id' => 0]));
+@endphp
+<div class="ra-demo" id="riderActivitiesDemo"
+     data-toggle-favorite="{{ $toggleFavoriteBase }}"
+     data-csrf="{{ csrf_token() }}">
+  <div class="emp-hv" id="riderHv" role="tooltip" aria-hidden="true"></div>
   <div class="ra-wrap">
     @include('flash::message')
 

@@ -171,22 +171,22 @@
                   <a class="av{{ $photoUrl ? ' has-img' : '' }}" href="{{ $profileUrl }}" title="Open profile">
                     <span class="av-ini">{{ $initials }}</span>
                     @if($photoUrl)
-                      <img src="{{ $photoUrl }}" alt="" loading="lazy" onerror="this.remove(); this.parentElement.classList.remove('has-img');">
+                      <img src="{{ $photoUrl }}" alt="" loading="lazy"
+                           onload="this.parentElement.classList.add('has-img')"
+                           onerror="this.remove()">
                     @endif
                   </a>
-                  <div class="emp-txt">
-                    <a class="nm emp-name-link"
-                       href="{{ $profileUrl }}"
-                       data-hv-id="{{ $personCode }}"
-                       data-hv-name="{{ $row['name'] }}"
-                       data-hv-photo="{{ $photoUrl ?? '' }}"
-                       data-hv-initials="{{ $initials }}">
-                      @if($personCode !== '')
-                        <span class="id">{{ $personCode }}</span><span class="id-sep"> - </span>
-                      @endif
-                      {{ $row['name'] }}
-                    </a>
-                  </div>
+                  <a class="nm emp-name-link"
+                     href="{{ $profileUrl }}"
+                     data-hv-id="{{ $personCode }}"
+                     data-hv-name="{{ $row['name'] }}"
+                     data-hv-photo="{{ $photoUrl ?? '' }}"
+                     data-hv-initials="{{ $initials }}">
+                    @if($personCode !== '')
+                      <span class="id">{{ $personCode }}</span><span class="id-sep"> - </span>
+                    @endif
+                    {{ $row['name'] }}
+                  </a>
                 </div>
               </td>
               <td>{!! $pill((int) $row['present'], '#E7F6EC', '#17663A') !!}</td>

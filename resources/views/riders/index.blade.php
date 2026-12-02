@@ -28,6 +28,7 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}">
 <link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
+<link rel="stylesheet" href="{{ asset('css/employees-demo.css') }}?v={{ @filemtime(public_path('css/employees-demo.css')) ?: time() }}">
 @endpush
 
 @section('content')
@@ -337,6 +338,7 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
 ])
 @include('riders.partials.import_modal')
 <div class="rl-toast" id="rlToast" hidden></div>
+<div class="emp-hv" id="riderHv" role="tooltip" aria-hidden="true"></div>
 @else
 <div class="card">
   <div class="card-body">
@@ -1085,6 +1087,63 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
     });
   }
   }
+  })();
+
+  // Hover card (photo → ID → name), same as employees list
+  (function () {
+    const tip = document.getElementById('riderHv');
+    if (!tip) return;
+    let hideT;
+    const esc = (s) => String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+    const show = (a) => {
+      clearTimeout(hideT);
+      const photo = a.dataset.hvPhoto || '';
+      const initials = esc(a.dataset.hvInitials || '');
+      const av = photo
+        ? `<img class="ava" src="${esc(photo)}" alt="">`
+        : `<div class="ava ph">${initials}</div>`;
+      tip.innerHTML = `<div class="rider-hv-card">${av}<div class="rider-hv-meta"><span class="idpill">${esc(a.dataset.hvId || '')}</span><div class="nm">${esc(a.dataset.hvName || '')}</div></div></div>`;
+      const img = tip.querySelector('img.ava');
+      if (img) {
+        img.addEventListener('error', () => {
+          const ph = document.createElement('div');
+          ph.className = 'ava ph';
+          ph.textContent = a.dataset.hvInitials || '';
+          img.replaceWith(ph);
+        }, { once: true });
+      }
+      tip.classList.add('show');
+      tip.setAttribute('aria-hidden', 'false');
+      const r = a.getBoundingClientRect();
+      const tw = tip.offsetWidth || 176;
+      const th = tip.offsetHeight || 210;
+      let left = r.left;
+      let top = r.bottom + 8;
+      if (left + tw > window.innerWidth - 12) left = window.innerWidth - tw - 12;
+      if (top + th > window.innerHeight - 12) top = r.top - th - 8;
+      tip.style.left = Math.max(8, left) + 'px';
+      tip.style.top = Math.max(8, top) + 'px';
+    };
+    const hide = () => {
+      hideT = setTimeout(() => {
+        tip.classList.remove('show');
+        tip.setAttribute('aria-hidden', 'true');
+      }, 120);
+    };
+    document.addEventListener('mouseover', (e) => {
+      const a = e.target.closest('#ridersListDemo .emp-name-link');
+      if (a) show(a);
+    });
+    document.addEventListener('mouseout', (e) => {
+      const a = e.target.closest('#ridersListDemo .emp-name-link');
+      if (a && !e.relatedTarget?.closest?.('.emp-hv')) hide();
+    });
+    tip.addEventListener('mouseenter', () => clearTimeout(hideT));
+    tip.addEventListener('mouseleave', hide);
   })();
 </script>
 @endsection

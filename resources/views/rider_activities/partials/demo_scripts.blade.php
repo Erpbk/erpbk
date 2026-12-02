@@ -60,12 +60,14 @@
     var track = document.getElementById(trackId);
     var tk = document.getElementById(tkId);
     if (!track || !tk || !track.children.length) return;
+    if (window.RlTicker && typeof window.RlTicker.fill === 'function') {
+      window.RlTicker.fill(tk, track);
+    }
     var tx = 0, paused = false, drag = null, moved = false, last = performance.now();
     var SPEED = speed || 20;
-    var half = Math.floor(track.children.length / 2);
     function setW() {
-      if (half <= 0 || !track.children[half]) return 0;
-      return track.children[half].offsetLeft - track.children[0].offsetLeft;
+      // Half track width = one seamless loop (fill keeps even card sets)
+      return track.scrollWidth > 0 ? track.scrollWidth / 2 : 0;
     }
     (function step(t) {
       var dt = Math.min(64, t - last);
@@ -114,7 +116,7 @@
     });
   }
 
-  bindTicker('raTicker', 'raTkTrack', 20);
+  bindTicker('rlTicker', 'rlTrack', 20);
 
   // WhatsApp alerts drawer — per-tab filters + Filter + Send
   var waBtn = document.getElementById('raWaBtn');

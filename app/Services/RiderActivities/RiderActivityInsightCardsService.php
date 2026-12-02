@@ -465,103 +465,94 @@ class RiderActivityInsightCardsService
     {
         $request = $request ?? request();
         $projectId = $request->filled('customer_id') ? (int) $request->input('customer_id') : null;
-        $referenceDate = $mode === 'live'
-            ? $this->resolveLiveReferenceDate($request)
-            : $this->resolveReferenceDate($request);
+        $selectedSupervisor = $request->filled('fleet_supervisor')
+            ? trim((string) $request->input('fleet_supervisor'))
+            : null;
 
-        $activeRiders = $this->activeRidersScoped(null, null);
+        $riders = Riders::query()->get(['id', 'customer_id', 'fleet_supervisor', 'status']);
         $customers = Customers::query()
-            ->whereIn('id', $activeRiders->pluck('customer_id')->filter()->unique())
+            ->whereIn('id', $riders->pluck('customer_id')->filter()->unique())
             ->orderBy('name')
             ->get(['id', 'name'])
             ->keyBy('id');
 
-        $presentIds = [];
-        if ($mode === 'live') {
-            $presentIds = liveactivities::query()
-                ->whereDate('date', $referenceDate->toDateString())
-                ->where('login_hr', '>', 0)
-                ->pluck('rider_id')
-                ->map(fn ($id) => (int) $id)
-                ->all();
-        } else {
-            $presentIds = RiderActivities::query()
-                ->whereDate('date', $referenceDate->toDateString())
-                ->where('login_hr', '>', 0)
-                ->pluck('rider_id')
-                ->map(fn ($id) => (int) $id)
-                ->all();
-        }
-        $presentSet = array_fill_keys($presentIds, true);
+        $projectBuckets = [];
+        $supervisorBuckets = [];
 
-        $ordersByProject = [];
-        $hoursByProject = [];
-        if ($mode === 'live') {
-            $agg = liveactivities::query()
-                ->whereDate('date', $referenceDate->toDateString())
-                ->select('rider_id', DB::raw('SUM(delivered_orders) as orders'), DB::raw('SUM(login_hr) as hours'))
-                ->groupBy('rider_id')
-                ->get();
-        } else {
-            $from = $request->filled('from_date')
-                ? Carbon::parse($request->from_date)->toDateString()
-                : $referenceDate->copy()->subDays(7)->toDateString();
-            $to = $request->filled('to_date')
-                ? Carbon::parse($request->to_date)->toDateString()
-                : $referenceDate->toDateString();
-            $agg = RiderActivities::query()
-                ->whereDate('date', '>=', $from)
-                ->whereDate('date', '<=', $to)
-                ->select('rider_id', DB::raw('SUM(delivered_orders) as orders'), DB::raw('SUM(login_hr) as hours'))
-                ->groupBy('rider_id')
-                ->get();
-        }
-        $aggByRider = $agg->keyBy(fn ($row) => (int) $row->rider_id);
-
-        $buckets = [];
-        foreach ($activeRiders as $rider) {
+        foreach ($riders as $rider) {
+            $isActive = (int) ($rider->status ?? 0) === 1;
             $cid = (int) ($rider->customer_id ?? 0);
-            if ($cid <= 0 || ! $customers->has($cid)) {
-                continue;
+            if ($cid > 0 && $customers->has($cid)) {
+                if (! isset($projectBuckets[$cid])) {
+                    $projectBuckets[$cid] = [
+                        'id' => $cid,
+                        'name' => (string) $customers[$cid]->name,
+                        'active' => 0,
+                        'inactive' => 0,
+                    ];
+                }
+                $projectBuckets[$cid][$isActive ? 'active' : 'inactive']++;
             }
-            if (! isset($buckets[$cid])) {
-                $buckets[$cid] = [
-                    'id' => $cid,
-                    'name' => (string) $customers[$cid]->name,
-                    'active' => 0,
-                    'present' => 0,
-                    'orders' => 0,
-                    'hours' => 0.0,
-                ];
-            }
-            $buckets[$cid]['active']++;
-            if (isset($presentSet[(int) $rider->id])) {
-                $buckets[$cid]['present']++;
-            }
-            $row = $aggByRider->get((int) $rider->id);
-            if ($row) {
-                $buckets[$cid]['orders'] += (int) $row->orders;
-                $buckets[$cid]['hours'] += (float) $row->hours;
+
+            $sup = trim((string) ($rider->fleet_supervisor ?? ''));
+            if ($sup !== '') {
+                if (! isset($supervisorBuckets[$sup])) {
+                    $supervisorBuckets[$sup] = [
+                        'id' => $sup,
+                        'name' => $sup,
+                        'active' => 0,
+                        'inactive' => 0,
+                    ];
+                }
+                $supervisorBuckets[$sup][$isActive ? 'active' : 'inactive']++;
             }
         }
 
-        usort($buckets, fn ($a, $b) => $b['active'] <=> $a['active']);
+        $projectBuckets = array_values($projectBuckets);
+        $supervisorBuckets = array_values($supervisorBuckets);
+        usort($projectBuckets, fn ($a, $b) => ($b['active'] + $b['inactive']) <=> ($a['active'] + $a['inactive']));
+        usort($supervisorBuckets, fn ($a, $b) => ($b['active'] + $b['inactive']) <=> ($a['active'] + $a['inactive']));
 
         $out = [];
-        foreach (array_values($buckets) as $i => $b) {
+        $i = 0;
+        foreach ($projectBuckets as $b) {
             $palette = self::PROJECT_PALETTE[$i % count(self::PROJECT_PALETTE)];
             $out[] = [
+                'type' => 'project',
                 'id' => $b['id'],
                 'name' => $b['name'],
+                'category' => 'Project',
                 'active' => $b['active'],
-                'present' => $b['present'],
-                'absent' => max(0, $b['active'] - $b['present']),
-                'orders' => $b['orders'],
-                'hours' => (int) round($b['hours']),
+                'inactive' => $b['inactive'],
+                'present' => $b['active'],
+                'absent' => $b['inactive'],
+                'orders' => 0,
+                'hours' => 0,
                 'color' => $palette[0],
                 'bg' => $palette[1],
                 'selected' => $projectId !== null && $projectId === (int) $b['id'],
             ];
+            $i++;
+        }
+        foreach ($supervisorBuckets as $b) {
+            $palette = self::PROJECT_PALETTE[$i % count(self::PROJECT_PALETTE)];
+            $out[] = [
+                'type' => 'supervisor',
+                'id' => $b['id'],
+                'name' => $b['name'],
+                'category' => 'Fleet Supervisor',
+                'active' => $b['active'],
+                'inactive' => $b['inactive'],
+                'present' => $b['active'],
+                'absent' => $b['inactive'],
+                'orders' => 0,
+                'hours' => 0,
+                'color' => $palette[0],
+                'bg' => $palette[1],
+                'selected' => $selectedSupervisor !== null
+                    && strcasecmp($selectedSupervisor, (string) $b['id']) === 0,
+            ];
+            $i++;
         }
 
         return $out;

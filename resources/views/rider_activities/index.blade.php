@@ -250,35 +250,24 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
   <div class="ra-wrap">
     @include('flash::message')
 
-    {{-- 1) Status + project cards (one line) --}}
-    @include('rider_activities.partials.project_ticker', [
-      'projectTicker' => $projectTicker,
-      'demoMode' => $demoMode,
-      'topBarSliderCategories' => $topBarSliderCategories,
-      'topBarOptionStats' => $topBarOptionStats,
-      'topBarConfig' => $topBarConfig,
-    ])
+    <div class="module-list">
+      @include('rider_activities.partials.project_ticker', [
+        'projectTicker' => $projectTicker,
+        'demoMode' => $demoMode,
+      ])
+    </div>
 
-    {{-- 3) Tabs --}}
-    @include('rider_activities.partials.demo_tabs', [
-      'activeActivitiesTab' => $isAllTab ? 'summary' : 'activities',
-    ])
-
-    {{-- 4) Toolbar --}}
-    @include('rider_activities.partials.demo_toolbar', [
-      'demoMode' => $demoMode,
-      'alertsCount' => $alertsCount,
-      'filterChips' => $filterChips,
-    ])
-
-    {{-- 5) Insight metric cards (static grid) --}}
-    @include('rider_activities.partials.insight_cards', [
-      'insightCards' => $insightCards,
-      'demoMode' => $demoMode,
-    ])
+    <div class="module-list ra-module-toolbar">
+      @include('rider_activities.partials.demo_toolbar', [
+        'demoMode' => $demoMode,
+        'alertsCount' => $alertsCount,
+        'filterChips' => $filterChips,
+        'activeActivitiesTab' => $isAllTab ? 'summary' : 'activities',
+      ])
+    </div>
 
     @if($isAllTab && $isConsolidated)
-    <div class="alert alert-info mb-3 py-2">
+    <div class="alert alert-info mb-0 mt-3 py-2">
       Showing one consolidated row per rider
       @if(request('rider_id')) for the selected rider @endif
       @if(request('from_date') && request('to_date'))
@@ -295,6 +284,12 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
       @endif.
     </div>
     @endif
+
+    @include('rider_activities.partials.insight_cards', [
+      'insightCards' => $insightCards,
+      'demoMode' => $demoMode,
+      'projects' => $projects,
+    ])
 
     <div class="ra-tbox" id="table-data">
       @include('rider_activities.table', [

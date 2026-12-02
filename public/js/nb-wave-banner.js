@@ -130,4 +130,92 @@
       refresh(this);
     });
   }
+
+  /**
+   * rl-ticker: clone card sets until the track fills the viewport (no empty gap)
+   * and keeps an even number of sets so the -50% CSS loop stays seamless.
+   */
+  function uniqueTickerCards(track) {
+    var cards = track.querySelectorAll('.rl-card');
+    var base = [];
+    var seen = {};
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      var key = card.getAttribute('data-project-id')
+        || card.getAttribute('data-option-id')
+        || card.getAttribute('data-card-id')
+        || card.getAttribute('title')
+        || String(i);
+      if (seen[key]) continue;
+      seen[key] = true;
+      var node = card.cloneNode(true);
+      node.removeAttribute('aria-hidden');
+      node.removeAttribute('tabindex');
+      base.push(node);
+    }
+    return base;
+  }
+
+  function appendTickerSet(track, base, hidden) {
+    for (var i = 0; i < base.length; i++) {
+      var c = base[i].cloneNode(true);
+      if (hidden) {
+        c.setAttribute('aria-hidden', 'true');
+        c.setAttribute('tabindex', '-1');
+      }
+      track.appendChild(c);
+    }
+  }
+
+  function fillTicker(tk, track) {
+    if (!tk || !track) return false;
+    var base = uniqueTickerCards(track);
+    if (!base.length) return false;
+
+    track.innerHTML = '';
+    appendTickerSet(track, base, false);
+    appendTickerSet(track, base, true);
+    var sets = 2;
+
+    // Keep cloning until track covers at least 2x the visible width (no empty space).
+    var guard = 0;
+    while (track.scrollWidth < tk.clientWidth * 2 && sets < 24 && guard < 24) {
+      appendTickerSet(track, base, true);
+      sets++;
+      guard++;
+    }
+    if (sets % 2 === 1) {
+      appendTickerSet(track, base, true);
+    }
+    return true;
+  }
+
+  function fillAllTickers(root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    var tickers = scope.querySelectorAll('.rl-ticker');
+    for (var i = 0; i < tickers.length; i++) {
+      var tk = tickers[i];
+      var track = tk.querySelector('.rl-track');
+      fillTicker(tk, track);
+    }
+  }
+
+  window.RlTicker = {
+    fill: fillTicker,
+    fillAll: fillAllTickers
+  };
+
+  function bootTickers() {
+    fillAllTickers(document);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootTickers);
+  } else {
+    bootTickers();
+  }
+  var tickerResizeTimer = null;
+  window.addEventListener('resize', function () {
+    if (tickerResizeTimer) clearTimeout(tickerResizeTimer);
+    tickerResizeTimer = setTimeout(bootTickers, 120);
+  });
 })(window, document);

@@ -1,12 +1,12 @@
 @php
 $tableCols = $tableColumns ?? [];
 $dataColumns = array_values(array_filter($tableCols, function ($c) {
-    $k = $c['data'] ?? ($c['key'] ?? null);
-    return $k !== 'search'
-        && $k !== 'control'
-        && $k !== 'action'
-        && !in_array($k, ['company_id', 'account_id'], true)
-        && field_visible('rider', $k);
+$k = $c['data'] ?? ($c['key'] ?? null);
+return $k !== 'search'
+&& $k !== 'control'
+&& $k !== 'action'
+&& !in_array($k, ['company_id', 'account_id'], true)
+&& field_visible('rider', $k);
 }));
 $favoriteIds = collect($favoriteRiderIds ?? (auth()->user()->favorite_rider_ids ?? []))->map(fn ($id) => (int) $id)->all();
 $ajaxFragment = $ajaxFragment ?? false;
@@ -26,7 +26,7 @@ $ajaxFragment = $ajaxFragment ?? false;
       </tr>
    </thead>
    <tbody id="rlBody">
-@endif
+      @endif
       @forelse($data as $r)
       @php
       $riderPendingDeletion = record_is_pending_deletion($r);
@@ -40,13 +40,13 @@ $ajaxFragment = $ajaxFragment ?? false;
          @php
          $imageName = trim((string) ($r->image_name ?? ''));
          $photoUrl = ($imageName !== '' && ! in_array(strtolower($imageName), ['default.png', 'default.jpg'], true))
-            ? (storage_url('profile/' . $imageName) ?: null)
-            : null;
+         ? (storage_url('profile/' . $imageName) ?: null)
+         : null;
          $initials = collect(preg_split('/\s+/', trim((string) ($r->name ?? ''))))
-            ->filter()
-            ->take(2)
-            ->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))
-            ->implode('');
+         ->filter()
+         ->take(2)
+         ->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))
+         ->implode('');
          $initials = $initials !== '' ? $initials : 'R';
          @endphp
          <td class="name text-start">
@@ -56,8 +56,8 @@ $ajaxFragment = $ajaxFragment ?? false;
                   <span class="rl-av-ini">{{ $initials }}</span>
                   @if($photoUrl)
                   <img src="{{ $photoUrl }}" alt="" loading="lazy"
-                       onload="this.parentElement.classList.add('has-img')"
-                       onerror="this.remove()">
+                     onload="this.parentElement.classList.add('has-img')"
+                     onerror="this.remove()">
                   @endif
                </div>
                <a href="{{ safe_route('riders.show', ['rider' => $r->id], 'riders/{id}') }}"
@@ -114,8 +114,8 @@ $ajaxFragment = $ajaxFragment ?? false;
          @php
          // bikes() is hasOne — eager load returns a model or null, not a collection
          $bike = $r->relationLoaded('bikes')
-            ? $r->bikes
-            : company_table('bikes')->where('rider_id', $r->id)->first();
+         ? $r->bikes
+         : company_table('bikes')->where('rider_id', $r->id)->first();
          @endphp
          <td>{{ $bike ? ($bike->plate ?? '-') : '-' }}</td>
          @break
@@ -222,7 +222,7 @@ $ajaxFragment = $ajaxFragment ?? false;
          </td>
       </tr>
       @endforelse
-@if(!$ajaxFragment)
+      @if(!$ajaxFragment)
    </tbody>
 </table>
 @endif

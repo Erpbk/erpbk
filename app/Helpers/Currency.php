@@ -194,7 +194,8 @@ class Currency
         $iconSrc = self::iconSrc();
         if ($iconSrc) {
             return new HtmlString(
-                '<img class="app-currency-icon" src="' . e($iconSrc) . '" alt="' . e(self::code()) . '" />'
+                '<img class="app-currency-icon" src="' . e($iconSrc) . '" alt="' . e(self::code()) . '"'
+                . ' style="height:1em;width:auto;max-height:1em;max-width:1.75em;vertical-align:-0.15em;object-fit:contain;" />'
             );
         }
 

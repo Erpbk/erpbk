@@ -20,16 +20,20 @@ $paymentIdsByVoucher = \App\Models\Payment::query()
     ->pluck('id', 'voucher_id');
 @endphp
 @if($paymentVouchers->isNotEmpty())
-<div class="tbl-wrap" style="margin-top: 14px;">
+<div class="tbl-wrap tbl-wrap-card tbl-wrap-payments" style="margin-top: {{ !empty($isPdf) ? '6px' : '14px' }};">
+    <div class="card-section-title">Payment Vouchers</div>
     <table class="items-table">
-        <tr>
-            <th class="secondary-header">Date</th>
-            <th class="secondary-header">Voucher No</th>
-            <th class="secondary-header">Type</th>
-            <th class="secondary-header">Reference / Remarks</th>
-            <th class="secondary-header">Paid Amount</th>
-            <th class="secondary-header">Balance</th>
-        </tr>
+        <thead>
+            <tr>
+                <th class="secondary-header col-header">Date</th>
+                <th class="secondary-header col-header">Voucher No</th>
+                <th class="secondary-header col-header">Type</th>
+                <th class="secondary-header col-header">Reference / Remarks</th>
+                <th class="secondary-header col-header">Paid Amount</th>
+                <th class="secondary-header col-header">Balance</th>
+            </tr>
+        </thead>
+        <tbody>
         @foreach($paymentVouchers as $voucher)
         @php
             $linkedPaymentId = $paymentIdsByVoucher[$voucher->id] ?? null;
@@ -78,6 +82,7 @@ $paymentIdsByVoucher = \App\Models\Payment::query()
             <td style="text-align: center;">{{ number_format((float) ($balancesById[$voucher->id] ?? ($rider_balance_final ?? 0)), 2) }}</td>
         </tr>
         @endforeach
+        </tbody>
     </table>
 </div>
 @endif

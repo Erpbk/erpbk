@@ -440,6 +440,7 @@ class RiderInvoicesController extends AppBaseController
                     'activeTemplate' => $activeTemplate,
                     'templateView' => $templateView,
                     'paymentVouchers' => $builder->paymentVouchersForInvoice($riderInvoice),
+                    'pdfFitToSinglePage' => false,
                 ]
             ),
             'Rider-Invoice-' . $invoiceNumber . '.pdf'
@@ -1339,6 +1340,7 @@ class RiderInvoicesController extends AppBaseController
                         'activeTemplate' => $activeTemplate,
                         'templateView' => $templateView,
                         'paymentVouchers' => $builder->paymentVouchersForInvoice($invoice),
+                        'pdfFitToSinglePage' => false,
                     ]
                 )
             );

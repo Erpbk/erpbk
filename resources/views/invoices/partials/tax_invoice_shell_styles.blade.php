@@ -11,14 +11,22 @@ $pdfFitScale = (float) ($pdfFitScale ?? 1);
 if ($pdfFitScale <= 0 || $pdfFitScale > 1) {
     $pdfFitScale = 1.0;
 }
-$fs = $isPdfMode ? (10 * $pdfFitScale) : 12.5;
+$fs = $isPdfMode ? (11 * $pdfFitScale) : 12.5;
 $padSheet = $isPdfMode
-    ? (max(2, (int) round(6 * $pdfFitScale)) . 'px ' . max(2, (int) round(4 * $pdfFitScale)) . 'px')
+    ? (max(2, (int) round(2 * $pdfFitScale)) . 'px 0')
     : '28px 32px 22px';
 $radius = $isPdfMode ? '0' : '8px';
-$partyGapNum = $isPdfMode ? 10 : 12;
+$partyGapNum = $isPdfMode ? 8 : 12;
 $partyGap = $partyGapNum . 'px';
-$partyPad = $isPdfMode ? '10px 12px' : '16px 18px';
+$partyPad = $isPdfMode ? '6px 8px' : '16px 18px';
+$pdfTablePad = $isPdfMode
+    ? (max(2, (int) round(2 * $pdfFitScale)) . 'px ' . max(2, (int) round(3 * $pdfFitScale)) . 'px')
+    : '8px 10px';
+$pdfThPad = $isPdfMode
+    ? (max(2, (int) round(2 * $pdfFitScale)) . 'px ' . max(2, (int) round(3 * $pdfFitScale)) . 'px')
+    : '9px 10px';
+$pdfTableFs = $isPdfMode ? number_format(9.5 * $pdfFitScale, 2, '.', '') : '12';
+$pdfThFs = $isPdfMode ? number_format(9.5 * $pdfFitScale, 2, '.', '') : '10.5';
 @endphp
 <style>
     .invoice-box {
@@ -163,8 +171,8 @@ $partyPad = $isPdfMode ? '10px 12px' : '16px 18px';
         width: 100% !important;
         table-layout: fixed !important;
         border-collapse: separate !important;
-        border-spacing: 0 !important;
-        margin: 0 0 12px 0 !important;
+        border-spacing: {{ $partyGapNum }}px 0 !important;
+        margin: 0 0 6px 0 !important;
     }
 
     .invoice-box .parties > .party,
@@ -175,12 +183,14 @@ $partyPad = $isPdfMode ? '10px 12px' : '16px 18px';
         background-color: {{ $invBlueSoft }} !important;
         border: 1px solid {{ $invBlueLine }} !important;
         border-top: 3px solid #1f3edb !important;
-        border-radius: 0;
+        border-radius: 10px;
         padding: {{ $partyPad }};
+        overflow: visible;
+        box-sizing: border-box !important;
     }
 
     .invoice-box .parties > .party:first-child {
-        border-right: {{ $partyGapNum }}px solid #ffffff !important;
+        padding-right: {{ $partyGapNum }}px !important;
     }
 
     .invoice-box .parties > .party.alt {
@@ -258,35 +268,46 @@ $partyPad = $isPdfMode ? '10px 12px' : '16px 18px';
         padding: 0;
     }
 
-    .invoice-box .party-line {
+    .invoice-box .party-line,
+    .invoice-box table.party-line {
         display: table;
         width: 100%;
+        max-width: 100%;
         table-layout: fixed;
-        margin: 0 0 {{ $isPdfMode ? '4px' : '6px' }};
-        font-size: {{ $isPdfMode ? '9.5px' : '12.5px' }};
-        line-height: 1.5;
+        border-collapse: collapse;
+        margin: 0 0 {{ $isPdfMode ? '2px' : '6px' }};
+        font-size: {{ $isPdfMode ? '10px' : '12.5px' }};
+        line-height: 1.35;
     }
 
     .invoice-box .party-line .k,
-    .invoice-box .party-line .v {
+    .invoice-box .party-line .v,
+    .invoice-box table.party-line td.k,
+    .invoice-box table.party-line td.v {
         display: table-cell;
         vertical-align: top;
     }
 
-    .invoice-box .party-line .k {
-        width: {{ $isPdfMode ? '88px' : '100px' }};
+    .invoice-box .party-line .k,
+    .invoice-box table.party-line td.k {
+        width: {{ $isPdfMode ? '34%' : '38%' }};
         color: #64748b;
         font-weight: 500;
         text-align: left;
-        padding-right: 10px;
+        padding-right: 6px;
         white-space: nowrap;
     }
 
-    .invoice-box .party-line .v {
+    .invoice-box .party-line .v,
+    .invoice-box table.party-line td.v {
+        width: {{ $isPdfMode ? '66%' : '62%' }};
         color: #0f172a;
         font-weight: 700;
         text-align: right;
         word-break: break-word;
+        overflow-wrap: anywhere;
+        white-space: normal;
+        padding: 0;
     }
 
     .invoice-box .party.alt .party-line .v {
@@ -332,8 +353,8 @@ $partyPad = $isPdfMode ? '10px 12px' : '16px 18px';
         border: 1px solid {{ $invBlueLine }};
         border-top: 3px solid #1f3edb;
         border-radius: {{ $isPdfMode ? '0' : '6px' }};
-        margin: 0 0 {{ $isPdfMode ? '8px' : '12px' }};
-        overflow: hidden;
+        margin: 0 0 {{ $isPdfMode ? '6px' : '12px' }};
+        overflow: {{ $isPdfMode ? 'visible' : 'hidden' }};
     }
 
     .invoice-box table.items,
@@ -343,6 +364,7 @@ $partyPad = $isPdfMode ? '10px 12px' : '16px 18px';
         width: 100%;
         border-collapse: collapse;
         margin: 0;
+        {{ $isPdfMode ? 'table-layout: fixed;' : '' }}
     }
 
     .invoice-box table.items thead th,
@@ -357,14 +379,15 @@ $partyPad = $isPdfMode ? '10px 12px' : '16px 18px';
     .invoice-box .amount-highlight {
         background: {{ $invBlueSoft }} !important;
         color: #0f172a !important;
-        font-size: {{ $isPdfMode ? '8.5px' : '10.5px' }};
+        font-size: {{ $pdfThFs }}px;
         font-weight: 700;
         letter-spacing: 0.3px;
         text-transform: uppercase;
-        padding: {{ $isPdfMode ? '6px 5px' : '9px 10px' }};
+        padding: {{ $pdfThPad }};
         border: none;
         border-bottom: 1px solid {{ $invBlueLine }};
         text-align: center;
+        {{ $isPdfMode ? 'white-space: nowrap;' : '' }}
     }
 
     .invoice-box table.items thead th.col-desc,
@@ -378,13 +401,14 @@ $partyPad = $isPdfMode ? '10px 12px' : '16px 18px';
     .invoice-box table.items-table td,
     .invoice-box table.ledger tbody td,
     .invoice-box .rider-template-items table td {
-        padding: {{ $isPdfMode ? '5px' : '8px 10px' }};
+        padding: {{ $pdfTablePad }};
         border: none;
         border-bottom: 1px solid #e2e8f0;
-        font-size: {{ $isPdfMode ? '9.5px' : '12px' }};
+        font-size: {{ $pdfTableFs }}px;
         color: #0f172a;
         text-align: center;
         vertical-align: middle;
+        {{ $isPdfMode ? 'white-space: nowrap;' : '' }}
     }
 
     .invoice-box table.items tbody td.col-desc,
@@ -473,11 +497,22 @@ $partyPad = $isPdfMode ? '10px 12px' : '16px 18px';
         border: 1px solid {{ $invBlueLine }};
         border-top: 3px solid {{ $invBlue }};
         border-radius: {{ $radius }};
-        padding: {{ $isPdfMode ? '8px 10px' : '12px 14px' }};
+        padding: {{ $isPdfMode ? '5px 8px' : '12px 14px' }};
         box-sizing: border-box;
-        height: 100%;
-        min-height: 100%;
+        /* DomPDF treats height:100% as full-page and creates blank pages */
+        height: {{ $isPdfMode ? 'auto' : '100%' }};
+        min-height: {{ $isPdfMode ? '0' : '100%' }};
         text-align: left;
+    }
+
+    .invoice-box .app-currency-icon {
+        display: inline-block;
+        height: 1em;
+        width: auto;
+        max-height: 1em;
+        max-width: 1.75em;
+        vertical-align: -0.15em;
+        object-fit: contain;
     }
 
     .invoice-box .inv-note-title {
@@ -629,7 +664,7 @@ $partyPad = $isPdfMode ? '10px 12px' : '16px 18px';
     @if($isPdfMode)
     @@page {
         size: A4 portrait;
-        margin: 6mm;
+        margin: 3mm 5mm 5mm 5mm;
     }
 
     html,
@@ -642,6 +677,45 @@ $partyPad = $isPdfMode ? '10px 12px' : '16px 18px';
     .invoice-box {
         max-width: 100% !important;
         box-shadow: none !important;
+        overflow: visible !important;
+    }
+
+    .invoice-box .tbl-wrap-card {
+        page-break-inside: avoid;
+        overflow: visible !important;
+    }
+
+    .invoice-box .tbl-wrap-items {
+        page-break-inside: auto;
+        overflow: visible !important;
+    }
+
+    .invoice-box table.items-table thead,
+    .invoice-box .rider-template-items table thead {
+        display: table-header-group;
+    }
+
+    .invoice-box table.items-table tbody,
+    .invoice-box .rider-template-items table tbody {
+        display: table-row-group;
+    }
+
+    .invoice-box table.items-table tr,
+    .invoice-box .rider-template-items table tr {
+        page-break-inside: avoid;
+    }
+
+    .invoice-box .ri-ss-signs,
+    .invoice-box .inv-footnotes {
+        /* Prefer flowing onto the same page; forced avoid orphans Terms alone */
+        page-break-inside: auto;
+    }
+
+    .invoice-box .inv-note-box,
+    .invoice-box .inv-totals-notes,
+    .invoice-box .inv-totals-area {
+        height: auto !important;
+        min-height: 0 !important;
     }
     @endif
 </style>

@@ -38,13 +38,24 @@ $isPdfMode = !empty($isPdf);
 <style>
 .ri-ss-company {
     width: 100%;
-    margin: 0 0 {{ $isPdfMode ? '8px' : '12px' }};
+    margin: 0 0 {{ $isPdfMode ? '4px' : '12px' }};
     --rpv-blue: {{ $accent }};
 }
 .ri-ss-company .rpv-print-hdr {
     margin: 0 !important;
     padding: 0 !important;
     border-bottom: 0 !important;
+    min-height: 0 !important;
+    {{ $isPdfMode ? 'display: block !important; text-align: center !important; gap: 0 !important;' : '' }}
+}
+.ri-ss-company .rpv-print-hdr-logo {
+    {{ $isPdfMode ? 'display: block !important; text-align: center !important; margin: 0 auto 2px !important;' : '' }}
+}
+.ri-ss-company .rpv-print-hdr-logo img {
+    {{ $isPdfMode ? 'display: inline-block !important; margin: 0 auto !important; max-height: 44px !important;' : '' }}
+}
+.ri-ss-company .rpv-print-hdr-text {
+    {{ $isPdfMode ? 'display: block !important; width: 100% !important; text-align: center !important;' : '' }}
 }
 .ri-ss-company .rpv-company {
     color: #0f172a !important;
@@ -57,21 +68,23 @@ $isPdfMode = !empty($isPdf);
     border-collapse: separate;
     background-color: {{ $nbBlue }} !important;
     background-image: {{ $nbGrad }} !important;
-    border-radius: {{ $isPdfMode ? '0' : '10px' }};
-    margin: 0 0 {{ $isPdfMode ? '10px' : '14px' }};
-    overflow: hidden;
+    border-radius: 6px;
+    margin: 0 0 {{ $isPdfMode ? '6px' : '14px' }};
+    overflow: visible;
     border-left: 4px solid {{ $gold }};
+    box-shadow: none;
     box-sizing: border-box;
 }
 .ri-ss-bar-title,
 .ri-ss-bar-meta {
     display: table-cell;
     vertical-align: middle;
-    padding: {{ $isPdfMode ? '8px 10px' : '12px 16px' }};
+    padding: {{ $isPdfMode ? '6px 8px' : '12px 16px' }};
 }
 .ri-ss-bar-title {
     width: 42%;
     text-align: left;
+    padding-left: {{ $isPdfMode ? '12px' : '16px' }};
 }
 .ri-ss-bar-meta {
     width: 58%;
@@ -79,7 +92,7 @@ $isPdfMode = !empty($isPdf);
 }
 .ri-ss-h1 {
     margin: 0;
-    font-size: {{ $isPdfMode ? '14px' : '22px' }};
+    font-size: {{ $isPdfMode ? '16px' : '22px' }};
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -88,7 +101,7 @@ $isPdfMode = !empty($isPdf);
 }
 .ri-ss-h2 {
     margin: {{ $isPdfMode ? '2px' : '4px' }} 0 0;
-    font-size: {{ $isPdfMode ? '7.5px' : '12px' }};
+    font-size: {{ $isPdfMode ? '9px' : '12px' }};
     font-weight: 600;
     color: #e8efff;
     line-height: 1.2;
@@ -109,7 +122,7 @@ $isPdfMode = !empty($isPdf);
 }
 .ri-ss-chip .v {
     display: block;
-    font-size: {{ $isPdfMode ? '9.5px' : '13px' }};
+    font-size: {{ $isPdfMode ? '10px' : '13px' }};
     font-weight: 800;
     color: #ffffff;
     line-height: 1.2;
@@ -118,7 +131,7 @@ $isPdfMode = !empty($isPdf);
 .ri-ss-chip .k {
     display: block;
     margin-top: 2px;
-    font-size: {{ $isPdfMode ? '6.5px' : '9px' }};
+    font-size: {{ $isPdfMode ? '7.5px' : '9px' }};
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;

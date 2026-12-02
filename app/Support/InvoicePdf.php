@@ -22,6 +22,18 @@ class InvoicePdf
             $data['brand'] = app(AgreementPdfBranding::class)->forCompany(CompanyContext::id());
         }
 
+        $fitToSinglePage = array_key_exists('pdfFitToSinglePage', $data)
+            ? (bool) $data['pdfFitToSinglePage']
+            : true;
+
+        // Natural multi-page: same readable sizing as browser print (no shrink / fill spacer).
+        if (! $fitToSinglePage) {
+            $data['pdfFitScale'] = 1.0;
+            $data['pdfFillSpacerMm'] = 0;
+
+            return self::renderAttempt($view, $data);
+        }
+
         // Pass 1: shrink until the invoice fits on one A4 page.
         $scale = 1.0;
         $pdf = null;

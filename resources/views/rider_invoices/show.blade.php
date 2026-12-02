@@ -52,6 +52,7 @@
             padding: 8px 10px;
             font-size: 12px;
             vertical-align: middle;
+            white-space: nowrap;
         }
 
         .invoice-box table.items-table tr,
@@ -171,12 +172,45 @@
             }
 
             .invoice-box .sheet {
-                display: flex !important;
-                flex-direction: column !important;
-                min-height: 285mm !important;
-                height: 285mm !important;
-                padding: 8px 10px !important;
+                display: block !important;
+                height: auto !important;
+                min-height: 0 !important;
+                padding: 2px 0 !important;
                 box-sizing: border-box !important;
+                overflow: visible !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+
+            .invoice-box .tbl-wrap-card {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            .invoice-box .tbl-wrap-items {
+                page-break-inside: auto !important;
+                break-inside: auto !important;
+                overflow: visible !important;
+            }
+
+            .invoice-box table.items-table {
+                table-layout: fixed !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+
+            .invoice-box table.items-table thead {
+                display: table-header-group !important;
+            }
+
+            .invoice-box table.items-table th,
+            .invoice-box table.items-table td,
+            .invoice-box .rider-template-items table th,
+            .invoice-box .rider-template-items table td {
+                padding: 2px 3px !important;
+                font-size: 9.5px !important;
+                line-height: 1.25 !important;
+                white-space: nowrap !important;
             }
 
             .invoice-box .ri-ss-signs .cell {
@@ -186,38 +220,13 @@
 
             .invoice-box .ri-ss-signs .ri-ss-stamp {
                 display: block !important;
-                height: 56px !important;
+                height: 40px !important;
             }
 
             .invoice-box .ri-ss-signs .ri-ss-line {
                 display: block !important;
                 border-top: 1px solid #94a3b8 !important;
-                margin: 0 0 4px !important;
-            }
-
-            .invoice-box.invoice-print-tall .sheet {
-                padding: 10px 6px !important;
-            }
-
-            .invoice-box .totals-area,
-            .invoice-box .footnotes,
-            .invoice-box .foot {
-                page-break-before: avoid !important;
-                break-before: avoid-page !important;
-            }
-
-            /* Compact table only when many rows (JS adds these classes) */
-            .invoice-box.invoice-print-dense table.items-table th,
-            .invoice-box.invoice-print-dense table.items-table td,
-            .invoice-box.invoice-print-dense .rider-template-items table th,
-            .invoice-box.invoice-print-dense .rider-template-items table td,
-            .invoice-box.invoice-print-ultra table.items-table th,
-            .invoice-box.invoice-print-ultra table.items-table td,
-            .invoice-box.invoice-print-ultra .rider-template-items table th,
-            .invoice-box.invoice-print-ultra .rider-template-items table td {
-                padding: 2px 4px !important;
-                font-size: 8.5px !important;
-                line-height: 1.2 !important;
+                margin: 0 0 3px !important;
             }
         }
 
@@ -304,57 +313,91 @@
             'billingLabel' => $billingLabel,
             ])
 
-            <div class="parties"@if(!empty($invPdf['parties'])) style="{{ $invPdf['parties'] }}"@endif>
-                    <div class="party"@if(!empty($invPdf['partyFirst'])) style="{{ $invPdf['partyFirst'] }}"@endif>
-                        <h3 class="party-title"@if(!empty($invPdf['partyTitle'])) style="{{ $invPdf['partyTitle'] }}"@endif>Bill To</h3>
-                        <p class="party-name"@if(!empty($invPdf['partyName'])) style="{{ $invPdf['partyName'] }}"@endif>@if(empty($isPdf) && !empty($party?->id))<a href="{{ route('rider.ledger', $party->id) }}" target="_blank">{{ $party->name ?? 'N/A' }}</a>@else{{ $party->name ?? 'N/A' }}@endif <span class="status-badge @if(in_array((int) ($party->status ?? 0), [3, 4, 5], true)) red @else status-green @endif">
-                                {{ $riderStatusLabel ?? '—' }}
-                            </span></p>
-                        <div class="party-grid">
-                            <div class="party-line"@if(!empty($invPdf['partyLine'])) style="{{ $invPdf['partyLine'] }}"@endif>
-                                <span class="k"@if(!empty($invPdf['partyK'])) style="{{ $invPdf['partyK'] }}"@endif>Rider ID</span>
-                                <span class="v"@if(!empty($invPdf['partyV'])) style="{{ $invPdf['partyV'] }}"@endif>{{ $party->rider_id ?? '—' }}</span>
-                            </div>
-                            <div class="party-line"@if(!empty($invPdf['partyLine'])) style="{{ $invPdf['partyLine'] }}"@endif>
-                                <span class="k"@if(!empty($invPdf['partyK'])) style="{{ $invPdf['partyK'] }}"@endif>Person Code</span>
-                                <span class="v"@if(!empty($invPdf['partyV'])) style="{{ $invPdf['partyV'] }}"@endif>{{ $party->person_code ?? '—' }}</span>
-                            </div>
-                            <div class="party-line"@if(!empty($invPdf['partyLine'])) style="{{ $invPdf['partyLine'] }}"@endif>
-                                <span class="k"@if(!empty($invPdf['partyK'])) style="{{ $invPdf['partyK'] }}"@endif>Mobile</span>
-                                <span class="v"@if(!empty($invPdf['partyV'])) style="{{ $invPdf['partyV'] }}"@endif>{{ $party?->sim?->number ?? '—' }}</span>
-                            </div>
-                            <div class="party-line"@if(!empty($invPdf['partyLine'])) style="{{ $invPdf['partyLine'] }}"@endif>
-                                <span class="k"@if(!empty($invPdf['partyK'])) style="{{ $invPdf['partyK'] }}"@endif>Project</span>
-                                <span class="v"@if(!empty($invPdf['partyV'])) style="{{ $invPdf['partyV'] }}"@endif>{{ $riderInvoice->customer?->name ?? $party?->customer?->name ?? '—' }}</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="party alt"@if(!empty($invPdf['partyAlt'])) style="{{ $invPdf['partyAlt'] }}"@endif>
-                        <h3 class="party-title"@if(!empty($invPdf['partyTitle'])) style="{{ $invPdf['partyTitle'] }}"@endif>Service Period</h3>
-                        <div class="party-grid" style="margin-top: 4px;">
-                            <div class="party-line"@if(!empty($invPdf['partyLine'])) style="{{ $invPdf['partyLine'] }}"@endif>
-                                <span class="k"@if(!empty($invPdf['partyK'])) style="{{ $invPdf['partyK'] }}"@endif>From</span>
-                                <span class="v"@if(!empty($invPdf['partyV'])) style="{{ $invPdf['partyV'] }}"@endif>{{ $serviceFrom }}</span>
-                            </div>
-                            <div class="party-line"@if(!empty($invPdf['partyLine'])) style="{{ $invPdf['partyLine'] }}"@endif>
-                                <span class="k"@if(!empty($invPdf['partyK'])) style="{{ $invPdf['partyK'] }}"@endif>To</span>
-                                <span class="v"@if(!empty($invPdf['partyV'])) style="{{ $invPdf['partyV'] }}"@endif>{{ $serviceTo }}</span>
-                            </div>
-                            <div class="party-line"@if(!empty($invPdf['partyLine'])) style="{{ $invPdf['partyLine'] }}"@endif>
-                                <span class="k"@if(!empty($invPdf['partyK'])) style="{{ $invPdf['partyK'] }}"@endif>Working</span>
-                                <span class="v"@if(!empty($invPdf['partyV'])) style="{{ $invPdf['partyV'] }}"@endif>{{ $riderInvoice->working_days ?? '—' }} | Off: {{ $riderInvoice->off ?? '—' }}</span>
-                            </div>
-                            <div class="party-line"@if(!empty($invPdf['partyLine'])) style="{{ $invPdf['partyLine'] }}"@endif>
-                                <span class="k"@if(!empty($invPdf['partyK'])) style="{{ $invPdf['partyK'] }}"@endif>Zone</span>
-                                <span class="v"@if(!empty($invPdf['partyV'])) style="{{ $invPdf['partyV'] }}"@endif>{{ $riderInvoice->zone ?? '—' }}</span>
-                            </div>
-                            <div class="party-line"@if(!empty($invPdf['partyLine'])) style="{{ $invPdf['partyLine'] }}"@endif>
-                                <span class="k"@if(!empty($invPdf['partyK'])) style="{{ $invPdf['partyK'] }}"@endif>Bike</span>
-                                <span class="v"@if(!empty($invPdf['partyV'])) style="{{ $invPdf['partyV'] }}"@endif>{{ $bikePlate }}</span>
+            {{-- DomPDF-safe: 49|2|49 columns, borders on inner .party (not cells), no border-spacing --}}
+            <table class="parties-table" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 {{ !empty($isPdf) ? '4px' : '14px' }} 0;">
+                <colgroup>
+                    <col style="width:49%">
+                    <col style="width:2%">
+                    <col style="width:49%">
+                </colgroup>
+                <tr>
+                    <td class="parties-cell" width="49%" valign="top" style="width:49%;padding:0;vertical-align:top;border:none;">
+                        <div class="party">
+                            <div class="party-title">Bill To</div>
+                            <div class="party-grid">
+                                <table class="party-line" width="100%" cellpadding="0" cellspacing="0">
+                                    <tr>
+                                        <td class="k" width="32%">Name</td>
+                                        <td class="v" width="68%"><div class="party-val">@if(empty($isPdf) && !empty($party?->id))<a href="{{ route('rider.ledger', $party->id) }}" target="_blank">{{ $party->name ?? 'N/A' }}</a>@else{{ $party->name ?? 'N/A' }}@endif</div></td>
+                                    </tr>
+                                </table>
+                                <table class="party-line" width="100%" cellpadding="0" cellspacing="0">
+                                    <tr>
+                                        <td class="k" width="32%">Rider ID</td>
+                                        <td class="v" width="68%"><div class="party-val">{{ $party->rider_id ?? '—' }}</div></td>
+                                    </tr>
+                                </table>
+                                <table class="party-line" width="100%" cellpadding="0" cellspacing="0">
+                                    <tr>
+                                        <td class="k" width="32%">Person Code</td>
+                                        <td class="v" width="68%"><div class="party-val">{{ $party->person_code ?? '—' }}</div></td>
+                                    </tr>
+                                </table>
+                                <table class="party-line" width="100%" cellpadding="0" cellspacing="0">
+                                    <tr>
+                                        <td class="k" width="32%">Mobile</td>
+                                        <td class="v" width="68%"><div class="party-val">{{ $party?->sim?->number ?? '—' }}</div></td>
+                                    </tr>
+                                </table>
+                                <table class="party-line" width="100%" cellpadding="0" cellspacing="0">
+                                    <tr>
+                                        <td class="k" width="32%">Project</td>
+                                        <td class="v" width="68%"><div class="party-val">{{ $riderInvoice->customer?->name ?? $party?->customer?->name ?? '—' }}</div></td>
+                                    </tr>
+                                </table>
                             </div>
                         </div>
-                    </div>
-            </div>
+                    </td>
+                    <td class="parties-gap" width="2%" style="width:2%;padding:0;border:none;font-size:1px;line-height:1px;">&nbsp;</td>
+                    <td class="parties-cell" width="49%" valign="top" style="width:49%;padding:0;vertical-align:top;border:none;">
+                        <div class="party alt">
+                            <div class="party-title">Service Period</div>
+                            <div class="party-grid">
+                                <table class="party-line" width="100%" cellpadding="0" cellspacing="0">
+                                    <tr>
+                                        <td class="k" width="32%">From</td>
+                                        <td class="v" width="68%"><div class="party-val">{{ $serviceFrom }}</div></td>
+                                    </tr>
+                                </table>
+                                <table class="party-line" width="100%" cellpadding="0" cellspacing="0">
+                                    <tr>
+                                        <td class="k" width="32%">To</td>
+                                        <td class="v" width="68%"><div class="party-val">{{ $serviceTo }}</div></td>
+                                    </tr>
+                                </table>
+                                <table class="party-line" width="100%" cellpadding="0" cellspacing="0">
+                                    <tr>
+                                        <td class="k" width="32%">Working</td>
+                                        <td class="v" width="68%"><div class="party-val">{{ $riderInvoice->working_days ?? '—' }} | Off: {{ $riderInvoice->off ?? '—' }}</div></td>
+                                    </tr>
+                                </table>
+                                <table class="party-line" width="100%" cellpadding="0" cellspacing="0">
+                                    <tr>
+                                        <td class="k" width="32%">Zone</td>
+                                        <td class="v" width="68%"><div class="party-val">{{ $riderInvoice->zone ?? '—' }}</div></td>
+                                    </tr>
+                                </table>
+                                <table class="party-line" width="100%" cellpadding="0" cellspacing="0">
+                                    <tr>
+                                        <td class="k" width="32%">Bike</td>
+                                        <td class="v" width="68%"><div class="party-val">{{ $bikePlate }}</div></td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            </table>
 
             @if($riderInvoice->descriptions)
             <div class="desc"@if(!empty($invPdf['desc'])) style="{{ $invPdf['desc'] }}"@endif>
@@ -398,12 +441,14 @@
             <div class="pdf-fill-spacer" style="height: {{ rtrim(rtrim(number_format((float) $pdfFillSpacerMm, 2, '.', ''), '0'), '.') }}mm; line-height: {{ rtrim(rtrim(number_format((float) $pdfFillSpacerMm, 2, '.', ''), '0'), '.') }}mm; font-size: 1px; width: 100%;">&nbsp;</div>
             @endif
 
-            @include('rider_invoices.partials.salary_slip_signatures')
+            <div class="invoice-print-foot">
+                @include('rider_invoices.partials.salary_slip_signatures')
 
-            @include('invoices.partials.tax_invoice_footnotes', [
-            'noteCards' => $noteCards,
-            'noteGridClass' => $noteGridClass,
-            ])
+                @include('invoices.partials.tax_invoice_footnotes', [
+                'noteCards' => $noteCards,
+                'noteGridClass' => $noteGridClass,
+                ])
+            </div>
 
             @include('invoices.partials.tax_invoice_footer', ['settings' => $settings])
         </div>

@@ -257,23 +257,25 @@
     /* ========== PRINT ========== */
     @@page {
         size: A4 portrait;
-        margin: 4mm;
+        margin: 3mm 5mm 5mm 5mm;
     }
 
     @@page :first {
         size: A4 portrait;
-        margin: 4mm;
+        margin: 3mm 5mm 5mm 5mm;
     }
 
     #invoice-print-root {
         position: fixed !important;
         left: -10000px !important;
         top: 0 !important;
-        width: 202mm !important;
+        width: 194mm !important;
+        max-width: 194mm !important;
         visibility: hidden !important;
         pointer-events: none !important;
         z-index: -1 !important;
-        overflow: hidden !important;
+        overflow: visible !important;
+        box-sizing: border-box !important;
     }
 
     @@media print {
@@ -283,10 +285,10 @@
             padding: 0 !important;
             margin: 0 !important;
             width: 100% !important;
-            height: 100% !important;
-            min-height: 100% !important;
-            overflow: hidden !important;
-            font-size: 10px !important;
+            height: auto !important;
+            min-height: 0 !important;
+            overflow: visible !important;
+            font-size: 11px !important;
             line-height: 1.3 !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
@@ -306,51 +308,39 @@
             pointer-events: auto !important;
             z-index: auto !important;
             width: 100% !important;
-            height: 100% !important;
-            min-height: 289mm !important;
-            max-width: none !important;
+            max-width: 100% !important;
+            height: auto !important;
+            min-height: 0 !important;
             margin: 0 !important;
             padding: 0 !important;
-            overflow: hidden !important;
+            overflow: visible !important;
             background: #fff !important;
-            page-break-after: avoid !important;
-            page-break-inside: avoid !important;
-            break-inside: avoid !important;
-        }
-
-        body.printing-invoice #invoice-print-root .invoice-print-fit {
-            overflow: hidden !important;
-            page-break-inside: avoid !important;
-            break-inside: avoid !important;
-            page-break-after: avoid !important;
             box-sizing: border-box !important;
         }
 
-        body.printing-invoice #invoice-print-root .invoice-print-fit.is-page-frame {
+        body.printing-invoice #invoice-print-root .invoice-print-fit {
+            overflow: visible !important;
+            box-sizing: border-box !important;
             width: 100% !important;
-            max-width: none !important;
-            height: 100% !important;
-            min-height: 289mm !important;
+            max-width: 100% !important;
+            height: auto !important;
+            min-height: 0 !important;
             margin: 0 !important;
         }
 
         body.printing-invoice #invoice-print-root .invoice-box {
             position: relative !important;
             width: 100% !important;
-            max-width: none !important;
+            max-width: 100% !important;
+            height: auto !important;
+            min-height: 0 !important;
             margin: 0 !important;
             box-shadow: none !important;
             border-radius: 0 !important;
             overflow: visible !important;
-            page-break-inside: avoid !important;
-            break-inside: avoid !important;
+            box-sizing: border-box !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
-        }
-
-        body.printing-invoice #invoice-print-root .invoice-box.invoice-print-fill {
-            height: 100% !important;
-            min-height: 285mm !important;
         }
 
         body.printing-invoice #invoice-print-root .invoice-box .sheet,
@@ -359,13 +349,30 @@
         body.printing-invoice #invoice-print-root .invoice-box .parties,
         body.printing-invoice #invoice-print-root .invoice-box .desc {
             width: 100% !important;
-            max-width: none !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
         }
 
         body.printing-invoice #invoice-print-root .invoice-box .sheet {
-            display: flex !important;
-            flex-direction: column !important;
+            display: block !important;
+            height: auto !important;
+            min-height: 0 !important;
+            padding: 2px 0 !important;
             box-sizing: border-box !important;
+        }
+
+        body.printing-invoice #invoice-print-root .invoice-box .hdr {
+            margin-bottom: 6px !important;
+            padding-bottom: 6px !important;
+        }
+
+        body.printing-invoice #invoice-print-root .invoice-box .parties,
+        body.printing-invoice #invoice-print-root .invoice-box .desc {
+            margin-bottom: 6px !important;
+        }
+
+        body.printing-invoice #invoice-print-root .invoice-box .inv-totals-area {
+            margin-top: 4px !important;
         }
 
         body.printing-invoice #invoice-print-root .invoice-print-foot {
@@ -373,40 +380,26 @@
             display: block !important;
         }
 
-        body.printing-invoice #invoice-print-root .invoice-print-spacer {
-            display: block !important;
-            width: 100% !important;
-        }
-
         body.printing-invoice #invoice-print-root .ri-ss-signs {
             width: 100% !important;
-            margin-bottom: 10px !important;
+            margin: 14px 0 6px !important;
         }
 
         body.printing-invoice #invoice-print-root .ri-ss-signs .cell {
             padding-top: 0 !important;
             border-top: 0 !important;
+            font-size: 9px !important;
         }
 
         body.printing-invoice #invoice-print-root .ri-ss-signs .ri-ss-stamp {
             display: block !important;
-            height: 56px !important;
+            height: 40px !important;
         }
 
         body.printing-invoice #invoice-print-root .ri-ss-signs .ri-ss-line {
             display: block !important;
             border-top: 1px solid #94a3b8 !important;
             margin: 0 0 4px !important;
-        }
-
-        /* Force single page — hide anything that would spill to page 2 */
-        body.printing-invoice #invoice-print-root,
-        body.printing-invoice #invoice-print-root .invoice-print-fit,
-        body.printing-invoice #invoice-print-root .invoice-box {
-            page-break-after: avoid !important;
-            page-break-before: avoid !important;
-            break-after: avoid-page !important;
-            break-before: avoid-page !important;
         }
 
         .controls,
@@ -417,7 +410,48 @@
         .invoice-box {
             box-shadow: none !important;
             border-radius: 0 !important;
-            max-width: none !important;
+            max-width: 100% !important;
+            height: auto !important;
+            min-height: 0 !important;
+            overflow: visible !important;
+        }
+
+        .invoice-box .tbl-wrap,
+        .invoice-box .rider-template-items,
+        .invoice-box .rider-template-items .tbl-wrap {
+            overflow: visible !important;
+            max-width: 100% !important;
+        }
+
+        .invoice-box table.items-table,
+        .invoice-box .rider-template-items table {
+            width: 100% !important;
+            max-width: 100% !important;
+            table-layout: fixed !important;
+            border-collapse: collapse !important;
+        }
+
+        .invoice-box table.items-table th,
+        .invoice-box table.items-table td,
+        .invoice-box .rider-template-items table th,
+        .invoice-box .rider-template-items table td {
+            padding: 2px 3px !important;
+            font-size: 9.5px !important;
+            line-height: 1.25 !important;
+            white-space: nowrap !important;
+            word-wrap: normal !important;
+            overflow-wrap: normal !important;
+            box-sizing: border-box !important;
+        }
+
+        .invoice-box table.items-table thead,
+        .invoice-box .rider-template-items table thead {
+            display: table-header-group !important;
+        }
+
+        .invoice-box table.items-table tbody,
+        .invoice-box .rider-template-items table tbody {
+            display: table-row-group !important;
         }
 
         .invoice-box .inv-badge,
@@ -432,38 +466,32 @@
             color-adjust: exact !important;
         }
 
+        /* Keep cards/sections intact; items table may paginate with repeated thead */
         .invoice-box .inv-hdr,
         .invoice-box .parties,
         .invoice-box .desc,
         .invoice-box .inv-totals-area,
         .invoice-box .inv-footnotes,
         .invoice-box .foot,
-        .invoice-box table.items thead,
-        .invoice-box table.items tr,
-        .invoice-box table.items-table tr,
-        .invoice-box .rider-template-items table tr {
+        .invoice-box .invoice-print-foot,
+        .invoice-box .ri-ss-signs,
+        .invoice-box .tbl-wrap-card {
             page-break-inside: avoid !important;
             break-inside: avoid !important;
         }
 
-        .invoice-box .inv-totals-area,
-        .invoice-box .inv-footnotes,
-        .invoice-box .foot {
-            page-break-before: avoid !important;
-            break-before: avoid-page !important;
+        .invoice-box .tbl-wrap-items {
+            page-break-inside: auto !important;
+            break-inside: auto !important;
+            overflow: visible !important;
         }
 
-        .invoice-box.invoice-print-dense table.items-table th,
-        .invoice-box.invoice-print-dense table.items-table td,
-        .invoice-box.invoice-print-dense .rider-template-items table th,
-        .invoice-box.invoice-print-dense .rider-template-items table td,
-        .invoice-box.invoice-print-ultra table.items-table th,
-        .invoice-box.invoice-print-ultra table.items-table td,
-        .invoice-box.invoice-print-ultra .rider-template-items table th,
-        .invoice-box.invoice-print-ultra .rider-template-items table td {
-            padding: 2px 4px !important;
-            font-size: 8.5px !important;
-            line-height: 1.2 !important;
+        .invoice-box table.items-table thead,
+        .invoice-box .rider-template-items table thead,
+        .invoice-box table.items-table tr,
+        .invoice-box .rider-template-items table tr {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
         }
     }
 

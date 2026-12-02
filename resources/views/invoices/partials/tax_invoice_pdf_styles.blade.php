@@ -19,7 +19,7 @@
         width: 100% !important;
         table-layout: fixed !important;
         border-collapse: separate !important;
-        border-spacing: 0 !important;
+        border-spacing: 8px 0 !important;
         margin: 0 0 10px 0 !important;
     }
 
@@ -30,10 +30,8 @@
         background-color: {{ $pdfSoft }} !important;
         border: 1px solid {{ $pdfLine }} !important;
         vertical-align: top !important;
-    }
-
-    .invoice-box .parties > .party:first-child {
-        border-right: 10px solid #ffffff !important;
+        overflow: visible !important;
+        border-radius: 6px !important;
     }
 
     .invoice-box .inv-totals-area {
@@ -83,7 +81,18 @@
     .invoice-box .inv-note-box {
         background-color: {{ $pdfSoft }} !important;
         text-align: left !important;
-        height: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+    }
+
+    .invoice-box .app-currency-icon {
+        display: inline-block !important;
+        height: 1em !important;
+        width: auto !important;
+        max-height: 1em !important;
+        max-width: 1.75em !important;
+        vertical-align: -0.15em !important;
+        object-fit: contain !important;
     }
 
     .invoice-box .foot {

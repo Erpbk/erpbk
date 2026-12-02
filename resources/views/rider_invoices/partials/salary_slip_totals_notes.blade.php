@@ -21,10 +21,6 @@ $invPdf = $invPdf ?? [];
     </div>
     <div class="inv-totals"@if(!empty($invPdf['totalsCol'])) style="{{ $invPdf['totalsCol'] }}"@endif>
         <div class="inv-totals-table"@if(!empty($invPdf['totalsTable'])) style="{{ $invPdf['totalsTable'] }}"@endif>
-            <div class="inv-totals-row"@if(!empty($invPdf['totalsRow'])) style="{{ $invPdf['totalsRow'] }}"@endif>
-                <span class="k"@if(!empty($invPdf['totalsK'])) style="{{ $invPdf['totalsK'] }}"@endif>Subtotal (excl. VAT)</span>
-                <span class="v"@if(!empty($invPdf['totalsV'])) style="{{ $invPdf['totalsV'] }}"@endif>{{ number_format((float) $subtotalAmount, 2) }}</span>
-            </div>
             @if((float) $vatAmount != 0)
             <div class="inv-totals-row"@if(!empty($invPdf['totalsRow'])) style="{{ $invPdf['totalsRow'] }}"@endif>
                 <span class="k"@if(!empty($invPdf['totalsK'])) style="{{ $invPdf['totalsK'] }}"@endif>VAT Amount</span>

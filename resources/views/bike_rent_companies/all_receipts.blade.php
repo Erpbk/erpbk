@@ -43,8 +43,12 @@
                 <input type="text" id="quickSearch" name="quick_search" class="form-control" placeholder="Quick Search..." value="{{ request('quick_search') }}">
             </div>
         </div>
-        <div class="card-body table-responsive px-2 py-0" id="table-data">
-            @include('receipts.table')
+        <div class="card-body px-2 py-0">
+            <div class="module-list">
+                <div class="table-responsive rl-tbox" id="table-data">
+                    @include('receipts.table')
+                </div>
+            </div>
         </div>
     </div>
 </div>

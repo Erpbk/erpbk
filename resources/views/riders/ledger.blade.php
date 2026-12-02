@@ -52,14 +52,7 @@
           'id' => 'rider-ledger-table',
           'style' => 'width:100%',
       ]) !!}
-    </div>
-    <div class="rider-ledger-totals" id="rider-ledger-totals" aria-live="polite">
-      <div class="rider-ledger-tot-label"><b>Total</b></div>
-      <div class="rider-ledger-tot-vals">
-        <span data-ledger-total="debit" title="Total Debit"><b>0.00</b></span>
-        <span data-ledger-total="credit" title="Total Credit"><b>0.00</b></span>
-        <span data-ledger-total="balance" title="Closing Balance"><b>0.00</b></span>
-      </div>
+      {{-- Totals live in table <tfoot> (injected in JS) so Debit/Credit/Balance share column layout. --}}
     </div>
   </div>
 </div>
@@ -92,13 +85,14 @@
 
       window.onRiderLedgerReady = function (api) {
         ledgerApi = api;
+        ensureLedgerTotalsFoot();
         try { api.columns.adjust(); } catch (e) {}
         renderLedgerPager(api);
       };
 
       window.applyRiderLedgerTotals = function (json) {
         if (!json) return;
-        var root = document.getElementById('rider-ledger-totals');
+        var root = ensureLedgerTotalsFoot();
         if (!root) return;
         var map = {
           debit: json.ledger_total_debit || '0.00',
@@ -110,6 +104,34 @@
           if (el) el.innerHTML = '<b>' + map[key] + '</b>';
         });
       };
+
+      // Same-table <tfoot> = Debit/Credit/Balance always share header column widths.
+      function ensureLedgerTotalsFoot() {
+        var table = document.getElementById('rider-ledger-table');
+        if (!table) return null;
+        var legacy = document.getElementById('rider-ledger-totals');
+        if (legacy && legacy.tagName !== 'TFOOT') legacy.remove();
+        var tfoot = table.tFoot;
+        if (!tfoot) {
+          tfoot = document.createElement('tfoot');
+          tfoot.id = 'rider-ledger-totals';
+          tfoot.className = 'rider-ledger-totals-foot';
+          tfoot.setAttribute('aria-live', 'polite');
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td></td><td></td><td></td><td></td>' +
+            '<td class="rider-ledger-tot-label"><b>Total</b></td>' +
+            '<td class="text-end" data-ledger-total="debit" title="Total Debit"><b>0.00</b></td>' +
+            '<td class="text-end" data-ledger-total="credit" title="Total Credit"><b>0.00</b></td>' +
+            '<td class="text-end" data-ledger-total="balance" title="Closing Balance"><b>0.00</b></td>';
+          tfoot.appendChild(tr);
+          table.appendChild(tfoot);
+        } else {
+          tfoot.id = 'rider-ledger-totals';
+          tfoot.classList.add('rider-ledger-totals-foot');
+        }
+        return tfoot;
+      }
 
       function getDt() {
         if (ledgerApi) return ledgerApi;
@@ -243,22 +265,18 @@
           var pagerH = pager ? Math.ceil(pager.getBoundingClientRect().height) + 8 : 0;
           var cardH = Math.ceil(card.getBoundingClientRect().height);
           var natural = navH + cardH + pagerH;
-          if (natural <= sideH + 1) {
-            // Few rows: keep auto height, no forced fill.
-            return;
+          if (natural > sideH + 1 && wrap) {
+            var hdr = card.querySelector('.rider-mhdr');
+            var bar = card.querySelector('.rider-ledger-bar');
+            // Totals are inside the wrap (tfoot), so do not subtract them from chrome.
+            var chrome =
+              (hdr ? Math.ceil(hdr.getBoundingClientRect().height) : 0) +
+              (bar ? Math.ceil(bar.getBoundingClientRect().height) : 0);
+            var wrapMax = Math.max(120, sideH - navH - pagerH - chrome);
+            wrap.style.maxHeight = wrapMax + 'px';
+            main.style.maxHeight = sideH + 'px';
+            main.style.overflow = 'hidden';
           }
-          if (!wrap) return;
-          var totals = card.querySelector('.rider-ledger-totals');
-          var hdr = card.querySelector('.rider-mhdr');
-          var bar = card.querySelector('.rider-ledger-bar');
-          var chrome =
-            (hdr ? Math.ceil(hdr.getBoundingClientRect().height) : 0) +
-            (bar ? Math.ceil(bar.getBoundingClientRect().height) : 0) +
-            (totals ? Math.ceil(totals.getBoundingClientRect().height) : 0);
-          var wrapMax = Math.max(120, sideH - navH - pagerH - chrome);
-          wrap.style.maxHeight = wrapMax + 'px';
-          main.style.maxHeight = sideH + 'px';
-          main.style.overflow = 'hidden';
         });
       }
 
@@ -320,6 +338,7 @@
         });
         $table.on('draw.dt', function () {
           setTableLoading(false);
+          ensureLedgerTotalsFoot();
           var dt = getDt();
           if (dt) {
             try { dt.columns.adjust(); } catch (err) {}
@@ -330,6 +349,8 @@
           }
           syncLedgerColumnHeight();
         });
+
+        ensureLedgerTotalsFoot();
       });
     })();
   </script>
@@ -479,9 +500,6 @@
     min-height: 0 !important;
     height: auto !important;
   }
-  .rider-prof .rider-ledger-totals {
-    flex: 0 0 auto !important;
-  }
   .rider-prof .rider-ledger-table thead th {
     position: sticky;
     top: 0;
@@ -530,34 +548,26 @@
     background: #FEF9C3 !important;
   }
 
-  .rider-prof .rider-ledger-totals {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    width: 100%;
-    box-sizing: border-box;
-    margin: 0;
-    padding: 11px 12px;
-    background: #F1F5F9;
-    border: 1px solid #E0ECFF !important;
+  .rider-prof .rider-ledger-table tfoot.rider-ledger-totals-foot td {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    padding: 11px 10px !important;
+    border: 0 !important;
     border-top: 1px solid #E0ECFF !important;
-    border-radius: 0 0 12px 12px;
+    background: #F1F5F9 !important;
     color: #334155;
-  }
-  .rider-prof .rider-ledger-tot-label { font-size: 13px; font-weight: 700; }
-  .rider-prof .rider-ledger-tot-vals {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-  }
-  .rider-prof .rider-ledger-tot-vals > span {
-    display: inline-block;
-    min-width: 110px;
-    padding: 0 8px;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
+    vertical-align: middle;
     font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .rider-prof .rider-ledger-table tfoot.rider-ledger-totals-foot td.rider-ledger-tot-label {
+    font-weight: 700;
+    text-align: left !important;
+  }
+  .rider-prof .rider-ledger-table tfoot.rider-ledger-totals-foot td.text-end {
+    text-align: right !important;
   }
 
   /* Pager stays directly under the card (no stretch gap) */

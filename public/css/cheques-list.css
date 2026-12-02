@@ -229,12 +229,18 @@
   min-width: 190px;
 }
 
+.module-list.cheques-list .rl-tbox thead th.desc,
 .module-list.cheques-list .rl-tbox td.desc {
-  white-space: normal;
-  min-width: 230px;
+  white-space: normal !important;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  min-width: 180px;
+  max-width: 320px;
+  width: 28%;
   font-size: 12px;
   color: #64748b;
-  text-align: left;
+  text-align: left !important;
+  line-height: 1.35;
 }
 
 .module-list.cheques-list .rl-tbox td.am {

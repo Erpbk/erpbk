@@ -1,0 +1,49 @@
+# Soft navigation
+
+Three AJAX-ish patterns exist in this app. **Do not mix them.**
+
+| Mode | Client signal | Server response | Typical use |
+|------|---------------|-----------------|-------------|
+| **List-filter AJAX** | `X-Requested-With: XMLHttpRequest` (`$request->ajax()`), **without** a soft-nav header | JSON (`tableData`, `pagination`, …) | Quick search / filter / pager refresh inside a list |
+| **Soft-nav (current)** | Module header only: `X-Banks-Profile-Nav` or `X-Loans-Content-Nav` — **never** send `X-Requested-With` | Full Blade HTML; JS swaps a region | Tab / shell navigation without full chrome reload |
+| **Future partial HTML** | Soft-nav header **+** `X-Soft-Nav-Fragment: 1` | Only `*.partials.content.*` HTML (has `[data-soft-nav-fragment]`) | Smaller payloads once controllers/JS opt in |
+
+Helper: `App\Support\SoftNavigation`
+
+- `isListFilterAjax($request)` — true for JSON table filters; false when a soft-nav header is present
+- `wantsBanksProfileNav` / `wantsLoansContentNav`
+- `wantsBanksProfileFragment` / `wantsLoansContentFragment` — ready for partial responses
+
+## Checklist when copying soft-nav to a new module
+
+1. **One module header** — e.g. `X-Foo-Profile-Nav` constant on `SoftNavigation` + matching JS `fetch` header.
+2. **Content lives in a partial** — even if the full page still wraps it:
+   - `resources/views/{module}/partials/content/*.blade.php`
+   - Root wrapper: `<div data-soft-nav-fragment="{module}-{tab}">…</div>`
+   - Thin page: `@extends(…)` + `@include('{module}.partials.content…')`
+3. **Tab / page init JS** — put in the content partial (or a shared `*Reinit` function), not only in `@section('page-script')`. Soft-nav re-runs scripts inside the swapped region and may call `banksProfileNav.reinitAfterSwap` / `loansContentNav.reinitAfterSwap`.
+4. **Gate JSON separately** — any `$request->ajax()` that returns `tableData` must use `SoftNavigation::isListFilterAjax($request)`.
+5. **Optional fragment hook** — if `wants*Fragment`, `return view('{module}.partials.content…')`.
+
+## Modules already on soft-nav
+
+### Banks profile
+
+- JS: `public/js/banks-profile-nav.js` — swaps `.bank-prof .lp-main`
+- Header: `X-Banks-Profile-Nav`
+- Partials: `resources/views/banks/partials/content/{information,payments,receipts,cheques,ledger,documents}.blade.php`
+- Controllers: `BanksController` show / payments / receipts / cheques / files (fragment hooks + list-filter gate on payments)
+
+### Loans shell
+
+- JS: `public/js/loans-content-nav.js` — swaps `#bodyloader`
+- Header: `X-Loans-Content-Nav`
+- Partials: `resources/views/loans/partials/content/{index,index_filter,index_scripts,upcoming,interest_summary}.blade.php`
+- Shell routes: index, upcoming-installments, interest-summary, create
+- Controllers: `LoansController` index / upcomingInstallments use `isListFilterAjax`
+
+## Anti-patterns
+
+- Soft-nav `fetch` with `X-Requested-With` → Laravel treats it as list-filter AJAX → JSON → full reload / broken swap
+- Duplicating tab init only under `@section('page-script')` outside the swapped region (banks: outside `#cardBody` / `.lp-main`; loans: outside `#bodyloader` yield) so soft-nav never re-binds
+- Returning JSON from a soft-nav request, or full layout from a fragment request

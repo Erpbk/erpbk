@@ -3,7 +3,7 @@
 
 @push('third_party_stylesheets')
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="{{ asset('css/loan-module.css') }}?v=20260301-navload1">
+<link rel="stylesheet" href="{{ asset('css/loan-module.css') }}?v={{ @filemtime(public_path('css/loan-module.css')) ?: '20260302-lpbh' }}">
 @endpush
 
 @section('content')
@@ -12,7 +12,8 @@
   $banks = \App\Models\Banks::orderBy('name')->pluck('name', 'id')->prepend('Select Bank', '');
   $branchDropdown = auth()->user()->branchDropdown(true);
 @endphp
-<div class="loan-module loan-prof pt-3">
+{{-- Soft-nav fragment hook: create is a shell route; wrap for future partial HTML. --}}
+<div data-soft-nav-fragment="loans-create" class="loan-module loan-prof pt-3">
   @include('flash::message')
   <div class="lp-grid">
     <aside class="lp-side">
@@ -22,7 +23,7 @@
       </div>
       <div class="lp-name">Add Bank Loan</div>
       <div class="lp-no">Draft</div>
-      <div class="lp-bh">Basic Information</div>
+      <h6 class="lp-bh entity-view-card-section-title">Basic Information</h6>
       <div class="lp-kv"><i class="ti ti-info-circle"></i><div><small>Step</small><b>1 · Save account first</b></div></div>
     </aside>
     <div class="lp-main">
@@ -161,5 +162,6 @@
 @endsection
 
 @section('page-script')
-<script src="{{ asset('js/loans-content-nav.js') }}?v=20260301c"></script>
+{{-- Soft-nav binder stays in page-script (once per layout); page-specific init belongs in content/fragment. --}}
+<script src="{{ asset('js/loans-content-nav.js') }}?v=20260301d"></script>
 @endsection

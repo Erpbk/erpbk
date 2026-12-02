@@ -1,11 +1,19 @@
 /**
- * Loans module: swap #bodyloader content for shell routes without reloading menu/navbar.
+ * Loans module soft-nav: swap #bodyloader for shell routes without reloading menu/navbar.
+ *
+ * Modes (do not mix):
+ * 1) List-filter AJAX — X-Requested-With → JSON (tableData/pagination). Never send that header from here.
+ * 2) Soft-nav (today) — X-Loans-Content-Nav: 1 → full HTML; client keeps #bodyloader.
+ * 3) Future partial HTML — same header + X-Soft-Nav-Fragment: 1 → loans.partials.content.*.
+ *
+ * See docs/soft-navigation.md
  */
 (function () {
   if (window.__loansContentNavBound) return;
   window.__loansContentNavBound = true;
 
   var navAbort = null;
+  var HEADER = 'X-Loans-Content-Nav';
 
   function isShellUrl(href) {
     try {
@@ -137,6 +145,22 @@
     });
   }
 
+  /** Shared re-init soft-nav (and future partials) call after injecting HTML. */
+  function reinitAfterSwap(root) {
+    runScripts(root);
+    bindShellChrome();
+    if (typeof window.loansIndexReinit === 'function') {
+      try { window.loansIndexReinit(); } catch (e) {}
+    }
+    if (typeof window.loansUpcomingReinit === 'function') {
+      try { window.loansUpcomingReinit(); } catch (e) {}
+    }
+    if (typeof window.loansContentReinit === 'function') {
+      try { window.loansContentReinit(root); } catch (e) {}
+    }
+    document.dispatchEvent(new CustomEvent('soft-nav:loans-content', { detail: { root: root } }));
+  }
+
   function afterSwap() {
     bindShellChrome();
   }
@@ -150,6 +174,20 @@
     actBtn.setAttribute('aria-expanded', 'false');
   }
 
+  /**
+   * Future partial path: response is only [data-soft-nav-fragment] (no #bodyloader shell).
+   * Controllers can honor SoftNavigation::wantsLoansContentFragment.
+   */
+  function tryInjectFragment(doc, cur) {
+    var frag = doc.querySelector('[data-soft-nav-fragment]');
+    if (!frag || !cur) return false;
+    if (doc.querySelector('#bodyloader')) return false;
+    cur.innerHTML = '';
+    cur.appendChild(document.importNode(frag, true));
+    reinitAfterSwap(cur);
+    return true;
+  }
+
   function swapTo(url, push) {
     if (navAbort) {
       try { navAbort.abort(); } catch (e) {}
@@ -157,9 +195,9 @@
     navAbort = typeof AbortController !== 'undefined' ? new AbortController() : null;
     showLoading(true);
 
+    // Do not send X-Requested-With — list-filter AJAX returns JSON.
     var opts = {
       headers: {
-        'X-Requested-With': 'XMLHttpRequest',
         'Accept': 'text/html',
         'X-Loans-Content-Nav': '1'
       },
@@ -172,22 +210,33 @@
       return res.text();
     }).then(function (html) {
       var doc = new DOMParser().parseFromString(html, 'text/html');
-      var next = doc.querySelector('#bodyloader');
       var cur = document.querySelector('#bodyloader');
-      if (!next || !cur) {
+      if (!cur) {
+        window.location.href = url;
+        return;
+      }
+
+      if (tryInjectFragment(doc, cur)) {
+        document.title = doc.title || document.title;
+        if (push) history.pushState({ loansContentNav: 1 }, '', url);
+        syncMenuActive(url);
+        window.scrollTo(0, 0);
+        return;
+      }
+
+      var next = doc.querySelector('#bodyloader');
+      if (!next) {
         window.location.href = url;
         return;
       }
       cur.innerHTML = next.innerHTML;
-      // Re-attach content-scoped loader after HTML replace (innerHTML cleared it)
       showLoading(true);
       document.title = doc.title || document.title;
-      runScripts(cur);
+      reinitAfterSwap(cur);
       if (push) {
         history.pushState({ loansContentNav: 1 }, '', url);
       }
       syncMenuActive(url);
-      afterSwap();
       window.scrollTo(0, 0);
     }).catch(function (err) {
       if (err && err.name === 'AbortError') return;
@@ -256,8 +305,10 @@
   afterSwap();
 
   window.loansContentNav = {
+    header: HEADER,
     isShellUrl: isShellUrl,
     navigate: navigate,
-    swapTo: swapTo
+    swapTo: swapTo,
+    reinitAfterSwap: reinitAfterSwap
   };
 })();

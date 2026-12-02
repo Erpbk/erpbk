@@ -44,44 +44,5 @@
 @endsection
 
 @section('page_content')
-<div class="rl-tbox" id="tbox">
-  @include('loans.upcoming_table', ['data' => $data])
-</div>
-<div id="rlPagerWrap">
-  @if(method_exists($data, 'links'))
-  @include('components.riders-demo-pagination', ['paginator' => $data, 'entityLabel' => 'installments'])
-  @endif
-</div>
-@endsection
-
-@section('loan_page_script')
-<script>
-$('#q').on('input', function () {
-  const q = this.value.toLowerCase();
-  $('#tbox tbody tr').each(function () {
-    $(this).toggle($(this).text().toLowerCase().indexOf(q) !== -1);
-  });
-});
-
-$('#rlPagerWrap').on('click', 'a.rl-pg[data-page]', function (e) {
-  e.preventDefault();
-  const url = new URL(this.href, window.location.origin).href;
-  if (window.loansContentNav && typeof window.loansContentNav.navigate === 'function') {
-    window.loansContentNav.navigate(url, true);
-  } else {
-    window.location.href = url;
-  }
-});
-$('#rlPagerWrap').on('change', '#rlPerPage', function () {
-  const url = new URL(window.location.href);
-  url.searchParams.set('per_page', this.value);
-  url.searchParams.set('page', '1');
-  const href = url.toString();
-  if (window.loansContentNav && typeof window.loansContentNav.navigate === 'function') {
-    window.loansContentNav.navigate(href, true);
-  } else {
-    window.location.href = href;
-  }
-});
-</script>
+  @include('loans.partials.content.upcoming')
 @endsection

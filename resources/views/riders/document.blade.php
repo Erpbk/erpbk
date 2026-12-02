@@ -79,7 +79,7 @@
         <a class="rider-btn show-modal rider-docs-upload-btn"
           href="javascript:void(0);"
           data-action="{{ route('files.create', ['type_id' => $riders->id, 'type' => 'rider']) }}"
-          data-size="md"
+          data-size="sm"
           data-title="Upload">
           <i class="ti ti-upload"></i>Upload
         </a>
@@ -250,7 +250,7 @@
               <a class="rider-btn show-modal rider-docs-upload-btn"
                 href="javascript:void(0);"
                 data-action="{{ route('files.create', ['type_id' => $riders->id, 'type' => 'rider']) }}"
-                data-size="md"
+                data-size="sm"
                 data-title="Upload">
                 <i class="ti ti-upload"></i>Upload
               </a>
@@ -314,7 +314,7 @@
                 <a class="rider-btn rider-docs-ico-btn is-edit show-modal"
                   href="javascript:void(0);"
                   data-action="{{ route('files.edit', $riderFile->id) }}"
-                  data-size="lg"
+                  data-size="sm"
                   data-title="Edit Document"
                   title="Edit"
                   aria-label="Edit">

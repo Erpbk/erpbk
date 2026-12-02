@@ -455,7 +455,7 @@ class LedgerDataTable extends DataTable
                     : number_format($runningBalance, 2),
             ];
         }
-        // Profile ledgers (rider/loan) show Total in a fixed bar under the table.
+        // Profile ledgers (rider/loan/bank) show Total in a fixed bar under the table.
         // Other ledgers keep Total as the final data row.
         if (! $isProfileLedger) {
             $data[] = [
@@ -736,11 +736,11 @@ class LedgerDataTable extends DataTable
     }
 
     /**
-     * Rider / loan profile ledgers share the same compact UI chrome.
+     * Rider / loan / bank profile ledgers share the same compact UI chrome.
      */
     protected function usesProfileLedgerUi(): bool
     {
-        return in_array((string) ($this->ledger_context ?? ''), ['rider', 'loan'], true);
+        return in_array((string) ($this->ledger_context ?? ''), ['rider', 'loan', 'bank'], true);
     }
 
     protected function profileLedgerForwardClass(): string

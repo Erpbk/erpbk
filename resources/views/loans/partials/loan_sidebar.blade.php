@@ -30,7 +30,7 @@
 
   <div class="lp-name">{{ $loan->bank_name ?: 'Bank Loan' }}</div>
   <div class="lp-no">{{ $loan->loan_number }}</div>
-  <div class="lp-bh">Basic Information</div>
+  <h6 class="lp-bh entity-view-card-section-title">Basic Information</h6>
 
   <div class="lp-kv"><i class="ti ti-building-bank"></i><div><small>Receiving Account</small><b>{{ $loan->receivingBank?->name ?: '—' }}</b></div></div>
   <div class="lp-kv"><i class="ti ti-credit-card"></i><div><small>Repayment Account</small><b>{{ $loan->payingBank?->name ?: '—' }}</b></div></div>

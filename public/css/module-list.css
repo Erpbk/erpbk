@@ -836,6 +836,20 @@
   box-shadow: none !important;
 }
 
+/* Match ledger narration: wrap description so it does not force a wide column */
+.module-list .rl-tbox thead th.desc,
+.module-list .rl-tbox tbody td.desc {
+  white-space: normal !important;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  text-align: left !important;
+  line-height: 1.35;
+  min-width: 180px;
+  max-width: 320px;
+  width: 28%;
+  font-variant-numeric: normal;
+}
+
 .module-list .rl-tbox td:last-child,
 .module-list .rl-tbox table > :not(caption) > * > td:last-child {
   border-right: 0 !important;

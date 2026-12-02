@@ -1,5 +1,6 @@
 @php
-  $isRiderEdit = ($files->type ?? null) === 'rider';
+  $entityType = trim((string) ($files->type ?? request('type', '')));
+  $useDocCreateUi = in_array($entityType, ['rider', 'bank'], true);
 @endphp
 
 {!! Form::model($files, [
@@ -7,16 +8,17 @@
   'method' => 'patch',
   'id' => 'formajax',
   'enctype' => 'multipart/form-data',
-  'class' => $isRiderEdit ? 'rider-doc-create-form' : '',
+  'class' => $useDocCreateUi ? 'rider-doc-create-form' : '',
 ]) !!}
 
-@if($isRiderEdit)
+@if($useDocCreateUi)
   <div class="rider-doc-create-grid">
     @include('files.fields')
   </div>
   <div class="rider-fm-f rider-doc-create-actions">
-    <button type="button" class="rider-fm-c" data-bs-dismiss="modal">Cancel</button>
-    <button type="submit" class="rider-fm-s">Save</button>
+    <button type="submit" class="rider-btn">
+      <i class="ti ti-device-floppy"></i>Save
+    </button>
   </div>
 @else
   <div class="row">

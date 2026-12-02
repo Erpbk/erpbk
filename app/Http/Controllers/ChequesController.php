@@ -118,7 +118,7 @@ class ChequesController extends Controller
 
         $this->applyChequeListFilter($query, $filter);
         $this->applyChequeQuickSearch($query, $request);
-        $this->applyChequeDueSort($query);
+        $query->orderBy('cheque_date');
 
         $paginationParams = $this->getPaginationParams($request, $this->getDefaultPerPage());
         $data = $this->applyPagination($query, $paginationParams);
@@ -304,42 +304,7 @@ class ChequesController extends Controller
 
     protected function applyChequeQuickSearch($query, Request $request): void
     {
-        $q = trim((string) $request->input('quick_search', ''));
-        if ($q === '') {
-            return;
-        }
-        $like = '%'.$q.'%';
-        $query->where(function ($inner) use ($like) {
-            $inner->where('cheque_number', 'like', $like)
-                ->orWhere('reference', 'like', $like)
-                ->orWhere('description', 'like', $like)
-                ->orWhere('status', 'like', $like)
-                ->orWhere('payee_name', 'like', $like)
-                ->orWhere('payer_name', 'like', $like)
-                ->orWhere('type', 'like', $like);
-        });
-    }
-
-    protected function applyChequeDueSort($query): void
-    {
-        $today = now()->toDateString();
-        // Open upcoming → overdue → open undated → everything else (demo dueKey order)
-        $query->orderByRaw(
-            "CASE
-                WHEN status = 'Issued' AND COALESCE(is_security, 0) = 0 AND cheque_date IS NOT NULL AND DATE(cheque_date) >= ? THEN 0
-                WHEN status = 'Issued' AND COALESCE(is_security, 0) = 0 AND cheque_date IS NOT NULL AND DATE(cheque_date) < ? THEN 1
-                WHEN status = 'Issued' AND COALESCE(is_security, 0) = 0 AND cheque_date IS NULL THEN 2
-                ELSE 3
-            END ASC",
-            [$today, $today]
-        )->orderByRaw(
-            "CASE
-                WHEN status = 'Issued' AND COALESCE(is_security, 0) = 0 AND cheque_date IS NOT NULL AND DATE(cheque_date) >= ? THEN DATE(cheque_date)
-                WHEN status = 'Issued' AND COALESCE(is_security, 0) = 0 AND cheque_date IS NOT NULL AND DATE(cheque_date) < ? THEN DATE(cheque_date)
-                ELSE NULL
-            END ASC",
-            [$today, $today]
-        )->orderByDesc('id');
+        $query->applyQuickSearch($request);
     }
 
     protected function resolveNextDueChequeId($query): ?int

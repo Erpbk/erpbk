@@ -15,7 +15,7 @@
 
         <div class="action-dropdown-menu" id="addBikeDropdown">
             @can('cash_&_banks_banks_create')
-            <a class="action-dropdown-item show-modal" href="javascript:void(0);" data-size="lg" data-title="Add New Bank Account" data-action="{{ route('banks.create') }}">
+            <a class="action-dropdown-item" href="{{ route('banks.create') }}">
                 <i class="fas fa-university"></i>
                 <div>
                     <div class="action-dropdown-item-text">New Bank Account</div>

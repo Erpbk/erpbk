@@ -8,84 +8,105 @@
   $req = $rfpRequired && $rfpEditable;
   $lock = field_lock($rfpEntity, (string) $fieldKey);
   $selectLock = field_lock($rfpEntity, (string) $fieldKey, 'select');
+  $baseAttrs = array_filter([
+    'id' => $fieldKey,
+    'disabled' => !$rfpEditable ? true : null,
+  ], fn ($v) => $v !== null);
 @endphp
 @if ($rfpVisible)
 @switch($fieldKey)
   @case('name')
-    <div class="form-group col-sm-6">
-      {!! Form::label('name', $fieldLabel . ($req ? ':' : ''), $req ? ['class' => 'required'] : []) !!}
-      {!! Form::text('name', null, ['class' => 'form-control', 'maxlength' => 255] + ($req ? ['required' => true] : []) + $lock) !!}
+    <div>
+      <label for="name">{{ $fieldLabel }}@if($req) <em>*</em>@endif</label>
+      {!! Form::text('name', null, ['maxlength' => 255, 'placeholder' => 'e.g. RAK BANK'] + ($req ? ['required' => true] : []) + $lock + $baseAttrs) !!}
     </div>
     @break
   @case('branch')
-    <div class="form-group col-sm-6">
-      {!! Form::label('branch', $fieldLabel . ($req ? ':' : ''), $req ? ['class' => 'required'] : []) !!}
-      {!! Form::text('branch', null, ['class' => 'form-control', 'maxlength' => 255] + ($req ? ['required' => true] : []) + $lock) !!}
+    <div>
+      <label for="branch">{{ $fieldLabel }}@if($req) <em>*</em>@endif</label>
+      {!! Form::text('branch', null, ['maxlength' => 255, 'placeholder' => 'Bank branch / city'] + ($req ? ['required' => true] : []) + $lock + $baseAttrs) !!}
     </div>
     @break
   @case('account_type')
-    <div class="form-group col-sm-6">
-      {!! Form::label('account_type', $fieldLabel . ($req ? ':' : ''), $req ? ['class' => 'required'] : []) !!}
-      {!! Form::text('account_type', null, ['class' => 'form-control', 'maxlength' => 100] + ($req ? ['required' => true] : []) + $lock) !!}
+    @php
+      $accountTypeOptions = ['Cash' => 'Cash', 'Bank' => 'Bank'];
+      $rawAccountType = old('account_type', isset($banks) ? $banks->account_type : 'Bank');
+      $selectedAccountType = (is_string($rawAccountType) && stripos($rawAccountType, 'cash') !== false)
+        ? 'Cash'
+        : 'Bank';
+    @endphp
+    <div>
+      <label for="account_type">{{ $fieldLabel }}@if($req) <em>*</em>@endif</label>
+      {!! Form::select(
+        'account_type',
+        $accountTypeOptions,
+        $selectedAccountType,
+        ['placeholder' => null] + ($req ? ['required' => true] : []) + $selectLock + $baseAttrs
+      ) !!}
     </div>
     @break
   @case('title')
-    <div class="form-group col-sm-6">
-      {!! Form::label('title', $fieldLabel . ($req ? ':' : ''), $req ? ['class' => 'required'] : []) !!}
-      {!! Form::text('title', null, ['class' => 'form-control', 'maxlength' => 255] + ($req ? ['required' => true] : []) + $lock) !!}
+    <div>
+      <label for="title">{{ $fieldLabel }}@if($req) <em>*</em>@endif</label>
+      {!! Form::text('title', null, ['maxlength' => 255, 'placeholder' => 'Display title'] + ($req ? ['required' => true] : []) + $lock + $baseAttrs) !!}
     </div>
     @break
   @case('account_no')
-    <div class="form-group col-sm-6">
-      {!! Form::label('account_no', $fieldLabel . ($req ? ':' : ''), $req ? ['class' => 'required'] : []) !!}
-      {!! Form::text('account_no', null, ['class' => 'form-control', 'maxlength' => 255] + ($req ? ['required' => true] : []) + $lock) !!}
+    <div>
+      <label for="account_no">{{ $fieldLabel }}@if($req) <em>*</em>@endif</label>
+      {!! Form::text('account_no', null, ['maxlength' => 255, 'placeholder' => 'Account number'] + ($req ? ['required' => true] : []) + $lock + $baseAttrs) !!}
     </div>
     @break
   @case('iban')
-    <div class="form-group col-sm-6">
-      {!! Form::label('iban', $fieldLabel . ($req ? ':' : ''), $req ? ['class' => 'required'] : []) !!}
-      {!! Form::text('iban', null, ['class' => 'form-control', 'maxlength' => 255] + ($req ? ['required' => true] : []) + $lock) !!}
+    <div>
+      <label for="iban">{{ $fieldLabel }}@if($req) <em>*</em>@endif</label>
+      {!! Form::text('iban', null, ['maxlength' => 255, 'placeholder' => 'AE…'] + ($req ? ['required' => true] : []) + $lock + $baseAttrs) !!}
     </div>
     @break
   @case('swift')
-    <div class="form-group col-sm-6">
-      {!! Form::label('swift', $fieldLabel . ($req ? ':' : ''), $req ? ['class' => 'required'] : []) !!}
-      {!! Form::text('swift', null, ['class' => 'form-control', 'maxlength' => 255] + ($req ? ['required' => true] : []) + $lock) !!}
+    <div>
+      <label for="swift">{{ $fieldLabel }}@if($req) <em>*</em>@endif</label>
+      {!! Form::text('swift', null, ['maxlength' => 255, 'placeholder' => 'SWIFT / BIC'] + ($req ? ['required' => true] : []) + $lock + $baseAttrs) !!}
     </div>
     @break
   @case('balance')
-    <div class="form-group col-sm-6">
-      {!! Form::label('balance', $fieldLabel . ($req ? ':' : ''), $req ? ['class' => 'required'] : []) !!}
-      {!! Form::number('balance', null, ['class' => 'form-control', 'step' => '0.01'] + ($req ? ['required' => true] : []) + $lock) !!}
+    <div>
+      <label for="balance">{{ $fieldLabel }}@if($req) <em>*</em>@endif</label>
+      {!! Form::number('balance', null, ['step' => '0.01', 'placeholder' => '0.00'] + ($req ? ['required' => true] : []) + $lock + $baseAttrs) !!}
+      @if(!isset($banks) || empty($banks->id))
+        <small class="bank-form-hint">A non-zero value posts an <b>Opening Balance JV</b> against the <b>Opening Balance Equity</b> account.</small>
+      @endif
     </div>
     @break
   @case('branch_id')
-    <div class="form-group col-sm-6">
-      {!! Form::label('branch_id', $fieldLabel, ['class' => 'required']) !!}
-      {!! Form::select('branch_id', auth()->user()->branchDropdown(true), null, ['class' => 'form-select select2'] + $selectLock) !!}
+    <div class="w2">
+      <label for="branch_id">{{ $fieldLabel }} <em>*</em></label>
+      {!! Form::select('branch_id', auth()->user()->branchDropdown(true), null, $selectLock + $baseAttrs) !!}
+      <small class="bank-form-hint">Select <b>All</b> if this account is used by multiple company branches.</small>
     </div>
-    <div class="mt-4 col-sm-12 alert alert-warning">Select <b>'All'</b> option in Branch list if this account will be used by all or multiple company branches</div>
     @break
   @case('status')
-    <div class="form-group col-sm-6 mt-3">
+    <div>
       <label>{{ $fieldLabel }}</label>
-      <div class="form-check">
+      <div class="bank-form-check">
         <input type="hidden" name="status" value="2"/>
-        <input type="checkbox" name="status" id="status" class="form-check-input" value="1" @isset($banks) @if($banks->status == 1) checked @endif @else checked @endisset {{ $rfpEditable ? '' : 'disabled' }}/>
-        <label for="status" class="pt-0">{{ __('Is Active') }}</label>
+        <input type="checkbox" name="status" id="status" value="1"
+          @isset($banks) @if($banks->status == 1) checked @endif @else checked @endisset
+          {{ $rfpEditable ? '' : 'disabled' }}/>
+        <label for="status">{{ __('Is Active') }}</label>
       </div>
     </div>
     @break
   @case('notes')
-    <div class="form-group col-sm-12">
-      {!! Form::label('notes', $fieldLabel . ($req ? ':' : ''), $req ? ['class' => 'required'] : []) !!}
-      {!! Form::textarea('notes', null, ['class' => 'form-control','rows'=>3] + ($req ? ['required' => true] : []) + $lock) !!}
+    <div class="w2">
+      <label for="notes">{{ $fieldLabel }}@if($req) <em>*</em>@endif</label>
+      {!! Form::textarea('notes', null, ['rows' => 3, 'placeholder' => 'Optional notes'] + ($req ? ['required' => true] : []) + $lock + $baseAttrs) !!}
     </div>
     @break
   @default
-    <div class="form-group col-sm-6">
-      {!! Form::label($fieldKey, $fieldLabel . ($req ? ':' : ''), $req ? ['class' => 'required'] : []) !!}
-      {!! Form::text($fieldKey, null, ['class' => 'form-control'] + ($req ? ['required' => true] : []) + $lock) !!}
+    <div>
+      <label for="{{ $fieldKey }}">{{ $fieldLabel }}@if($req) <em>*</em>@endif</label>
+      {!! Form::text($fieldKey, null, ($req ? ['required' => true] : []) + $lock + $baseAttrs) !!}
     </div>
 @endswitch
 @endif

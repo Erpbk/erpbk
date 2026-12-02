@@ -4,8 +4,10 @@ namespace App\Models;
 
 use App\Support\ResourceLinks;
 use App\Traits\BranchScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 
@@ -118,6 +120,27 @@ class Cheques extends BaseModel
         return $this->branch_id
             ? $this->branch->name.' ( '.$this->branch->code.' )'
             : 'All';
+    }
+
+    public function scopeApplyQuickSearch(Builder $query, Request $request): Builder
+    {
+        $q = trim((string) $request->input('quick_search', ''));
+        if ($q === '') {
+            return $query;
+        }
+
+        $like = '%'.$q.'%';
+
+        return $query->where(function ($inner) use ($like) {
+            $inner->where('cheque_number', 'like', $like)
+                ->orWhere('reference', 'like', $like)
+                ->orWhere('description', 'like', $like)
+                ->orWhere('status', 'like', $like)
+                ->orWhere('payee_name', 'like', $like)
+                ->orWhere('payer_name', 'like', $like)
+                ->orWhere('type', 'like', $like)
+                ->orWhere('amount', 'like', $like);
+        });
     }
 
     public function remainingAmount(): float

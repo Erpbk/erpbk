@@ -62,7 +62,7 @@ class Banks extends BaseModel
     'iban' => 'string|max:255',
     'swift' => 'string|max:255',
     'branch' => 'string|max:255',
-    'account_type' => 'string|max:100',
+    'account_type' => 'nullable|in:Cash,Bank',
     'balance' => 'numeric',
     'notes' => 'string|max:255',
   ];

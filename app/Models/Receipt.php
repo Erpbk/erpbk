@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Http\Request;
 use App\Traits\LogsActivity;
 use App\Traits\BranchScope;
 
@@ -80,6 +82,30 @@ class Receipt extends BaseModel
     {
         $branch = $this->branch_id ? $this->branch->name .' ( '. $this->branch->code .' )' : 'All' ; 
         return $branch;
+    }
+
+    public function scopeApplyListFilters(Builder $query, Request $request): Builder
+    {
+        if ($request->filled('quick_search')) {
+            $search = trim((string) $request->input('quick_search'));
+            $query->where(function ($q) use ($search) {
+                $q->where('reference', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%")
+                    ->orWhere('amount', 'like', "%{$search}%")
+                    ->orWhere('amount_type', 'like', "%{$search}%")
+                    ->orWhere('voucher_id', 'like', "%{$search}%")
+                    ->orWhereHas('payerAccount', function ($aq) use ($search) {
+                        $aq->where('name', 'like', "%{$search}%")
+                            ->orWhere('account_code', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('payeeAccount', function ($aq) use ($search) {
+                        $aq->where('name', 'like', "%{$search}%")
+                            ->orWhere('account_code', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        return $query;
     }
 }
 

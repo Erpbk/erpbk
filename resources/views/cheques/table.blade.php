@@ -40,7 +40,7 @@
               $key = $col['data'] ?? ($col['key'] ?? '');
               $sortable = ! in_array($key, ['attachment', 'party'], true);
             @endphp
-            <th title="{{ $title }}" class="{{ $sortable ? 'sorting' : 'nosort' }}" data-k="{{ $key }}" tabindex="0">{{ $title }}@if($sortable)<span class="ar">⇅</span>@endif</th>
+            <th title="{{ $title }}" class="{{ $sortable ? 'sorting' : 'nosort' }}{{ $key === 'description' ? ' desc' : '' }}" data-k="{{ $key }}" tabindex="0">{{ $title }}@if($sortable)<span class="ar">⇅</span>@endif</th>
             @endforeach
             <th class="nosort" tabindex="0">Actions</th>
         </tr>

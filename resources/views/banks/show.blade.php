@@ -1,7 +1,6 @@
 @extends('banks.view')
 
+{{-- Thin shell: body lives in banks.partials.content.information for future soft-nav fragments. --}}
 @section('page_content')
-<x-entity-info-card title="Bank Information" icon="ti ti-building-bank" :edit-url="route('banks.edit', $banks->id)" edit-title="Edit Bank Details">
-    @include('banks.show_fields')
-</x-entity-info-card>
+  @include('banks.partials.content.information')
 @endsection

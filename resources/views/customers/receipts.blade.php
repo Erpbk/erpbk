@@ -18,7 +18,11 @@
                     <button class="btn btn-primary btn-sm show-modal" href="javascript:void(0);" data-size="xl" data-title="Add New Receipt" data-action="{{ route('receipts.create') }}?customer_id={{ $customer->id }}">Add New</button>
                 @endcan
             </div>
-            @include('receipts.table')
+            <div class="module-list">
+                <div class="table-responsive rl-tbox" id="table-data">
+                    @include('receipts.table')
+                </div>
+            </div>
         </div>
         @else
             <div class="text-center mt-5">

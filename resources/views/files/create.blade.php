@@ -1,21 +1,23 @@
 @php
-  $isRiderCreate = request('type') === 'rider';
+  $entityType = trim((string) request('type', ''));
+  $useDocCreateUi = in_array($entityType, ['rider', 'bank'], true);
 @endphp
 
 {!! Form::open([
   'route' => 'files.store',
   'id' => 'formajax',
   'enctype' => 'multipart/form-data',
-  'class' => $isRiderCreate ? 'rider-doc-create-form' : '',
+  'class' => $useDocCreateUi ? 'rider-doc-create-form' : '',
 ]) !!}
 
-@if($isRiderCreate)
+@if($useDocCreateUi)
   <div class="rider-doc-create-grid">
     @include('files.fields')
   </div>
   <div class="rider-fm-f rider-doc-create-actions">
-    <button type="button" class="rider-fm-c" data-bs-dismiss="modal">Cancel</button>
-    <button type="submit" class="rider-fm-s">Save</button>
+    <button type="submit" class="rider-btn">
+      <i class="ti ti-device-floppy"></i>Save
+    </button>
   </div>
 @else
   <div class="row">

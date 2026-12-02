@@ -169,8 +169,9 @@
 </div>
 
 <div class="rider-dz-footer">
-  <button type="button" class="rider-dz-cancel" data-bs-dismiss="modal">Cancel</button>
-  {!! Form::submit($existingAny ? 'Update Document' : 'Save Document', ['class' => 'rider-dz-save']) !!}
+  <button type="submit" class="rider-btn">
+    <i class="ti ti-device-floppy"></i>{{ $existingAny ? 'Update Document' : 'Save Document' }}
+  </button>
 </div>
 
 {!! Form::close() !!}
@@ -321,11 +322,11 @@
   }
   .rider-dz-ui .document-scan-field--dropzone .document-scan-dropzone {
     width: 100%;
-    max-width: 300px;
-    height: 240px;
+    max-width: 160px;
+    height: 140px;
     margin: 0 auto;
     border: 2px dashed #2563EB !important;
-    border-radius: 14px !important;
+    border-radius: 12px !important;
     background: #fff !important;
     position: relative;
   }
@@ -351,10 +352,18 @@
   .rider-dz-ui .document-scan-dropzone-placeholder {
     color: #64748B;
     font-weight: 600;
+    padding: 8px !important;
+    gap: 4px !important;
+  }
+  .rider-dz-ui .document-scan-dropzone-placeholder .document-scan-dropzone-icon {
+    font-size: 28px !important;
+  }
+  .rider-dz-ui .document-scan-dropzone-placeholder .document-scan-dropzone-text {
+    font-size: 12px !important;
   }
   .rider-dz-ui .document-scan-dropzone-wrap {
     position: relative;
-    max-width: 300px;
+    max-width: 160px;
     margin: 0 auto;
     width: 100%;
   }
@@ -362,23 +371,23 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    margin-top: 10px;
+    gap: 5px;
+    margin-top: 8px;
     width: 100% !important;
-    max-width: 300px;
+    max-width: 160px;
   }
   .rider-dz-ui .document-scan-dropzone-actions .btn {
     display: block;
     margin: 0 auto;
-    height: 34px;
+    height: 30px;
     width: 100%;
-    max-width: 180px;
-    border-radius: 9px !important;
+    max-width: 160px;
+    border-radius: 8px !important;
     border: 1px solid #BFDBFE !important;
     background: #fff !important;
     color: #2563EB !important;
     font-weight: 700 !important;
-    font-size: 13px !important;
+    font-size: 12px !important;
   }
   .rider-dz-ui .rider-dz-card.has-file .document-scan-dropzone-pdf,
   .rider-dz-ui .rider-dz-card.has-file .document-scan-dropzone-pdf span {
@@ -451,26 +460,58 @@
     padding: 14px 0 6px;
     border-top: 1px solid #EEF2F8;
   }
-  .rider-dz-cancel,
-  .rider-dz-save {
-    height: 40px;
-    min-width: 110px;
-    padding: 0 20px;
-    border-radius: 11px;
-    font-weight: 700;
-    font-size: 14px;
+  .rider-dz-footer .rider-btn {
+    position: relative !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 7px 12px !important;
+    border: 1px solid #93C5FD !important;
+    border-radius: 9px !important;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
+    color: #2563EB !important;
+    font-weight: 700 !important;
+    font-size: 13.5px !important;
+    line-height: 1.2 !important;
+    box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
     cursor: pointer;
   }
-  .rider-dz-cancel {
-    background: #fff;
-    border: 1px solid #BFDBFE;
-    color: #2563EB;
+  .rider-dz-footer .rider-btn::after {
+    content: "" !important;
+    display: block !important;
+    position: absolute !important;
+    left: -1px !important;
+    right: -1px !important;
+    bottom: -1px !important;
+    height: 9px !important;
+    border: 0 !important;
+    border-bottom: 4px solid #2563EB !important;
+    border-left: 1.5px solid #2563EB !important;
+    border-right: 1.5px solid #2563EB !important;
+    border-radius: 0 0 9px 9px !important;
+    pointer-events: none !important;
   }
-  .rider-dz-save {
-    background: #2563EB;
-    border: 1px solid #2563EB;
-    color: #fff;
-    box-shadow: 0 0 0 3px rgba(37,99,235,.22);
+  .rider-dz-footer .rider-btn > i,
+  .rider-dz-footer .rider-btn > .ti {
+    font-size: 15px !important;
+    color: inherit !important;
+  }
+  .rider-dz-footer .rider-btn:hover {
+    background: linear-gradient(90deg, #1E4B8E 0%, #2F5FCF 55%, #4A84E8 100%) !important;
+    border-color: #1E4B8E !important;
+    color: #fff !important;
+  }
+  .rider-dz-footer .rider-btn:hover::after {
+    border-bottom-color: #1E3A8A !important;
+    border-left-color: #1E3A8A !important;
+    border-right-color: #1E3A8A !important;
+  }
+  .rider-dz-footer .rider-btn:hover > i,
+  .rider-dz-footer .rider-btn:hover > .ti {
+    color: #fff !important;
   }
 
   @media (max-width: 767.98px) {

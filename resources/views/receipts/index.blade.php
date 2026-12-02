@@ -1,6 +1,7 @@
 @extends('banks.viewindex')
 @section('page_content')
 @push('third_party_stylesheets')
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
 <style>
     .table-responsive {
         max-height: calc(100vh - 200px);
@@ -35,8 +36,12 @@
                 <div class="value">{{ \App\Helpers\Currency::format($totals['month_amount'] ?? 0, 2) }}</div>
             </div>
         </div>
-        <div class="card-body table-responsive px-0 py-0" id="table-data">
-            @include('receipts.table')
+        <div class="card-body px-0 py-0">
+            <div class="module-list">
+                <div class="table-responsive rl-tbox" id="table-data">
+                    @include('receipts.table')
+                </div>
+            </div>
         </div>
     </div>
 </div>

@@ -1,0 +1,24 @@
+---
+description: Soft-nav vs list-filter AJAX vs future partials — keep modules consistent
+globs:
+  - "**/banks/**/*.blade.php"
+  - "**/loans/**/*.blade.php"
+  - "**/banks-profile-nav.js"
+  - "**/loans-content-nav.js"
+  - "**/SoftNavigation.php"
+  - "**/BanksController.php"
+  - "**/LoansController.php"
+alwaysApply: false
+---
+
+# Soft navigation consistency
+
+When adding or copying soft-nav to a module, follow `docs/soft-navigation.md`.
+
+**Rule:** list-filter AJAX ≠ profile/shell soft-nav ≠ future partial HTML.
+
+1. One module header (`X-*-Nav`) on fetch — never send `X-Requested-With` from soft-nav JS.
+2. Put swapable markup in `{module}/partials/content/*` with `data-soft-nav-fragment`; thin pages `@include` it.
+3. Keep tab/page init in the content partial or a shared `*Reinit` callable by soft-nav — not only in layout `@section('page-script')`.
+4. Gate JSON table responses with `SoftNavigation::isListFilterAjax($request)`.
+5. Optional: `wants*Fragment` → return the content partial only.

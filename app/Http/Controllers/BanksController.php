@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use App\Models\Receipt;
 use App\Models\Payment;
+use App\Support\SoftNavigation;
 
 
 class BanksController extends AppBaseController
@@ -51,52 +52,179 @@ class BanksController extends AppBaseController
     $query = Banks::query()
       ->with('branch')
       ->orderBy('id', 'asc');
-    if ($request->has('name') && !empty($request->name)) {
+    if ($request->filled('name')) {
       $query->where('name', 'like', '%' . $request->name . '%');
     }
-    if ($request->has('title') && !empty($request->title)) {
-      $query->where('title', $request->title);
+    if ($request->filled('title')) {
+      $query->where('title', 'like', '%' . $request->title . '%');
     }
-    if ($request->has('account_no') && !empty($request->account_no)) {
-      $query->where('account_no', $request->account_no);
+    if ($request->filled('account_no')) {
+      $query->where('account_no', 'like', '%' . $request->account_no . '%');
     }
-    if ($request->has('account_type') && !empty($request->account_type)) {
+    if ($request->filled('account_type')) {
       $query->where('account_type', $request->account_type);
     }
-    if ($request->has('status') && !empty($request->status)) {
-      $query->where('status', $request->status);
+    if ($request->filled('branch')) {
+      $query->where('branch', $request->branch);
     }
-    if ($request->has('branch_id') && !empty($request->branch_id)) {
+    if ($request->filled('status')) {
+      // Legacy filter used 3 for Inactive; treat any non-1 status as inactive.
+      if ((string) $request->status === '3') {
+        $query->where('status', '!=', 1);
+      } else {
+        $query->where('status', $request->status);
+      }
+    }
+    if ($request->filled('balance')) {
+      $balance = strtolower((string) $request->balance);
+      if ($balance === 'credit') {
+        $query->where('balance', '>', 0);
+      } elseif ($balance === 'debit') {
+        $query->where('balance', '<', 0);
+      } elseif ($balance === 'zero') {
+        $query->where(function ($q) {
+          $q->whereNull('balance')->orWhere('balance', 0);
+        });
+      }
+    }
+    if ($request->filled('kind')) {
+      $kind = strtolower((string) $request->kind);
+      if ($kind === 'cash') {
+        $query->whereRaw('LOWER(COALESCE(account_type, "")) LIKE ?', ['%cash%']);
+      } elseif ($kind === 'bank') {
+        $query->where(function ($q) {
+          $q->whereNull('account_type')
+            ->orWhere('account_type', '')
+            ->orWhereRaw('LOWER(account_type) NOT LIKE ?', ['%cash%']);
+        });
+      }
+    }
+    if ($request->filled('setup')) {
+      $setup = strtolower((string) $request->setup);
+      if ($setup === 'iban') {
+        $query->whereNotNull('iban')->where('iban', '!=', '');
+      } elseif ($setup === 'no_iban') {
+        $query->where(function ($q) {
+          $q->whereNull('iban')->orWhere('iban', '');
+        });
+      } elseif ($setup === 'swift') {
+        $query->whereNotNull('swift')->where('swift', '!=', '');
+      } elseif ($setup === 'no_swift') {
+        $query->where(function ($q) {
+          $q->whereNull('swift')->orWhere('swift', '');
+        });
+      }
+    }
+    if ($request->filled('branch_id')) {
       $query->where('branch_id', $request->branch_id);
+    }
+    if ($request->filled('quick_search')) {
+      $term = trim((string) $request->quick_search);
+      $query->where(function ($q) use ($term) {
+        $like = '%' . $term . '%';
+        $q->where('name', 'like', $like)
+          ->orWhere('title', 'like', $like)
+          ->orWhere('account_no', 'like', $like)
+          ->orWhere('account_type', 'like', $like)
+          ->orWhere('branch', 'like', $like);
+      });
     }
     // Apply pagination using the trait
     $data = $this->applyPagination($query, $paginationParams);
 
-    $accountIds = Banks::query()->whereNotNull('account_id')->pluck('account_id');
-    $fundsIn = (float) Transactions::whereIn('account_id', $accountIds)->sum('debit');
-    $fundsOut = (float) Transactions::whereIn('account_id', $accountIds)->sum('credit');
-    $totals = [
-      'banks_count' => Banks::count(),
-      'active_count' => Banks::where('status', 1)->count(),
-      'funds_in' => $fundsIn,
-      'funds_out' => $fundsOut,
-      'net_balance' => $fundsIn - $fundsOut,
-    ];
+    $totals = $this->buildBanksListTotals();
 
     if ($request->ajax()) {
       $tableData = view('banks.table', [
         'data' => $data,
+        'listTable' => true,
       ])->render();
-      $paginationLinks = $data->links('components.global-pagination')->render();
+      $pagination = view('components.list-pagination', [
+        'paginator' => $data,
+        'entityLabel' => 'banks',
+      ])->render();
+
       return response()->json([
+        'success' => true,
+        'html' => $tableData,
         'tableData' => $tableData,
-        'paginationLinks' => $paginationLinks,
+        'pagination' => $pagination,
+        'paginationLinks' => $pagination,
+        'totals' => $totals,
       ]);
     }
     return view('banks.index', [
       'data' => $data,
       'totals' => $totals,
     ]);
+  }
+
+  /**
+   * Summary cards / ticker stats for the banks list.
+   */
+  protected function buildBanksListTotals(): array
+  {
+    $accountIds = Banks::query()->whereNotNull('account_id')->pluck('account_id');
+    $fundsIn = (float) Transactions::whereIn('account_id', $accountIds)->sum('debit');
+    $fundsOut = (float) Transactions::whereIn('account_id', $accountIds)->sum('credit');
+    $netBalance = $fundsIn - $fundsOut;
+
+    $monthStart = Carbon::now()->startOfMonth()->toDateString();
+    $monthEnd = Carbon::now()->endOfMonth()->toDateString();
+    $receiptsMtd = (int) Receipt::query()
+      ->whereBetween('date_of_receipt', [$monthStart, $monthEnd])
+      ->count();
+    $paymentsMtd = (int) Payment::query()
+      ->whereBetween('date_of_payment', [$monthStart, $monthEnd])
+      ->count();
+
+    $openCheques = Cheques::query()->where('status', 'Issued')->where(function ($q) {
+      $q->whereNull('is_security')->orWhere('is_security', 0);
+    });
+    $chequesPayableOpen = (int) (clone $openCheques)->where('type', 'payable')->count();
+    $chequesReceivableOpen = (int) (clone $openCheques)->where('type', 'receiveable')->count();
+
+    $cashCount = (int) Banks::query()->whereRaw('LOWER(COALESCE(account_type, "")) LIKE ?', ['%cash%'])->count();
+    $bankKindCount = (int) Banks::query()->where(function ($q) {
+      $q->whereNull('account_type')
+        ->orWhere('account_type', '')
+        ->orWhereRaw('LOWER(account_type) NOT LIKE ?', ['%cash%']);
+    })->count();
+
+    $ibanCount = (int) Banks::query()->whereNotNull('iban')->where('iban', '!=', '')->count();
+    $swiftCount = (int) Banks::query()->whereNotNull('swift')->where('swift', '!=', '')->count();
+    $banksCount = (int) Banks::count();
+
+    return [
+      'banks_count' => $banksCount,
+      'active_count' => (int) Banks::where('status', 1)->count(),
+      'inactive_count' => (int) Banks::where('status', '!=', 1)->count(),
+      'credit_count' => (int) Banks::where('balance', '>', 0)->count(),
+      'debit_count' => (int) Banks::where('balance', '<', 0)->count(),
+      'zero_count' => (int) Banks::where(function ($q) {
+        $q->whereNull('balance')->orWhere('balance', 0);
+      })->count(),
+      'cash_count' => $cashCount,
+      'bank_kind_count' => $bankKindCount,
+      'iban_count' => $ibanCount,
+      'missing_iban_count' => max(0, $banksCount - $ibanCount),
+      'swift_count' => $swiftCount,
+      'missing_swift_count' => max(0, $banksCount - $swiftCount),
+      'receipts_mtd' => $receiptsMtd,
+      'payments_mtd' => $paymentsMtd,
+      'cheques_payable_open' => $chequesPayableOpen,
+      'cheques_receivable_open' => $chequesReceivableOpen,
+      'funds_in' => $fundsIn,
+      'funds_out' => $fundsOut,
+      'net_balance' => $netBalance,
+      // Cast HtmlString to string so AJAX JSON does not encode it as {}.
+      'funds_in_html' => (string) \App\Helpers\Currency::format($fundsIn, 2),
+      'funds_out_html' => (string) \App\Helpers\Currency::format($fundsOut, 2),
+      'net_balance_html' => (string) \App\Helpers\Currency::format($netBalance, 2),
+      'funds_in_plain' => \App\Helpers\Currency::formatPlain($fundsIn, 2),
+      'funds_out_plain' => \App\Helpers\Currency::formatPlain($fundsOut, 2),
+      'net_balance_plain' => \App\Helpers\Currency::formatPlain($netBalance, 2),
+    ];
   }
 
 
@@ -145,11 +273,11 @@ class BanksController extends AppBaseController
       if ($request->ajax()) {
         return response()->json([
           'message' => 'Bank Account Added Successfully',
-          'reload' => true
+          'redirect' => route('banks.show', $banks->id),
         ], 200);
       }
       Flash::success('Bank added successfully.');
-      return redirect()->back();
+      return redirect()->route('banks.show', $banks->id);
     } catch (\Exception $e) {
       \Log::error('error occured while creating bank account : ' . $e->getMessage());
       DB::rollBack();
@@ -159,14 +287,14 @@ class BanksController extends AppBaseController
         ], 500);
       }
       Flash::error('Error: ' . $e->getMessage());
-      return redirect()->back();
+      return redirect()->back()->withInput();
     }
   }
 
   /**
    * Display the specified Banks.
    */
-  public function show($company_slug, $id)
+  public function show(Request $request, $company_slug, $id)
   {
     $id = (int) $id;
     $banks = $this->banksRepository->find($id);
@@ -175,6 +303,10 @@ class BanksController extends AppBaseController
       Flash::error('Banks not found');
 
       return redirect(route('banks.index'));
+    }
+
+    if (SoftNavigation::wantsBanksProfileFragment($request)) {
+      return view('banks.partials.content.information', compact('banks'));
     }
 
     return view('banks.show')->with('banks', $banks);
@@ -224,12 +356,12 @@ class BanksController extends AppBaseController
     if ($request->ajax()) {
       return response()->json([
         'message' => 'Bank updated successfully.',
-        'reload' => true,
+        'redirect' => route('banks.show', $banks->id),
       ], 200);
     }
 
     Flash::success('Bank updated successfully.');
-    return redirect()->back();
+    return redirect()->route('banks.show', $banks->id);
   }
 
   /**
@@ -411,19 +543,27 @@ class BanksController extends AppBaseController
     return redirect(route('banks.trashed'));
   }
   */
-  public function ledger($company_slug, $id, LedgerDataTable $ledgerDataTable)
+  public function ledger(Request $request, $company_slug, $id, LedgerDataTable $ledgerDataTable)
   {
     $banks = Banks::find($id);
     $files = Transactions::where('account_id', $banks->account_id)->get();
     $account_id = $banks->account_id;
 
-    return $ledgerDataTable->with(['account_id' => $account_id])->render('banks.bank_ledger', compact('files', 'banks'));
+    // Future: SoftNavigation::wantsBanksProfileFragment → return banks.partials.content.ledger only.
+    return $ledgerDataTable
+      ->with(['account_id' => $account_id, 'ledger_context' => 'bank'])
+      ->render('banks.bank_ledger', compact('files', 'banks'));
   }
 
-  public function files($company_slug, $id, FilesDataTable $filesDataTable)
+  public function files(Request $request, $company_slug, $id, FilesDataTable $filesDataTable)
   {
     $files = \App\Support\CompanyQuery::table('files')->where('type', 'bank')->where('type_id', $id)->latest('id')->get();
     $banks = Banks::find($id);
+
+    if (SoftNavigation::wantsBanksProfileFragment($request)) {
+      return view('banks.partials.content.documents', compact('files', 'banks'));
+    }
+
     return view('banks.document', compact('files', 'banks'));
   }
 
@@ -439,12 +579,31 @@ class BanksController extends AppBaseController
     $fundOut += $credit;
     $banks->update(['balance' => $balance]);
     $paginationParams = $this->getPaginationParams($request, $this->getDefaultPerPage());
-    $query = Receipt::query()->latest('id');
-    $query->where('bank_id', $banks->id);
+    $query = Receipt::query()
+      ->with(['payerAccount', 'payeeAccount', 'voucher', 'bank'])
+      ->latest('id')
+      ->where('bank_id', $banks->id)
+      ->applyListFilters($request);
 
     // Apply pagination using the trait
     $data = $this->applyPagination($query, $paginationParams);
-    return view('banks.receipts', ['data' => $data, 'banks' => $banks, 'fundsIn' => $fundIn, 'fundsOut' => $fundOut]);
+
+    // List-filter AJAX (JSON) ≠ profile soft-nav (full HTML) ≠ future partial HTML.
+    if (SoftNavigation::isListFilterAjax($request)) {
+      $tableData = view('receipts.table', compact('data'))->render();
+
+      return response()->json([
+        'tableData' => $tableData,
+      ]);
+    }
+
+    $payload = ['data' => $data, 'banks' => $banks, 'fundsIn' => $fundIn, 'fundsOut' => $fundOut];
+
+    if (SoftNavigation::wantsBanksProfileFragment($request)) {
+      return view('banks.partials.content.receipts', $payload);
+    }
+
+    return view('banks.receipts', $payload);
   }
 
   public function payments(Request $request, $company_slug, $id)
@@ -468,7 +627,8 @@ class BanksController extends AppBaseController
     // Apply pagination using the trait
     $data = $this->applyPagination($query, $paginationParams);
 
-    if ($request->ajax()) {
+    // List-filter AJAX (JSON) ≠ profile soft-nav (full HTML) ≠ future partial HTML.
+    if (SoftNavigation::isListFilterAjax($request)) {
       $tableData = view('payments.table', compact('data'))->render();
 
       return response()->json([
@@ -476,19 +636,41 @@ class BanksController extends AppBaseController
       ]);
     }
 
-    return view('banks.payments', ['data' => $data, 'banks' => $banks, 'fundsIn' => $fundIn, 'fundsOut' => $fundOut]);
+    $payload = ['data' => $data, 'banks' => $banks, 'fundsIn' => $fundIn, 'fundsOut' => $fundOut];
+
+    if (SoftNavigation::wantsBanksProfileFragment($request)) {
+      return view('banks.partials.content.payments', $payload);
+    }
+
+    return view('banks.payments', $payload);
   }
 
   public function cheques(Request $request, $company_slug, $id)
   {
     \App\Support\ChequeClearEditGuard::markChequesModuleContext();
     $banks = Banks::find($id);
-    $query = Cheques::query()->latest('issue_date');
-    $query->where('bank_id', $id);
+    $query = Cheques::query()
+      ->latest('issue_date')
+      ->where('bank_id', $id)
+      ->applyQuickSearch($request);
 
     // Apply pagination using the trait
     $data = $query->get();
     Cheques::attachClearVouchersTo($data);
+
+    // List-filter AJAX (JSON) ≠ profile soft-nav (full HTML) ≠ future partial HTML.
+    if (SoftNavigation::isListFilterAjax($request)) {
+      $tableData = view('cheques.table', ['data' => $data, 'listTable' => true])->render();
+
+      return response()->json([
+        'tableData' => $tableData,
+      ]);
+    }
+
+    if (SoftNavigation::wantsBanksProfileFragment($request)) {
+      return view('banks.partials.content.cheques', compact('data', 'banks'));
+    }
+
     return view('banks.cheques', compact('data', 'banks'));
   }
 }

@@ -56,5 +56,5 @@
 @endsection
 
 @section('page-script')
-<script src="{{ asset('js/loans-content-nav.js') }}?v=20260301c"></script>
+<script src="{{ asset('js/loans-content-nav.js') }}?v=20260301d"></script>
 @endsection

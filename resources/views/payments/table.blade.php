@@ -6,7 +6,7 @@
             <th title="Voucher" class="sorting" tabindex="0">Voucher<span class="ar">⇅</span></th>
             <th title="Reference" class="sorting" tabindex="0">Reference<span class="ar">⇅</span></th>
             <th title="Sender" class="sorting" tabindex="0">Sender<span class="ar">⇅</span></th>
-            <th title="Description" class="sorting" tabindex="0">Description<span class="ar">⇅</span></th>
+            <th title="Description" class="sorting desc" tabindex="0">Description<span class="ar">⇅</span></th>
             <th title="Receiver" class="sorting" tabindex="0">Receiver<span class="ar">⇅</span></th>
             <th title="Amount" class="sorting" tabindex="0">Amount<span class="ar">⇅</span></th>
             <th title="Attachment" class="sorting" tabindex="0">Attachment<span class="ar">⇅</span></th>
@@ -91,7 +91,7 @@
             </td>
             <td>{{ $payment->reference ?? '-' }}</td>
             <td>{{ $payment->payer_account }}</td>
-            <td>{{ $payment->description }}</td>
+            <td class="desc">{{ $payment->description }}</td>
             <td>{{ $payment->payeeAccount->account_code . '-' . $payment->payeeAccount->name }}</td>
             <td>{{ \App\Helpers\Currency::format($payment->amount) }}</td>
             <td>

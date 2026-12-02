@@ -3,6 +3,7 @@
 @php
 $banks = $banks ?? \App\Models\Banks::active()->get();
 @endphp
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
 <style>
     .filter-sidebar {
         position: fixed;
@@ -153,8 +154,12 @@ $banks = $banks ?? \App\Models\Banks::active()->get();
                 <div class="value">{{ \App\Helpers\Currency::format($totals['month_amount'] ?? 0, 2) }}</div>
             </div>
         </div>
-        <div class="card-body table-responsive px-2 py-0" id="table-data">
-            @include('payments.table')
+        <div class="card-body px-2 py-0">
+            <div class="module-list">
+                <div class="table-responsive rl-tbox" id="table-data">
+                    @include('payments.table')
+                </div>
+            </div>
         </div>
     </div>
 </div>

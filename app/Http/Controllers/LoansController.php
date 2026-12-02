@@ -17,6 +17,7 @@ use App\Services\LoanAmortizationService;
 use App\Services\LoanVoucherService;
 use App\Support\GlobalAccounts;
 use App\Support\CompanyQuery;
+use App\Support\SoftNavigation;
 use App\Traits\GlobalPagination;
 use App\Traits\HasTrashFunctionality;
 use App\Traits\TracksCascadingDeletions;
@@ -75,7 +76,8 @@ class LoansController extends AppBaseController
 
         $data = $this->applyPagination($query, $paginationParams);
 
-        if ($request->ajax()) {
+        // List-filter AJAX (JSON) ≠ loans soft-nav (full HTML) ≠ future partial HTML.
+        if (SoftNavigation::isListFilterAjax($request)) {
             return response()->json([
                 'tableData' => view('loans.table', [
                     'data' => $data,
@@ -108,6 +110,10 @@ class LoansController extends AppBaseController
             'closed_count' => Loan::where('status', Loan::STATUS_CLOSED)->count(),
         ];
 
+        if (SoftNavigation::wantsLoansContentFragment($request)) {
+            return view('loans.partials.content.index', compact('data', 'favoriteLoanIds'));
+        }
+
         return view('loans.index', compact('data', 'summary', 'favoriteLoanIds'));
     }
 
@@ -131,7 +137,8 @@ class LoansController extends AppBaseController
 
         $data = $this->applyPagination($query, $paginationParams);
 
-        if ($request->ajax()) {
+        // List-filter AJAX (JSON) ≠ loans soft-nav (full HTML) ≠ future partial HTML.
+        if (SoftNavigation::isListFilterAjax($request)) {
             return response()->json([
                 'tableData' => view('loans.upcoming_table', ['data' => $data])->render(),
                 'pagination' => view('components.riders-demo-pagination', [
@@ -139,6 +146,10 @@ class LoansController extends AppBaseController
                     'entityLabel' => 'installments',
                 ])->render(),
             ]);
+        }
+
+        if (SoftNavigation::wantsLoansContentFragment($request)) {
+            return view('loans.partials.content.upcoming', compact('data', 'days'));
         }
 
         return view('loans.upcoming', compact('data', 'days'));
@@ -160,6 +171,10 @@ class LoansController extends AppBaseController
             ->orderBy('paid_date')
             ->get()
             ->groupBy(fn ($row) => $row->loan?->bank_name ?: 'Unknown');
+
+        if (SoftNavigation::wantsLoansContentFragment($request)) {
+            return view('loans.partials.content.interest_summary', compact('rows', 'from', 'to'));
+        }
 
         return view('loans.interest_summary', compact('rows', 'from', 'to'));
     }

@@ -34,6 +34,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}">
 <link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
+<link rel="stylesheet" href="{{ asset('css/report-stat-cards.css') }}?v={{ @filemtime(public_path('css/report-stat-cards.css')) ?: time() }}">
 <style>
   .module-list .rl-box.on {
     outline: 2px solid currentColor;
@@ -228,15 +229,16 @@
       $statsNextUnpaidOn = request('payment_status') === 'unpaid' && !request()->filled('visa_status_id') && !request()->filled('renewal_category_id') && !request()->filled('wps');
       $nextUnpaidAmount = (float) ($accountStats['next_unpaid_amount'] ?? 0);
     @endphp
-    <div class="nb-wave-banner" aria-label="Visa account stats">
-      <div class="nb-wave-banner__brand">
-        <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-id"></i></div>
-        <div>
-          <h2 class="nb-wave-banner__title">Visa Expenses</h2>
-          <p class="nb-wave-banner__sub">Employee visa costs, status and payments</p>
-        </div>
+    @php
+      $visaStatAccents = ['c-blue', 'c-purple', 'c-cyan', 'c-magenta', 'c-amber', 'c-slate', 'c-green'];
+      $visaStatAccentIdx = 0;
+    @endphp
+    <section class="rr-stat-panel" aria-label="Visa account stats">
+      <div class="rr-stat-panel__head">
+        <strong>Visa Expenses</strong>
+        <span>Employee visa costs, status and payments</span>
       </div>
-      <div class="nb-wave-banner__stats">
+      <div class="rr-cards">
         @foreach($wpsOptions as $wpsValue => $wpsLabel)
         @php
           $wpsStat = $accountStats['by_wps'][$wpsValue] ?? ['count' => 0, 'unpaid_amount' => 0, 'label' => $wpsLabel];
@@ -245,19 +247,21 @@
             && !request()->filled('payment_status')
             && !request()->filled('visa_status_id');
           $wpsParams = $wpsOn ? $statsBaseParams : array_merge($statsBaseParams, ['wps' => $wpsValue]);
+          $wpsAccent = $visaStatAccents[$visaStatAccentIdx % count($visaStatAccents)];
+          $visaStatAccentIdx++;
         @endphp
-        <a class="nb-wave-banner__stat{{ $wpsOn ? ' is-on' : '' }}"
+        <a class="rr-card {{ $wpsAccent }}{{ $wpsOn ? ' is-on' : '' }}"
            href="{{ route('VisaExpense.index', $wpsParams) }}"
            title="Accounts for {{ $wpsLabel }}">
-          <div class="nb-wave-banner__stat-value">{{ number_format((int) ($wpsStat['count'] ?? 0)) }}</div>
-          <div class="nb-wave-banner__stat-label">{{ $wpsLabel }}</div>
+          <div class="label">{{ $wpsLabel }}</div>
+          <div class="value">{{ number_format((int) ($wpsStat['count'] ?? 0)) }}</div>
         </a>
         @endforeach
-        <a class="nb-wave-banner__stat is-danger{{ $statsNextUnpaidOn ? ' is-on' : '' }}"
+        <a class="rr-card c-red{{ $statsNextUnpaidOn ? ' is-on' : '' }}"
            href="{{ route('VisaExpense.index', $statsNextUnpaidOn ? $statsBaseParams : array_merge($statsBaseParams, ['payment_status' => 'unpaid'])) }}"
            title="Accounts with unpaid visa documents">
-          <div class="nb-wave-banner__stat-value">{!! \App\Helpers\Currency::format($nextUnpaidAmount, 2) !!}</div>
-          <div class="nb-wave-banner__stat-label">Next Unpaid</div>
+          <div class="label">Next Unpaid</div>
+          <div class="value">{!! \App\Helpers\Currency::format($nextUnpaidAmount, 2) !!}</div>
         </a>
         @foreach(($renewalCategories ?? []) as $statCat)
         @php
@@ -267,16 +271,18 @@
             && !request()->filled('payment_status')
             && !request()->filled('visa_status_id');
           $catParams = $catOn ? $statsBaseParams : array_merge($statsBaseParams, ['renewal_category_id' => $catId]);
+          $catAccent = $visaStatAccents[$visaStatAccentIdx % count($visaStatAccents)];
+          $visaStatAccentIdx++;
         @endphp
-        <a class="nb-wave-banner__stat{{ $catOn ? ' is-on' : '' }}"
+        <a class="rr-card {{ $catAccent }}{{ $catOn ? ' is-on' : '' }}"
            href="{{ route('VisaExpense.index', $catParams) }}"
            title="{{ $statCat->name }} accounts">
-          <div class="nb-wave-banner__stat-value">{{ number_format((int) ($accountStats['by_category'][$catId] ?? 0)) }}</div>
-          <div class="nb-wave-banner__stat-label">{{ $statCat->name }}</div>
+          <div class="label">{{ $statCat->name }}</div>
+          <div class="value">{{ number_format((int) ($accountStats['by_category'][$catId] ?? 0)) }}</div>
         </a>
         @endforeach
       </div>
-    </div>
+    </section>
 
     <div class="rl-tbox" id="tbox">
       @include('visa_expenses.account_table', [

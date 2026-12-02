@@ -326,7 +326,7 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
         </div>
         <div class="nb-wave-banner__stats">
           <div class="nb-wave-banner__stat is-danger">
-            <div class="nb-wave-banner__stat-value">{!! \App\Helpers\Currency::format((float) $totalUnpaid, 2) !!}</div>
+            <div class="nb-wave-banner__stat-value">{{ \App\Helpers\Number::format((float) $totalUnpaid, 2) }}</div>
             <div class="nb-wave-banner__stat-label">Unpaid Amount</div>
           </div>
           <div class="nb-wave-banner__stat is-success">
@@ -400,11 +400,11 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
         </div>
         <div class="nb-wave-banner__stats">
           <div class="nb-wave-banner__stat is-danger">
-            <div class="nb-wave-banner__stat-value">{!! \App\Helpers\Currency::format((float) $installmentStats['unpaid_amount'], 2) !!}</div>
+            <div class="nb-wave-banner__stat-value">{{ \App\Helpers\Number::format((float) $installmentStats['unpaid_amount'], 2) }}</div>
             <div class="nb-wave-banner__stat-label">Unpaid Amount</div>
           </div>
           <div class="nb-wave-banner__stat is-success">
-            <div class="nb-wave-banner__stat-value">{!! \App\Helpers\Currency::format((float) $installmentStats['paid_amount'], 2) !!}</div>
+            <div class="nb-wave-banner__stat-value">{{ \App\Helpers\Number::format((float) $installmentStats['paid_amount'], 2) }}</div>
             <div class="nb-wave-banner__stat-label">Paid Amount</div>
           </div>
           <div class="nb-wave-banner__stat is-warning">
@@ -499,11 +499,11 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
         </div>
         <div class="nb-wave-banner__stats">
           <div class="nb-wave-banner__stat is-danger">
-            <div class="nb-wave-banner__stat-value">{!! \App\Helpers\Currency::format((float) ($licenseExpenseTotals['unpaid_amount'] ?? 0), 2) !!}</div>
+            <div class="nb-wave-banner__stat-value">{{ \App\Helpers\Number::format((float) ($licenseExpenseTotals['unpaid_amount'] ?? 0), 2) }}</div>
             <div class="nb-wave-banner__stat-label">Unpaid Amount</div>
           </div>
           <div class="nb-wave-banner__stat is-success">
-            <div class="nb-wave-banner__stat-value">{!! \App\Helpers\Currency::format((float) ($licenseExpenseTotals['paid_amount'] ?? 0), 2) !!}</div>
+            <div class="nb-wave-banner__stat-value">{{ \App\Helpers\Number::format((float) ($licenseExpenseTotals['paid_amount'] ?? 0), 2) }}</div>
             <div class="nb-wave-banner__stat-label">Paid Amount</div>
           </div>
           <div class="nb-wave-banner__stat is-warning">
@@ -545,11 +545,11 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
         </div>
         <div class="nb-wave-banner__stats">
           <div class="nb-wave-banner__stat is-danger">
-            <div class="nb-wave-banner__stat-value">{!! \App\Helpers\Currency::format((float) $licInstallmentStats['unpaid_amount'], 2) !!}</div>
+            <div class="nb-wave-banner__stat-value">{{ \App\Helpers\Number::format((float) $licInstallmentStats['unpaid_amount'], 2) }}</div>
             <div class="nb-wave-banner__stat-label">Unpaid Amount</div>
           </div>
           <div class="nb-wave-banner__stat is-success">
-            <div class="nb-wave-banner__stat-value">{!! \App\Helpers\Currency::format((float) $licInstallmentStats['paid_amount'], 2) !!}</div>
+            <div class="nb-wave-banner__stat-value">{{ \App\Helpers\Number::format((float) $licInstallmentStats['paid_amount'], 2) }}</div>
             <div class="nb-wave-banner__stat-label">Paid Amount</div>
           </div>
           <div class="nb-wave-banner__stat is-warning">

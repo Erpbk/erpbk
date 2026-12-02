@@ -6,7 +6,6 @@
   $todayKpis = $todayKpis ?? ['total' => 0, 'present' => 0, 'late' => 0, 'absent' => 0, 'unmarked' => 0];
   $branchTabs = $branchTabs ?? collect();
   $selectedBranchId = $selectedBranchId ?? null;
-  $kpiTotal = max(1, (int) ($todayKpis['total'] ?? 1));
   $statusLetter = function (?string $status) {
       return match ($status) {
           'present' => 'P',
@@ -63,7 +62,66 @@
 
 @push('third_party_stylesheets')
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="{{ asset('css/attendance-demo.css') }}?v=20261104proj">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
+<link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}?v={{ @filemtime(public_path('css/riders-styles.css')) ?: time() }}">
+<link rel="stylesheet" href="{{ asset('css/attendance-demo.css') }}?v={{ @filemtime(public_path('css/attendance-demo.css')) ?: time() }}">
+<style>
+  .att-demo.module-list .rl-wrap { gap: 12px; }
+  .att-demo #attStatsBanner { margin: 14px 0 10px; border-radius: 16px 16px 0 0; border-bottom: 0; }
+  .att-demo #attStatsBanner .nb-wave-banner__stat { text-decoration: none; color: #fff; }
+  .att-demo .rl-btn.is-active {
+    background: #fff;
+    border-color: #3b71ca;
+    color: #1f4fbf;
+    box-shadow: inset 0 0 0 1px #3b71ca;
+  }
+  .att-demo .rl-btn .cnt {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    margin-left: 4px;
+    border-radius: 999px;
+    background: #1f4fbf;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .att-demo .rl-chip a {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 16px;
+    line-height: 1;
+    padding: 0 2px;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .att-demo .sheet { margin-top: 4px; }
+  .att-demo .sheet-top { margin-bottom: 10px; }
+  .att-filter-range {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  body > .select2-container { z-index: 12000 !important; }
+  body > .select2-container .select2-dropdown { z-index: 12001 !important; }
+  #attFilterSidebar .select2-container { width: 100% !important; }
+  #attFilterOv.filter-overlay { z-index: 11050; }
+  #attFilterSidebar .riders-filter-ft button.rider-btn[type="submit"] {
+    background: linear-gradient(90deg, #2F5FCF 0%, #3B7BE6 55%, #5B93F0 100%);
+    border-color: #2F5FCF;
+    color: #fff !important;
+  }
+  #attFilterSidebar .riders-filter-ft button.rider-btn[type="submit"]::after {
+    border-bottom-color: #1E4B8E;
+    border-left-color: #1E4B8E;
+    border-right-color: #1E4B8E;
+  }
+</style>
 @endpush
 
 @section('content')
@@ -72,8 +130,30 @@
   $attUpsertUrl = safe_route('attendance.upsertMark', [], 'attendance/upsert-mark');
   $attClearUrl = safe_route('attendance.clearMark', [], 'attendance/clear-mark');
   $attSummaryExportUrl = safe_route('attendance.summary.export', $baseQuery ?? [], 'attendance/summary/export');
+  $projectAttendanceCards = $projectAttendanceCards ?? collect();
+  $selectedProjectName = null;
+  if ($userType === 'rider' && $projectId) {
+    $selectedProjectName = optional(($projects ?? collect())->firstWhere('id', (int) $projectId))->name
+      ?: ($projectAttendanceCards->firstWhere('id', (int) $projectId)['name'] ?? ('Project #' . $projectId));
+  }
+  $attFc = collect([
+    $statusFilter,
+    $selectedBranchId,
+    (($usersId ?? 'all') !== 'all' ? $usersId : null),
+    $fromDate,
+    $toDate,
+    $projectId ?? null,
+    $fleetSupervisor ?? null,
+  ])->filter()->count();
+  $bannerStats = [
+    ['key' => '', 'label' => 'Total ' . $personLabel . 's', 'n' => (int) ($todayKpis['total'] ?? 0), 'class' => 'is-warning'],
+    ['key' => 'present', 'label' => 'Present Today', 'n' => (int) ($todayKpis['present'] ?? 0), 'class' => 'is-success'],
+    ['key' => 'late', 'label' => 'Late Today', 'n' => (int) ($todayKpis['late'] ?? 0), 'class' => 'is-warning'],
+    ['key' => 'absent', 'label' => 'Absent Today', 'n' => (int) ($todayKpis['absent'] ?? 0), 'class' => 'is-danger'],
+    ['key' => 'unmarked', 'label' => 'Not Marked', 'n' => (int) ($todayKpis['unmarked'] ?? 0), 'class' => 'is-info'],
+  ];
 @endphp
-<div class="att-demo"
+<div class="module-list att-demo"
      id="attDemo"
      data-upsert="{{ $attUpsertUrl }}"
      data-clear="{{ $attClearUrl }}"
@@ -81,62 +161,139 @@
      data-user-type="{{ $userType }}"
      data-users-url="{{ str_replace('___TYPE___', '__TYPE__', route('attendance.users', ['refType' => '___TYPE___'])) }}">
 
-  <div class="tabrow">
-    <div class="ptabs">
-      <a class="ptab on" href="{{ route('attendance.summary', ['user_type' => $userType]) }}">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-        Attendance
-      </a>
-      <a class="ptab" href="{{ route('attendance.index', ['ref_type' => $userType]) }}">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
-        Attendance Report
-      </a>
+  <div class="rl-wrap">
+    @if($userType === 'rider' && $projectAttendanceCards->isNotEmpty())
+    <div class="rl-ticker" id="rlTicker" aria-label="Project attendance cards">
+      <div class="rl-track" id="rlTrack">
+        @php
+          $cardIco = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>';
+        @endphp
+        @foreach($projectAttendanceCards as $c)
+        <div class="rl-card{{ !empty($c['sel']) ? ' sel' : '' }}" data-project-id="{{ $c['id'] }}" title="{{ $c['name'] }}">
+          <div class="rl-card-hd">
+            <h4>{{ $c['name'] }}</h4>
+            <small>Project</small>
+          </div>
+          <div class="rl-boxes">
+            <div class="rl-box a">{!! $cardIco !!}<span>PRESENT</span><b>{{ $c['present'] }}</b></div>
+            <div class="rl-box i">{!! $cardIco !!}<span>ABSENT</span><b>{{ $c['absent'] }}</b></div>
+          </div>
+        </div>
+        @endforeach
+        @foreach($projectAttendanceCards as $c)
+        <div class="rl-card{{ !empty($c['sel']) ? ' sel' : '' }}" data-project-id="{{ $c['id'] }}" title="{{ $c['name'] }}" aria-hidden="true">
+          <div class="rl-card-hd">
+            <h4>{{ $c['name'] }}</h4>
+            <small>Project</small>
+          </div>
+          <div class="rl-boxes">
+            <div class="rl-box a">{!! $cardIco !!}<span>PRESENT</span><b>{{ $c['present'] }}</b></div>
+            <div class="rl-box i">{!! $cardIco !!}<span>ABSENT</span><b>{{ $c['absent'] }}</b></div>
+          </div>
+        </div>
+        @endforeach
+      </div>
     </div>
-    <div class="actions">
-      @canany(['employees_attendance_create', 'riders_attendance_create'])
-      <button type="button" class="btn outline" id="attImpBtn">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="M17 8l-5-5-5 5"></path><path d="M12 3v12"></path></svg>
-        Import
-      </button>
-      @endcanany
-      <a class="btn green" href="{{ $attSummaryExportUrl }}">Export</a>
-    </div>
-  </div>
+    @endif
 
-  <section class="kpis" aria-label="Today's summary">
-    @php
-      $kpis = [
-        ['key' => '', 'label' => 'Total ' . strtolower($personLabel) . 's', 'n' => $todayKpis['total'], 'c' => '#1F3FD1', 'bg' => '#EEF2FF', 'pct' => 100],
-        ['key' => 'present', 'label' => 'Present today', 'n' => $todayKpis['present'], 'c' => '#1E8E4E', 'bg' => '#E7F6EC', 'pct' => round($todayKpis['present'] / $kpiTotal * 100)],
-        ['key' => 'late', 'label' => 'Late in today', 'n' => $todayKpis['late'], 'c' => '#E59A1F', 'bg' => '#FFF3DF', 'pct' => round($todayKpis['late'] / $kpiTotal * 100)],
-        ['key' => 'absent', 'label' => 'Absent today', 'n' => $todayKpis['absent'], 'c' => '#D64535', 'bg' => '#FDECEC', 'pct' => round($todayKpis['absent'] / $kpiTotal * 100)],
-        ['key' => 'unmarked', 'label' => 'Not marked yet', 'n' => $todayKpis['unmarked'], 'c' => '#5B6478', 'bg' => '#F3F4F7', 'pct' => round($todayKpis['unmarked'] / $kpiTotal * 100)],
-      ];
-    @endphp
-    @foreach($kpis as $k)
-      @php
-        $isOn = ($k['key'] === '' && ! $statusFilter) || ($k['key'] !== '' && $statusFilter === $k['key']);
-        if ($k['key'] === '' || $isOn) {
-          $href = route('attendance.summary') . '?' . $q(['status' => null]);
-        } else {
-          $href = route('attendance.summary') . '?' . $q(['status' => $k['key']]);
-        }
-      @endphp
-      <a class="kpi{{ $isOn ? ' on' : '' }}" href="{{ $href }}" style="--c:{{ $k['c'] }};--bgc:{{ $k['bg'] }}">
-        <div class="ic">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+    <div class="rl-toolbar">
+      <div class="rl-tb-left">
+        <div class="rl-dd">
+          <button type="button" class="rl-btn" id="attActBtn" aria-haspopup="true" aria-expanded="false">
+            Actions
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" id="attActChev">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          <div class="rl-menu" id="attActMenu" hidden role="menu">
+            <div class="rl-menu-hd">
+              <span class="rl-menu-hd-bar" aria-hidden="true"></span>
+              <b>Attendance Actions</b>
+            </div>
+            <div class="rl-menu-body">
+              @php $attActCount = 0; @endphp
+              @canany(['employees_attendance_create', 'riders_attendance_create'])
+              @php $attActCount++; @endphp
+              <button type="button" role="menuitem" class="mi" id="attImpBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+                  <path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3" />
+                </svg>
+                <span><b>Import</b><small>Upload attendance from Excel / CSV</small></span>
+              </button>
+              @endcanany
+              @php $attActCount++; @endphp
+              <a role="menuitem" class="mi" href="{{ $attSummaryExportUrl }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+                  <path d="M14 3v6h6M12 12v6M9 15l3 3 3-3" />
+                </svg>
+                <span><b>Export</b><small>Download the current attendance sheet</small></span>
+              </a>
+            </div>
+            <div class="rl-menu-ft">Attendance · {{ $attActCount }} actions</div>
+          </div>
         </div>
+        <a class="rl-btn is-active" href="{{ route('attendance.summary', ['user_type' => $userType]) }}" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <path d="M16 2v4M8 2v4M3 10h18" />
+          </svg>
+          Attendance
+        </a>
+        <a class="rl-btn" href="{{ route('attendance.index', ['ref_type' => $userType]) }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 3v18h18" />
+            <path d="M7 15l4-4 3 3 5-6" />
+          </svg>
+          Attendance Report
+        </a>
+        @if($selectedProjectName)
+        <span class="rl-chip" id="attProjectChip">
+          <span>{{ $selectedProjectName }}</span>
+          <a href="{{ route('attendance.summary') }}?{{ $q(['project_id' => null]) }}" aria-label="Clear project filter">×</a>
+        </span>
+        @endif
+      </div>
+      <div class="rl-tb-right">
+        <input class="rl-search" id="attQuickSearch" type="search" placeholder="Quick Search..." aria-label="Quick search" value="{{ request('quick_search') }}">
+        <button type="button" class="rl-btn" id="attFilterBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          Filter
+          <span class="cnt" @if($attFc < 1) hidden @endif>{{ $attFc }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="nb-wave-banner" id="attStatsBanner" aria-label="{{ $personLabel }} attendance stats">
+      <div class="nb-wave-banner__brand">
+        <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-calendar-check"></i></div>
         <div>
-          <div class="num">{{ $k['n'] }}</div>
-          <div class="lb">{{ $k['label'] }}</div>
+          <h2 class="nb-wave-banner__title">{{ $personLabel }} Attendance</h2>
+          <p class="nb-wave-banner__sub">Daily attendance sheet for all {{ strtolower($personLabel) }}s · {{ $date->format('F Y') }}</p>
         </div>
-        <div class="pc">{{ $k['pct'] }}%</div>
-        <div class="tr"><i style="--w:{{ $k['pct'] }}%"></i></div>
-      </a>
-    @endforeach
-  </section>
+      </div>
+      <div class="nb-wave-banner__stats">
+        @foreach($bannerStats as $stat)
+          @php
+            $isOn = ($stat['key'] === '' && ! $statusFilter) || ($stat['key'] !== '' && $statusFilter === $stat['key']);
+            $href = ($stat['key'] === '' || $isOn)
+              ? route('attendance.summary') . '?' . $q(['status' => null])
+              : route('attendance.summary') . '?' . $q(['status' => $stat['key']]);
+          @endphp
+          <a class="nb-wave-banner__stat {{ $stat['class'] }}{{ $isOn ? ' is-on' : '' }}" href="{{ $href }}" title="{{ $stat['label'] }}">
+            <div class="nb-wave-banner__stat-value">{{ number_format($stat['n']) }}</div>
+            <div class="nb-wave-banner__stat-label">{{ $stat['label'] }}</div>
+          </a>
+        @endforeach
+      </div>
+    </div>
 
   <section class="sheet">
+    @if($userType === 'employee' && $branchTabs->isNotEmpty())
     <div class="sheet-top">
       <div class="btabs">
         <a class="btab{{ $selectedBranchId === null ? ' on' : '' }}" href="{{ route('attendance.summary') }}?{{ $q(['branch_id' => null]) }}">
@@ -149,50 +306,49 @@
           </a>
         @endforeach
       </div>
-      <div class="tools">
-        <label class="qs">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input type="search" id="attQuickSearch" placeholder="Quick Search…" value="{{ request('quick_search') }}" aria-label="Quick search">
-        </label>
-        <button type="button" class="btn blue fbtn" id="attFilterBtn">
-          Filter Attendance
-          @php $fc = collect([$statusFilter, $selectedBranchId, $usersId !== 'all' ? $usersId : null, $fromDate, $toDate, $projectId ?? null, $fleetSupervisor ?? null])->filter()->count(); @endphp
-          <span class="cnt" @if($fc < 1) hidden @endif>{{ $fc }}</span>
-        </button>
-      </div>
     </div>
+    @endif
 
     <div class="viewbar">
-      <div class="seg">
+      <div class="seg" role="tablist" aria-label="Date window">
         <a class="{{ $viewMode === 'week' ? 'on' : '' }}" href="{{ route('attendance.summary') }}?{{ $qWindow('week') }}">1 Week</a>
         <a class="{{ $viewMode === 'ten_days' ? 'on' : '' }}" href="{{ route('attendance.summary') }}?{{ $qWindow('ten_days') }}">10 Days</a>
         <a class="{{ $viewMode === 'month' ? 'on' : '' }}" href="{{ route('attendance.summary') }}?{{ $qWindow('month') }}">Full Month</a>
       </div>
-      <div class="range">
-        <a class="{{ ! $hasPrevWindow ? 'disabled' : '' }}" href="{{ route('attendance.summary') }}?{{ $qWindow($viewMode === 'range' ? 'ten_days' : $viewMode, (int) $prevStart) }}" aria-label="Previous">&lsaquo;</a>
-        <span>
+
+      <div class="legend" aria-label="Status legend">
+        <span><i style="background:var(--p-bg);border:1px solid var(--p-bd)"></i>Present</span>
+        <span><i style="background:var(--l-bg);border:1px solid var(--l-bd)"></i>Late in</span>
+        <span><i style="background:var(--a-bg);border:1px solid var(--a-bd)"></i>Absent</span>
+        <span><i style="background:var(--v-bg);border:1px solid var(--v-bd)"></i>Leave</span>
+        <span><i style="background:var(--h-bg);border:1px solid var(--h-bd)"></i>Half day</span>
+        <span><i style="background:var(--w-bg);border:1px solid var(--w-bd)"></i>Weekend</span>
+        <span><i style="background:#fff;border:1px dashed #C3CAD8"></i>Not marked</span>
+      </div>
+
+      <div class="range" aria-label="Date window navigation">
+        <a class="nav prev{{ ! $hasPrevWindow ? ' disabled' : '' }}" href="{{ route('attendance.summary') }}?{{ $qWindow($viewMode === 'range' ? 'ten_days' : $viewMode, (int) $prevStart) }}" aria-label="Previous window" title="Previous">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </a>
+        <a class="pill" href="{{ route('attendance.summary') }}?{{ $q(['date' => $date->format('Y-m-d'), 'view_start' => $viewStart > 1 ? $viewStart : null]) }}" title="Current window">
           @if(count($days) > 0 && !empty($isCustomRange))
             {{ \Carbon\Carbon::parse($days[0]['date'])->format('d M') }} – {{ \Carbon\Carbon::parse($days[count($days)-1]['date'])->format('d M') }}
           @elseif(count($days) > 0)
-            {{ $days[0]['number'] }} – {{ $days[count($days)-1]['number'] }} of {{ $monthTotalDays }} · {{ $date->format('M Y') }}
+            {{ $days[0]['number'] }}–{{ $days[count($days)-1]['number'] }} of {{ $monthTotalDays }} · {{ $date->format('M Y') }}
           @else
             {{ $date->format('M Y') }}
           @endif
-        </span>
-        <a class="{{ ! $hasNextWindow ? 'disabled' : '' }}" href="{{ route('attendance.summary') }}?{{ $qWindow($viewMode === 'range' ? 'ten_days' : $viewMode, (int) $nextStart) }}" aria-label="Next">&rsaquo;</a>
-        <a class="btn outline" href="{{ route('attendance.summary') }}?{{ $q(['date' => $prevMonth, 'view_start' => 1, 'from_date' => null, 'to_date' => null, 'filter_date' => null, 'user_id' => (($usersId ?? 'all') !== 'all' ? (string) $usersId : null)]) }}" title="Previous month">&larr;</a>
-        <a class="btn outline" href="{{ route('attendance.summary') }}?{{ $q(['date' => $nextMonth, 'view_start' => 1, 'from_date' => null, 'to_date' => null, 'filter_date' => null, 'user_id' => (($usersId ?? 'all') !== 'all' ? (string) $usersId : null)]) }}" title="Next month">&rarr;</a>
+        </a>
+        <a class="nav next{{ ! $hasNextWindow ? ' disabled' : '' }}" href="{{ route('attendance.summary') }}?{{ $qWindow($viewMode === 'range' ? 'ten_days' : $viewMode, (int) $nextStart) }}" aria-label="Next window" title="Next">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </a>
+        <a class="nav month" href="{{ route('attendance.summary') }}?{{ $q(['date' => $prevMonth, 'view_start' => 1, 'from_date' => null, 'to_date' => null, 'filter_date' => null, 'user_id' => (($usersId ?? 'all') !== 'all' ? (string) $usersId : null)]) }}" title="Previous month" aria-label="Previous month">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>
+        </a>
+        <a class="nav month" href="{{ route('attendance.summary') }}?{{ $q(['date' => $nextMonth, 'view_start' => 1, 'from_date' => null, 'to_date' => null, 'filter_date' => null, 'user_id' => (($usersId ?? 'all') !== 'all' ? (string) $usersId : null)]) }}" title="Next month" aria-label="Next month">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m13 17 5-5-5-5"/><path d="m6 17 5-5-5-5"/></svg>
+        </a>
       </div>
-    </div>
-
-    <div class="legend">
-      <span><i style="background:var(--p-bg);border:1px solid var(--p-bd)"></i>Present</span>
-      <span><i style="background:var(--l-bg);border:1px solid var(--l-bd)"></i>Late in</span>
-      <span><i style="background:var(--a-bg);border:1px solid var(--a-bd)"></i>Absent</span>
-      <span><i style="background:var(--v-bg);border:1px solid var(--v-bd)"></i>Leave</span>
-      <span><i style="background:var(--h-bg);border:1px solid var(--h-bd)"></i>Half day</span>
-      <span><i style="background:var(--w-bg);border:1px solid var(--w-bd)"></i>Weekend</span>
-      <span><i style="background:#fff;border:1px dashed #C3CAD8"></i>Not marked</span>
     </div>
 
     <div class="tablewrap">
@@ -293,90 +449,7 @@
       </div>
     </div>
   </section>
-
-  {{-- Filter drawer --}}
-  <div class="ov" id="attFilterOv"></div>
-  <aside class="drawer" id="attFilterDrawer" role="dialog" aria-label="Filter Attendance">
-    <div class="hd"><h3>Filter Attendance</h3><button type="button" class="x" id="attFilterClose" aria-label="Close">&times;</button></div>
-    <form class="bd" method="GET" action="{{ route('attendance.summary') }}" id="attFilterForm">
-      <input type="hidden" name="view_mode" value="{{ in_array($viewMode, ['week', 'ten_days', 'month'], true) ? $viewMode : 'ten_days' }}">
-      <input type="hidden" name="view_start" value="{{ $viewStart }}">
-      <div class="fld">
-        <label for="fPersonType">Person Type</label>
-        <select id="fPersonType" name="user_type" class="att-filter-select" data-placeholder="Person type">
-          <option value="employee" {{ $userType === 'employee' ? 'selected' : '' }}>Employees</option>
-          <option value="rider" {{ $userType === 'rider' ? 'selected' : '' }}>Riders</option>
-        </select>
-      </div>
-      <div class="fld">
-        <label for="fMonth">Month</label>
-        <input type="month" id="fMonth" name="date" value="{{ $date->format('Y-m') }}">
-      </div>
-      <div class="fld">
-        <label for="fDate">Date</label>
-        <input type="date" id="fDate" name="filter_date" value="{{ $filterDate }}">
-      </div>
-      <div class="two">
-        <div class="fld">
-          <label for="fFrom">From</label>
-          <input type="date" id="fFrom" name="from_date" value="{{ $fromDate }}">
-        </div>
-        <div class="fld">
-          <label for="fTo">To</label>
-          <input type="date" id="fTo" name="to_date" value="{{ $toDate }}">
-        </div>
-      </div>
-      <div class="fld">
-        <label for="fUser" id="fUserLabel">{{ $personLabel }}</label>
-        <select id="fUser" name="user_id" class="att-filter-select" data-placeholder="All {{ strtolower($personLabel) }}s">
-          <option value="all">All {{ strtolower($personLabel) }}s</option>
-          @foreach(($filterUsers ?? $users ?? collect()) as $u)
-            <option value="{{ $u->id }}" {{ (string) $usersId === (string) $u->id ? 'selected' : '' }}>{{ $u->name }}{{ !empty($u->employee_id) ? ' ('.$u->employee_id.')' : (!empty($u->rider_id) ? ' ('.$u->rider_id.')' : '') }}</option>
-          @endforeach
-        </select>
-      </div>
-      <div class="fld" id="fProjectWrap" @if($userType !== 'rider') hidden @endif>
-        <label for="fProject">Project</label>
-        <select id="fProject" name="project_id" class="att-filter-select" data-placeholder="All Projects" @if($userType !== 'rider') disabled @endif>
-          <option value="">All Projects</option>
-          @foreach(($projects ?? collect()) as $project)
-            <option value="{{ $project->id }}" {{ (string) ($projectId ?? '') === (string) $project->id ? 'selected' : '' }}>{{ $project->name }}</option>
-          @endforeach
-        </select>
-      </div>
-      <div class="fld" id="fFleetWrap" @if($userType !== 'rider') hidden @endif>
-        <label for="fFleet">Fleet Supervisor</label>
-        <select id="fFleet" name="fleet_supervisor" class="att-filter-select" data-placeholder="All Supervisors" @if($userType !== 'rider') disabled @endif>
-          <option value="">All Supervisors</option>
-          @foreach(($fleetSupervisors ?? collect()) as $supervisor)
-            <option value="{{ $supervisor }}" {{ (string) ($fleetSupervisor ?? '') === (string) $supervisor ? 'selected' : '' }}>{{ $supervisor }}</option>
-          @endforeach
-        </select>
-      </div>
-      <div class="fld">
-        <label for="fStatus">Mark status</label>
-        <select id="fStatus" name="status" class="att-filter-select" data-placeholder="All statuses">
-          <option value="">All</option>
-          @foreach(['present'=>'Present','late'=>'Late','absent'=>'Absent','on leave'=>'Leave','half day'=>'Half day','weekend'=>'Weekend','unmarked'=>'Not marked'] as $val => $lab)
-            <option value="{{ $val }}" {{ $statusFilter === $val ? 'selected' : '' }}>{{ $lab }}</option>
-          @endforeach
-        </select>
-      </div>
-      <div class="fld" id="fBranchWrap" @if($userType !== 'employee' || $branchTabs->isEmpty()) hidden @endif>
-        <label for="fBranch">Branch</label>
-        <select id="fBranch" name="branch_id" class="att-filter-select" data-placeholder="All Branches" @if($userType !== 'employee') disabled @endif>
-          <option value="">All Branches</option>
-          @foreach($branchTabs as $tab)
-            <option value="{{ $tab['id'] }}" {{ (int) $selectedBranchId === (int) $tab['id'] ? 'selected' : '' }}>{{ $tab['name'] }}</option>
-          @endforeach
-        </select>
-      </div>
-      <div class="go">
-        <a class="btn reset" href="{{ route('attendance.summary', ['user_type' => $userType]) }}">Reset</a>
-        <button type="submit" class="btn blue">Apply</button>
-      </div>
-    </form>
-  </aside>
+  </div>{{-- /.rl-wrap --}}
 
   {{-- Mark modal --}}
   <div class="att-dlg-ov" id="markOv">
@@ -456,6 +529,120 @@
   ])
 </div>
 
+{{-- Filter sidebar outside list wrapper so fixed positioning / z-index work --}}
+<div id="attFilterOv" class="filter-overlay"></div>
+<div id="attFilterSidebar" class="filter-sidebar riders-filter-sidebar" role="dialog" aria-label="Filter Attendance">
+  <div class="filter-header">
+    <div class="rider-htt"><b>Filter</b><span>Narrow the attendance list</span></div>
+    <button type="button" class="btn-close" id="attFilterClose" aria-label="Close"></button>
+  </div>
+  <div class="filter-body" id="attFilterBody">
+    <form id="attFilterForm" class="rider-form-layout" method="GET" action="{{ route('attendance.summary') }}" data-rfp-skip-lock="1">
+      <input type="hidden" name="view_mode" value="{{ in_array($viewMode, ['week', 'ten_days', 'month'], true) ? $viewMode : 'ten_days' }}">
+      <input type="hidden" name="view_start" value="{{ $viewStart }}">
+
+      <div class="rider-info-group">
+        <div class="card riders-filter-card">
+          <div class="card-header">
+            <div class="rider-htt"><b>Period</b></div>
+          </div>
+          <div class="card-body">
+            <div class="rider-info-fields">
+              <div class="rider-info-field">
+                <label for="fPersonType">Person Type</label>
+                <select id="fPersonType" name="user_type" class="form-control form-select att-filter-select" data-placeholder="Person type">
+                  <option value="employee" {{ $userType === 'employee' ? 'selected' : '' }}>Employees</option>
+                  <option value="rider" {{ $userType === 'rider' ? 'selected' : '' }}>Riders</option>
+                </select>
+              </div>
+              <div class="rider-info-field">
+                <label for="fMonth">Month</label>
+                <input type="month" id="fMonth" name="date" class="form-control" value="{{ $date->format('Y-m') }}">
+              </div>
+              <div class="rider-info-field">
+                <label for="fDate">Date</label>
+                <input type="date" id="fDate" name="filter_date" class="form-control" value="{{ $filterDate }}">
+              </div>
+              <div class="att-filter-range">
+                <div class="rider-info-field">
+                  <label for="fFrom">From</label>
+                  <input type="date" id="fFrom" name="from_date" class="form-control" value="{{ $fromDate }}">
+                </div>
+                <div class="rider-info-field">
+                  <label for="fTo">To</label>
+                  <input type="date" id="fTo" name="to_date" class="form-control" value="{{ $toDate }}">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rider-info-group">
+        <div class="card riders-filter-card">
+          <div class="card-header">
+            <div class="rider-htt"><b>Assignment</b></div>
+          </div>
+          <div class="card-body">
+            <div class="rider-info-fields">
+              <div class="rider-info-field">
+                <label for="fUser" id="fUserLabel">{{ $personLabel }}</label>
+                <select id="fUser" name="user_id" class="form-control form-select att-filter-select" data-placeholder="All {{ strtolower($personLabel) }}s">
+                  <option value="all">All {{ strtolower($personLabel) }}s</option>
+                  @foreach(($filterUsers ?? $users ?? collect()) as $u)
+                    <option value="{{ $u->id }}" {{ (string) $usersId === (string) $u->id ? 'selected' : '' }}>{{ $u->name }}{{ !empty($u->employee_id) ? ' ('.$u->employee_id.')' : (!empty($u->rider_id) ? ' ('.$u->rider_id.')' : '') }}</option>
+                  @endforeach
+                </select>
+              </div>
+              <div class="rider-info-field" id="fProjectWrap" @if($userType !== 'rider') hidden @endif>
+                <label for="fProject">Project</label>
+                <select id="fProject" name="project_id" class="form-control form-select att-filter-select" data-placeholder="All Projects" @if($userType !== 'rider') disabled @endif>
+                  <option value="">All Projects</option>
+                  @foreach(($projects ?? collect()) as $project)
+                    <option value="{{ $project->id }}" {{ (string) ($projectId ?? '') === (string) $project->id ? 'selected' : '' }}>{{ $project->name }}</option>
+                  @endforeach
+                </select>
+              </div>
+              <div class="rider-info-field" id="fFleetWrap" @if($userType !== 'rider') hidden @endif>
+                <label for="fFleet">Fleet Supervisor</label>
+                <select id="fFleet" name="fleet_supervisor" class="form-control form-select att-filter-select" data-placeholder="All Supervisors" @if($userType !== 'rider') disabled @endif>
+                  <option value="">All Supervisors</option>
+                  @foreach(($fleetSupervisors ?? collect()) as $supervisor)
+                    <option value="{{ $supervisor }}" {{ (string) ($fleetSupervisor ?? '') === (string) $supervisor ? 'selected' : '' }}>{{ $supervisor }}</option>
+                  @endforeach
+                </select>
+              </div>
+              <div class="rider-info-field" id="fBranchWrap" @if($userType !== 'employee' || $branchTabs->isEmpty()) hidden @endif>
+                <label for="fBranch">Branch</label>
+                <select id="fBranch" name="branch_id" class="form-control form-select att-filter-select" data-placeholder="All Branches" @if($userType !== 'employee') disabled @endif>
+                  <option value="">All Branches</option>
+                  @foreach($branchTabs as $tab)
+                    <option value="{{ $tab['id'] }}" {{ (int) $selectedBranchId === (int) $tab['id'] ? 'selected' : '' }}>{{ $tab['name'] }}</option>
+                  @endforeach
+                </select>
+              </div>
+              <div class="rider-info-field">
+                <label for="fStatus">Mark status</label>
+                <select id="fStatus" name="status" class="form-control form-select att-filter-select" data-placeholder="All statuses">
+                  <option value="">All</option>
+                  @foreach(['present'=>'Present','late'=>'Late','absent'=>'Absent','on leave'=>'Leave','half day'=>'Half day','weekend'=>'Weekend','unmarked'=>'Not marked'] as $val => $lab)
+                    <option value="{{ $val }}" {{ $statusFilter === $val ? 'selected' : '' }}>{{ $lab }}</option>
+                  @endforeach
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="riders-filter-ft">
+        <a href="{{ route('attendance.summary', ['user_type' => $userType]) }}" class="rider-btn" id="attFilterReset">Reset</a>
+        <button type="submit" class="rider-btn">Apply</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 @push('page-scripts')
 <script>
 (function () {
@@ -475,6 +662,107 @@
     setTimeout(() => el.classList.remove('show'), 2200);
   };
 
+  // Actions menu
+  const actBtn = document.getElementById('attActBtn');
+  const actMenu = document.getElementById('attActMenu');
+  const actDd = actBtn ? actBtn.closest('.rl-dd') : null;
+  if (actBtn && actMenu) {
+    actBtn.addEventListener('click', function () {
+      const open = actMenu.hidden;
+      actMenu.hidden = !open;
+      actBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      actBtn.classList.toggle('is-open', open);
+      actDd?.classList.toggle('is-open', open);
+    });
+    const closeActMenu = () => {
+      actMenu.hidden = true;
+      actBtn.setAttribute('aria-expanded', 'false');
+      actBtn.classList.remove('is-open');
+      actDd?.classList.remove('is-open');
+    };
+    document.addEventListener('click', function (e) {
+      if (actBtn.contains(e.target) || actMenu.contains(e.target)) return;
+      closeActMenu();
+    });
+    document.getElementById('attImpBtn')?.addEventListener('click', closeActMenu);
+  }
+
+  // Project ticker: drag / wheel + click to filter
+  const tk = document.getElementById('rlTicker');
+  const track = document.getElementById('rlTrack');
+  if (tk && track && track.querySelector('.rl-card')) {
+    let down = false, moved = false, sx = 0, baseX = 0, half = 0;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const measure = () => { half = track.scrollWidth / 2; };
+    measure();
+    window.addEventListener('resize', measure);
+    const readX = () => {
+      const t = getComputedStyle(track).transform;
+      if (!t || t === 'none') return 0;
+      try { return new DOMMatrixReadOnly(t).m41; } catch (err) { return 0; }
+    };
+    const wrapX = (x) => {
+      if (half <= 0) return x;
+      while (x <= -half) x += half;
+      while (x > 0) x -= half;
+      return x;
+    };
+    const applyX = (x) => { track.style.transform = 'translate3d(' + wrapX(x) + 'px,0,0)'; };
+    const enterManual = () => {
+      baseX = readX();
+      tk.classList.add('is-manual');
+      applyX(baseX);
+    };
+    const exitManual = () => {
+      tk.classList.remove('is-manual', 'dragging');
+      if (!reduce) track.style.removeProperty('transform');
+    };
+    tk.addEventListener('mouseleave', () => { if (!down && !reduce) exitManual(); });
+    tk.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      down = true; moved = false; sx = e.clientX;
+      enterManual(); baseX = readX();
+      tk.classList.add('dragging');
+      try { tk.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    tk.addEventListener('pointermove', e => {
+      if (!down) return;
+      const dx = e.clientX - sx;
+      if (Math.abs(dx) > 4) moved = true;
+      applyX(baseX + dx);
+    });
+    const endDrag = e => {
+      if (!down) return;
+      down = false;
+      tk.classList.remove('dragging');
+      try { if (e && e.pointerId != null) tk.releasePointerCapture(e.pointerId); } catch (err) {}
+    };
+    tk.addEventListener('pointerup', endDrag);
+    tk.addEventListener('pointercancel', endDrag);
+    tk.addEventListener('wheel', e => {
+      e.preventDefault();
+      enterManual();
+      baseX = wrapX(readX() - (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY));
+      applyX(baseX);
+    }, { passive: false });
+    tk.addEventListener('click', e => {
+      if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; return; }
+      const c = e.target.closest('.rl-card');
+      if (!c) return;
+      const projectId = c.dataset.projectId;
+      if (projectId == null || projectId === '') return;
+      const url = new URL(window.location.href);
+      if (url.searchParams.get('project_id') === String(projectId)) {
+        url.searchParams.delete('project_id');
+      } else {
+        url.searchParams.set('project_id', String(projectId));
+      }
+      url.searchParams.set('user_type', 'rider');
+      url.searchParams.delete('page');
+      window.location.href = url.toString();
+    }, true);
+  }
+
   // Quick search
   document.getElementById('attQuickSearch')?.addEventListener('input', function () {
     const q = this.value.trim().toLowerCase();
@@ -484,9 +772,10 @@
     });
   });
 
-  // Filter drawer + Select2
+  // Filter sidebar + Select2
   const ov = document.getElementById('attFilterOv');
-  const drawer = document.getElementById('attFilterDrawer');
+  const drawer = document.getElementById('attFilterSidebar');
+  const filterBtn = document.getElementById('attFilterBtn');
   const fPersonType = document.getElementById('fPersonType');
   const fUser = document.getElementById('fUser');
   const fUserLabel = document.getElementById('fUserLabel');
@@ -548,12 +837,17 @@
   };
 
   const openFilter = () => {
-    ov.classList.add('show');
-    drawer.classList.add('show');
+    ov?.classList.add('show');
+    drawer?.classList.add('open');
+    filterBtn?.classList.add('is-open');
     setTimeout(() => initFilterSelect2(allFilterSelects()), 30);
   };
-  const closeFilter = () => { ov.classList.remove('show'); drawer.classList.remove('show'); };
-  document.getElementById('attFilterBtn')?.addEventListener('click', openFilter);
+  const closeFilter = () => {
+    ov?.classList.remove('show');
+    drawer?.classList.remove('open');
+    filterBtn?.classList.remove('is-open');
+  };
+  filterBtn?.addEventListener('click', openFilter);
   document.getElementById('attFilterClose')?.addEventListener('click', closeFilter);
   ov?.addEventListener('click', closeFilter);
 

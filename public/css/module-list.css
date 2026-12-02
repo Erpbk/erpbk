@@ -498,16 +498,12 @@
   position: relative;
 }
 
-/* Actions / All / Copy / Filter — same gradient on hover + open */
-.module-list #actBtn:hover,
-.module-list #actBtn.is-open,
-.module-list .rl-dd.is-open > #actBtn,
-.module-list #allBtn:hover,
-.module-list a#allBtn:hover,
-.module-list #copyBtn:hover,
-.module-list #copyBtn.is-open,
-.module-list #filterBtn:hover,
-.module-list #filterBtn.is-open {
+/* Actions / All / Copy / Filter — same gradient on hover + open (any rl-btn) */
+.module-list .rl-btn:hover,
+.module-list a.rl-btn:hover,
+.module-list .rl-btn.is-open,
+.module-list .rl-btn[aria-expanded="true"],
+.module-list .rl-dd.is-open > .rl-btn {
   background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
   border-color: #1E4B8E !important;
   color: #fff !important;
@@ -515,29 +511,21 @@
   transform: translateY(-2px);
 }
 
-.module-list #actBtn:hover::after,
-.module-list #actBtn.is-open::after,
-.module-list .rl-dd.is-open > #actBtn::after,
-.module-list #allBtn:hover::after,
-.module-list a#allBtn:hover::after,
-.module-list #copyBtn:hover::after,
-.module-list #copyBtn.is-open::after,
-.module-list #filterBtn:hover::after,
-.module-list #filterBtn.is-open::after {
+.module-list .rl-btn:hover::after,
+.module-list a.rl-btn:hover::after,
+.module-list .rl-btn.is-open::after,
+.module-list .rl-btn[aria-expanded="true"]::after,
+.module-list .rl-dd.is-open > .rl-btn::after {
   border-bottom-color: #1E3A8A;
   border-left-color: #1E3A8A;
   border-right-color: #1E3A8A;
 }
 
-.module-list #actBtn:hover svg,
-.module-list #actBtn.is-open svg,
-.module-list .rl-dd.is-open > #actBtn svg,
-.module-list #allBtn:hover svg,
-.module-list a#allBtn:hover svg,
-.module-list #copyBtn:hover svg,
-.module-list #copyBtn.is-open svg,
-.module-list #filterBtn:hover svg,
-.module-list #filterBtn.is-open svg {
+.module-list .rl-btn:hover svg,
+.module-list a.rl-btn:hover svg,
+.module-list .rl-btn.is-open svg,
+.module-list .rl-btn[aria-expanded="true"] svg,
+.module-list .rl-dd.is-open > .rl-btn svg {
   color: #fff !important;
 }
 
@@ -1318,7 +1306,12 @@ body:has(.module-list) .export-btn[data-format="pdf"] {
   right: 0 !important;
 }
 .filter-sidebar.riders-filter-sidebar .filter-header {
-  background: linear-gradient(100deg, #2F5FCF 0%, #3B7BE6 55%, #7AB0F5 100%);
+  background: linear-gradient(
+    90deg,
+    var(--nb-navy, #1E4B8E) 0%,
+    var(--nb-blue, #2F5FCF) 55%,
+    var(--nb-blue2, #4A84E8) 100%
+  );
   border-bottom: 0;
   border-left: 5px solid #F2A900;
   padding: 12px 16px;
@@ -1377,7 +1370,12 @@ body:has(.module-list) .export-btn[data-format="pdf"] {
   align-items: center;
   gap: 8px;
   padding: 7px 12px;
-  background: linear-gradient(100deg, #2F5FCF 0%, #3B7BE6 55%, #7AB0F5 100%);
+  background: linear-gradient(
+    90deg,
+    var(--nb-navy, #1E4B8E) 0%,
+    var(--nb-blue, #2F5FCF) 55%,
+    var(--nb-blue2, #4A84E8) 100%
+  );
   border: 0;
   border-left: 5px solid #F2A900;
   border-radius: 0;

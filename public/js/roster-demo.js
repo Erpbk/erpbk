@@ -34,6 +34,13 @@
   var projOpen = false;
   var busy = false;
   var popState = null;
+  var filters = {
+    fleet: '',
+    favourite: false,
+    assignment: '',
+    off_day: '',
+    break_time: ''
+  };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -77,8 +84,13 @@
 
   var d0 = parseYmd(RO.range_start);
   var nDays = Math.round((parseYmd(RO.range_end) - d0) / 864e5) + 1;
-  var today = new Date(); today.setHours(0, 0, 0, 0);
-  var ti = Math.round((today - d0) / 864e5);
+  // Use the browser's local calendar day so the grid "today" column matches what the user sees.
+  var today = new Date();
+  today.setHours(0, 0, 0, 0);
+  var ti = Math.round(
+    (Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) -
+      Date.UTC(d0.getFullYear(), d0.getMonth(), d0.getDate())) / 864e5
+  );
 
   function dateOf(i) { return addDays(d0, i); }
   function weekStartIdx(i) {
@@ -94,12 +106,45 @@
     return 47 + Math.round((dateOf(si) - ref) / (7 * 864e5));
   }
 
-  var start = weekStartIdx(Math.max(0, Math.min(nDays - 1, ti)));
-  if (view === 'm') start = monthStart(Math.max(0, Math.min(nDays - 1, ti)));
-  if (view === '10') start = Math.max(0, Math.min(nDays - 1, ti));
+  function dayIndex(d) {
+    return Math.round(
+      (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) -
+        Date.UTC(d0.getFullYear(), d0.getMonth(), d0.getDate())) / 864e5
+    );
+  }
+  // Window anchor: boot date (from ?date=) so previous weeks stay open after reload; default = today.
+  var anchor = RO.date ? parseYmd(RO.date) : new Date(today.getTime());
+  anchor.setHours(0, 0, 0, 0);
+  var ai = dayIndex(anchor);
+  var start = Math.max(0, Math.min(nDays - 1, ai));
+  if (view === 'm') start = monthStart(Math.max(0, Math.min(nDays - 1, ai)));
 
+  function viewModeParam() {
+    return view === '10' ? 'ten_days' : (view === 'm' ? 'month' : 'week');
+  }
+  function reloadAt(d) {
+    var url = new URL(RO.urls.page, window.location.origin);
+    if (RO.project_id) url.searchParams.set('project_id', String(RO.project_id));
+    url.searchParams.set('date', ymd(d));
+    url.searchParams.set('view_mode', viewModeParam());
+    window.location.href = url.toString();
+  }
+  function syncUrl(d) {
+    try {
+      var url = new URL(window.location.href);
+      if (RO.project_id) url.searchParams.set('project_id', String(RO.project_id));
+      url.searchParams.set('date', ymd(d));
+      url.searchParams.set('view_mode', viewModeParam());
+      window.history.replaceState({}, '', url.toString());
+    } catch (err) {}
+  }
+  function windowLen() {
+    if (view === 'w') return 7;
+    if (view === '10') return 10;
+    return new Date(dateOf(Math.max(0, start)).getFullYear(), dateOf(Math.max(0, start)).getMonth() + 1, 0).getDate();
+  }
   function rangeDays() {
-    var len = view === 'w' ? 7 : (view === '10' ? 10 : new Date(dateOf(Math.max(0, start)).getFullYear(), dateOf(Math.max(0, start)).getMonth() + 1, 0).getDate());
+    var len = windowLen();
     if (view === 'm') start = monthStart(start);
     var out = [];
     for (var k = 0; k < len; k++) {
@@ -112,14 +157,30 @@
   function step(dir) {
     var ds = rangeDays();
     if (view === 'm') {
-      if (dir < 0) return monthStart(Math.max(0, ds[0] - 1));
+      if (dir < 0) {
+        var prev = monthStart(Math.max(0, ds[0] - 1));
+        if (ds[0] <= 0) return { reload: addDays(dateOf(0), -1) };
+        return { start: prev };
+      }
       var nx = ds[ds.length - 1] + 1;
-      return nx < nDays ? nx : start;
+      if (nx >= nDays) return { reload: addDays(dateOf(nDays - 1), 1) };
+      return { start: nx };
     }
     var len = view === 'w' ? 7 : 10;
     var s = start + dir * len;
-    if (view === 'w') return Math.max(weekStartIdx(0), Math.min(weekStartIdx(nDays - 1), s));
-    return Math.max(0, Math.min(nDays - len, s));
+    if (s < 0) return { reload: addDays(d0, s) };
+    if (s > nDays - len) return { reload: addDays(d0, s) };
+    return { start: s };
+  }
+  function applyStep(dir) {
+    var res = step(dir);
+    if (res.reload) {
+      reloadAt(res.reload);
+      return;
+    }
+    start = res.start;
+    syncUrl(dateOf(start));
+    render();
   }
   function focusIdx(ds) {
     if (ds.indexOf(ti) > -1) return ti;
@@ -152,6 +213,103 @@
     var act = activeRiders();
     var c = act.filter(function (r) { return isShift(val(r, i)); }).length;
     return '<span class="' + (c === 0 ? 'bad' : '') + '">' + (c === 0 ? '⚠ ' : '') + c + ' of ' + act.length + '</span>';
+  }
+  function activeFilterCount() {
+    var n = 0;
+    if (filters.fleet) n++;
+    if (filters.favourite) n++;
+    if (filters.assignment || pill) n++;
+    if (filters.off_day) n++;
+    if (filters.break_time) n++;
+    return n;
+  }
+  function updateFilterBadge() {
+    var el = document.getElementById('roFilterCnt');
+    if (!el) return;
+    var n = activeFilterCount();
+    el.textContent = String(n);
+    el.hidden = n < 1;
+  }
+  function matchAssignment(v, key) {
+    if (!key) return true;
+    if (key === 'shift') return isShift(v);
+    if (key === 'off') return v === 'Week off';
+    if (key === 'blank') return !v;
+    if (key === 'other') return !!(v && !isShift(v) && v !== 'Week off');
+    return v === key;
+  }
+  function riderMatchesFilters(r, fd) {
+    if (q && !(norm(r.name).indexOf(norm(q)) > -1 || norm(r.rider_id).indexOf(norm(q)) > -1)) return false;
+    if (filters.favourite && !r.favourite) return false;
+    if (filters.fleet && String(r.fleet_supervisor || '') !== filters.fleet) return false;
+    if (filters.off_day === '__none__' && r.week_off_day) return false;
+    if (filters.off_day && filters.off_day !== '__none__' && r.week_off_day !== filters.off_day) return false;
+    if (filters.break_time === '__none__' && r.break_time) return false;
+    if (filters.break_time === '__any__' && !r.break_time) return false;
+    if (filters.break_time && filters.break_time !== '__none__' && filters.break_time !== '__any__' && r.break_time !== filters.break_time) return false;
+    var assignKey = filters.assignment || pill;
+    var v = val(r, fd) || '';
+    if (!matchAssignment(v, assignKey)) return false;
+    return true;
+  }
+  function fillBreakOptions() {
+    var sel = document.getElementById('roFBreak');
+    if (!sel) return;
+    var cur = sel.value || filters.break_time || '';
+    var seen = {};
+    var opts = ['<option value="">All</option>', '<option value="__none__">Not set</option>', '<option value="__any__">Has break</option>'];
+    (RO.riders || []).forEach(function (r) {
+      var b = String(r.break_time || '').trim();
+      if (!b || seen[b]) return;
+      seen[b] = true;
+      opts.push('<option value="' + esc(b) + '">' + esc(b) + '</option>');
+    });
+    sel.innerHTML = opts.join('');
+    if (cur) sel.value = cur;
+  }
+  function syncFilterForm() {
+    var fleet = document.getElementById('roFFleet');
+    var fav = document.getElementById('roFFav');
+    var assign = document.getElementById('roFAssign');
+    var off = document.getElementById('roFOffDay');
+    var brk = document.getElementById('roFBreak');
+    if (fleet) fleet.value = filters.fleet || '';
+    if (fav) fav.checked = !!filters.favourite;
+    if (assign) assign.value = filters.assignment || pill || '';
+    if (off) off.value = filters.off_day || '';
+    fillBreakOptions();
+    if (brk) brk.value = filters.break_time || '';
+  }
+  function readFilterForm() {
+    var fleet = document.getElementById('roFFleet');
+    var fav = document.getElementById('roFFav');
+    var assign = document.getElementById('roFAssign');
+    var off = document.getElementById('roFOffDay');
+    var brk = document.getElementById('roFBreak');
+    filters.fleet = fleet ? (fleet.value || '') : '';
+    filters.favourite = !!(fav && fav.checked);
+    filters.assignment = assign ? (assign.value || '') : '';
+    filters.off_day = off ? (off.value || '') : '';
+    filters.break_time = brk ? (brk.value || '') : '';
+    // Keep banner pills in sync for the shared assignment buckets.
+    if (filters.assignment === 'shift' || filters.assignment === 'off' || filters.assignment === 'other' || filters.assignment === 'blank' || filters.assignment === '') {
+      pill = filters.assignment;
+    } else {
+      pill = '';
+    }
+  }
+  function openFilterSidebar() {
+    var ov = document.getElementById('roFilterOv');
+    var drawer = document.getElementById('roFilterSidebar');
+    syncFilterForm();
+    ov && ov.classList.add('show');
+    drawer && drawer.classList.add('open');
+  }
+  function closeFilterSidebar() {
+    var ov = document.getElementById('roFilterOv');
+    var drawer = document.getElementById('roFilterSidebar');
+    ov && ov.classList.remove('show');
+    drawer && drawer.classList.remove('open');
   }
 
   function post(url, body) {
@@ -224,12 +382,17 @@
       }).join('') +
       '</div></div>';
 
-    var lbl = view === 'm'
-      ? ('1–' + days.length + ' of ' + days.length + ' · ' + fmt(a, { month: 'short', year: 'numeric' }))
-      : ((view === 'w' ? ('Week ' + weekNo(days[0]) + ' · ') : '') + fmt(a, { day: 'numeric', month: 'short' }) + ' – ' + fmt(b, { day: 'numeric', month: 'short', year: 'numeric' }));
+    var todayLbl = fmt(today, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    var rangeLbl = view === 'm'
+      ? (fmt(a, { month: 'short', year: 'numeric' }))
+      : (fmt(a, { day: 'numeric', month: 'short' }) + ' – ' + fmt(b, { day: 'numeric', month: 'short' }));
+    var lbl = 'Today · ' + todayLbl + (view === 'm' ? '' : (' · ' + rangeLbl));
+    var statusLegend = TYPES.filter(function (t) {
+      return !isShift(t[0]) && t[0] !== 'Week off';
+    });
 
     html += '<section class="sheet ro-sheet">' +
-      '<div class="ro-tools">' +
+      '<div class="ro-tools ro-tools--one">' +
       '<div class="ro-pj' + (projOpen ? ' open' : '') + '">' +
       '<button type="button" class="pjb"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/></svg>' +
       esc(projName) +
@@ -241,30 +404,28 @@
       }).join('') +
       '</div></div>' +
       '<span class="ro-lim" title="Max riders off on any one day = active riders ÷ 7, rounded up">Max off/day: <b>' + MX + '</b> · Online: <b>' + online + '</b></span>' +
-      '</div>' +
-      '<div class="viewbar">' +
       '<div class="seg ro-seg" role="tablist" aria-label="Date window">' +
       [['w', '1 Week'], ['10', '10 Days'], ['m', 'Full Month']].map(function (x) {
         return '<button type="button" data-v="' + x[0] + '"' + (view === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>';
       }).join('') +
       '</div>' +
-      '<div class="legend ro-lg" aria-label="Shift legend">' +
-      TYPES.map(function (t) {
+      '<div class="legend ro-lg" aria-label="Status legend">' +
+      statusLegend.map(function (t) {
         return '<span title="' + esc(t[0]) + '"><i style="border-color:' + t[2] + ';background:' +
-          (t[1] === 'off' ? '#f2f3f3' : (t[1] === 'sus' || t[1] === 'acc' || t[1] === 'abs' ? t[2] : '#fff')) +
-          '"></i>' + (isShift(t[0]) ? short(t[0]) : t[0]) + '</span>';
+          (t[1] === 'sus' || t[1] === 'acc' || t[1] === 'abs' ? t[2] : '#fff') +
+          '"></i>' + esc(t[0]) + '</span>';
       }).join('') +
       '<span title="Blank"><i style="background:#fff;border:1px dashed #C3CAD8"></i>Blank</span>' +
       '</div>' +
       '<div class="range ro-rg" aria-label="Date window navigation">' +
-      '<button type="button" class="nav prev pv" title="Previous"' + (days[0] <= 0 ? ' disabled' : '') + '>' +
+      '<button type="button" class="nav prev pv" title="Previous">' +
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 18-6-6 6-6"/></svg></button>' +
-      '<button type="button" class="pill go" title="Go to today">' + lbl + '</button>' +
-      '<button type="button" class="nav next nx" title="Next"' + (days[days.length - 1] >= nDays - 1 ? ' disabled' : '') + '>' +
+      '<button type="button" class="pill go" title="Go to today">' + esc(lbl) + '</button>' +
+      '<button type="button" class="nav next nx" title="Next">' +
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 18 6-6-6-6"/></svg></button>' +
-      '<button type="button" class="nav month pm" title="Previous month"' + (days[0] <= 0 ? ' disabled' : '') + '>' +
+      '<button type="button" class="nav month pm" title="Previous month">' +
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg></button>' +
-      '<button type="button" class="nav month nm" title="Next month"' + (days[days.length - 1] >= nDays - 1 ? ' disabled' : '') + '>' +
+      '<button type="button" class="nav month nm" title="Next month">' +
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m13 17 5-5-5-5"/><path d="m6 17 5-5-5-5"/></svg></button>' +
       '</div></div>';
 
@@ -291,30 +452,23 @@
       '<thead><tr><th class="c0">Rider ID</th><th class="cst">Status</th>';
     days.forEach(function (i) {
       var d = dateOf(i), w = d.getDay();
-      html += '<th class="dh' + (i < ti ? ' past' : '') + (i === ti ? ' today' : '') + (w === 0 || w === 6 ? ' we' : '') +
-        '" title="' + fmt(d, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + '">' +
+      var isToday = i === ti;
+      html += '<th class="dh' + (i < ti ? ' past' : '') + (isToday ? ' today' : '') + (w === 0 || w === 6 ? ' we' : '') +
+        '" title="' + (isToday ? 'Today · ' : '') + fmt(d, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + '">' +
         '<small>' + fmt(d, { weekday: 'short' }) + ',</small> <span class="mo">' + fmt(d, { month: 'short' }) +
-        '</span> <span class="dn">' + d.getDate() + '</span></th>';
+        '</span> <span class="dn">' + d.getDate() + '</span>' +
+        (isToday ? '<em class="az-today-lbl">Today</em>' : '') +
+        '</th>';
     });
     html += '</tr></thead><tbody>';
     html += '<tr class="az-sum"><th title="Riders on shift out of Active riders">› Work blocks rostered</th><td></td>';
     days.forEach(function (i) { html += '<td class="sumc" data-i="' + i + '">' + sumCell(i) + '</td>'; });
     html += '</tr>';
 
-    var rs = RO.riders.filter(function (r) {
-      if (q && !(norm(r.name).indexOf(norm(q)) > -1 || norm(r.rider_id).indexOf(norm(q)) > -1)) return false;
-      var v = val(r, fd) || '';
-      if (pill === 'shift' && !isShift(v)) return false;
-      if (pill === 'off' && v !== 'Week off') return false;
-      if (pill === 'other' && !(v && !isShift(v) && v !== 'Week off')) return false;
-      if (pill === 'blank' && v) return false;
-      return true;
-    });
+    var rs = RO.riders.filter(function (r) { return riderMatchesFilters(r, fd); });
     rs.sort(function (x, y) { return (y.favourite ? 1 : 0) - (x.favourite ? 1 : 0); });
 
     rs.forEach(function (r) {
-      var shifts = days.filter(function (i) { return isShift(val(r, i)); }).length;
-      var offs = days.filter(function (i) { return val(r, i) === 'Week off'; }).length;
       html += '<tr data-id="' + r.id + '"><td class="c0"><div class="az-who">' +
         '<button class="az-star' + (r.favourite ? ' on' : '') + '" type="button" title="Favourite">★</button>' +
         (r.profile_url
@@ -322,10 +476,8 @@
           : '<span class="az-av">' + esc(ini(r.name)) + '</span>') +
         '<div class="az-inf"><div class="az-nm">' +
         (r.profile_url ? '<a href="' + esc(r.profile_url) + '" class="hn">' + esc(r.name) + '</a>' : '<span class="n hn">' + esc(r.name) + '</span>') +
-        '</div><div class="az-sub">' + esc(r.rider_id) + '<br>' +
-        (view === 'w' ? 'Week' : 'Period') + ': ' + shifts + ' shift' + (shifts === 1 ? '' : 's') +
-        (offs ? (' · ' + offs + ' off') : '') +
-        '<br>Off day: <select class="az-wo' + (r.week_off_day && woCount(r.week_off_day) > MX ? ' over' : '') +
+        '</div><div class="az-id">' + esc(r.rider_id) + '</div>' +
+        '<div class="az-off">Off day: <select class="az-wo' + (r.week_off_day && woCount(r.week_off_day) > MX ? ' over' : '') +
         '" title="' + (r.week_off_day ? (woCount(r.week_off_day) + ' of ' + MX + ' riders off on ' + r.week_off_day) : '') + '">' +
         '<option value="">—</option>' +
         DAYS.map(function (x) { return '<option' + (r.week_off_day === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') +
@@ -363,6 +515,7 @@
     if (window.NbWaveBanner && typeof window.NbWaveBanner.refresh === 'function') {
       window.NbWaveBanner.refresh(panel);
     }
+    updateFilterBadge();
   }
 
   function openPop(el, r, i) {
@@ -423,35 +576,51 @@
     if (pf && panel.contains(pf)) {
       e.preventDefault();
       pill = pf.getAttribute('data-f') || '';
+      filters.assignment = pill;
+      var assignSel = document.getElementById('roFAssign');
+      if (assignSel) assignSel.value = pill;
       render();
       return;
     }
     if (t.closest('.ro-seg button, .seg.ro-seg button')) {
       view = t.closest('button').dataset.v;
-      var cur0 = rangeDays()[0] || 0;
-      start = view === 'w' ? weekStartIdx(cur0) : (view === 'm' ? monthStart(cur0) : cur0);
-      if (view === 'w' && start < 0) start = 0;
+      if (view === 'm') start = monthStart(Math.max(0, Math.min(nDays - 1, start)));
+      syncUrl(dateOf(Math.max(0, Math.min(nDays - 1, start))));
       render();
       return;
     }
-    if (t.closest('.ro-rg .pv, .range .pv')) { start = step(-1); render(); return; }
-    if (t.closest('.ro-rg .nx, .range .nx')) { start = step(1); render(); return; }
+    if (t.closest('.ro-rg .pv, .range .pv')) { applyStep(-1); return; }
+    if (t.closest('.ro-rg .nx, .range .nx')) { applyStep(1); return; }
     if (t.closest('.ro-rg .pm, .range .pm')) {
-      start = monthStart(Math.max(0, monthStart(rangeDays()[0]) - 1));
-      if (view === 'w') start = Math.max(0, weekStartIdx(start));
+      var cur0 = rangeDays()[0] || start;
+      if (cur0 <= 0) {
+        reloadAt(addDays(dateOf(0), -1));
+        return;
+      }
+      start = monthStart(Math.max(0, monthStart(cur0) - 1));
+      syncUrl(dateOf(start));
       render();
       return;
     }
     if (t.closest('.ro-rg .nm, .range .nm')) {
-      var ms = monthStart(rangeDays()[0]);
+      var ms = monthStart(rangeDays()[0] || start);
       var nx = ms + new Date(dateOf(ms).getFullYear(), dateOf(ms).getMonth() + 1, 0).getDate();
-      if (nx < nDays) start = view === 'w' ? weekStartIdx(nx) : nx;
+      if (nx >= nDays) {
+        reloadAt(addDays(dateOf(nDays - 1), 1));
+        return;
+      }
+      start = nx;
+      syncUrl(dateOf(start));
       render();
       return;
     }
     if (t.closest('.ro-rg .go, .range .go')) {
-      start = view === 'w' ? weekStartIdx(Math.max(0, Math.min(nDays - 1, ti)))
-        : (view === 'm' ? monthStart(Math.max(0, Math.min(nDays - 1, ti))) : Math.max(0, Math.min(nDays - 1, ti)));
+      if (ti < 0 || ti >= nDays) {
+        reloadAt(today);
+        return;
+      }
+      start = view === 'm' ? monthStart(ti) : ti;
+      syncUrl(today);
       render();
       return;
     }
@@ -542,6 +711,45 @@
       render();
     });
   }
+
+  (function bindFilterSidebar() {
+    var btn = document.getElementById('roFilterBtn');
+    var ov = document.getElementById('roFilterOv');
+    var closeBtn = document.getElementById('roFilterClose');
+    var form = document.getElementById('roFilterForm');
+    var resetBtn = document.getElementById('roFilterReset');
+    btn && btn.addEventListener('click', openFilterSidebar);
+    closeBtn && closeBtn.addEventListener('click', closeFilterSidebar);
+    ov && ov.addEventListener('click', closeFilterSidebar);
+    resetBtn && resetBtn.addEventListener('click', function () {
+      filters = { fleet: '', favourite: false, assignment: '', off_day: '', break_time: '' };
+      pill = '';
+      var proj = document.getElementById('roFProject');
+      if (proj && RO.project_id) proj.value = String(RO.project_id);
+      syncFilterForm();
+      render();
+      closeFilterSidebar();
+    });
+    form && form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var proj = document.getElementById('roFProject');
+      var nextProject = proj ? String(proj.value || '') : '';
+      readFilterForm();
+      if (nextProject && String(RO.project_id || '') !== nextProject) {
+        var url = new URL(RO.urls.page, window.location.origin);
+        url.searchParams.set('project_id', nextProject);
+        if (RO.date) url.searchParams.set('date', RO.date);
+        url.searchParams.set('view_mode', viewModeParam());
+        window.location.href = url.toString();
+        return;
+      }
+      closeFilterSidebar();
+      render();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeFilterSidebar();
+    });
+  })();
 
   var cur = null, tm = null;
   panel.addEventListener('mouseover', function (e) {

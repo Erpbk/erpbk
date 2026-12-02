@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Attendance;
 use App\Models\Riders;
 use App\Services\Attendance\RiderRosterService;
 use App\Support\ExcelDate;
@@ -58,9 +59,9 @@ class RiderRosterController extends Controller
         $monthStart = $date->copy()->startOfMonth();
         $monthEnd = $date->copy()->endOfMonth();
 
-        // Load a generous buffer so client nav / regen can span the month cleanly.
-        $rangeStart = $monthStart->copy()->subDays(7);
-        $rangeEnd = $monthEnd->copy()->addDays(45);
+        // Wide buffer so previous/next week arrows can move across many months without dying at the edge.
+        $rangeStart = $monthStart->copy()->subMonths(6)->startOfMonth();
+        $rangeEnd = $monthEnd->copy()->addMonths(4)->endOfMonth();
 
         $allRiders = $projectId
             ? $this->roster->projectRiders($projectId)
@@ -104,6 +105,7 @@ class RiderRosterController extends Controller
                 'rider_id' => (string) ($r->rider_id ?? ''),
                 'active' => true,
                 'status_label' => $status['label'] ?? 'Active',
+                'fleet_supervisor' => trim((string) ($r->fleet_supervisor ?? '')),
                 'photo' => $photoUrl,
                 'profile_url' => safe_route('riders.show', ['rider' => $r->id], 'riders/'.$r->id),
                 'week_off_day' => $settings[(int) $r->id]['week_off_day'] ?? null,
@@ -113,6 +115,13 @@ class RiderRosterController extends Controller
                 'favourite' => in_array((int) $r->id, $favourites, true),
             ];
         })->values();
+
+        $fleetSupervisors = $payloadRiders
+            ->pluck('fleet_supervisor')
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values();
 
         $projectsPayload = $projects->map(function ($p) use ($rosterCounts, $allRiders, $projectId) {
             $countRiders = $projectId && (int) $p->id === (int) $projectId
@@ -127,11 +136,15 @@ class RiderRosterController extends Controller
             ];
         })->values();
 
+        $todayKey = now()->format('Y-m-d');
+        $projectAttendanceCards = $this->buildProjectAttendanceCards($projects, $projectId, $todayKey);
+
         $boot = [
             'project_id' => $projectId,
             'project_name' => $projectName,
             'projects' => $projectsPayload,
             'date' => $date->format('Y-m-d'),
+            'today' => $todayKey,
             'view_mode' => $viewMode,
             'view_start' => $viewStart,
             'range_start' => $rangeStart->format('Y-m-d'),
@@ -146,6 +159,7 @@ class RiderRosterController extends Controller
             'values' => $this->roster->allowedValues(),
             'weekdays' => RiderRosterService::WEEKDAYS,
             'riders' => $payloadRiders,
+            'fleet_supervisors' => $fleetSupervisors,
             'urls' => [
                 'page' => route('attendance.roster'),
                 'cell' => route('attendance.roster.cell'),
@@ -166,10 +180,63 @@ class RiderRosterController extends Controller
             'projectId' => $projectId,
             'projectName' => $projectName,
             'projects' => $projects,
+            'projectAttendanceCards' => $projectAttendanceCards,
+            'fleetSupervisors' => $fleetSupervisors,
             'date' => $date,
             'viewMode' => $viewMode,
             'boot' => $boot,
         ]);
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection  $projects
+     * @return \Illuminate\Support\Collection<int, array{id:int,name:string,present:int,absent:int,sel:bool}>
+     */
+    private function buildProjectAttendanceCards($projects, ?int $projectId, string $todayKey)
+    {
+        $cardRiders = $this->roster->projectRiders(null);
+        if ($cardRiders->isEmpty() || $projects->isEmpty()) {
+            return collect();
+        }
+
+        $todayAttByRider = Attendance::where('ref_type', 'rider')
+            ->whereDate('date', $todayKey)
+            ->whereIn('ref_id', $cardRiders->pluck('id'))
+            ->get(['ref_id', 'status'])
+            ->keyBy('ref_id');
+
+        $projectNames = $projects->keyBy('id');
+
+        return $cardRiders
+            ->groupBy(fn ($rider) => (int) ($rider->customer_id ?: 0))
+            ->map(function ($group, $customerId) use ($todayAttByRider, $projectNames, $projectId) {
+                $customerId = (int) $customerId;
+                if ($customerId <= 0 || ! $projectNames->has($customerId)) {
+                    return null;
+                }
+
+                $present = 0;
+                $absent = 0;
+                foreach ($group as $rider) {
+                    $status = $todayAttByRider[$rider->id]->status ?? null;
+                    if (in_array($status, ['present', 'late', 'half day'], true)) {
+                        $present++;
+                    } elseif ($status === 'absent') {
+                        $absent++;
+                    }
+                }
+
+                return [
+                    'id' => $customerId,
+                    'name' => (string) $projectNames[$customerId]->name,
+                    'present' => $present,
+                    'absent' => $absent,
+                    'sel' => $projectId !== null && (int) $projectId === $customerId,
+                ];
+            })
+            ->filter()
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
     }
 
     public function updateCell(Request $request)

@@ -569,6 +569,7 @@ class RiderRosterService
             'image_name',
             'customer_id',
             'branch_id',
+            'fleet_supervisor',
         ]);
 
         if ($projectId) {

@@ -1,6 +1,10 @@
 /* Rider Roster — multi-project (Attendance companion) */
 .ro-page { font-family: "Public Sans", system-ui, sans-serif; }
 .ro-page .rl-wrap { gap: 12px; }
+.ro-page .rl-ticker {
+  margin: 0 0 2px;
+  border-radius: 14px;
+}
 
 .ro-panel {
   margin-top: 0;
@@ -36,6 +40,23 @@
   gap: 10px;
   padding: 10px 14px 0;
 }
+.ro-tools.ro-tools--one {
+  flex-wrap: nowrap;
+  padding: 10px 14px 12px;
+  gap: 8px 10px;
+  overflow-x: auto;
+}
+.ro-tools.ro-tools--one .legend.ro-lg {
+  margin-left: auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.ro-tools.ro-tools--one .range.ro-rg {
+  margin-left: 0;
+  flex: 0 0 auto;
+}
 .ro-pj { position: relative; }
 .ro-pj .pjb {
   display: inline-flex; align-items: center; gap: 6px;
@@ -63,14 +84,11 @@
 .ro-lim b { color: #1e3a8a; }
 
 .ro-page .viewbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px 12px;
+  display: none;
 }
 .ro-page .seg.ro-seg {
   display: inline-flex;
+  flex: 0 0 auto;
   border: 1px solid #dbe5f3;
   border-radius: 8px;
   overflow: hidden;
@@ -142,6 +160,10 @@
   min-width: 150px;
   font-size: 12px;
 }
+.ro-tools.ro-tools--one .range.ro-rg .pill {
+  min-width: 0;
+  max-width: 280px;
+}
 
 .ro-sheet .az-grid { overflow: auto; max-height: calc(100vh - 300px); border-top: 1px solid #eef1f6; }
 .az-grid { overflow: auto; max-height: calc(100vh - 260px); }
@@ -187,6 +209,16 @@
   width: 22px; height: 22px; border-radius: 50%; background: #2563eb; color: #fff;
   display: inline-flex; align-items: center; justify-content: center;
 }
+.az-grid thead th.dh.today .az-today-lbl {
+  display: block;
+  margin-top: 2px;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: #2563eb;
+  text-transform: uppercase;
+}
 .az-grid thead th.past { background: repeating-linear-gradient(135deg,#f3f4f6 0 4px,#e5e7eb 4px 8px) !important; color: #64748b; }
 .az-grid tbody td.day { padding: 6px 5px; height: 64px; }
 .az-grid tbody td.day.past { background: #fbfbfb; }
@@ -200,25 +232,34 @@
 .az-sum th { text-align: left; padding-left: 12px; color: #1e3a8a; }
 .az-sum .bad { color: #b42318; }
 
-.az-who { display: flex; align-items: flex-start; gap: 8px; padding: 0; }
-.az-inf { min-width: 0; flex: 1 1 auto; }
+.az-who { display: flex; align-items: center; gap: 8px; padding: 0; text-align: left; }
+.az-inf { min-width: 0; flex: 1 1 auto; text-align: left; }
 .az-nm {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
+  line-height: 1.25;
 }
 .az-star {
-  border: 0; background: transparent; color: #cbd5e1; cursor: pointer; font-size: 14px; line-height: 1; padding: 0; margin-top: 2px;
+  border: 0; background: transparent; color: #cbd5e1; cursor: pointer; font-size: 14px; line-height: 1; padding: 0;
 }
 .az-star.on { color: #f5a524; }
 .az-av {
-  width: 34px; height: 34px; border-radius: 50%; background: #e2e8f0; color: #1e3a8a; font-weight: 700;
+  width: 40px; height: 40px; border-radius: 50%; background: #e2e8f0; color: #1e3a8a; font-weight: 700;
   display: grid; place-items: center; overflow: hidden; flex: 0 0 auto; text-decoration: none;
 }
 .az-av img { width: 100%; height: 100%; object-fit: cover; }
-.az-nm a, .az-nm .n { color: #0f172a; font-weight: 700; text-decoration: none; }
+.az-nm a, .az-nm .n { color: #1e4b8e; font-weight: 700; text-decoration: none; }
 .az-nm a:hover { color: #1f4fbf; }
+.az-id {
+  font-size: 11.5px; color: #64748b; margin-top: 1px; line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.az-off {
+  display: flex; align-items: center; gap: 6px; margin-top: 4px;
+  font-size: 11.5px; color: #545b64; line-height: 1.3;
+}
 .az-sub { font-size: 11.5px; color: #545b64; margin-top: 2px; line-height: 1.45; }
 
 .az-wo {

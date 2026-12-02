@@ -45,14 +45,21 @@
   gap: 14px;
 }
 
-/* Stat strip / wave banner sits flush on the table/card below (cancel wrap gap) */
+/* Stat strip / wave banner sits flush on the table/card below when adjacent
+   (cancel .rl-wrap gap; only when nothing sits between them) */
 .module-list .rl-wrap > .nb-wave-banner + .chq-results,
-.module-list .rl-wrap > .nb-wave-banner + .rl-tbox {
-  margin-top: -14px;
+.module-list .rl-wrap > .nb-wave-banner + .rl-tbox,
+.module-list .rl-wrap > .nb-wave-banner + .sheet,
+.module-list .rl-wrap > .nb-wave-banner + section.sheet,
+.module-list .rl-wrap > .nb-wave-banner + .rr-wrap {
+  margin-top: -14px !important;
 }
 
 .module-list .rl-wrap > .nb-wave-banner + .chq-results .rl-tbox,
-.module-list .rl-wrap > .nb-wave-banner + .rl-tbox {
+.module-list .rl-wrap > .nb-wave-banner + .rl-tbox,
+.module-list .rl-wrap > .nb-wave-banner + .sheet,
+.module-list .rl-wrap > .nb-wave-banner + section.sheet,
+.module-list .rl-wrap > .nb-wave-banner + .rr-wrap {
   border-top-left-radius: 0;
   border-top-right-radius: 0;
 }

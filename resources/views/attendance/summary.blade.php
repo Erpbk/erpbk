@@ -100,7 +100,8 @@
     text-decoration: none;
     cursor: pointer;
   }
-  .att-demo .sheet { margin-top: 4px; }
+  .att-demo .rl-wrap > .nb-wave-banner + .sheet { margin-top: -14px !important; border-top-left-radius: 0; border-top-right-radius: 0; }
+  .att-demo .sheet { margin-top: 12px; }
   .att-demo .sheet-top { margin-bottom: 10px; }
   .att-filter-range {
     display: grid;

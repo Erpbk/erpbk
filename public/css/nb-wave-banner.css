@@ -235,6 +235,16 @@
   border-radius: 16px 16px 0 0;
 }
 
+/* Adjacent table/card frames — sit flush under the strip (no gap) */
+.nb-wave-banner + .rl-tbox,
+.nb-wave-banner + .chq-results,
+.nb-wave-banner + .sheet,
+.nb-wave-banner + section.sheet,
+.nb-wave-banner + .rr-wrap {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
 /* Legacy JS layer kept hidden — waves now come from ::after (exact demo SVGs) */
 .nb-wave-banner__layer,
 .nb-wave-banner__wave {

@@ -26,7 +26,7 @@
   .filter-sidebar .select2-container { width: 100% !important; }
   body > .select2-container { z-index: 12000 !important; }
   body > .select2-container .select2-dropdown { z-index: 12001 !important; }
-  #riderInvoiceStats { margin-bottom: 12px; border-radius: 16px 16px 0 0; border-bottom: 0; }
+  #riderInvoiceStats { margin-bottom: 0; border-radius: 16px 16px 0 0; border-bottom: 0; }
   #riderInvoiceStats .nb-wave-banner__stat { cursor: default; }
 </style>
 @endpush

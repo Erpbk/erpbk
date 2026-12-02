@@ -214,6 +214,17 @@
   scrollbar-color: #9ca3af #f1f3f5;
 }
 
+/* Stat strip sits flush on the table card (sidebar/tooltip between are out of flow) */
+.rr-demo > .nb-wave-banner {
+  margin-bottom: 0;
+}
+
+.rr-demo > .nb-wave-banner ~ .rr-wrap {
+  margin-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
 .rr-demo #dataTableBuilder {
   font-size: 12.5px;
   border-collapse: separate;

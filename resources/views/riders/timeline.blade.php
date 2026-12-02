@@ -105,9 +105,10 @@ $initialShow = 6;
     isolation: isolate;
     background: linear-gradient(100deg, var(--g1), var(--g2) 55%, var(--g3));
     border-left: 5px solid var(--gold);
-    border-radius: 12px;
-    padding: 16px 18px;
-    box-shadow: 0 6px 18px rgba(47, 95, 207, .18);
+    border-radius: 16px 16px 0 0;
+    padding: 8px 14px;
+    gap: 10px;
+    box-shadow: none;
     --nb-wave-band: 45px;
     --nb-wave-front-h: 45px;
     --nb-wave-back-h: 36px;
@@ -118,7 +119,7 @@ $initialShow = 6;
     z-index: 1;
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 10px;
     flex-wrap: wrap;
   }
 
@@ -131,20 +132,20 @@ $initialShow = 6;
   }
 
   .rt-ico {
-    width: 40px;
-    height: 40px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     background: var(--gold);
     color: var(--navy);
     display: grid;
     place-items: center;
-    box-shadow: 0 0 0 5px rgba(255, 255, 255, .22);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, .22);
     flex: none;
   }
 
   .rt-ico svg {
-    width: 20px;
-    height: 20px;
+    width: 16px;
+    height: 16px;
   }
 
   .rt-ttl {
@@ -154,7 +155,7 @@ $initialShow = 6;
 
   .rt-ttl h1 {
     margin: 0;
-    font: 700 17px/1.2 Public Sans, system-ui, sans-serif;
+    font: 800 15px/1.2 Public Sans, system-ui, sans-serif;
     color: #FFFFFF;
   }
 

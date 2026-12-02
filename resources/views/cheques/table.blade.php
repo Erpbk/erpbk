@@ -32,8 +32,8 @@
   $colCount = max(1, count($dataColumns) + 1);
 @endphp
 <table class="table{{ $listTable ? '' : ' dataTable' }}" id="dataTableBuilder">
-    <thead class="text-center">
-        <tr role="row" id="rlHead">
+    <thead>
+        <tr id="rlHead">
             @foreach($dataColumns as $col)
             @php
               $title = $col['title'] ?? ($col['name'] ?? ($col['data'] ?? ''));
@@ -42,7 +42,7 @@
             @endphp
             <th title="{{ $title }}" class="{{ $sortable ? 'sorting' : 'nosort' }}" data-k="{{ $key }}" tabindex="0">{{ $title }}@if($sortable)<span class="ar">⇅</span>@endif</th>
             @endforeach
-            <th title="Actions" width="120px" class="nosort" tabindex="0">Actions</th>
+            <th class="nosort" tabindex="0">Actions</th>
         </tr>
     </thead>
     <tbody id="rlBody">
@@ -185,15 +185,13 @@
             <td>-</td>
             @endswitch
             @endforeach
-            <td style="position: relative;">
+            <td>
                 @if($chequePendingDeletion)
                     <span class="text-muted small pending-deletion-lock"><i class="ti ti-lock me-1"></i>Locked</span>
                 @else
                 <div class="dropdown">
-                <button class="btn btn-text-secondary rounded-pill text-body-secondary border-0 p-2 me-n1 waves-effect" type="button" id="actiondropdown_{{ $cheque->id }}" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="visibility: visible !important; display: inline-block !important;">
-                    <i class="icon-base ti ti-dots icon-md text-body-secondary"></i>
-                </button>
-                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="actiondropdown_{{ $cheque->id }}" style="z-index: 1050;">
+                <button class="rl-dots" type="button" id="actiondropdown_{{ $cheque->id }}" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Row actions">⋯</button>
+                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="actiondropdown_{{ $cheque->id }}">
                     @include('layouts.partials.module_contract_action', [
                         'module' => 'cheques',
                         'recordId' => $cheque->id,
@@ -244,7 +242,7 @@
         </tr>
         @empty
         <tr>
-            <td colspan="{{ $colCount }}" style="padding:30px;color:#94a3b8">No cheques found</td>
+            <td colspan="{{ $colCount }}" class="rl-empty text-center">No cheques found</td>
         </tr>
         @endforelse
     </tbody>

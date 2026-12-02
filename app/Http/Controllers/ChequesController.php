@@ -218,6 +218,18 @@ class ChequesController extends Controller
             ->whereDate('cheque_date', '<', $today);
         $returned = (clone $baseQuery)->where('status', 'Returned');
         $security = (clone $baseQuery)->where('is_security', true);
+        $clearedStatuses = ['Cleared', 'Partially Cleared'];
+
+        $payableOpen = (clone $payable)->where('status', 'Issued');
+        $payableCleared = (clone $payable)->whereIn('status', $clearedStatuses);
+        $receivableOpen = (clone $receivable)->where('status', 'Issued');
+        $receivableCleared = (clone $receivable)->whereIn('status', $clearedStatuses);
+        $securityHeld = (clone $security)->where('status', 'Issued');
+        $securityCleared = (clone $security)->whereIn('status', $clearedStatuses);
+        $clearedPayable = (clone $payable)->where('status', 'Cleared');
+        $clearedReceivable = (clone $receivable)->where('status', 'Cleared');
+        $overduePayable = (clone $overdue)->where('type', 'payable');
+        $overdueReceivable = (clone $overdue)->where('type', 'receiveable');
 
         $pl = static function (int $n): string {
             return $n.' cheque'.($n === 1 ? '' : 's');
@@ -228,14 +240,25 @@ class ChequesController extends Controller
             'security_count' => (clone $security)->count(),
             'payable_count' => (clone $payable)->count(),
             'payable_amount' => (float) (clone $payable)->sum('amount'),
+            'payable_open_count' => (clone $payableOpen)->count(),
+            'payable_cleared_count' => (clone $payableCleared)->count(),
             'receivable_count' => (clone $receivable)->count(),
             'receivable_amount' => (float) (clone $receivable)->sum('amount'),
+            'receivable_open_count' => (clone $receivableOpen)->count(),
+            'receivable_cleared_count' => (clone $receivableCleared)->count(),
+            'security_held_count' => (clone $securityHeld)->count(),
+            'security_cleared_count' => (clone $securityCleared)->count(),
+            'cleared_count' => (clone $nonSecurity)->where('status', 'Cleared')->count(),
+            'cleared_payable_count' => (clone $clearedPayable)->count(),
+            'cleared_receivable_count' => (clone $clearedReceivable)->count(),
             'due7_count' => (clone $due7)->count(),
             'due7_amount' => (float) (clone $due7)->sum('amount'),
             'due30_count' => (clone $due30)->count(),
             'due30_amount' => (float) (clone $due30)->sum('amount'),
             'overdue_count' => (clone $overdue)->count(),
             'overdue_amount' => (float) (clone $overdue)->sum('amount'),
+            'overdue_payable_count' => (clone $overduePayable)->count(),
+            'overdue_receivable_count' => (clone $overdueReceivable)->count(),
             'returned_count' => (clone $returned)->count(),
             'returned_amount' => (float) (clone $returned)->sum('amount'),
             'payable_meta' => $pl((clone $payable)->count()).' (excl. security)',

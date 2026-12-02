@@ -1003,17 +1003,17 @@
     overflow: hidden;
   }
 
-  /* Section titles — blue gradient + gold accent (matches rider-profile-demo) */
+  /* Section titles — match shared compact nb-wave-banner */
   .rider-info-section .rider-info-group>.card>.card-header,
   .rider-info-section [data-rfp-entity="rider"]>.card>.card-header {
     background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
     border-top: 0 !important;
     border-bottom: 0 !important;
     border-left: 5px solid #F2A900 !important;
-    border-radius: 0;
-    padding: 10px 16px;
+    border-radius: 16px 16px 0 0;
+    padding: 8px 14px;
     color: #fff;
-    font-size: 14px;
+    font-size: 15px;
     margin: 0;
   }
 
@@ -1023,7 +1023,7 @@
     width: 100%;
     margin: 0;
     font-weight: 800;
-    font-size: 14px;
+    font-size: 15px;
     line-height: 1.3;
     letter-spacing: 0;
     text-transform: none;

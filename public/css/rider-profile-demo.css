@@ -781,10 +781,10 @@
   color: #fff !important;
   border: 0 !important;
   border-left: 5px solid #F2A900 !important;
-  border-radius: 0 !important;
-  padding: 10px 16px !important;
+  border-radius: 16px 16px 0 0 !important;
+  padding: 8px 14px !important;
   min-height: 0 !important;
-  font-size: 14px !important;
+  font-size: 15px !important;
   font-weight: 800 !important;
   letter-spacing: 0 !important;
 }
@@ -797,7 +797,7 @@
 .rider-prof .rider-info-section .rider-info-group > .card > .card-header b,
 .rider-prof .rider-info-section [data-rfp-entity="rider"] > .card > .card-header b {
   color: #fff !important;
-  font-size: 14px !important;
+  font-size: 15px !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
 }
@@ -1148,10 +1148,10 @@
 .rider-prof .rider-mhdr {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 14px 18px;
+  gap: 10px;
+  padding: 8px 14px;
   border-left: 5px solid #F2A900;
-  border-radius: 12px;
+  border-radius: 16px 16px 0 0;
   position: relative;
   overflow: hidden;
   isolation: isolate;
@@ -1173,17 +1173,17 @@
 /* Wave ::after comes from nb-wave-banner.css (exact demo SVGs) */
 
 .rider-prof .rider-hic {
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
   border-radius: 50%;
   background: #F2A900;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.22);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.22);
   color: #fff;
-  font-size: 20px;
+  font-size: 16px;
   z-index: 1;
 }
 
@@ -1191,7 +1191,7 @@
 .rider-prof .rider-hic > i.ti {
   color: #fff !important;
   font-family: "tabler-icons" !important;
-  font-size: 20px !important;
+  font-size: 16px !important;
   line-height: 1 !important;
   width: auto !important;
   height: auto !important;
@@ -1208,13 +1208,13 @@
 .rider-prof .rider-hic > i::before,
 .rider-prof .rider-hic > i.ti::before {
   color: #fff !important;
-  font-size: 20px !important;
+  font-size: 16px !important;
   line-height: 1 !important;
 }
 
 .rider-prof .rider-hic > svg {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   color: #fff !important;
   display: block;
 }
@@ -1223,12 +1223,12 @@
 .rider-prof .rider-info-section [data-rfp-entity="rider"] > .card > .card-header {
   display: flex !important;
   align-items: center !important;
-  gap: 8px !important;
-  padding: 10px 16px !important;
+  gap: 10px !important;
+  padding: 8px 14px !important;
   background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
   border: 0 !important;
   border-left: 5px solid #F2A900 !important;
-  border-radius: 0 !important;
+  border-radius: 16px 16px 0 0 !important;
   min-height: 0 !important;
   height: auto !important;
 }
@@ -1243,7 +1243,7 @@
 .rider-prof .rider-info-section .rider-info-group > .card > .card-header b,
 .rider-prof .rider-info-section [data-rfp-entity="rider"] > .card > .card-header b {
   color: #FFFFFF !important;
-  font-size: 14px !important;
+  font-size: 15px !important;
   font-weight: 800 !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
@@ -1272,7 +1272,7 @@
 .rider-prof .rt-ttl h1,
 .rider-prof .rt-head .rt-ttl h1 {
   color: #FFFFFF !important;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 800;
 }
 
@@ -1314,9 +1314,9 @@
   justify-content: center;
   gap: 2px;
   flex: 0 1 auto;
-  min-width: 82px;
+  min-width: 72px;
   max-width: 160px;
-  padding: 5px 10px;
+  padding: 3px 8px;
   border-radius: 9px !important;
   cursor: pointer;
   background: linear-gradient(135deg, rgb(31, 79, 191) 0%, rgb(47, 99, 216) 55%, rgb(74, 127, 230) 100%) !important;
@@ -1366,7 +1366,7 @@
 .rt-wrap .rt-stat b {
   display: block;
   color: #fff !important;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 800;
   line-height: 1.2;
   white-space: nowrap;
@@ -1384,10 +1384,10 @@
 .rider-prof .rt-head .rt-stat em,
 .rt-wrap .rt-stat em {
   display: block;
-  margin-top: 2px;
+  margin-top: 0;
   font-style: normal;
   color: rgba(255, 255, 255, .9) !important;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .5px;
@@ -2088,8 +2088,8 @@
   background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
   border: 0 !important;
   border-left: 5px solid #F2A900 !important;
-  border-radius: 0 !important;
-  padding: 14px 18px !important;
+  border-radius: 16px 16px 0 0 !important;
+  padding: 8px 14px !important;
   color: #fff !important;
   position: relative;
   overflow: hidden;
@@ -2117,7 +2117,7 @@
 .rider-prof .rider-info-section > .card.mb-6 > .card-header h5,
 .rider-prof .rider-docs-title {
   color: #fff !important;
-  font-size: 17px !important;
+  font-size: 15px !important;
   font-weight: 800 !important;
   text-transform: none !important;
   letter-spacing: 0 !important;
@@ -2140,15 +2140,16 @@
 }
 
 .rider-prof .rider-docs-icon {
-  width: 40px !important;
-  height: 40px !important;
+  width: 32px !important;
+  height: 32px !important;
   border-radius: 50% !important;
   background: #F2A900 !important;
   color: #0B2A5B !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.22) !important;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.22) !important;
+  font-size: 16px !important;
 }
 
 .rider-prof .rider-docs-stat {
@@ -2207,12 +2208,13 @@
   background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
   border-bottom: 0 !important;
   border-left: 5px solid #F2A900 !important;
-  padding: 14px 18px !important;
+  border-radius: 16px 16px 0 0 !important;
+  padding: 8px 14px !important;
 }
 
 .rider-prof .rider-activities-page .card-action-title {
   color: #fff !important;
-  font-size: 17px !important;
+  font-size: 15px !important;
   font-weight: 800 !important;
   text-transform: none !important;
   letter-spacing: 0 !important;
@@ -2283,29 +2285,28 @@
 .rider-prof .exp-card .section-header {
   border-bottom: 0 !important;
   border-left: 5px solid #F2A900 !important;
-  padding: 14px 18px !important;
+  border-radius: 16px 16px 0 0 !important;
+  padding: 8px 14px !important;
+  gap: 10px !important;
   position: relative;
   overflow: hidden;
   flex-wrap: wrap;
 }
-.rider-prof .exp-card .section-header::after {
-  content: none !important;
-  display: none !important;
-}
+/* Wave ::after comes from unified profile header rules below */
 .rider-prof .exp-card .section-header .section-icon {
-  width: 40px !important;
-  height: 40px !important;
+  width: 32px !important;
+  height: 32px !important;
   border-radius: 50% !important;
   background: #F2A900 !important;
   color: #0B2A5B !important;
   border: 0 !important;
-  box-shadow: 0 0 0 5px rgba(255,255,255,.22) !important;
-  font-size: 18px !important;
+  box-shadow: 0 0 0 3px rgba(255,255,255,.22) !important;
+  font-size: 16px !important;
   z-index: 1;
 }
 .rider-prof .exp-card .section-header h5 {
   color: #fff !important;
-  font-size: 17px !important;
+  font-size: 15px !important;
   font-weight: 800 !important;
   text-transform: none !important;
   letter-spacing: 0 !important;
@@ -3083,14 +3084,15 @@
 }
 .rider-toast.show { opacity: 1; }
 
-/* —— Unified profile section headers (all tabs) — waves via NbWaveBanner layers —— */
+/* —— Unified profile section headers (all tabs) — match shared nb-wave-banner —— */
 .rider-prof .card > .card-header,
 .rider-prof .rider-mhdr,
 .rider-prof .rider-docs-header,
 .rider-prof .section-header,
 .rider-prof .exp-card .section-header,
 .rider-prof .rt-head,
-.rt-wrap .rt-head {
+.rt-wrap .rt-head,
+.rider-prof .nb-wave-banner {
   --rider-wave-band: 45px;
   --rider-wave-front-h: var(--rider-wave-band);
   --rider-wave-back-h: calc(var(--rider-wave-band) * 0.8);
@@ -3100,6 +3102,9 @@
   position: relative;
   overflow: hidden;
   isolation: isolate;
+  gap: 10px;
+  padding: 8px 14px !important;
+  border-radius: 16px 16px 0 0 !important;
   border-left: 5px solid #F2A900 !important;
   color: #fff !important;
   background-color: var(--nb-blue, #2F5FCF) !important;
@@ -3115,7 +3120,8 @@
 .rider-prof .section-header::after,
 .rider-prof .exp-card .section-header::after,
 .rider-prof .rt-head::after,
-.rt-wrap .rt-head::after {
+.rt-wrap .rt-head::after,
+.rider-prof .nb-wave-banner::after {
   content: "";
   position: absolute;
   left: 0;
@@ -3154,8 +3160,12 @@
 .rider-prof .rider-mhdr .rider-htt b,
 .rider-prof .rider-docs-title,
 .rider-prof .section-header h5,
-.rider-prof .exp-card .section-header h5 {
+.rider-prof .exp-card .section-header h5,
+.rider-prof .nb-wave-banner__title,
+.rider-prof .rt-ttl h1 {
   color: #fff !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
 }
 
 .rider-prof .card > .card-header .rider-htt span,

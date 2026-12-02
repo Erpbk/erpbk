@@ -130,7 +130,7 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
     flex-wrap: wrap;
   }
   .rider-prof .rider-visa-card .nb-wave-banner__stat {
-    min-width: 118px;
+    min-width: 72px;
   }
   .rider-prof .rider-visa-card .rider-visa-bar {
     align-items: center;

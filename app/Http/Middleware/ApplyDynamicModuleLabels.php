@@ -61,11 +61,35 @@ class ApplyDynamicModuleLabels
         $defaults = config('menu_labels.defaults', []);
         $currentLabels = Settings::getMenuLabels();
 
-        $replacements = [];
+        // Group keys that share the same default text (e.g. "Payments" used by payments + payments_sent).
+        $keysByDefault = [];
         foreach ($defaults as $key => $defaultLabel) {
-            $newLabel = trim((string) ($currentLabels[$key] ?? ''));
             $defaultLabel = trim((string) $defaultLabel);
-            if ($defaultLabel === '' || $newLabel === '' || $newLabel === $defaultLabel) {
+            if ($defaultLabel === '') {
+                continue;
+            }
+            $keysByDefault[$defaultLabel][] = (string) $key;
+        }
+
+        $replacements = [];
+        foreach ($keysByDefault as $defaultLabel => $keys) {
+            $customLabels = [];
+            foreach ($keys as $key) {
+                $newLabel = trim((string) ($currentLabels[$key] ?? $defaultLabel));
+                if ($newLabel === '') {
+                    $newLabel = $defaultLabel;
+                }
+                $customLabels[$newLabel] = true;
+            }
+
+            // Shared defaults (e.g. "Payments") must all agree on one custom value,
+            // otherwise strtr() would rewrite unrelated menu items (Riders → Payment Out).
+            if (count($customLabels) !== 1) {
+                continue;
+            }
+
+            $newLabel = array_key_first($customLabels);
+            if ($newLabel === null || $newLabel === $defaultLabel) {
                 continue;
             }
 

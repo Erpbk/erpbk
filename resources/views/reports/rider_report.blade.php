@@ -2,9 +2,10 @@
 @section('title','Rider Report')
 
 @push('third_party_stylesheets')
-<link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}">
-<link rel="stylesheet" href="{{ asset('css/employees-demo.css') }}">
-<link rel="stylesheet" href="{{ asset('css/rider-report-demo.css') }}?v={{ @filemtime(public_path('css/rider-report-demo.css')) ?: '1' }}">
+<link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}?v={{ @filemtime(public_path('css/riders-styles.css')) ?: time() }}">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
+<link rel="stylesheet" href="{{ asset('css/employees-demo.css') }}?v={{ @filemtime(public_path('css/employees-demo.css')) ?: time() }}">
+<link rel="stylesheet" href="{{ asset('css/rider-report-demo.css') }}?v={{ @filemtime(public_path('css/rider-report-demo.css')) ?: time() }}">
 @endpush
 
 @section('content')
@@ -28,6 +29,14 @@
     .rr-demo .bg-label-success { background-color: #dcfce7; color: #15803d; }
     .rr-demo .bg-label-danger { background-color: #fee2e2; color: #dc2626; }
     .rr-demo .bg-label-secondary { background-color: #eceff3; color: #6b7280; }
+    .rr-demo #totalsBar {
+        margin-bottom: 12px;
+        border-radius: 16px 16px 0 0;
+        border-bottom: 0;
+    }
+    .rr-demo #totalsBar .nb-wave-banner__stat { cursor: default; }
+    .rr-demo #totalsBar .nb-wave-banner__stat-value.pos { color: #bbf7d0 !important; }
+    .rr-demo #totalsBar .nb-wave-banner__stat-value.neg { color: #fecaca !important; }
 </style>
 
 <div class="loading-overlay" id="loading-overlay">
@@ -65,66 +74,93 @@ $tableColumns = [
 @endphp
 
 <div class="rr-demo">
-    <div class="rr-topbar">
-        <div class="rr-topbar-inner">
-            <strong>Rider Report</strong>
+    <div class="module-list rr-module-toolbar">
+        <div class="rl-toolbar">
+            <div class="rl-tb-left">
+                <div class="rl-dd">
+                    <button type="button" class="rl-btn" id="reportActionsBtn" aria-haspopup="true" aria-expanded="false">
+                        Actions
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                            <path d="m6 9 6 6 6-6" />
+                        </svg>
+                    </button>
+                    <div class="rl-menu" id="reportActionsDropdown" hidden role="menu">
+                        <div class="rl-menu-hd">
+                            <span class="rl-menu-hd-bar" aria-hidden="true"></span>
+                            <b>Report Actions</b>
+                        </div>
+                        <div class="rl-menu-body">
+                            <a role="menuitem" class="mi exportToExcel" href="javascript:void(0);">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+                                    <path d="M14 3v6h6M12 12v6M9 15l3 3 3-3" />
+                                </svg>
+                                <span><b>Export to Excel</b><small>Download report as Excel file</small></span>
+                            </a>
+                            <button type="button" role="menuitem" class="mi openColumnControlSidebar">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M4 6h16M4 12h16M4 18h16" />
+                                </svg>
+                                <span><b>Column Control</b><small>Show/hide table columns</small></span>
+                            </button>
+                        </div>
+                        <div class="rl-menu-ft">Rider Report · 2 actions</div>
+                    </div>
+                </div>
+            </div>
+            <div class="rl-tb-right">
+                <button type="button" class="rl-btn icon" id="copyBtn" title="Copy table" aria-label="Copy table">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <rect x="8" y="8" width="12" height="12" rx="2" />
+                        <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+                    </svg>
+                </button>
+                <input class="rl-search" type="search" id="quickSearch" name="quick_search" placeholder="Quick Search..." value="{{ request('quick_search') }}" aria-label="Quick search">
+                <button type="button" class="rl-btn openFilterSidebar" id="openFilterSidebar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="m20 20-3.5-3.5" />
+                    </svg>
+                    Filter
+                </button>
+            </div>
         </div>
     </div>
 
-    <section class="rr-stats" id="totalsBar">
-        <div class="rr-cards">
-            <div class="rr-card c-riders">
-                <div class="label">Riders</div>
-                <div class="value" id="sum_riders_count">0</div>
-                <div class="sub" id="sum_project_label">All Projects</div>
-            </div>
-            <div class="rr-card c-amount">
-                <div class="label">Total Amount</div>
-                <div class="value" id="sum_total_amount">0.00</div>
-                <div class="sub"></div>
-            </div>
-            <div class="rr-card c-ded">
-                <div class="label">Total Deductions</div>
-                <div class="value" id="sum_total_deductions">0.00</div>
-                <div class="sub"></div>
-            </div>
-            <div class="rr-card c-pay">
-                <div class="label">Payable</div>
-                <div class="value" id="sum_total_payable">0.00</div>
-                <div class="sub" id="sum_payable_split"></div>
-            </div>
-            <div class="rr-card c-paid">
-                <div class="label">Paid Amount</div>
-                <div class="value" id="sum_total_paid">0.00</div>
-                <div class="sub"></div>
-            </div>
-            <div class="rr-card c-bal">
-                <div class="label">Balance</div>
-                <div class="value" id="sum_total_balance">0.00</div>
-                <div class="sub" id="sum_balance_split"></div>
+    <div class="nb-wave-banner" id="totalsBar" aria-label="Rider report stats">
+        <div class="nb-wave-banner__brand">
+            <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-chart-bar"></i></div>
+            <div>
+                <h2 class="nb-wave-banner__title">Rider Report</h2>
+                <p class="nb-wave-banner__sub" id="sum_project_label">All Projects</p>
             </div>
         </div>
-    </section>
-
-    <div class="rr-toolbar">
-        <div class="rr-drop">
-            <button type="button" class="rr-btn" id="reportActionsBtn">Actions ▾</button>
-            <div class="rr-menu" id="reportActionsDropdown">
-                <a class="exportToExcel" href="javascript:void(0);">
-                    Export to Excel
-                    <small>Download report as Excel file</small>
-                </a>
-                <a class="openColumnControlSidebar" href="javascript:void(0);">
-                    Column Control
-                    <small>Show/hide table columns</small>
-                </a>
+        <div class="nb-wave-banner__stats">
+            <div class="nb-wave-banner__stat is-info" title="Riders in report">
+                <div class="nb-wave-banner__stat-value" id="sum_riders_count">0</div>
+                <div class="nb-wave-banner__stat-label">Riders</div>
+            </div>
+            <div class="nb-wave-banner__stat" title="Total amount">
+                <div class="nb-wave-banner__stat-value" id="sum_total_amount">0.00</div>
+                <div class="nb-wave-banner__stat-label">Total Amount</div>
+            </div>
+            <div class="nb-wave-banner__stat is-danger" title="Total deductions">
+                <div class="nb-wave-banner__stat-value" id="sum_total_deductions">0.00</div>
+                <div class="nb-wave-banner__stat-label">Deductions</div>
+            </div>
+            <div class="nb-wave-banner__stat is-warning" title="Payable">
+                <div class="nb-wave-banner__stat-value" id="sum_total_payable">0.00</div>
+                <div class="nb-wave-banner__stat-label">Payable</div>
+            </div>
+            <div class="nb-wave-banner__stat is-success" title="Paid amount">
+                <div class="nb-wave-banner__stat-value" id="sum_total_paid">0.00</div>
+                <div class="nb-wave-banner__stat-label">Paid</div>
+            </div>
+            <div class="nb-wave-banner__stat is-danger" title="Balance">
+                <div class="nb-wave-banner__stat-value" id="sum_total_balance">0.00</div>
+                <div class="nb-wave-banner__stat-label">Balance</div>
             </div>
         </div>
-        <button type="button" class="rr-btn icon" id="copyBtn" title="Copy table" aria-label="Copy table">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-        </button>
-        <input type="text" id="quickSearch" name="quick_search" placeholder="Quick Search..." value="{{ request('quick_search') }}" aria-label="Quick search">
-        <button type="button" class="rr-btn openFilterSidebar" id="openFilterSidebar">▾ Filters</button>
     </div>
 
     @include('components.column-control-panel', [
@@ -173,64 +209,88 @@ $tableColumns = [
 </div>
 
 <!-- Filter Sidebar -->
-<div id="filterSidebar" class="filter-sidebar" style="z-index: 1111;">
+<div id="filterOverlay" class="filter-overlay"></div>
+<div id="filterSidebar" class="filter-sidebar riders-filter-sidebar" style="z-index: 1111;">
     <div class="filter-header">
-        <div>
-            <h5>Filter Riders</h5>
-            <p class="rr-f-sub">Filter the report</p>
-        </div>
-        <button type="button" id="closeSidebar" aria-label="Close">&times;</button>
+        <div class="rider-htt"><b>Filter</b><span>Narrow the report</span></div>
+        <button type="button" class="btn-close" id="closeSidebar" aria-label="Close"></button>
     </div>
     <div class="filter-body" id="searchTopbody">
-        <form id="filterForm">
-            <div class="form-group">
-                <label for="rider_id">Rider</label>
-                {!! Form::select('rider_id', \App\Models\Riders::dropdown(), request('rider_id'), ['class' => 'form-control form-select select2', 'id' => 'rider_id']) !!}
+        <form id="filterForm" class="rider-form-layout" data-rfp-skip-lock="1">
+            <div class="rider-info-group">
+                <div class="card riders-filter-card">
+                    <div class="card-header">
+                        <div class="rider-htt"><b>Identity</b></div>
+                    </div>
+                    <div class="card-body">
+                        <div class="rider-info-fields">
+                            <div class="rider-info-field">
+                                <label for="rider_id">Rider</label>
+                                {!! Form::select('rider_id', \App\Models\Riders::dropdown(), request('rider_id'), ['class' => 'form-control form-select select2', 'id' => 'rider_id']) !!}
+                            </div>
+                            <div class="rider-info-field">
+                                <label for="designation">Designation</label>
+                                <select class="form-control form-select select2" id="designation" name="designation">
+                                    @php
+                                    $emiratedesignation = company_table('riders')->whereNotNull('designation')->where('designation', '!=', '')->select('designation')->distinct()->pluck('designation');
+                                    @endphp
+                                    <option value="" selected>Select</option>
+                                    @foreach($emiratedesignation as $des)
+                                    <option value="{{ $des }}" {{ request('designation') == $des ? 'selected' : '' }}>{{ $des }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <div class="form-group">
-                <label for="designation">Filter by Designation</label>
-                <select class="form-control form-select select2" id="designation" name="designation">
-                    @php
-                    $emiratedesignation = company_table('riders')->whereNotNull('designation')->where('designation', '!=', '')->select('designation')->distinct()->pluck('designation');
-                    @endphp
-                    <option value="" selected>Select</option>
-                    @foreach($emiratedesignation as $des)
-                    <option value="{{ $des }}" {{ request('designation') == $des ? 'selected' : '' }}>{{ $des }}</option>
-                    @endforeach
-                </select>
+
+            <div class="rider-info-group">
+                <div class="card riders-filter-card">
+                    <div class="card-header">
+                        <div class="rider-htt"><b>Assignment</b></div>
+                    </div>
+                    <div class="card-body">
+                        <div class="rider-info-fields">
+                            <div class="rider-info-field">
+                                <label for="customer_id">Project</label>
+                                {!! Form::select('customer_id', \App\Models\Customers::dropdown(), request('customer_id'), ['class' => 'form-control form-select select2', 'id' => 'customer_id']) !!}
+                            </div>
+                            <div class="rider-info-field">
+                                <label for="bike_assignment_status">Status</label>
+                                <select class="form-control form-select select2" id="bike_assignment_status" name="bike_assignment_status">
+                                    <option value="" selected>Select</option>
+                                    @foreach(($riderStatusFilterOptions ?? []) as $statusOption)
+                                    <option value="{{ $statusOption['value'] }}" {{ request('bike_assignment_status') == $statusOption['value'] ? 'selected' : '' }}>{{ $statusOption['label'] }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="rider-info-field">
+                                <label for="wps_status">WPS Status</label>
+                                <select class="form-control form-select select2" id="wps_status" name="wps_status">
+                                    <option value="" selected>Select</option>
+                                    <option value="WPS" {{ request('wps_status') == 'WPS' ? 'selected' : '' }}>WPS</option>
+                                    <option value="NON/WPS" {{ request('wps_status') == 'NON/WPS' ? 'selected' : '' }}>NON/WPS</option>
+                                </select>
+                            </div>
+                            <div class="rider-info-field">
+                                <label for="billing_month">Billing Month</label>
+                                <input type="month" id="billing_month" name="billing_month" value="{{ request('billing_month', date('Y-m')) }}" class="form-control" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <div class="form-group">
-                <label for="customer_id">Project</label>
-                {!! Form::select('customer_id', \App\Models\Customers::dropdown(), request('customer_id'), ['class' => 'form-control form-select select2', 'id' => 'customer_id']) !!}
+
+            <div class="riders-filter-ft">
+                <a href="{{ route('reports.rider_report') }}" class="rider-btn" id="clearFilterBtn">Reset</a>
+                <button type="button" class="rider-btn" id="applyFiltersBtn">
+                    <i class="ti ti-search"></i>Search
+                </button>
             </div>
-            <div class="form-group">
-                <label for="bike_assignment_status">Filter by Status</label>
-                <select class="form-control form-select select2" id="bike_assignment_status" name="bike_assignment_status">
-                    <option value="" selected>Select</option>
-                    @foreach(($riderStatusFilterOptions ?? []) as $statusOption)
-                    <option value="{{ $statusOption['value'] }}" {{ request('bike_assignment_status') == $statusOption['value'] ? 'selected' : '' }}>{{ $statusOption['label'] }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="form-group">
-                <label for="wps_status">Filter by WPS Status</label>
-                <select class="form-control form-select select2" id="wps_status" name="wps_status">
-                    <option value="" selected>Select</option>
-                    <option value="WPS" {{ request('wps_status') == 'WPS' ? 'selected' : '' }}>WPS</option>
-                    <option value="NON/WPS" {{ request('wps_status') == 'NON/WPS' ? 'selected' : '' }}>NON/WPS</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label for="billing_month">Billing Month</label>
-                <input type="month" id="billing_month" name="billing_month" value="{{ request('billing_month', date('Y-m')) }}" class="form-control" />
-            </div>
-            <button type="button" class="rr-apply" id="applyFiltersBtn">Apply Filters</button>
         </form>
     </div>
 </div>
-
-<!-- Filter Overlay -->
-<div id="filterOverlay" class="filter-overlay"></div>
 @endsection
 
 @push('page-scripts')
@@ -252,29 +312,41 @@ $tableColumns = [
             });
         });
 
-        // Action dropdown toggle
-        $('#reportActionsBtn').on('click', function(e) {
-            e.stopPropagation();
-            $('#reportActionsDropdown').toggleClass('show');
-        });
-
-        $(document).on('click', function(e) {
-            if (!$(e.target).closest('.rr-drop').length) {
-                $('#reportActionsDropdown').removeClass('show');
-            }
-        });
+        // Action dropdown toggle (same pattern as rider payments)
+        var reportActBtn = document.getElementById('reportActionsBtn');
+        var reportActMenu = document.getElementById('reportActionsDropdown');
+        var reportActDd = reportActBtn ? reportActBtn.closest('.rl-dd') : null;
+        if (reportActBtn && reportActMenu) {
+            reportActBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                var open = reportActMenu.hidden;
+                reportActMenu.hidden = !open;
+                reportActBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                reportActBtn.classList.toggle('is-open', open);
+                reportActDd?.classList.toggle('is-open', open);
+            });
+            document.addEventListener('click', function(e) {
+                if (reportActBtn.contains(e.target) || reportActMenu.contains(e.target)) return;
+                reportActMenu.hidden = true;
+                reportActBtn.setAttribute('aria-expanded', 'false');
+                reportActBtn.classList.remove('is-open');
+                reportActDd?.classList.remove('is-open');
+            });
+        }
 
         // Filter sidebar toggle
         $(document).on('click', '#openFilterSidebar, .openFilterSidebar', function(e) {
             e.preventDefault();
             $('#filterSidebar').addClass('open');
             $('#filterOverlay').addClass('show');
+            document.getElementById('openFilterSidebar')?.classList.add('is-open');
             return false;
         });
 
         $('#closeSidebar, #filterOverlay').on('click', function() {
             $('#filterSidebar').removeClass('open');
             $('#filterOverlay').removeClass('show');
+            document.getElementById('openFilterSidebar')?.classList.remove('is-open');
         });
 
         $('#applyFiltersBtn').on('click', function() {
@@ -575,6 +647,9 @@ $tableColumns = [
         const projectName = ($('#customer_id option:selected').text() || '').trim();
         const projectVal = $('#customer_id').val();
         $('#sum_project_label').text(projectVal ? projectName : 'All Projects');
+        if (window.NbWaveBanner && typeof window.NbWaveBanner.sanitizeStats === 'function') {
+            window.NbWaveBanner.sanitizeStats(document.getElementById('totalsBar') || document);
+        }
     }
 
     function get_data() {

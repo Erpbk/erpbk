@@ -9,17 +9,25 @@
     el._t = setTimeout(function () { el.classList.remove('show'); }, ms || 2200);
   }
 
-  // Operations menu
+  // Operations menu (same pattern as rider payments Actions)
   var opsBtn = document.getElementById('raOpsBtn');
   var opsMenu = document.getElementById('raOpsMenu');
+  var opsDd = opsBtn ? opsBtn.closest('.rl-dd') : null;
   if (opsBtn && opsMenu) {
     opsBtn.addEventListener('click', function (e) {
       e.stopPropagation();
-      opsMenu.classList.toggle('show');
-      opsBtn.setAttribute('aria-expanded', opsMenu.classList.contains('show') ? 'true' : 'false');
+      var open = opsMenu.hidden;
+      opsMenu.hidden = !open;
+      opsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      opsBtn.classList.toggle('is-open', open);
+      opsDd?.classList.toggle('is-open', open);
     });
     document.addEventListener('click', function (e) {
-      if (!e.target.closest('.ra-dd')) opsMenu.classList.remove('show');
+      if (opsBtn.contains(e.target) || opsMenu.contains(e.target)) return;
+      opsMenu.hidden = true;
+      opsBtn.setAttribute('aria-expanded', 'false');
+      opsBtn.classList.remove('is-open');
+      opsDd?.classList.remove('is-open');
     });
   }
 

@@ -1350,10 +1350,13 @@
 
 .rider-prof .rider-stat.is-on,
 .rider-prof button.rider-stat[aria-pressed="true"],
+.rider-prof .nb-wave-banner__stat.is-on,
 .rt-wrap .rt-stat[aria-pressed="true"] {
-  outline: 2px solid rgba(255, 255, 255, 0.85);
-  outline-offset: 1px;
-  filter: brightness(1.08);
+  border: 2px solid #fff !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55), 0 6px 16px rgba(10, 30, 100, .4);
+  filter: brightness(1.1);
+  outline: none;
+  z-index: 2;
 }
 
 .rider-prof .rider-mhdr .rider-stat b,

@@ -1048,13 +1048,31 @@ class AttendanceController extends Controller
         $todayLate = 0;
         $todayAbsent = 0;
         $todayUnmarked = 0;
+        $todayStatusByUser = null;
+        $hasTodayInWindow = in_array($todayKey, $dates, true);
+        if (! $hasTodayInWindow && $users->isNotEmpty()) {
+            $todayStatusByUser = Attendance::where('ref_type', $userType)
+                ->whereDate('date', $todayKey)
+                ->whereIn('ref_id', $users->pluck('id'))
+                ->get(['ref_id', 'status'])
+                ->keyBy('ref_id');
+        }
         foreach ($users as $user) {
-            $row = $user->attendance_data[$todayKey] ?? null;
-            if (! $row || empty($row['exists'])) {
-                $todayUnmarked++;
-                continue;
+            if ($todayStatusByUser !== null) {
+                $status = $todayStatusByUser[$user->id]->status ?? null;
+                if ($status === null || $status === '') {
+                    $todayUnmarked++;
+                    continue;
+                }
+            } else {
+                $row = $user->attendance_data[$todayKey] ?? null;
+                if (! $row || empty($row['exists'])) {
+                    $todayUnmarked++;
+                    continue;
+                }
+                $status = $row['status'] ?? '';
             }
-            match ($row['status'] ?? '') {
+            match ($status) {
                 'present' => $todayPresent++,
                 'late' => $todayLate++,
                 'absent' => $todayAbsent++,
@@ -1068,6 +1086,47 @@ class AttendanceController extends Controller
             'absent' => $todayAbsent,
             'unmarked' => $todayUnmarked,
         ];
+
+        $projectAttendanceCards = collect();
+        if ($userType === 'rider') {
+            $cardRiders = $this->getUsersForSummary('rider', 'all', null, $fleetSupervisor);
+            $todayAttByRider = $cardRiders->isEmpty()
+                ? collect()
+                : Attendance::where('ref_type', 'rider')
+                    ->whereDate('date', $todayKey)
+                    ->whereIn('ref_id', $cardRiders->pluck('id'))
+                    ->get(['ref_id', 'status'])
+                    ->keyBy('ref_id');
+            $projectNames = ($projects ?? collect())->keyBy('id');
+            $projectAttendanceCards = $cardRiders
+                ->groupBy(fn ($rider) => (int) ($rider->customer_id ?: 0))
+                ->map(function ($group, $customerId) use ($todayAttByRider, $projectNames, $projectId) {
+                    $present = 0;
+                    $absent = 0;
+                    foreach ($group as $rider) {
+                        $status = $todayAttByRider[$rider->id]->status ?? null;
+                        if (in_array($status, ['present', 'late', 'half day'], true)) {
+                            $present++;
+                        } elseif ($status === 'absent') {
+                            $absent++;
+                        }
+                    }
+                    $customerId = (int) $customerId;
+
+                    return [
+                        'id' => $customerId,
+                        'name' => $customerId > 0
+                            ? (string) ($projectNames[$customerId]->name ?? ('Project #' . $customerId))
+                            : 'Unassigned',
+                        'present' => $present,
+                        'absent' => $absent,
+                        'sel' => $projectId !== null && $projectId !== '' && (int) $projectId === $customerId,
+                    ];
+                })
+                ->filter(fn ($card) => $card['id'] > 0)
+                ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+                ->values();
+        }
 
         $importPeople = $filterUsers ?? $users;
         $openImport = $request->boolean('import');
@@ -1108,7 +1167,8 @@ class AttendanceController extends Controller
             'filterDate',
             'todayKpis',
             'branchTabs',
-            'selectedBranchId'
+            'selectedBranchId',
+            'projectAttendanceCards'
         ));
     }
 

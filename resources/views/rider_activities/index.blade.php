@@ -29,14 +29,15 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
   <div class="spinner-border text-primary" role="status"></div>
 </div>
 
-<div id="filterSidebar" class="filter-sidebar ra-filter-drawer" style="z-index: 1111;">
+<div id="filterOverlay" class="filter-overlay"></div>
+<div id="filterSidebar" class="filter-sidebar riders-filter-sidebar" style="z-index: 1111;">
     <div class="filter-header">
-      <h5>{{ $isAllTab ? 'Filter Rider Summary' : 'Filter Rider Activities' }}</h5>
-      <button type="button" class="btn-close" id="closeSidebar"></button>
+      <div class="rider-htt"><b>Filter</b><span>{{ $isAllTab ? 'Narrow the summary list' : 'Narrow the activities list' }}</span></div>
+      <button type="button" class="btn-close" id="closeSidebar" aria-label="Close"></button>
     </div>
     <div class="filter-body" id="searchTopbody">
       @if($isAllTab)
-      <form id="allFilterForm" action="{{ route('riderActivities.index') }}" method="GET">
+      <form id="allFilterForm" class="rider-form-layout" action="{{ route('riderActivities.index') }}" method="GET" data-rfp-skip-lock="1">
         <input type="hidden" name="tab" value="all">
         @if(request()->filled('rider_top_option_id'))
           <input type="hidden" name="rider_top_option_id" value="{{ request('rider_top_option_id') }}">
@@ -44,185 +45,206 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
         @if(request()->filled('insight_card'))
           <input type="hidden" name="insight_card" value="{{ request('insight_card') }}">
         @endif
-        <div class="row">
-          <div class="form-group col-md-12">
-            <label for="all_from_date">From Date</label>
-            <input type="date" name="from_date" id="all_from_date" class="form-control" value="{{ request('from_date') }}">
+
+        <div class="rider-info-group">
+          <div class="card riders-filter-card">
+            <div class="card-header"><div class="rider-htt"><b>Identity</b></div></div>
+            <div class="card-body">
+              <div class="rider-info-fields">
+                <div class="rider-info-field">
+                  <label for="all_rider_id">Rider</label>
+                  <select class="form-control form-select" id="all_rider_id" name="rider_id">
+                    <option value="">Select</option>
+                    @foreach($riders as $rider)
+                    @php
+                    $riderStatusLabel = \App\Models\Riders::employmentStatusDisplay($rider->status ?? null)['label'] ?? 'Active';
+                    $isInactiveRider = (int) ($rider->status ?? 1) !== 1;
+                    @endphp
+                    <option value="{{ $rider->id }}" {{ (string) request('rider_id') === (string) $rider->id ? 'selected' : '' }}>
+                      {{ $rider->name }}@if($isInactiveRider) ({{ $riderStatusLabel }})@endif
+                    </option>
+                    @endforeach
+                  </select>
+                </div>
+                <div class="rider-info-field">
+                  <label for="all_rider_status">Rider Status</label>
+                  <select class="form-control form-select" id="all_rider_status" name="rider_status">
+                    <option value="">All</option>
+                    <option value="active" {{ request('rider_status') == 'active' ? 'selected' : '' }}>Active</option>
+                    <option value="inactive" {{ request('rider_status') == 'inactive' ? 'selected' : '' }}>Inactive</option>
+                    <option value="vacation" {{ request('rider_status') == 'vacation' ? 'selected' : '' }}>Vacation</option>
+                    <option value="absconded" {{ request('rider_status') == 'absconded' ? 'selected' : '' }}>Absconded</option>
+                  </select>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="form-group col-md-12">
-            <label for="all_to_date">To Date</label>
-            <input type="date" name="to_date" id="all_to_date" class="form-control" value="{{ request('to_date') }}">
+        </div>
+
+        <div class="rider-info-group">
+          <div class="card riders-filter-card">
+            <div class="card-header"><div class="rider-htt"><b>Assignment</b></div></div>
+            <div class="card-body">
+              <div class="rider-info-fields">
+                <div class="rider-info-field">
+                  <label for="all_from_date">From Date</label>
+                  <input type="date" name="from_date" id="all_from_date" class="form-control" value="{{ request('from_date') }}">
+                </div>
+                <div class="rider-info-field">
+                  <label for="all_to_date">To Date</label>
+                  <input type="date" name="to_date" id="all_to_date" class="form-control" value="{{ request('to_date') }}">
+                </div>
+                <div class="rider-info-field">
+                  <label for="all_billing_month">Billing Month</label>
+                  <input type="month" name="billing_month" id="all_billing_month" class="form-control" value="{{ request('billing_month') }}">
+                </div>
+                <div class="rider-info-field">
+                  <label for="all_customer_id">Project</label>
+                  <select class="form-control form-select" id="all_customer_id" name="customer_id">
+                    <option value="">Select</option>
+                    @foreach($projects as $project)
+                    <option value="{{ $project->id }}" {{ (string) request('customer_id') === (string) $project->id ? 'selected' : '' }}>{{ $project->name }}</option>
+                    @endforeach
+                  </select>
+                </div>
+                <div class="rider-info-field">
+                  <label for="all_fleet_supervisor">Supervisor</label>
+                  <select class="form-control form-select" id="all_fleet_supervisor" name="fleet_supervisor">
+                    <option value="">Select</option>
+                    @foreach($fleetSupervisors as $supervisor)
+                    <option value="{{ $supervisor }}" {{ request('fleet_supervisor') == $supervisor ? 'selected' : '' }}>{{ $supervisor }}</option>
+                    @endforeach
+                  </select>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="form-group col-md-12">
-            <label for="all_billing_month">Billing Month</label>
-            <input type="month" name="billing_month" id="all_billing_month" class="form-control" value="{{ request('billing_month') }}">
-          </div>
-          <div class="form-group col-md-12">
-            <label for="all_customer_id">Project</label>
-            <select class="form-control" id="all_customer_id" name="customer_id">
-              <option value="">Select</option>
-              @foreach($projects as $project)
-              <option value="{{ $project->id }}" {{ (string) request('customer_id') === (string) $project->id ? 'selected' : '' }}>
-                {{ $project->name }}
-              </option>
-              @endforeach
-            </select>
-          </div>
-          <div class="form-group col-md-12">
-            <label for="all_fleet_supervisor">Fleet Supervisor</label>
-            <select class="form-control" id="all_fleet_supervisor" name="fleet_supervisor">
-              <option value="">Select</option>
-              @foreach($fleetSupervisors as $supervisor)
-              <option value="{{ $supervisor }}" {{ request('fleet_supervisor') == $supervisor ? 'selected' : '' }}>
-                {{ $supervisor }}
-              </option>
-              @endforeach
-            </select>
-          </div>
-          <div class="form-group col-md-12">
-            <label for="all_rider_status">Rider Status</label>
-            <select class="form-control" id="all_rider_status" name="rider_status">
-              <option value="">All</option>
-              <option value="active" {{ request('rider_status') == 'active' ? 'selected' : '' }}>Active</option>
-              <option value="inactive" {{ request('rider_status') == 'inactive' ? 'selected' : '' }}>Inactive</option>
-              <option value="vacation" {{ request('rider_status') == 'vacation' ? 'selected' : '' }}>Vacation</option>
-              <option value="absconded" {{ request('rider_status') == 'absconded' ? 'selected' : '' }}>Absconded</option>
-            </select>
-          </div>
-          <div class="form-group col-md-12">
-            <label for="all_rider_id">Rider</label>
-            <select class="form-control" id="all_rider_id" name="rider_id">
-              <option value="">Select</option>
-              @foreach($riders as $rider)
-              @php
-              $riderStatusLabel = \App\Models\Riders::employmentStatusDisplay($rider->status ?? null)['label'] ?? 'Active';
-              $isInactiveRider = (int) ($rider->status ?? 1) !== 1;
-              @endphp
-              <option value="{{ $rider->id }}" {{ (string) request('rider_id') === (string) $rider->id ? 'selected' : '' }}>
-                {{ $rider->name }}@if($isInactiveRider) ({{ $riderStatusLabel }})@endif
-              </option>
-              @endforeach
-            </select>
-          </div>
-          <div class="col-md-12 form-group ra-filter-ft">
-            <button type="submit" class="ra-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg> Filter Data</button>
-            <a href="{{ route('riderActivities.index', ['tab' => 'all']) }}" class="ra-btn ghost">Reset</a>
-          </div>
+        </div>
+
+        <div class="riders-filter-ft">
+          <a href="{{ route('riderActivities.index', ['tab' => 'all']) }}" class="rider-btn">Reset</a>
+          <button type="submit" class="rider-btn"><i class="ti ti-search"></i>Search</button>
         </div>
       </form>
       @else
-      <form id="filterForm" action="{{ route('riderActivities.index') }}" method="GET">
+      <form id="filterForm" class="rider-form-layout" action="{{ route('riderActivities.index') }}" method="GET" data-rfp-skip-lock="1">
         @if(request()->filled('rider_top_option_id'))
           <input type="hidden" name="rider_top_option_id" value="{{ request('rider_top_option_id') }}">
         @endif
         @if(request()->filled('insight_card'))
           <input type="hidden" name="insight_card" value="{{ request('insight_card') }}">
         @endif
-        <div class="row">
-          <div class="form-group col-md-12">
-            <label for="rider_id">Filter by Rider ID</label>
-            <select class="form-control" id="id" name="id">
-              <option value="" selected>Select</option>
-              @foreach($riders as $rider)
-              <option value="{{ $rider->rider_id }}" {{ request('id') == $rider->rider_id ? 'selected' : '' }}>
-                {{ $rider->rider_id }}
-              </option>
-              @endforeach
-            </select>
-          </div>
 
-          <div class="form-group col-md-12">
-            <label for="rider_id">Filter by Rider</label>
-            <select class="form-control" id="rider_id" name="rider_id">
-              <option value="" selected>Select</option>
-              @foreach($riders as $rider)
-              @php
-              $riderStatusLabel = \App\Models\Riders::employmentStatusDisplay($rider->status ?? null)['label'] ?? 'Active';
-              $isInactiveRider = (int) ($rider->status ?? 1) !== 1;
-              @endphp
-              <option value="{{ $rider->id }}" {{ request('rider_id') == $rider->id ? 'selected' : '' }}>
-                {{ $rider->name }}@if($isInactiveRider) ({{ $riderStatusLabel }})@endif
-              </option>
-              @endforeach
-            </select>
+        <div class="rider-info-group">
+          <div class="card riders-filter-card">
+            <div class="card-header"><div class="rider-htt"><b>Identity</b></div></div>
+            <div class="card-body">
+              <div class="rider-info-fields">
+                <div class="rider-info-field">
+                  <label for="id">Rider ID</label>
+                  <select class="form-control form-select" id="id" name="id">
+                    <option value="" selected>Select</option>
+                    @foreach($riders as $rider)
+                    <option value="{{ $rider->rider_id }}" {{ request('id') == $rider->rider_id ? 'selected' : '' }}>{{ $rider->rider_id }}</option>
+                    @endforeach
+                  </select>
+                </div>
+                <div class="rider-info-field">
+                  <label for="rider_id">Rider</label>
+                  <select class="form-control form-select" id="rider_id" name="rider_id">
+                    <option value="" selected>Select</option>
+                    @foreach($riders as $rider)
+                    @php
+                    $riderStatusLabel = \App\Models\Riders::employmentStatusDisplay($rider->status ?? null)['label'] ?? 'Active';
+                    $isInactiveRider = (int) ($rider->status ?? 1) !== 1;
+                    @endphp
+                    <option value="{{ $rider->id }}" {{ request('rider_id') == $rider->id ? 'selected' : '' }}>
+                      {{ $rider->name }}@if($isInactiveRider) ({{ $riderStatusLabel }})@endif
+                    </option>
+                    @endforeach
+                  </select>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="form-group col-md-12">
-            <label for="from_date_range">From Date</label>
-            <select class="form-control" id="from_date_range" name="from_date_range">
-              <option value="" selected>Select</option>
-              <option value="Today" {{ request('from_date_range') == 'Today' ? 'selected' : '' }}>Today</option>
-              <option value="Yesterday" {{ request('from_date_range') == 'Yesterday' ? 'selected' : '' }}>Yesterday</option>
-              <option value="Last 7 Days" {{ request('from_date_range') == 'Last 7 Days' ? 'selected' : '' }}>Last 7 Days</option>
-              <option value="Last 30 Days" {{ request('from_date_range') == 'Last 30 Days' ? 'selected' : '' }}>Last 30 Days</option>
-              <option value="Last 90 Days" {{ request('from_date_range') == 'Last 90 Days' ? 'selected' : '' }}>Last 90 Days</option>
-            </select>
-          </div>
-          <div class="form-group col-md-12">
-            <label for="from_date">From Date</label>
-            <input type="date" name="from_date" class="form-control" value="{{ request('from_date') }}">
-          </div>
+        </div>
 
-          <div class="form-group col-md-12">
-            <label for="to_date">To Date</label>
-            <input type="date" name="to_date" class="form-control" value="{{ request('to_date') }}">
+        <div class="rider-info-group">
+          <div class="card riders-filter-card">
+            <div class="card-header"><div class="rider-htt"><b>Assignment</b></div></div>
+            <div class="card-body">
+              <div class="rider-info-fields">
+                <div class="rider-info-field">
+                  <label for="from_date_range">Date Range</label>
+                  <select class="form-control form-select" id="from_date_range" name="from_date_range">
+                    <option value="" selected>Select</option>
+                    <option value="Today" {{ request('from_date_range') == 'Today' ? 'selected' : '' }}>Today</option>
+                    <option value="Yesterday" {{ request('from_date_range') == 'Yesterday' ? 'selected' : '' }}>Yesterday</option>
+                    <option value="Last 7 Days" {{ request('from_date_range') == 'Last 7 Days' ? 'selected' : '' }}>Last 7 Days</option>
+                    <option value="Last 30 Days" {{ request('from_date_range') == 'Last 30 Days' ? 'selected' : '' }}>Last 30 Days</option>
+                    <option value="Last 90 Days" {{ request('from_date_range') == 'Last 90 Days' ? 'selected' : '' }}>Last 90 Days</option>
+                  </select>
+                </div>
+                <div class="rider-info-field">
+                  <label for="from_date">From Date</label>
+                  <input type="date" name="from_date" id="from_date" class="form-control" value="{{ request('from_date') }}">
+                </div>
+                <div class="rider-info-field">
+                  <label for="to_date">To Date</label>
+                  <input type="date" name="to_date" id="to_date" class="form-control" value="{{ request('to_date') }}">
+                </div>
+                <div class="rider-info-field">
+                  <label for="billing_month">Billing Month</label>
+                  <input type="month" name="billing_month" id="billing_month" class="form-control" value="{{ request('billing_month') }}">
+                </div>
+                <div class="rider-info-field">
+                  <label for="customer_id">Project</label>
+                  <select class="form-control form-select" id="customer_id" name="customer_id">
+                    <option value="" selected>Select</option>
+                    @foreach($projects as $project)
+                    <option value="{{ $project->id }}" {{ (string) request('customer_id') === (string) $project->id ? 'selected' : '' }}>{{ $project->name }}</option>
+                    @endforeach
+                  </select>
+                </div>
+                <div class="rider-info-field">
+                  <label for="valid_day">Valid Day</label>
+                  <select class="form-control form-select" id="valid_day" name="valid_day">
+                    <option value="" selected>All</option>
+                    <option value="Yes" {{ request('valid_day') == 'Yes' ? 'selected' : '' }}>Valid</option>
+                    <option value="No" {{ request('valid_day') == 'No' ? 'selected' : '' }}>Invalid</option>
+                    <option value="Off" {{ request('valid_day') == 'Off' ? 'selected' : '' }}>Off</option>
+                  </select>
+                </div>
+                <div class="rider-info-field">
+                  <label for="fleet_supervisor">Supervisor</label>
+                  <select class="form-control form-select" id="fleet_supervisor" name="fleet_supervisor">
+                    <option value="" selected>Select</option>
+                    @foreach($fleetSupervisors as $supervisor)
+                    <option value="{{ $supervisor }}" {{ request('fleet_supervisor') == $supervisor ? 'selected' : '' }}>{{ $supervisor }}</option>
+                    @endforeach
+                  </select>
+                </div>
+                <div class="rider-info-field">
+                  <label for="bike_assignment_status">Status</label>
+                  <select class="form-control form-select" id="bike_assignment_status" name="bike_assignment_status">
+                    <option value="" selected>Select</option>
+                    <option value="Active" {{ request('bike_assignment_status') == 'Active' ? 'selected' : '' }}>Active</option>
+                    <option value="Inactive" {{ request('bike_assignment_status') == 'Inactive' ? 'selected' : '' }}>Inactive</option>
+                  </select>
+                </div>
+              </div>
+            </div>
           </div>
+        </div>
 
-          <div class="form-group col-md-12">
-            <label for="billing_month">Billing Month</label>
-            <input type="month" name="billing_month" class="form-control" value="{{ request('billing_month') }}">
-          </div>
-
-          <div class="form-group col-md-12">
-            <label for="customer_id">Filter by Project</label>
-            <select class="form-control" id="customer_id" name="customer_id">
-              <option value="" selected>Select</option>
-              @foreach($projects as $project)
-              <option value="{{ $project->id }}" {{ (string) request('customer_id') === (string) $project->id ? 'selected' : '' }}>
-                {{ $project->name }}
-              </option>
-              @endforeach
-            </select>
-          </div>
-
-          <div class="form-group col-md-12">
-            <label for="valid_day">Filter by Valid Day</label>
-            <select class="form-control" id="valid_day" name="valid_day">
-              <option value="" selected>All</option>
-              <option value="Yes" {{ request('valid_day') == 'Yes' ? 'selected' : '' }}>Valid</option>
-              <option value="No" {{ request('valid_day') == 'No' ? 'selected' : '' }}>Invalid</option>
-              <option value="Off" {{ request('valid_day') == 'Off' ? 'selected' : '' }}>Off</option>
-            </select>
-          </div>
-
-          <div class="form-group col-md-12">
-            <label for="fleet_supervisor">Filter by Fleet Supervisor</label>
-            <select class="form-control" id="fleet_supervisor" name="fleet_supervisor">
-              <option value="" selected>Select</option>
-              @foreach($fleetSupervisors as $supervisor)
-              <option value="{{ $supervisor }}" {{ request('fleet_supervisor') == $supervisor ? 'selected' : '' }}>
-                {{ $supervisor }}
-              </option>
-              @endforeach
-            </select>
-          </div>
-          <div class="form-group col-md-12">
-            <label for="bike_assignment_status">Filter by Status</label>
-            <select class="form-control " id="bike_assignment_status" name="bike_assignment_status">
-              <option value="" selected>Select</option>
-              <option value="Active" {{ request('bike_assignment_status') == 'Active' ? 'selected' : '' }}>Active</option>
-              <option value="Inactive" {{ request('bike_assignment_status') == 'Inactive' ? 'selected' : '' }}>Inactive</option>
-            </select>
-          </div>
-          <div class="col-md-12 form-group ra-filter-ft">
-            <button type="submit" class="ra-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg> Filter Data</button>
-            <a href="{{ route('riderActivities.index') }}" class="ra-btn ghost">Reset</a>
-          </div>
+        <div class="riders-filter-ft">
+          <a href="{{ route('riderActivities.index') }}" class="rider-btn">Reset</a>
+          <button type="submit" class="rider-btn"><i class="ti ti-search"></i>Search</button>
         </div>
       </form>
       @endif
     </div>
 </div>
-<div id="filterOverlay" class="filter-overlay"></div>
 
 <div class="ra-demo" id="riderActivitiesDemo">
   <div class="ra-wrap">
@@ -430,25 +452,19 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
       }
     });
 
-    // Filter sidebar functionality - open on hover
-    $(document).on('mouseenter', '#openFilterSidebar, .openFilterSidebar', function(e) {
+    // Filter sidebar — click only (same as riders list)
+    $(document).on('click', '#openFilterSidebar, .openFilterSidebar, #raFilterBtn', function(e) {
       e.preventDefault();
       $('#filterSidebar').addClass('open');
       $('#filterOverlay').addClass('show');
-      return false;
-    });
-
-    // Keep the original click handler for mobile devices
-    $(document).on('click', '#openFilterSidebar, .openFilterSidebar', function(e) {
-      e.preventDefault();
-      $('#filterSidebar').addClass('open');
-      $('#filterOverlay').addClass('show');
+      document.getElementById('raFilterBtn')?.classList.add('is-open');
       return false;
     });
 
     $('#closeSidebar, #filterOverlay').on('click', function() {
       $('#filterSidebar').removeClass('open');
       $('#filterOverlay').removeClass('show');
+      document.getElementById('raFilterBtn')?.classList.remove('is-open');
     });
 
     @unless($isAllTab)
@@ -458,6 +474,7 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
       $('#loading-overlay').show();
       $('#filterSidebar').removeClass('open');
       $('#filterOverlay').removeClass('show');
+      document.getElementById('raFilterBtn')?.classList.remove('is-open');
 
       const loaderStartTime = Date.now();
 

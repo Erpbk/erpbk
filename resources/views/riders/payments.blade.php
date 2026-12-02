@@ -236,16 +236,21 @@ $payActCount = count($payOutVisibleTypes) + ($canImport ? 1 : 0);
     $(document).ready(function() {
       var btn = document.getElementById('payActBtn');
       var menu = document.getElementById('payActMenu');
+      var dd = btn ? btn.closest('.rl-dd') : null;
       if (btn && menu) {
         btn.addEventListener('click', function() {
           var open = menu.hidden;
           menu.hidden = !open;
           btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          btn.classList.toggle('is-open', open);
+          dd?.classList.toggle('is-open', open);
         });
         document.addEventListener('click', function(e) {
           if (btn.contains(e.target) || menu.contains(e.target)) return;
           menu.hidden = true;
           btn.setAttribute('aria-expanded', 'false');
+          btn.classList.remove('is-open');
+          dd?.classList.remove('is-open');
         });
       }
 
@@ -261,12 +266,14 @@ $payActCount = count($payOutVisibleTypes) + ($canImport ? 1 : 0);
         e.preventDefault();
         $('#filterSidebar').addClass('open');
         $('#filterOverlay').addClass('show');
+        document.getElementById('filterBtn')?.classList.add('is-open');
       });
 
       $(document).on('click', '#closeSidebar, #filterOverlay', function(e) {
         e.preventDefault();
         $('#filterSidebar').removeClass('open');
         $('#filterOverlay').removeClass('show');
+        document.getElementById('filterBtn')?.classList.remove('is-open');
       });
 
       $('#filterForm').on('submit', function(e) {

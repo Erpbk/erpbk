@@ -18,6 +18,7 @@
   padding: 8px 14px;
   border-radius: 16px 16px 0 0;
   border: 0;
+  border-bottom: 0;
   border-left: 5px solid var(--nb-wave-accent);
   overflow: hidden;
   isolation: isolate;
@@ -29,6 +30,13 @@
     var(--nb-blue2, #4A84E8) 100%
   );
   box-sizing: border-box;
+}
+
+/* Space between toolbar buttons and wave banner */
+.rl-toolbar + .nb-wave-banner,
+.rr-module-toolbar + .nb-wave-banner,
+.module-list .rl-toolbar + .nb-wave-banner {
+  margin-top: 14px;
 }
 
 .nb-wave-banner--sm {
@@ -335,10 +343,14 @@ a.nb-wave-banner__stat:hover,
   color: #fff;
 }
 
-.nb-wave-banner__stat.is-on {
-  outline: 2px solid rgba(255, 255, 255, 0.85);
-  outline-offset: 1px;
-  filter: brightness(1.08);
+.nb-wave-banner__stat.is-on,
+button.nb-wave-banner__stat.is-on,
+a.nb-wave-banner__stat.is-on {
+  border: 2px solid #fff !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55), 0 6px 16px rgba(10, 30, 100, .4);
+  filter: brightness(1.1);
+  outline: none;
+  z-index: 2;
 }
 
 .nb-wave-banner__stat-value {
@@ -350,6 +362,18 @@ a.nb-wave-banner__stat:hover,
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Wave banner / matching header stats: numbers only — no currency symbol / icon image */
+.nb-wave-banner__stat-value .app-currency-icon,
+.nb-wave-banner__stat-value img.app-currency-icon,
+.nb-wave-banner__stat-value img,
+.rider-prof .rider-stat .app-currency-icon,
+.rider-prof .rider-stat img.app-currency-icon,
+.rider-prof .rider-stat img,
+.rt-wrap .rt-stat .app-currency-icon,
+.rt-wrap .rt-stat img {
+  display: none !important;
 }
 
 .nb-wave-banner__stat-label {

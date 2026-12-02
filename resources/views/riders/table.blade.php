@@ -37,10 +37,37 @@ $ajaxFragment = $ajaxFragment ?? false;
          @php $key = $col['data'] ?? ($col['key'] ?? null); @endphp
          @switch($key)
          @case('name')
+         @php
+         $imageName = trim((string) ($r->image_name ?? ''));
+         $photoUrl = ($imageName !== '' && ! in_array(strtolower($imageName), ['default.png', 'default.jpg'], true))
+            ? (storage_url('profile/' . $imageName) ?: null)
+            : null;
+         $initials = collect(preg_split('/\s+/', trim((string) ($r->name ?? ''))))
+            ->filter()
+            ->take(2)
+            ->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))
+            ->implode('');
+         $initials = $initials !== '' ? $initials : 'R';
+         @endphp
          <td class="name text-start">
-            <button type="button" class="rl-star{{ $isFav ? ' on' : '' }}" data-fav="{{ $r->id }}" aria-label="{{ $isFav ? 'Remove from' : 'Add to' }} favorites">★</button>
-            <a href="{{ safe_route('riders.show', ['rider' => $r->id], 'riders/{id}') }}">{{ $r->name }}</a>
-            @include('delete_requests._pending_badge', ['model' => $r])
+            <div class="rl-nmw">
+               <button type="button" class="rl-star{{ $isFav ? ' on' : '' }}" data-fav="{{ $r->id }}" aria-label="{{ $isFav ? 'Remove from' : 'Add to' }} favorites">★</button>
+               <div class="rl-av" data-ini="{{ $initials }}">
+                  <span class="rl-av-ini">{{ $initials }}</span>
+                  @if($photoUrl)
+                  <img src="{{ $photoUrl }}" alt="" loading="lazy"
+                       onload="this.parentElement.classList.add('has-img')"
+                       onerror="this.remove()">
+                  @endif
+               </div>
+               <a href="{{ safe_route('riders.show', ['rider' => $r->id], 'riders/{id}') }}"
+                  class="emp-name-link"
+                  data-hv-id="{{ $r->rider_id }}"
+                  data-hv-name="{{ $r->name }}"
+                  data-hv-photo="{{ $photoUrl ?? '' }}"
+                  data-hv-initials="{{ $initials }}">{{ $r->name }}</a>
+               @include('delete_requests._pending_badge', ['model' => $r])
+            </div>
          </td>
          @break
          @case('contact_number')

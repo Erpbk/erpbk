@@ -567,7 +567,7 @@
     });
   }
 
-  // Ticker: CSS transform animation (rlTicker). JS only for drag / wheel / click.
+  // Ticker: CSS auto-scroll; cursor/wheel drag slides left–right.
   const tk = document.getElementById('rlTicker');
   const track = document.getElementById('rlTrack');
   if (tk && track && track.querySelector('.rl-card[data-status-id]')) {
@@ -593,38 +593,45 @@
       track.style.transform = 'translate3d(' + wrapX(x) + 'px,0,0)';
     };
     const enterManual = () => {
-      if (reduce) return;
       baseX = readX();
       tk.classList.add('is-manual');
       applyX(baseX);
     };
     const exitManual = () => {
       tk.classList.remove('is-manual', 'dragging');
-      track.style.removeProperty('transform');
+      if (!reduce) track.style.removeProperty('transform');
     };
 
     tk.addEventListener('mouseleave', () => {
-      down = false;
+      if (down) return;
       if (!reduce) exitManual();
     });
     tk.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       down = true;
       moved = false;
       sx = e.clientX;
       enterManual();
       baseX = readX();
       tk.classList.add('dragging');
+      try { tk.setPointerCapture(e.pointerId); } catch (err) {}
     });
-    window.addEventListener('pointermove', e => {
+    tk.addEventListener('pointermove', e => {
       if (!down) return;
       const dx = e.clientX - sx;
       if (Math.abs(dx) > 4) moved = true;
       applyX(baseX + dx);
     });
-    window.addEventListener('pointerup', () => {
+    const endDrag = e => {
+      if (!down) return;
       down = false;
       tk.classList.remove('dragging');
-    });
+      try {
+        if (e && e.pointerId != null) tk.releasePointerCapture(e.pointerId);
+      } catch (err) {}
+    };
+    tk.addEventListener('pointerup', endDrag);
+    tk.addEventListener('pointercancel', endDrag);
     tk.addEventListener('wheel', e => {
       e.preventDefault();
       enterManual();

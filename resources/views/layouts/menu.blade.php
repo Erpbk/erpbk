@@ -72,30 +72,30 @@ $homeLink = $isAdminLogin
   {{-- Child links moved to shared in-page nav tabs (Loans / Upcoming Installments / Interest Summary)
   <ul class="menu-sub">
     <li class="menu-item {{ Route::is('loans.index') || Route::is('loans.show') || Route::is('loans.edit') ? 'active' : '' }}">
-      <a href="{{ route('loans.index') }}" class="menu-link">
-        @include('layouts.partials.module_menu_icon', ['key' => 'loans_list'])
-        <div>{{ $menuLabels['loans_list'] ?? 'Loans' }}</div>
-      </a>
-    </li>
-    <li class="menu-item {{ Route::is('loans.upcomingInstallments') ? 'active' : '' }}">
-      <a href="{{ route('loans.upcomingInstallments') }}" class="menu-link">
-        @include('layouts.partials.module_menu_icon', ['key' => 'loans_upcoming_installments'])
-        <div>{{ $menuLabels['loans_upcoming_installments'] ?? 'Upcoming Installments' }}</div>
-      </a>
-    </li>
-  </ul>
-  --}}
+  <a href="{{ route('loans.index') }}" class="menu-link">
+    @include('layouts.partials.module_menu_icon', ['key' => 'loans_list'])
+    <div>{{ $menuLabels['loans_list'] ?? 'Loans' }}</div>
+  </a>
+</li>
+<li class="menu-item {{ Route::is('loans.upcomingInstallments') ? 'active' : '' }}">
+  <a href="{{ route('loans.upcomingInstallments') }}" class="menu-link">
+    @include('layouts.partials.module_menu_icon', ['key' => 'loans_upcoming_installments'])
+    <div>{{ $menuLabels['loans_upcoming_installments'] ?? 'Upcoming Installments' }}</div>
+  </a>
+</li>
+</ul>
+--}}
 </li>
 @endcan
 @endif
 @if(\App\Support\CompanyModuleVisibility::enabled('employees'))
 @canany([
-  'employees_employee_view',
-  'employees_attendance_view',
-  'employees_invoice_view',
-  'employees_payments_view',
-  'employees_payments_create',
-  'employees_payment_view',
+'employees_employee_view',
+'employees_attendance_view',
+'employees_invoice_view',
+'employees_payments_view',
+'employees_payments_create',
+'employees_payment_view',
 ])
 <li class="menu-item {{ Route::is('employees.*') || Route::is('employee.payment') ? 'open' : '' }} {{ (Route::is('attendance.*') && request('ref_type') === 'employee') || (Route::is('attendance.summary') && request('user_type', 'employee') === 'employee') ? 'open' : '' }} {{ Route::is('employeeInvoices.*') ? 'open' : '' }}">
   <a href="javascript:void(0);" class="menu-link menu-toggle">
@@ -139,7 +139,7 @@ $homeLink = $isAdminLogin
     <li class="menu-item {{ Route::is('employee.payment') ? 'active' : '' }}">
       <a href="{{ route('employee.payment') }}" class="menu-link">
         @include('layouts.partials.module_menu_icon', ['key' => 'payments'])
-        <div>{{ $menuLabels['payments_sent'] ?? 'Payment Out Sent' }}</div>
+        <div>{{ $menuLabels['payments_sent'] ?? 'Payments' }}</div>
       </a>
     </li>
     @endcanany
@@ -299,7 +299,7 @@ $homeLink = $isAdminLogin
     <li class="menu-item {{ Route::is('rider.payments') ? 'active' : '' }}">
       <a href="{{ route('rider.payments') }}" class="menu-link">
         <i class="menu-icon tf-icons ti ti-wallet"></i>
-        <div>{{ $menuLabels['payments_sent'] ?? 'Payments Sent' }}</div>
+        <div>{{ $menuLabels['payments_sent'] ?? 'Payments' }}</div>
       </a>
     </li>
     @endcan
@@ -411,13 +411,13 @@ $homeLink = $isAdminLogin
 @if(\App\Support\CompanyModuleVisibility::enabled('sims'))
 @canany(['sims_sim_view', 'sims_invoices_view', 'sims_companies_view', 'sims_payments_view'])
 @php
-  $simsUrl = user_can('sims_sim_view')
-      ? route('sims.index')
-      : (user_can('sims_companies_view')
-          ? route('simCompanies.index')
-          : (user_can('sims_invoices_view')
-              ? route('simInvoices.index')
-              : route('sim.payments')));
+$simsUrl = user_can('sims_sim_view')
+? route('sims.index')
+: (user_can('sims_companies_view')
+? route('simCompanies.index')
+: (user_can('sims_invoices_view')
+? route('simInvoices.index')
+: route('sim.payments')));
 @endphp
 <li class="menu-item {{ Route::is('sims*') || Route::is('simInvoices*') || Route::is('simCompanies*') || Route::is('sim.payments') ? 'active' : '' }}">
   <a href="{{ $simsUrl }}" class="menu-link">
@@ -428,38 +428,38 @@ $homeLink = $isAdminLogin
   <ul class="menu-sub">
     @can('sims_sim_view')
     <li class="menu-item {{ Route::is('sims*') ? 'active' : '' }}">
-      <a href="{{ route('sims.index') }}" class="menu-link">
-        @include('layouts.partials.module_menu_icon', ['key' => 'sims'])
-        <div>{{ $menuLabels['sims'] ?? 'Sims' }}</div>
-      </a>
-    </li>
-    @endcan
-    @can('sims_companies_view')
-    <li class="menu-item {{ Route::is('simCompanies*') ? 'active' : '' }}">
-      <a href="{{ route('simCompanies.index') }}" class="menu-link">
-        @include('layouts.partials.module_menu_icon', ['key' => 'sim_companies'])
-        <div>{{ $menuLabels['sim_companies'] ?? 'SIM Companies' }}</div>
-      </a>
-    </li>
-    @endcan
-    @can('sims_invoices_view')
-    <li class="menu-item {{ Route::is('simInvoices*') ? 'active' : '' }}">
-      <a href="{{ route('simInvoices.index') }}" class="menu-link">
-        @include('layouts.partials.module_menu_icon', ['key' => 'sim_invoices'])
-        <div>SIM Invoices</div>
-      </a>
-    </li>
-    @endcan
-    @can('sims_payments_view')
-    <li class="menu-item {{ Route::is('sim.payments') ? 'active' : '' }}">
-      <a href="{{ route('sim.payments') }}" class="menu-link">
-        @include('layouts.partials.module_menu_icon', ['key' => 'payments'])
-        <div>{{ $menuLabels['sim_payments'] ?? 'Payments Sent' }}</div>
-      </a>
-    </li>
-    @endcan
-  </ul>
-  --}}
+  <a href="{{ route('sims.index') }}" class="menu-link">
+    @include('layouts.partials.module_menu_icon', ['key' => 'sims'])
+    <div>{{ $menuLabels['sims'] ?? 'Sims' }}</div>
+  </a>
+</li>
+@endcan
+@can('sims_companies_view')
+<li class="menu-item {{ Route::is('simCompanies*') ? 'active' : '' }}">
+  <a href="{{ route('simCompanies.index') }}" class="menu-link">
+    @include('layouts.partials.module_menu_icon', ['key' => 'sim_companies'])
+    <div>{{ $menuLabels['sim_companies'] ?? 'SIM Companies' }}</div>
+  </a>
+</li>
+@endcan
+@can('sims_invoices_view')
+<li class="menu-item {{ Route::is('simInvoices*') ? 'active' : '' }}">
+  <a href="{{ route('simInvoices.index') }}" class="menu-link">
+    @include('layouts.partials.module_menu_icon', ['key' => 'sim_invoices'])
+    <div>SIM Invoices</div>
+  </a>
+</li>
+@endcan
+@can('sims_payments_view')
+<li class="menu-item {{ Route::is('sim.payments') ? 'active' : '' }}">
+  <a href="{{ route('sim.payments') }}" class="menu-link">
+    @include('layouts.partials.module_menu_icon', ['key' => 'payments'])
+    <div>{{ $menuLabels['sim_payments'] ?? 'Payments' }}</div>
+  </a>
+</li>
+@endcan
+</ul>
+--}}
 </li>
 @endcanany
 @endif
@@ -474,28 +474,28 @@ $homeLink = $isAdminLogin
   <ul class="menu-sub">
     @can('fuel_cards_card_view')
     <li class="menu-item {{ Route::is('fuelCards*') ? 'active' : '' }}">
-      <a href="{{ route('fuelCards.index') }}" class="menu-link">
-        <div>{{ $menuLabels['fuel_card_list'] ?? 'Card List' }}</div>
-      </a>
-    </li>
-    @endcan
-    @can('fuel_cards_transactions_view')
-    <li class="menu-item {{ Route::is('fuel_data*') ? 'active' : '' }}">
-      <a href="{{ route('fuel_data.index') }}" class="menu-link">
-        <div>{{ $menuLabels['fuel_data'] ?? 'Fuel Transactions' }}</div>
-      </a>
-    </li>
-    @endcan
-    @can('fuel_cards_companies_view')
-    <li class="menu-item {{ Route::is('fuelCompanies*') ? 'active' : '' }}">
-      <a href="{{ route('fuelCompanies.index') }}" class="menu-link">
-        @include('layouts.partials.module_menu_icon', ['key' => 'fuel_companies'])
-        <div>{{ $menuLabels['fuel_companies'] ?? 'Fuel Companies' }}</div>
-      </a>
-    </li>
-    @endcan
-  </ul>
-  --}}
+  <a href="{{ route('fuelCards.index') }}" class="menu-link">
+    <div>{{ $menuLabels['fuel_card_list'] ?? 'Card List' }}</div>
+  </a>
+</li>
+@endcan
+@can('fuel_cards_transactions_view')
+<li class="menu-item {{ Route::is('fuel_data*') ? 'active' : '' }}">
+  <a href="{{ route('fuel_data.index') }}" class="menu-link">
+    <div>{{ $menuLabels['fuel_data'] ?? 'Fuel Transactions' }}</div>
+  </a>
+</li>
+@endcan
+@can('fuel_cards_companies_view')
+<li class="menu-item {{ Route::is('fuelCompanies*') ? 'active' : '' }}">
+  <a href="{{ route('fuelCompanies.index') }}" class="menu-link">
+    @include('layouts.partials.module_menu_icon', ['key' => 'fuel_companies'])
+    <div>{{ $menuLabels['fuel_companies'] ?? 'Fuel Companies' }}</div>
+  </a>
+</li>
+@endcan
+</ul>
+--}}
 </li>
 @endcanany
 @endif
@@ -511,20 +511,20 @@ $homeLink = $isAdminLogin
   <ul class="menu-sub">
     @can('rta_fines_unpaid_view')
     <li class="menu-item {{ Route::is('rtaFines.tickets') ? 'active' : '' }}">
-      <a href="{{ route('rtaFines.tickets') }}" class="menu-link">
-        <div>{{ $menuLabels['rta_fines_unpaid'] ?? 'Unpaid' }}</div>
-      </a>
-    </li>
-    @endcan
-    @can('rta_fines_paid_view')
-    <li class="menu-item {{ Route::is('rtaFines.paid') ? 'active' : '' }}">
-      <a href="{{ route('rtaFines.paid') }}" class="menu-link">
-        <div>{{ $menuLabels['rta_fines_paid'] ?? 'Paid' }}</div>
-      </a>
-    </li>
-    @endcan
-  </ul>
-  --}}
+  <a href="{{ route('rtaFines.tickets') }}" class="menu-link">
+    <div>{{ $menuLabels['rta_fines_unpaid'] ?? 'Unpaid' }}</div>
+  </a>
+</li>
+@endcan
+@can('rta_fines_paid_view')
+<li class="menu-item {{ Route::is('rtaFines.paid') ? 'active' : '' }}">
+  <a href="{{ route('rtaFines.paid') }}" class="menu-link">
+    <div>{{ $menuLabels['rta_fines_paid'] ?? 'Paid' }}</div>
+  </a>
+</li>
+@endcan
+</ul>
+--}}
 </li>
 @endcanany
 @endif
@@ -651,7 +651,7 @@ $homeLink = $isAdminLogin
     <li class="menu-item {{ Route::is('leasingCompanies.payment') ? 'active' : '' }}">
       <a href="{{ route('leasingCompanies.payment') }}" class="menu-link ">
         @include('layouts.partials.module_menu_icon', ['key' => 'leasing_payment'])
-        <div>{{ $menuLabels['leasing_payment'] ?? 'Payments sent' }}</div>
+        <div>{{ $menuLabels['leasing_payment'] ?? 'Payments' }}</div>
       </a>
     </li>
     @endcan
@@ -735,7 +735,7 @@ $homeLink = $isAdminLogin
 
     <li class="menu-item {{ Route::is('supplier.payments') ? 'active' : '' }}">
       <a href="{{ route('supplier.payments') }}" class="menu-link">
-        <div>{{ $menuLabels['supplier_payments'] ?? 'Payments Sent' }}</div>
+        <div>{{ $menuLabels['supplier_payments'] ?? 'Payments' }}</div>
       </a>
     </li>
 

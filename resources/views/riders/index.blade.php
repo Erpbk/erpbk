@@ -26,8 +26,9 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
 @push('third_party_stylesheets')
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
-<link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}">
 <link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
+<link rel="stylesheet" href="{{ asset('css/employees-demo.css') }}?v={{ @filemtime(public_path('css/employees-demo.css')) ?: time() }}">
+<link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}?v={{ @filemtime(public_path('css/riders-styles.css')) ?: time() }}">
 @endpush
 
 @section('content')
@@ -337,6 +338,7 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
 ])
 @include('riders.partials.import_modal')
 <div class="rl-toast" id="rlToast" hidden></div>
+<div class="emp-hv" id="riderHv" role="tooltip" aria-hidden="true"></div>
 @else
 <div class="card">
   <div class="card-body">
@@ -481,7 +483,7 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
         });
       }
 
-      // Ticker: CSS transform animation (rlTicker). JS only for drag / wheel / click.
+      // Ticker: CSS auto-scroll; cursor/wheel drag slides left–right.
       const tk = document.getElementById('rlTicker');
       const track = document.getElementById('rlTrack');
       if (tk && track && track.querySelector('.rl-card')) {
@@ -511,38 +513,46 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
           track.style.transform = 'translate3d(' + wrapX(x) + 'px,0,0)';
         };
         const enterManual = () => {
-          if (reduce) return;
+          // Capture animated position first, then kill CSS animation so inline transform wins
           baseX = readX();
           tk.classList.add('is-manual');
           applyX(baseX);
         };
         const exitManual = () => {
           tk.classList.remove('is-manual', 'dragging');
-          track.style.removeProperty('transform');
+          if (!reduce) track.style.removeProperty('transform');
         };
 
         tk.addEventListener('mouseleave', () => {
-          down = false;
+          if (down) return;
           if (!reduce) exitManual();
         });
         tk.addEventListener('pointerdown', e => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
           down = true;
           moved = false;
           sx = e.clientX;
           enterManual();
           baseX = readX();
           tk.classList.add('dragging');
+          try { tk.setPointerCapture(e.pointerId); } catch (err) {}
         });
-        window.addEventListener('pointermove', e => {
+        tk.addEventListener('pointermove', e => {
           if (!down) return;
           const dx = e.clientX - sx;
           if (Math.abs(dx) > 4) moved = true;
           applyX(baseX + dx);
         });
-        window.addEventListener('pointerup', () => {
+        const endDrag = e => {
+          if (!down) return;
           down = false;
           tk.classList.remove('dragging');
-        });
+          try {
+            if (e && e.pointerId != null) tk.releasePointerCapture(e.pointerId);
+          } catch (err) {}
+        };
+        tk.addEventListener('pointerup', endDrag);
+        tk.addEventListener('pointercancel', endDrag);
         tk.addEventListener('wheel', e => {
           e.preventDefault();
           enterManual();
@@ -1077,6 +1087,63 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
     });
   }
   }
+  })();
+
+  // Hover card (photo → ID → name), same as employees list
+  (function () {
+    const tip = document.getElementById('riderHv');
+    if (!tip) return;
+    let hideT;
+    const esc = (s) => String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+    const show = (a) => {
+      clearTimeout(hideT);
+      const photo = a.dataset.hvPhoto || '';
+      const initials = esc(a.dataset.hvInitials || '');
+      const av = photo
+        ? `<img class="ava" src="${esc(photo)}" alt="">`
+        : `<div class="ava ph">${initials}</div>`;
+      tip.innerHTML = `<div class="rider-hv-card">${av}<div class="rider-hv-meta"><span class="idpill">${esc(a.dataset.hvId || '')}</span><div class="nm">${esc(a.dataset.hvName || '')}</div></div></div>`;
+      const img = tip.querySelector('img.ava');
+      if (img) {
+        img.addEventListener('error', () => {
+          const ph = document.createElement('div');
+          ph.className = 'ava ph';
+          ph.textContent = a.dataset.hvInitials || '';
+          img.replaceWith(ph);
+        }, { once: true });
+      }
+      tip.classList.add('show');
+      tip.setAttribute('aria-hidden', 'false');
+      const r = a.getBoundingClientRect();
+      const tw = tip.offsetWidth || 176;
+      const th = tip.offsetHeight || 210;
+      let left = r.left;
+      let top = r.bottom + 8;
+      if (left + tw > window.innerWidth - 12) left = window.innerWidth - tw - 12;
+      if (top + th > window.innerHeight - 12) top = r.top - th - 8;
+      tip.style.left = Math.max(8, left) + 'px';
+      tip.style.top = Math.max(8, top) + 'px';
+    };
+    const hide = () => {
+      hideT = setTimeout(() => {
+        tip.classList.remove('show');
+        tip.setAttribute('aria-hidden', 'true');
+      }, 120);
+    };
+    document.addEventListener('mouseover', (e) => {
+      const a = e.target.closest('#ridersListDemo .emp-name-link');
+      if (a) show(a);
+    });
+    document.addEventListener('mouseout', (e) => {
+      const a = e.target.closest('#ridersListDemo .emp-name-link');
+      if (a && !e.relatedTarget?.closest?.('.emp-hv')) hide();
+    });
+    tip.addEventListener('mouseenter', () => clearTimeout(hideT));
+    tip.addEventListener('mouseleave', hide);
   })();
 </script>
 @endsection

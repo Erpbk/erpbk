@@ -1,5 +1,5 @@
 @extends('layouts.app', ['hideModuleTopBarSlider' => true])
-@section('title', 'Payment Out Sent')
+@section('title', 'Payments')
 @push('third_party_stylesheets')
 <style>
     .table-responsive {
@@ -76,12 +76,12 @@ $banks = $banks ?? \App\Models\Banks::active()->get();
 </div>
 @php
 $canSeeRiderPaymentsPage = \App\Support\RiderVoucherPermissions::canAny('PAY', ['view', 'create'])
-    || \App\Support\RiderVoucherPermissions::canAny('IMPORT', ['view', 'create'])
-    || \App\Support\RiderVoucherPermissions::canAny('COD', ['view', 'create'])
-    || \App\Support\RiderVoucherPermissions::canAny('PN', ['view', 'create'])
-    || \App\Support\RiderVoucherPermissions::canAny('INC', ['view', 'create'])
-    || \App\Support\RiderVoucherPermissions::canAny('VC', ['view', 'create'])
-    || \App\Support\RiderVoucherPermissions::canAny('AL', ['view', 'create']);
+|| \App\Support\RiderVoucherPermissions::canAny('IMPORT', ['view', 'create'])
+|| \App\Support\RiderVoucherPermissions::canAny('COD', ['view', 'create'])
+|| \App\Support\RiderVoucherPermissions::canAny('PN', ['view', 'create'])
+|| \App\Support\RiderVoucherPermissions::canAny('INC', ['view', 'create'])
+|| \App\Support\RiderVoucherPermissions::canAny('VC', ['view', 'create'])
+|| \App\Support\RiderVoucherPermissions::canAny('AL', ['view', 'create']);
 @endphp
 @if($canSeeRiderPaymentsPage)
 <section class="content-header">
@@ -155,39 +155,39 @@ $canSeeRiderPaymentsPage = \App\Support\RiderVoucherPermissions::canAny('PAY', [
                 <input type="text" id="quickSearch" name="quick_search" class="form-control" placeholder="Quick Search..." value="{{ request('quick_search') }}">
             </div>
             @php
-              $payOutVoucherCodes = ['PAY', 'COD', 'PN', 'INC', 'VC'];
-              $payOutActiveTypes = \App\Models\VoucherType::activeCodeLabelMapForModule('riders');
-              $payOutVisibleTypes = [];
-              foreach ($payOutVoucherCodes as $code) {
-                if (! isset($payOutActiveTypes[$code])) {
-                  continue;
-                }
-                if (\App\Support\RiderVoucherPermissions::can($code, 'create')) {
-                  $payOutVisibleTypes[$code] = $payOutActiveTypes[$code];
-                }
-              }
+            $payOutVoucherCodes = ['PAY', 'COD', 'PN', 'INC', 'VC'];
+            $payOutActiveTypes = \App\Models\VoucherType::activeCodeLabelMapForModule('riders');
+            $payOutVisibleTypes = [];
+            foreach ($payOutVoucherCodes as $code) {
+            if (! isset($payOutActiveTypes[$code])) {
+            continue;
+            }
+            if (\App\Support\RiderVoucherPermissions::can($code, 'create')) {
+            $payOutVisibleTypes[$code] = $payOutActiveTypes[$code];
+            }
+            }
             @endphp
             <div class="d-flex justify-content-end gap-2 align-items-center flex-wrap">
                 @if(!empty($payOutVisibleTypes) || \App\Support\RiderVoucherPermissions::can('IMPORT', 'create'))
                 <div class="dropdown">
-                  <button type="button" class="btn btn-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="ti ti-file-invoice"></i> Payment Actions
-                  </button>
-                  <ul class="dropdown-menu dropdown-menu-end" style="min-width: 280px;">
-                    @foreach($payOutVisibleTypes as $code => $label)
-                    @php
-                      $isPaymentVoucher = $code === 'PAY';
-                      $itemAction = $isPaymentVoucher
+                    <button type="button" class="btn btn-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="ti ti-file-invoice"></i> Payment Actions
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end" style="min-width: 280px;">
+                        @foreach($payOutVisibleTypes as $code => $label)
+                        @php
+                        $isPaymentVoucher = $code === 'PAY';
+                        $itemAction = $isPaymentVoucher
                         ? route('payments.create', array_filter([
-                            'invoice_type' => 'rider',
-                            'company_slug' => $__companySlug,
-                          ]))
+                        'invoice_type' => 'rider',
+                        'company_slug' => $__companySlug,
+                        ]))
                         : route('riders.voucher.create', array_filter([
-                            'type' => $code,
-                            'company_slug' => $__companySlug,
-                          ]));
-                      $itemTitle = $isPaymentVoucher ? 'Record Rider Payment' : $label;
-                      $itemDesc = match ($code) {
+                        'type' => $code,
+                        'company_slug' => $__companySlug,
+                        ]));
+                        $itemTitle = $isPaymentVoucher ? 'Record Rider Payment' : $label;
+                        $itemDesc = match ($code) {
                         'PAY' => 'Record payment against an unpaid rider invoice',
                         'COD' => 'Record a COD entry for a rider',
                         'PN' => 'Record a penalty entry for a rider',
@@ -195,33 +195,35 @@ $canSeeRiderPaymentsPage = \App\Support\RiderVoucherPermissions::canAny('PAY', [
                         'VC' => 'Record vendor charges for a rider',
                         'AL' => 'Record an advance loan for a rider',
                         default => 'Open ' . $label . ' voucher form',
-                      };
-                    @endphp
-                    <li>
-                      <a class="dropdown-item show-modal" href="javascript:void(0);"
-                         data-size="xl"
-                         data-title="{{ $itemTitle }}"
-                         data-action="{{ $itemAction }}">
-                        <div class="fw-semibold">{{ $isPaymentVoucher ? 'Salary Payment' : $label }}</div>
-                        <div class="small text-muted">{{ $itemDesc }}</div>
-                      </a>
-                    </li>
-                    @endforeach
-                    @if(\App\Support\RiderVoucherPermissions::can('IMPORT', 'create'))
-                    @if(!empty($payOutVisibleTypes))
-                    <li><hr class="dropdown-divider"></li>
-                    @endif
-                    <li>
-                      <a class="dropdown-item show-modal" href="javascript:void(0);"
-                         data-size="sm"
-                         data-title="Import Rider Vouchers"
-                         data-action="{{ route('riders.import_rider_vouchers', ['modal' => 1]) }}">
-                        <div class="fw-semibold">Import Vouchers</div>
-                        <div class="small text-muted">Import rider vouchers from Excel / CSV</div>
-                      </a>
-                    </li>
-                    @endif
-                  </ul>
+                        };
+                        @endphp
+                        <li>
+                            <a class="dropdown-item show-modal" href="javascript:void(0);"
+                                data-size="xl"
+                                data-title="{{ $itemTitle }}"
+                                data-action="{{ $itemAction }}">
+                                <div class="fw-semibold">{{ $isPaymentVoucher ? 'Salary Payment' : $label }}</div>
+                                <div class="small text-muted">{{ $itemDesc }}</div>
+                            </a>
+                        </li>
+                        @endforeach
+                        @if(\App\Support\RiderVoucherPermissions::can('IMPORT', 'create'))
+                        @if(!empty($payOutVisibleTypes))
+                        <li>
+                            <hr class="dropdown-divider">
+                        </li>
+                        @endif
+                        <li>
+                            <a class="dropdown-item show-modal" href="javascript:void(0);"
+                                data-size="sm"
+                                data-title="Import Rider Vouchers"
+                                data-action="{{ route('riders.import_rider_vouchers', ['modal' => 1]) }}">
+                                <div class="fw-semibold">Import Vouchers</div>
+                                <div class="small text-muted">Import rider vouchers from Excel / CSV</div>
+                            </a>
+                        </li>
+                        @endif
+                    </ul>
                 </div>
                 @endif
                 <button type="button" class="btn btn-primary btn-sm openFilterSidebar"><i class="fa fa-search"></i> Filter</button>

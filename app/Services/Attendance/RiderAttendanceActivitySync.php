@@ -25,20 +25,55 @@ class RiderAttendanceActivitySync
     /**
      * Mark or update rider attendance from imported / activity row data.
      *
+     * Activity rows with 0 login hours and 0 orders are "off" for activities
+     * insights only — they must not create/update an attendance mark (present/absent).
+     *
      * @param  array<string, int|float|null>  $metricData
      */
     public static function syncAttendanceFromActivity(
         Riders $rider,
         string $date,
         array $metricData,
-        string $status = 'present'
-    ): Attendance {
+        ?string $status = 'present'
+    ): ?Attendance {
+        $normalizedDate = self::normalizeDate($date);
+        $hours = array_key_exists('working_hours', $metricData)
+            ? (float) self::castMetricValue('working_hours', $metricData['working_hours'])
+            : null;
+        $orders = array_key_exists('total_orders', $metricData)
+            ? (int) self::castMetricValue('total_orders', $metricData['total_orders'])
+            : null;
+
+        // Explicit status from attendance import still applies; activity-metric sync skips off days.
+        $explicitStatus = $status !== null && $status !== ''
+            ? self::normalizeAttendanceStatus($status)
+            : null;
+        $isOffDay = ($hours !== null && $hours <= 0) && ($orders !== null && $orders <= 0);
+
+        if ($isOffDay && ($status === null || $status === '' || $explicitStatus === 'present')) {
+            // Clear a prior auto-synced present/absent-on-zero mark so the day stays unmarked.
+            Attendance::query()
+                ->where('ref_id', $rider->id)
+                ->where('ref_type', 'rider')
+                ->whereDate('date', $normalizedDate)
+                ->whereIn('status', ['present', 'absent'])
+                ->where(function ($q) {
+                    $q->where('working_hours', '<=', 0)->orWhereNull('working_hours');
+                })
+                ->where(function ($q) {
+                    $q->where('total_orders', '<=', 0)->orWhereNull('total_orders');
+                })
+                ->delete();
+
+            return null;
+        }
+
         $payload = [
             'ref_id' => $rider->id,
             'ref_type' => 'rider',
             'branch_id' => $rider->branch_id,
-            'date' => self::normalizeDate($date),
-            'status' => self::normalizeAttendanceStatus($status),
+            'date' => $normalizedDate,
+            'status' => $explicitStatus ?? 'present',
         ];
 
         foreach (self::RIDER_METRIC_KEYS as $key) {
@@ -52,7 +87,7 @@ class RiderAttendanceActivitySync
             [
                 'ref_id' => $rider->id,
                 'ref_type' => 'rider',
-                'date' => self::normalizeDate($date),
+                'date' => $normalizedDate,
             ],
             $payload
         );

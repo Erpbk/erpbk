@@ -1093,14 +1093,20 @@ class AttendanceController extends Controller
             $todayAttByRider = $cardRiders->isEmpty()
                 ? collect()
                 : Attendance::where('ref_type', 'rider')
-                    ->whereDate('date', $todayKey)
-                    ->whereIn('ref_id', $cardRiders->pluck('id'))
-                    ->get(['ref_id', 'status'])
-                    ->keyBy('ref_id');
+                ->whereDate('date', $todayKey)
+                ->whereIn('ref_id', $cardRiders->pluck('id'))
+                ->get(['ref_id', 'status'])
+                ->keyBy('ref_id');
             $projectNames = ($projects ?? collect())->keyBy('id');
             $projectAttendanceCards = $cardRiders
-                ->groupBy(fn ($rider) => (int) ($rider->customer_id ?: 0))
+                ->groupBy(fn($rider) => (int) ($rider->customer_id ?: 0))
                 ->map(function ($group, $customerId) use ($todayAttByRider, $projectNames, $projectId) {
+                    $customerId = (int) $customerId;
+                    // Skip orphan customer_ids (project deleted / not in Project module)
+                    if ($customerId <= 0 || ! $projectNames->has($customerId)) {
+                        return null;
+                    }
+
                     $present = 0;
                     $absent = 0;
                     foreach ($group as $rider) {
@@ -1111,19 +1117,16 @@ class AttendanceController extends Controller
                             $absent++;
                         }
                     }
-                    $customerId = (int) $customerId;
 
                     return [
                         'id' => $customerId,
-                        'name' => $customerId > 0
-                            ? (string) ($projectNames[$customerId]->name ?? ('Project #' . $customerId))
-                            : 'Unassigned',
+                        'name' => (string) $projectNames[$customerId]->name,
                         'present' => $present,
                         'absent' => $absent,
                         'sel' => $projectId !== null && $projectId !== '' && (int) $projectId === $customerId,
                     ];
                 })
-                ->filter(fn ($card) => $card['id'] > 0)
+                ->filter()
                 ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
                 ->values();
         }
@@ -1326,8 +1329,20 @@ class AttendanceController extends Controller
                 $riderQuery->where('fleet_supervisor', $fleetSupervisor);
             }
 
+            $riderCols = [
+                'id',
+                'name',
+                'rider_id',
+                'status',
+                'rider_status',
+                'image_name',
+                'branch_id',
+                'designation',
+                'customer_id',
+                'fleet_supervisor',
+            ];
             if ($userId === 'all') {
-                $users = $riderQuery->select('id', 'name', 'rider_id', 'status', 'branch_id', 'designation', 'customer_id', 'fleet_supervisor')
+                $users = $riderQuery->select($riderCols)
                     ->get()
                     ->map(function ($item) {
                         $item->type = 'rider';
@@ -1337,7 +1352,7 @@ class AttendanceController extends Controller
                     });
             } else {
                 $users = $riderQuery->where('id', $userId)
-                    ->select('id', 'name', 'rider_id', 'status', 'branch_id', 'designation', 'customer_id', 'fleet_supervisor')
+                    ->select($riderCols)
                     ->get()
                     ->map(function ($item) {
                         $item->type = 'rider';

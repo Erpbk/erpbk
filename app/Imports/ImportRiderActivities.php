@@ -391,8 +391,13 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
       $attendancePayload['rejected_orders'] = (int) ($this->columnValue($row, 'rejected_orders') ?? 0);
     }
 
+    // Sync attendance only when activity metrics are present.
+    // 0 hours + 0 orders = activity "off/absent" — must not mark attendance present/absent.
     if ($attendancePayload !== []) {
-      RiderAttendanceActivitySync::syncAttendanceFromActivity($rider, $date, $attendancePayload);
+      $hours = (float) ($attendancePayload['working_hours'] ?? 0);
+      $orders = (int) ($attendancePayload['total_orders'] ?? 0);
+      $status = ($hours > 0) ? 'present' : null;
+      RiderAttendanceActivitySync::syncAttendanceFromActivity($rider, $date, $attendancePayload, $status);
     }
 
     return $result;

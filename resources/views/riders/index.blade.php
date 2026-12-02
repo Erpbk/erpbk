@@ -487,6 +487,9 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
       const tk = document.getElementById('rlTicker');
       const track = document.getElementById('rlTrack');
       if (tk && track && track.querySelector('.rl-card')) {
+        if (window.RlTicker && typeof window.RlTicker.fill === 'function') {
+          window.RlTicker.fill(tk, track);
+        }
         let down = false,
           moved = false,
           sx = 0,
@@ -494,14 +497,25 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
           half = 0;
         const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-        const measure = () => { half = track.scrollWidth / 2; };
+        const measure = () => {
+          half = track.scrollWidth / 2;
+        };
         measure();
-        window.addEventListener('resize', measure);
+        window.addEventListener('resize', () => {
+          if (window.RlTicker && typeof window.RlTicker.fill === 'function') {
+            window.RlTicker.fill(tk, track);
+          }
+          measure();
+        });
 
         const readX = () => {
           const t = getComputedStyle(track).transform;
           if (!t || t === 'none') return 0;
-          try { return new DOMMatrixReadOnly(t).m41; } catch (err) { return 0; }
+          try {
+            return new DOMMatrixReadOnly(t).m41;
+          } catch (err) {
+            return 0;
+          }
         };
         const wrapX = (x) => {
           if (half <= 0) return x;
@@ -535,7 +549,9 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
           enterManual();
           baseX = readX();
           tk.classList.add('dragging');
-          try { tk.setPointerCapture(e.pointerId); } catch (err) {}
+          try {
+            tk.setPointerCapture(e.pointerId);
+          } catch (err) {}
         });
         tk.addEventListener('pointermove', e => {
           if (!down) return;
@@ -558,7 +574,9 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
           enterManual();
           baseX = wrapX(readX() - (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY));
           applyX(baseX);
-        }, { passive: false });
+        }, {
+          passive: false
+        });
         tk.addEventListener('click', e => {
           if (moved) {
             e.stopPropagation();
@@ -1090,7 +1108,7 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
   })();
 
   // Hover card (photo → ID → name), same as employees list
-  (function () {
+  (function() {
     const tip = document.getElementById('riderHv');
     if (!tip) return;
     let hideT;
@@ -1103,9 +1121,9 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
       clearTimeout(hideT);
       const photo = a.dataset.hvPhoto || '';
       const initials = esc(a.dataset.hvInitials || '');
-      const av = photo
-        ? `<img class="ava" src="${esc(photo)}" alt="">`
-        : `<div class="ava ph">${initials}</div>`;
+      const av = photo ?
+        `<img class="ava" src="${esc(photo)}" alt="">` :
+        `<div class="ava ph">${initials}</div>`;
       tip.innerHTML = `<div class="rider-hv-card">${av}<div class="rider-hv-meta"><span class="idpill">${esc(a.dataset.hvId || '')}</span><div class="nm">${esc(a.dataset.hvName || '')}</div></div></div>`;
       const img = tip.querySelector('img.ava');
       if (img) {
@@ -1114,7 +1132,9 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
           ph.className = 'ava ph';
           ph.textContent = a.dataset.hvInitials || '';
           img.replaceWith(ph);
-        }, { once: true });
+        }, {
+          once: true
+        });
       }
       tip.classList.add('show');
       tip.setAttribute('aria-hidden', 'false');

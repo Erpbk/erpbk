@@ -28,9 +28,19 @@
           default => 'Not marked',
       };
   };
-  $employmentLabel = function ($user) {
-      $st = strtolower((string) ($user->status ?? 'active'));
-      return str_contains($st, 'inactive') ? 'Inactive' : 'Active';
+  $employmentLabel = function ($user) use ($userType) {
+      if ($userType === 'rider') {
+          return \App\Models\Riders::currentStatusDisplay(
+              $user->status ?? null,
+              $user->rider_status ?? null
+          );
+      }
+      $st = strtolower(trim((string) ($user->status ?? 'active')));
+      if (in_array($st, ['0', '2', '3', 'inactive'], true) || str_contains($st, 'inactive')) {
+          return ['label' => 'Inactive', 'badge' => 'bg-label-secondary'];
+      }
+
+      return ['label' => 'Active', 'badge' => 'bg-label-success'];
   };
   $personLabel = $userType === 'rider' ? 'Rider' : 'Employee';
   $baseQuery = array_filter([
@@ -63,6 +73,7 @@
 @push('third_party_stylesheets')
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
+<link rel="stylesheet" href="{{ asset('css/employees-demo.css') }}?v={{ @filemtime(public_path('css/employees-demo.css')) ?: time() }}">
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}?v={{ @filemtime(public_path('css/riders-styles.css')) ?: time() }}">
 <link rel="stylesheet" href="{{ asset('css/attendance-demo.css') }}?v={{ @filemtime(public_path('css/attendance-demo.css')) ?: time() }}">
 <style>
@@ -152,13 +163,22 @@
     ['key' => 'unmarked', 'label' => 'Not Marked', 'n' => (int) ($todayKpis['unmarked'] ?? 0), 'class' => 'is-info'],
   ];
 @endphp
+@php
+  $favoriteIds = collect(auth()->user()->favorite_rider_ids ?? [])->map(fn ($id) => (int) $id)->all();
+  $toggleFavoriteBase = $userType === 'rider'
+    ? preg_replace('#/0$#', '', route('riders.toggleFavorite', ['id' => 0]))
+    : '';
+@endphp
 <div class="module-list att-demo"
      id="attDemo"
      data-upsert="{{ $attUpsertUrl }}"
      data-clear="{{ $attClearUrl }}"
      data-csrf="{{ csrf_token() }}"
      data-user-type="{{ $userType }}"
+     data-toggle-favorite="{{ $toggleFavoriteBase }}"
      data-users-url="{{ str_replace('___TYPE___', '__TYPE__', route('attendance.users', ['refType' => '___TYPE___'])) }}">
+
+  <div class="emp-hv" id="riderHv" role="tooltip" aria-hidden="true"></div>
 
   <div class="rl-wrap">
     @if($userType === 'rider' && $projectAttendanceCards->isNotEmpty())
@@ -247,6 +267,15 @@
           </svg>
           Attendance Report
         </a>
+        @if(($userType ?? 'employee') === 'rider')
+        <a class="rl-btn" href="{{ route('attendance.roster', array_filter(['project_id' => $projectId ?? null])) }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6" />
+          </svg>
+          Roster
+        </a>
+        @endif
         @if($selectedProjectName)
         <span class="rl-chip" id="attProjectChip">
           <span>{{ $selectedProjectName }}</span>
@@ -317,13 +346,13 @@
       </div>
 
       <div class="legend" aria-label="Status legend">
-        <span><i style="background:var(--p-bg);border:1px solid var(--p-bd)"></i>Present</span>
-        <span><i style="background:var(--l-bg);border:1px solid var(--l-bd)"></i>Late in</span>
-        <span><i style="background:var(--a-bg);border:1px solid var(--a-bd)"></i>Absent</span>
-        <span><i style="background:var(--v-bg);border:1px solid var(--v-bd)"></i>Leave</span>
-        <span><i style="background:var(--h-bg);border:1px solid var(--h-bd)"></i>Half day</span>
-        <span><i style="background:var(--w-bg);border:1px solid var(--w-bd)"></i>Weekend</span>
-        <span><i style="background:#fff;border:1px dashed #C3CAD8"></i>Not marked</span>
+        <span title="Present"><i style="background:var(--p-bg);border:1px solid var(--p-bd)"></i>Present</span>
+        <span title="Late in"><i style="background:var(--l-bg);border:1px solid var(--l-bd)"></i>Late</span>
+        <span title="Absent"><i style="background:var(--a-bg);border:1px solid var(--a-bd)"></i>Absent</span>
+        <span title="Leave"><i style="background:var(--v-bg);border:1px solid var(--v-bd)"></i>Leave</span>
+        <span title="Half day"><i style="background:var(--h-bg);border:1px solid var(--h-bd)"></i>Half</span>
+        <span title="Weekend"><i style="background:var(--w-bg);border:1px solid var(--w-bd)"></i>WE</span>
+        <span title="Not marked"><i style="background:#fff;border:1px dashed #C3CAD8"></i>Blank</span>
       </div>
 
       <div class="range" aria-label="Date window navigation">
@@ -369,29 +398,71 @@
         <tbody id="attBody">
           @forelse($users as $user)
             @php
-              $initials = collect(explode(' ', (string) $user->name))->map(fn ($p) => mb_substr($p, 0, 1))->take(2)->implode('');
+              $initials = collect(preg_split('/\s+/', trim((string) ($user->name ?? ''))))
+                ->filter()
+                ->take(2)
+                ->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))
+                ->implode('');
+              $initials = $initials !== '' ? $initials : ($userType === 'rider' ? 'R' : 'E');
+              $personCode = trim((string) ($userType === 'rider' ? ($user->rider_id ?? '') : ($user->employee_id ?? '')));
               $profileUrl = $userType === 'employee'
                 ? safe_route('employees.show', ['employee' => $user->id], 'employees/{id}')
                 : safe_route('riders.show', ['rider' => $user->id], 'riders/{id}');
               $empStatus = $employmentLabel($user);
-              $presentCount = (float) ($user->total_present ?? 0) + (0.5 * (float) ($user->total_halfday ?? 0));
-              // half day already counted in total_present in controller for late/half - use total_present as HTML "PRESENT"
+              $empLabel = (string) ($empStatus['label'] ?? 'Active');
+              $empIsActive = str_contains(strtolower($empLabel), 'active')
+                && ! str_contains(strtolower($empLabel), 'inactive');
               $presentCount = (int) ($user->total_present ?? 0);
+              $imageName = trim((string) ($user->image_name ?? ''));
+              $photoUrl = ($userType === 'rider' && $imageName !== '' && ! in_array(strtolower($imageName), ['default.png', 'default.jpg'], true))
+                ? (storage_url('profile/' . $imageName) ?: null)
+                : null;
+              $isFav = $userType === 'rider' && in_array((int) $user->id, $favoriteIds, true);
             @endphp
-            <tr data-name="{{ strtolower($user->name) }}" data-code="{{ strtolower($user->employee_id ?? $user->rider_id ?? '') }}">
+            <tr data-name="{{ strtolower($user->name) }}" data-code="{{ strtolower($personCode) }}">
               <td class="stick">
                 <div class="emp">
-                  <a class="av" href="{{ $profileUrl }}" title="Open profile">{{ strtoupper($initials) }}</a>
-                  <div>
-                    <a class="nm" href="{{ $profileUrl }}">{{ $user->name }}</a>
-                    <div class="sub">{{ trim(($user->designation ?? '') . ' · ' . ($user->employee_id ?? $user->rider_id ?? '')) }}</div>
-                  </div>
+                  @if($userType === 'rider')
+                  <button type="button"
+                          class="rl-star{{ $isFav ? ' on' : '' }}"
+                          data-fav="{{ $user->id }}"
+                          aria-label="{{ $isFav ? 'Remove from' : 'Add to' }} favorites">★</button>
+                  @endif
+                  <a class="av{{ $photoUrl ? ' has-img' : '' }}" href="{{ $profileUrl }}" title="Open profile">
+                    <span class="av-ini">{{ $initials }}</span>
+                    @if($photoUrl)
+                      <img src="{{ $photoUrl }}" alt="" loading="lazy"
+                           onload="this.parentElement.classList.add('has-img')"
+                           onerror="this.remove()">
+                    @endif
+                  </a>
+                  <a class="nm emp-name-link"
+                     href="{{ $profileUrl }}"
+                     data-hv-id="{{ $personCode }}"
+                     data-hv-name="{{ $user->name }}"
+                     data-hv-photo="{{ $photoUrl ?? '' }}"
+                     data-hv-initials="{{ $initials }}">
+                    @if($personCode !== '')
+                      <span class="id">{{ $personCode }}</span><span class="id-sep"> - </span>
+                    @endif
+                    {{ $user->name }}
+                  </a>
                 </div>
               </td>
               <td class="stc">
-                <span class="stpill" style="background:{{ $empStatus === 'Active' ? '#E7F6EC' : '#F3F4F7' }};color:{{ $empStatus === 'Active' ? '#17663A' : '#5B6478' }}">
-                  <i style="background:{{ $empStatus === 'Active' ? '#2E9E5B' : '#8A93A6' }}"></i>{{ $empStatus }}
-                </span>
+                @if($userType === 'rider')
+                  @include('riders._status_badges', [
+                    'employmentStatus' => data_get($user, 'status'),
+                    'optionText' => data_get($user, 'rider_status'),
+                    'statusDays' => data_get($user, 'employment_status_days'),
+                    'statusChangedAt' => data_get($user, 'last_employment_status_change_date'),
+                    'wrapperClass' => 'rl-status-wrap',
+                  ])
+                @else
+                  <span class="stpill" style="background:{{ $empIsActive ? '#E7F6EC' : '#F3F4F7' }};color:{{ $empIsActive ? '#17663A' : '#5B6478' }}">
+                    <i style="background:{{ $empIsActive ? '#2E9E5B' : '#8A93A6' }}"></i>{{ $empLabel }}
+                  </span>
+                @endif
               </td>
               @foreach($days as $day)
                 @php
@@ -692,11 +763,20 @@
   const tk = document.getElementById('rlTicker');
   const track = document.getElementById('rlTrack');
   if (tk && track && track.querySelector('.rl-card')) {
+    // Fill viewport with cloned cards so the slider never shows empty space
+    if (window.RlTicker && typeof window.RlTicker.fill === 'function') {
+      window.RlTicker.fill(tk, track);
+    }
     let down = false, moved = false, sx = 0, baseX = 0, half = 0;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const measure = () => { half = track.scrollWidth / 2; };
     measure();
-    window.addEventListener('resize', measure);
+    window.addEventListener('resize', () => {
+      if (window.RlTicker && typeof window.RlTicker.fill === 'function') {
+        window.RlTicker.fill(tk, track);
+      }
+      measure();
+    });
     const readX = () => {
       const t = getComputedStyle(track).transform;
       if (!t || t === 'none') return 0;
@@ -1069,7 +1149,97 @@
       toast(err.message || 'Error clearing');
     }
   });
+
+  // Favorites — same API as riders list (shared favorite_rider_ids)
+  const favBase = root.dataset.toggleFavorite || '';
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('#attDemo [data-fav]');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!favBase) return;
+    fetch(favBase + '/' + btn.dataset.fav, {
+      method: 'POST',
+      headers: {
+        'X-CSRF-TOKEN': csrf,
+        'X-Requested-With': 'XMLHttpRequest',
+        'Accept': 'application/json',
+      },
+      body: new URLSearchParams({ _token: csrf }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!data.success) {
+          toast(data.message || 'Could not update favorite');
+          return;
+        }
+        btn.classList.toggle('on', !!data.favorited);
+        btn.setAttribute('aria-label', data.favorited ? 'Remove from favorites' : 'Add to favorites');
+        toast(data.message || (data.favorited ? 'Added to favorites' : 'Removed from favorites'));
+      })
+      .catch(() => toast('Could not update favorite'));
+  });
+
+  // Name hover card (photo → ID → name), same as riders list
+  (function () {
+    const tip = document.getElementById('riderHv');
+    if (!tip) return;
+    let hideT;
+    const esc = (s) => String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+    const show = (a) => {
+      clearTimeout(hideT);
+      const photo = a.dataset.hvPhoto || '';
+      const initials = esc(a.dataset.hvInitials || '');
+      const av = photo
+        ? `<img class="ava" src="${esc(photo)}" alt="">`
+        : `<div class="ava ph">${initials}</div>`;
+      tip.innerHTML = `<div class="rider-hv-card">${av}<div class="rider-hv-meta"><span class="idpill">${esc(a.dataset.hvId || '')}</span><div class="nm">${esc(a.dataset.hvName || '')}</div></div></div>`;
+      const img = tip.querySelector('img.ava');
+      if (img) {
+        img.addEventListener('error', () => {
+          const ph = document.createElement('div');
+          ph.className = 'ava ph';
+          ph.textContent = a.dataset.hvInitials || '';
+          img.replaceWith(ph);
+        }, { once: true });
+      }
+      tip.classList.add('show');
+      tip.setAttribute('aria-hidden', 'false');
+      const r = a.getBoundingClientRect();
+      const tw = tip.offsetWidth || 176;
+      const th = tip.offsetHeight || 210;
+      let left = r.left;
+      let top = r.bottom + 8;
+      if (left + tw > window.innerWidth - 12) left = window.innerWidth - tw - 12;
+      if (top + th > window.innerHeight - 12) top = r.top - th - 8;
+      tip.style.left = Math.max(8, left) + 'px';
+      tip.style.top = Math.max(8, top) + 'px';
+    };
+    const hide = () => {
+      hideT = setTimeout(() => {
+        tip.classList.remove('show');
+        tip.setAttribute('aria-hidden', 'true');
+      }, 120);
+    };
+    document.addEventListener('mouseover', (e) => {
+      const a = e.target.closest('#attDemo .emp-name-link');
+      if (a) show(a);
+    });
+    document.addEventListener('mouseout', (e) => {
+      const a = e.target.closest('#attDemo .emp-name-link');
+      if (a && !e.relatedTarget?.closest?.('.emp-hv')) hide();
+    });
+    tip.addEventListener('mouseenter', () => clearTimeout(hideT));
+    tip.addEventListener('mouseleave', hide);
+  })();
 })();
+if (location.hash === '#roster' && @json(($userType ?? 'employee') === 'rider')) {
+  location.replace(@json(route('attendance.roster', array_filter(['project_id' => $projectId ?? null]))) + '#roster');
+}
 </script>
 @endpush
 @endcanany

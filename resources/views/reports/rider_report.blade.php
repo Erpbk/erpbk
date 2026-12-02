@@ -29,6 +29,13 @@
     .rr-demo .bg-label-success { background-color: #dcfce7; color: #15803d; }
     .rr-demo .bg-label-danger { background-color: #fee2e2; color: #dc2626; }
     .rr-demo .bg-label-secondary { background-color: #eceff3; color: #6b7280; }
+    /* Space between toolbar buttons and wave banner */
+    .rr-demo .rr-module-toolbar {
+        margin-bottom: 0;
+    }
+    .rr-demo .rr-module-toolbar + .nb-wave-stack {
+        margin-top: 16px !important;
+    }
     .rr-demo .nb-wave-stack > #totalsBar {
         margin: 0;
         border-radius: 16px 16px 0 0;

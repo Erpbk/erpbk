@@ -26,12 +26,15 @@
 
 @push('third_party_stylesheets')
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="{{ asset('css/attendance-demo.css') }}?v=20261103s2">
+<link rel="stylesheet" href="{{ asset('css/employees-demo.css') }}?v={{ @filemtime(public_path('css/employees-demo.css')) ?: time() }}">
+<link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}?v={{ @filemtime(public_path('css/riders-styles.css')) ?: time() }}">
+<link rel="stylesheet" href="{{ asset('css/attendance-demo.css') }}?v={{ @filemtime(public_path('css/attendance-demo.css')) ?: time() }}">
 @endpush
 
 @section('content')
 @canany(['employees_attendance_view', 'riders_attendance_view'])
 <div class="att-demo" id="attReportDemo">
+  <div class="emp-hv" id="riderHv" role="tooltip" aria-hidden="true"></div>
 
   <div class="tabrow">
     <div class="ptabs">
@@ -43,6 +46,12 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
         Attendance Report
       </a>
+      @if(($refType ?? 'employee') === 'rider')
+      <a class="ptab" href="{{ route('attendance.roster', array_filter(['project_id' => request('project_id')])) }}">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6"/></svg>
+        Roster
+      </a>
+      @endif
     </div>
     <div class="actions">
       @canany(['employees_attendance_create', 'riders_attendance_create'])
@@ -125,7 +134,7 @@
         <thead>
           <tr>
             <th class="l" style="cursor:default">#</th>
-            <th class="l sorting" data-k="name">Employee Name <span class="ar">⇅</span></th>
+            <th class="l sorting" data-k="name">Name <span class="ar">⇅</span></th>
             <th class="sorting" data-k="present">Present <span class="ar">⇅</span></th>
             <th class="sorting" data-k="late">Late <span class="ar">⇅</span></th>
             <th class="sorting" data-k="absent">Absent <span class="ar">⇅</span></th>
@@ -139,10 +148,17 @@
         <tbody id="reportBody">
           @forelse($personSheets as $i => $row)
             @php
-              $initials = collect(explode(' ', (string) $row['name']))->map(fn ($p) => mb_substr($p, 0, 1))->take(2)->implode('');
+              $initials = collect(preg_split('/\s+/', trim((string) ($row['name'] ?? ''))))
+                ->filter()
+                ->take(2)
+                ->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))
+                ->implode('');
+              $initials = $initials !== '' ? $initials : ($refType === 'rider' ? 'R' : 'E');
+              $personCode = trim((string) ($row['code'] ?? ''));
               $profileUrl = $row['ref_type'] === 'employee'
                 ? safe_route('employees.show', ['employee' => $row['ref_id']], 'employees/{id}')
                 : safe_route('riders.show', ['rider' => $row['ref_id']], 'riders/{id}');
+              $photoUrl = !empty($row['photo']) ? $row['photo'] : null;
               $pct = (int) ($row['pct'] ?? 0);
               $pctColor = $pct >= 85 ? '#1E8E4E' : ($pct >= 70 ? '#E59A1F' : '#D64535');
             @endphp
@@ -157,15 +173,26 @@
                 data-pct="{{ $pct }}">
               <td class="l" style="color:#8A93A6">{{ $i + 1 }}</td>
               <td class="l">
-                <div class="who">
-                  <a href="{{ $profileUrl }}" title="Open profile">
-                    @if(!empty($row['photo']))
-                      <img class="rav" src="{{ $row['photo'] }}" alt="">
-                    @else
-                      <span class="rav">{{ strtoupper($initials) }}</span>
+                <div class="emp">
+                  <a class="av{{ $photoUrl ? ' has-img' : '' }}" href="{{ $profileUrl }}" title="Open profile">
+                    <span class="av-ini">{{ $initials }}</span>
+                    @if($photoUrl)
+                      <img src="{{ $photoUrl }}" alt="" loading="lazy"
+                           onload="this.parentElement.classList.add('has-img')"
+                           onerror="this.remove()">
                     @endif
                   </a>
-                  <a href="{{ $profileUrl }}">{{ $row['name'] }}</a>
+                  <a class="nm emp-name-link"
+                     href="{{ $profileUrl }}"
+                     data-hv-id="{{ $personCode }}"
+                     data-hv-name="{{ $row['name'] }}"
+                     data-hv-photo="{{ $photoUrl ?? '' }}"
+                     data-hv-initials="{{ $initials }}">
+                    @if($personCode !== '')
+                      <span class="id">{{ $personCode }}</span><span class="id-sep"> - </span>
+                    @endif
+                    {{ $row['name'] }}
+                  </a>
                 </div>
               </td>
               <td>{!! $pill((int) $row['present'], '#E7F6EC', '#17663A') !!}</td>
@@ -808,6 +835,66 @@ $(document).ready(function() {
         renderSelectedUsers();
     });
 });
+
+// Name hover card (photo → ID → name), same as riders list
+(function () {
+  const tip = document.getElementById('riderHv');
+  if (!tip) return;
+  let hideT;
+  const esc = (s) => String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+  const show = (a) => {
+    clearTimeout(hideT);
+    const photo = a.dataset.hvPhoto || '';
+    const initials = esc(a.dataset.hvInitials || '');
+    const av = photo
+      ? `<img class="ava" src="${esc(photo)}" alt="">`
+      : `<div class="ava ph">${initials}</div>`;
+    tip.innerHTML = `<div class="rider-hv-card">${av}<div class="rider-hv-meta"><span class="idpill">${esc(a.dataset.hvId || '')}</span><div class="nm">${esc(a.dataset.hvName || '')}</div></div></div>`;
+    const img = tip.querySelector('img.ava');
+    if (img) {
+      img.addEventListener('error', () => {
+        const ph = document.createElement('div');
+        ph.className = 'ava ph';
+        ph.textContent = a.dataset.hvInitials || '';
+        img.replaceWith(ph);
+      }, { once: true });
+    }
+    tip.classList.add('show');
+    tip.setAttribute('aria-hidden', 'false');
+    const r = a.getBoundingClientRect();
+    const tw = tip.offsetWidth || 176;
+    const th = tip.offsetHeight || 210;
+    let left = r.left;
+    let top = r.bottom + 8;
+    if (left + tw > window.innerWidth - 12) left = window.innerWidth - tw - 12;
+    if (top + th > window.innerHeight - 12) top = r.top - th - 8;
+    tip.style.left = Math.max(8, left) + 'px';
+    tip.style.top = Math.max(8, top) + 'px';
+  };
+  const hide = () => {
+    hideT = setTimeout(() => {
+      tip.classList.remove('show');
+      tip.setAttribute('aria-hidden', 'true');
+    }, 120);
+  };
+  document.addEventListener('mouseover', (e) => {
+    const a = e.target.closest('#attReportDemo .emp-name-link');
+    if (a) show(a);
+  });
+  document.addEventListener('mouseout', (e) => {
+    const a = e.target.closest('#attReportDemo .emp-name-link');
+    if (a && !e.relatedTarget?.closest?.('.emp-hv')) hide();
+  });
+  tip.addEventListener('mouseenter', () => clearTimeout(hideT));
+  tip.addEventListener('mouseleave', hide);
+})();
+if (location.hash === '#roster' && @json(($refType ?? 'employee') === 'rider')) {
+  location.replace(@json(route('attendance.roster', array_filter(['project_id' => request('project_id')]))) + '#roster');
+}
 </script>
 @endpush
 @endcanany

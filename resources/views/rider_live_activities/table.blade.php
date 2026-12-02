@@ -1,8 +1,10 @@
+@php
+$favoriteIds = collect(auth()->user()->favorite_rider_ids ?? [])->map(fn ($id) => (int) $id)->all();
+@endphp
 <table class="table table-striped dataTable no-footer" id="dataTableBuilder">
    <thead class="text-center">
       <tr role="row">
          <th title="Date" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-sort="descending" aria-label="Date: activate to sort column ascending">Date</th>
-         <th title="ID" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="ID: activate to sort column ascending">ID</th>
          <th title="Name" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Name: activate to sort column ascending">Name</th>
          <th title="Fleet Supr" class="sorting_disabled" rowspan="1" colspan="1" aria-label="Fleet Supr">Fleet Supr</th>
          <th title="Project" class="sorting_disabled" rowspan="1" colspan="1" aria-label="Project">Project</th>
@@ -30,11 +32,9 @@
             <span>{{ $date->format('d M Y') }}</span>
             <small>{{ $date->format('l') }}</small>
          </td>
-         <td class="ra-id">{{ $r->d_rider_id }}</td>
-         <td class="text-left">
-            @if($rider)
+         <td class="text-left name">
             @php
-              $initials = collect(preg_split('/\s+/', trim((string) $rider->name)))
+              $initials = collect(preg_split('/\s+/', trim((string) ($rider->name ?? ''))))
                 ->filter()
                 ->take(2)
                 ->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))
@@ -44,9 +44,16 @@
               $photoUrl = ($imageName !== '' && ! in_array(strtolower($imageName), ['default.png', 'default.jpg'], true))
                 ? (storage_url('profile/' . $imageName) ?: null)
                 : null;
+              $personCode = trim((string) ($rider->rider_id ?? $r->d_rider_id ?? ''));
+              $isFav = $rider && in_array((int) $rider->id, $favoriteIds, true);
             @endphp
+            @if($rider)
             <div class="ra-nmw">
-              <div class="ra-av" data-ini="{{ $initials }}">
+              <button type="button"
+                      class="rl-star{{ $isFav ? ' on' : '' }}"
+                      data-fav="{{ $rider->id }}"
+                      aria-label="{{ $isFav ? 'Remove from' : 'Add to' }} favorites">★</button>
+              <div class="ra-av{{ $photoUrl ? ' has-img' : '' }}" data-ini="{{ $initials }}">
                 <span class="ra-av-ini">{{ $initials }}</span>
                 @if($photoUrl)
                   <img src="{{ $photoUrl }}" alt="" loading="lazy"
@@ -54,8 +61,20 @@
                        onerror="this.remove()">
                 @endif
               </div>
-              <a href="{{ route('rider.activities', $r->rider_id) }}">{{ $rider->name }}</a>
+              <a class="emp-name-link"
+                 href="{{ route('rider.activities', $r->rider_id) }}"
+                 data-hv-id="{{ $personCode }}"
+                 data-hv-name="{{ $rider->name }}"
+                 data-hv-photo="{{ $photoUrl ?? '' }}"
+                 data-hv-initials="{{ $initials }}">
+                @if($personCode !== '')
+                  <span class="id">{{ $personCode }}</span><span class="id-sep"> - </span>
+                @endif
+                {{ $rider->name }}
+              </a>
             </div>
+            @elseif($personCode !== '')
+              {{ $personCode }}
             @else
             -
             @endif

@@ -9,6 +9,7 @@
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeeInvoicesController;
+use App\Http\Controllers\RiderRosterController;
 
 // --- Employees ---
 Route::get('employees/payments', [EmployeeController::class, 'payment'])->name('employee.payment');
@@ -43,6 +44,15 @@ Route::get('attendance/import/template', [AttendanceController::class, 'importTe
 Route::post('attendance/upsert-mark', [AttendanceController::class, 'upsertMark'])->name('attendance.upsertMark');
 Route::post('attendance/clear-mark', [AttendanceController::class, 'clearMark'])->name('attendance.clearMark');
 Route::get('/attendance/create/{refType}', [AttendanceController::class, 'create'])->name('attendance.create');
+
+// Rider Roster must be registered before attendance/{attendance} resource show.
+Route::get('attendance/roster', [RiderRosterController::class, 'index'])->name('attendance.roster');
+Route::post('attendance/roster/cell', [RiderRosterController::class, 'updateCell'])->name('attendance.roster.cell');
+Route::post('attendance/roster/week-off', [RiderRosterController::class, 'updateWeekOff'])->name('attendance.roster.weekOff');
+Route::post('attendance/roster/favourite', [RiderRosterController::class, 'toggleFavourite'])->name('attendance.roster.favourite');
+Route::match(['get', 'post'], 'attendance/roster/import', [RiderRosterController::class, 'import'])->name('attendance.roster.import');
+Route::get('attendance/roster/import/template', [RiderRosterController::class, 'importTemplate'])->name('attendance.roster.import.template');
+
 Route::resource('attendance', AttendanceController::class)->except(['create']);
 Route::post('attendance/bulk-mark', [AttendanceController::class, 'bulkMark'])->name('attendance.bulk-mark');
 Route::get('attendance/users/{refType}', [AttendanceController::class, 'getUsers'])->name('attendance.users');

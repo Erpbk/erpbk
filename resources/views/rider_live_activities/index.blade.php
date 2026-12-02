@@ -160,33 +160,36 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
 </div>
 <div id="filterOverlay" class="filter-overlay"></div>
 
-<div class="ra-demo" id="riderLiveActivitiesDemo">
+@php
+  $toggleFavoriteBase = preg_replace('#/0$#', '', route('riders.toggleFavorite', ['id' => 0]));
+@endphp
+<div class="ra-demo" id="riderLiveActivitiesDemo"
+     data-toggle-favorite="{{ $toggleFavoriteBase }}"
+     data-csrf="{{ csrf_token() }}">
+  <div class="emp-hv" id="riderHv" role="tooltip" aria-hidden="true"></div>
   <div class="ra-wrap">
     @include('flash::message')
 
-    {{-- 1) Status + project cards (one line) --}}
-    @include('rider_activities.partials.project_ticker', [
-      'projectTicker' => $projectTicker,
-      'demoMode' => 'live',
-      'topBarSliderCategories' => $topBarSliderCategories,
-      'topBarOptionStats' => $topBarOptionStats,
-      'topBarConfig' => $topBarConfig,
-    ])
+    <div class="module-list">
+      @include('rider_activities.partials.project_ticker', [
+        'projectTicker' => $projectTicker,
+        'demoMode' => 'live',
+      ])
+    </div>
 
-    {{-- 3) Tabs --}}
-    @include('rider_activities.partials.demo_tabs', ['activeActivitiesTab' => 'live'])
+    <div class="module-list ra-module-toolbar">
+      @include('rider_activities.partials.demo_toolbar', [
+        'demoMode' => 'live',
+        'alertsCount' => $alertsCount,
+        'filterChips' => $filterChips,
+        'activeActivitiesTab' => 'live',
+      ])
+    </div>
 
-    {{-- 4) Toolbar --}}
-    @include('rider_activities.partials.demo_toolbar', [
-      'demoMode' => 'live',
-      'alertsCount' => $alertsCount,
-      'filterChips' => $filterChips,
-    ])
-
-    {{-- 5) Insight metric cards (static grid) --}}
     @include('rider_activities.partials.insight_cards', [
       'insightCards' => $insightCards,
       'demoMode' => 'live',
+      'projects' => $projects ?? collect(),
     ])
 
     <div class="ra-tbox" id="table-data">

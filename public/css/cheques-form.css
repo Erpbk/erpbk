@@ -304,43 +304,78 @@
 .chq-form .chq-foot {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
+  align-items: center;
+  gap: 10px;
   margin-top: 24px;
 }
 
-.chq-form .chq-bk {
-  background: #fff;
-  color: #1d4ed8;
-  border: 1px solid #1d4ed8;
-  border-radius: 6px;
-  font-weight: 500;
-  font-size: 16px;
-  height: 44px;
-  padding: 0 24px;
-  cursor: pointer;
-}
-
+/* Match module-list .rl-btn (index Actions) */
+.chq-form .chq-bk,
 .chq-form .chq-sv {
-  background: var(--chq-navy);
-  color: #fff;
-  border: 1px solid var(--chq-navy);
-  border-radius: 6px;
-  font-weight: 600;
-  font-size: 16px;
-  height: 44px;
-  padding: 0 24px;
+  position: relative;
+  height: auto;
+  min-height: 36px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
+  color: #2563EB;
+  border: 1px solid #93C5FD;
+  box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
+  padding: 7px 14px;
+  font: 700 13px 'Segoe UI', Calibri, Arial, Helvetica, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(31, 71, 136, 0.3);
+  white-space: nowrap;
+  text-decoration: none;
+  appearance: none;
+  -webkit-appearance: none;
+  transition:
+    background .2s ease,
+    border-color .2s ease,
+    color .2s ease,
+    box-shadow .2s ease,
+    transform .2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.chq-form .chq-bk::after,
+.chq-form .chq-sv::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -1px;
+  height: 9px;
+  border: 0;
+  border-bottom: 4px solid #2563EB;
+  border-left: 1.5px solid #2563EB;
+  border-right: 1.5px solid #2563EB;
+  border-radius: 0 0 10px 10px;
+  pointer-events: none;
+  transition: border-color .2s ease;
+}
+
+.chq-form .chq-bk:hover,
 .chq-form .chq-sv:hover {
+  background: #2563EB;
+  border-color: #2563EB;
   color: #fff;
-  filter: brightness(1.05);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(30, 75, 142, 0.22);
 }
 
-.chq-form .chq-bk:hover {
-  background: #eff6ff;
-  color: #1d4ed8;
+.chq-form .chq-bk:hover::after,
+.chq-form .chq-sv:hover::after {
+  border-bottom-color: #1D4ED8;
+  border-left-color: #1D4ED8;
+  border-right-color: #1D4ED8;
+}
+
+.chq-form .chq-bk:active,
+.chq-form .chq-sv:active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: 0 2px 8px rgba(30, 75, 142, 0.18);
 }
 
 .chq-form .form-control.is-invalid,

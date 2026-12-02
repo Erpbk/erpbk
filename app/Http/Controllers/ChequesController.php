@@ -168,9 +168,12 @@ class ChequesController extends Controller
             'status' => 'Status',
         ];
 
+        // Virtual / computed list columns (not physical cheques table fields).
+        $virtualColumns = ['party', 'voucher_id'];
+
         $columns = [];
         foreach ($preferred as $key => $fallbackTitle) {
-            if ($key !== 'party' && ! isset($chequeColumns[$key])) {
+            if (! in_array($key, $virtualColumns, true) && ! isset($chequeColumns[$key])) {
                 continue;
             }
 
@@ -478,8 +481,18 @@ class ChequesController extends Controller
     public function show($comapny_slug, $id)
     {
         \App\Support\ChequeClearEditGuard::markChequesModuleContext();
-        $cheque = Cheques::findOrFail($id);
-        return view('cheques.show', compact('cheque'));
+        $cheque = Cheques::with([
+            'payee',
+            'payer',
+            'bank',
+            'Created_by',
+            'Updated_by',
+            'chequeTopOption.category',
+        ])->findOrFail($id);
+
+        $document = app(\App\Services\Cheque\ChequeDocumentViewData::class)->build($cheque);
+
+        return view('cheques.show', $document);
     }
 
     public function setChequeTopOption(Request $request, $company_slug, $id)

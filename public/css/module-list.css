@@ -45,6 +45,18 @@
   gap: 14px;
 }
 
+/* Stat strip / wave banner sits flush on the table/card below (cancel wrap gap) */
+.module-list .rl-wrap > .nb-wave-banner + .chq-results,
+.module-list .rl-wrap > .nb-wave-banner + .rl-tbox {
+  margin-top: -14px;
+}
+
+.module-list .rl-wrap > .nb-wave-banner + .chq-results .rl-tbox,
+.module-list .rl-wrap > .nb-wave-banner + .rl-tbox {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
 .module-list .rl-note {
   font-size: 11.5px;
   color: var(--rl-ink-2);

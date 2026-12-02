@@ -7,6 +7,9 @@
 $invoiceDateLabel = $invoiceDateLabel ?? '';
 $billingLabel = $billingLabel ?? '';
 $invoiceSubtitle = $invoiceSubtitle ?? 'Riders - Invoice';
+$numberLabel = $numberLabel ?? 'Invoice No';
+$dateLabel = $dateLabel ?? 'Date';
+$billingStampLabel = $billingStampLabel ?? 'Billing';
 $accent = '#2F5FCF';
 $nbNavy = '#1E4B8E';
 $nbBlue = '#2F5FCF';
@@ -166,18 +169,18 @@ $isPdfMode = !empty($isPdf);
             <tr>
                 <td class="ri-ss-chip">
                     <span class="v">{{ $invoiceNumber }}</span>
-                    <span class="k">Invoice No</span>
+                    <span class="k">{{ $numberLabel }}</span>
                 </td>
                 @if($invoiceDateLabel !== '')
                 <td class="ri-ss-chip">
                     <span class="v">{{ $invoiceDateLabel }}</span>
-                    <span class="k">Date</span>
+                    <span class="k">{{ $dateLabel }}</span>
                 </td>
                 @endif
                 @if($billingLabel !== '')
                 <td class="ri-ss-chip">
                     <span class="v">{{ $billingLabel }}</span>
-                    <span class="k">Billing</span>
+                    <span class="k">{{ $billingStampLabel }}</span>
                 </td>
                 @endif
             </tr>

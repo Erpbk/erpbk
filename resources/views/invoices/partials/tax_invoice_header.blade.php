@@ -6,6 +6,9 @@
 @php
 $invoiceDateLabel = $invoiceDateLabel ?? '';
 $billingLabel = $billingLabel ?? '';
+$numberLabel = $numberLabel ?? 'Invoice No';
+$dateLabel = $dateLabel ?? 'Date';
+$billingStampLabel = $billingStampLabel ?? 'Billing';
 $accent = ($brand['primary_color'] ?? null) ?: '#004aad';
 $accentSoft = ($brand['primary_soft'] ?? null) ?: '#eef4fc';
 $accentLine = ($brand['border_color'] ?? null) ?: '#c5d8f0';
@@ -84,18 +87,18 @@ $invPdf = $invPdf ?? [];
         <div class="inv-badge"@if(!empty($invPdf['badge'])) style="{{ $invPdf['badge'] }}"@endif>{{ $invoiceTitle }}</div>
         <table class="inv-kv" cellpadding="0" cellspacing="0" align="right">
             <tr>
-                <td class="k">Invoice No</td>
+                <td class="k">{{ $numberLabel }}</td>
                 <td class="v">{{ $invoiceNumber }}</td>
             </tr>
             @if($invoiceDateLabel !== '')
             <tr>
-                <td class="k">Date</td>
+                <td class="k">{{ $dateLabel }}</td>
                 <td class="v">{{ $invoiceDateLabel }}</td>
             </tr>
             @endif
             @if($billingLabel !== '')
             <tr>
-                <td class="k">Billing</td>
+                <td class="k">{{ $billingStampLabel }}</td>
                 <td class="v">{{ $billingLabel }}</td>
             </tr>
             @endif

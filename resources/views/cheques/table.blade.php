@@ -89,9 +89,12 @@
             @break
             @case('cheque_number')
             <td>
-                <a href="javascript:void(0);" class="show-modal text-primary" data-size="xl"
-                data-action="{{ route('cheques.show', $cheque->id) }}"
-                data-title="Cheque Details">
+                <a href="javascript:void(0);"
+                   class="show-modal-right text-primary"
+                   data-size="xl"
+                   data-action="{{ route('cheques.show', $cheque->id) }}"
+                   data-title="Cheque {{ $cheque->cheque_number }}"
+                   data-collapse-sidebar="1">
                     {{ $cheque->cheque_number }}
                 </a>
                 @include('delete_requests._pending_badge', ['model' => $cheque])
@@ -196,9 +199,17 @@
                         'module' => 'cheques',
                         'recordId' => $cheque->id,
                     ])
+                    <a href="javascript:void(0);"
+                       class="dropdown-item waves-effect show-modal-right"
+                       data-size="xl"
+                       data-title="Cheque {{ $cheque->cheque_number }}"
+                       data-action="{{ route('cheques.show', $cheque->id) }}"
+                       data-collapse-sidebar="1">
+                        <i class="fa fa-eye my-1"></i> View
+                    </a>
                     @can('cash_&_banks_cheques_edit')
                         @if(!in_array($cheque->status, ['Cleared', 'Partially Cleared'], true))
-                        <a href="javascript:void(0);" class='dropdown-item waves-effect show-modal' data-size="lg" data-title="Edit {{ ucwords($cheque->type) }} Cheque" data-action="{{ route('cheques.edit', $cheque->id) }}">
+                        <a href="javascript:void(0);" class='dropdown-item waves-effect show-modal' data-size="xl" data-title="Edit {{ ucwords($cheque->type) }} Cheque" data-action="{{ route('cheques.edit', $cheque->id) }}">
                             <i class="fa fa-edit my-1"></i> Edit
                         </a>
                         @endif

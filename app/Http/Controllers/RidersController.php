@@ -4084,10 +4084,21 @@ class RidersController extends AppBaseController
     $banks = \App\Models\Banks::active()->get();
 
     if ($request->ajax()) {
-      $tableData = view('payments.table', compact('data'))->render();
+      $tableData = view('payments.table', [
+        'data' => $data,
+        'showPagination' => false,
+      ])->render();
+
+      $pagination = method_exists($data, 'total')
+        ? view('pagination', [
+          'paginator' => $data,
+          'itemLabel' => 'payments',
+        ])->render()
+        : '';
 
       return response()->json([
         'tableData' => $tableData,
+        'pagination' => $pagination,
       ]);
     }
 

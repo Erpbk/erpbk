@@ -57,40 +57,6 @@
 
     <div class="rl-toolbar">
       <div class="rl-tb-left">
-        <div class="rl-dd">
-          <button type="button" class="rl-btn" id="roActBtn" aria-haspopup="true" aria-expanded="false">
-            Actions
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </button>
-          <div class="rl-menu" id="roActMenu" hidden role="menu">
-            <div class="rl-menu-hd">
-              <span class="rl-menu-hd-bar" aria-hidden="true"></span>
-              <b>Roster Actions</b>
-            </div>
-            <div class="rl-menu-body">
-              @canany(['riders_attendance_create', 'riders_attendance_edit'])
-              <button type="button" role="menuitem" class="mi" id="roImpBtn">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
-                  <path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3" />
-                </svg>
-                <span><b>Import Roster</b><small>CSV / Excel for the selected project</small></span>
-              </button>
-              <a role="menuitem" class="mi" href="{{ route('attendance.roster.import.template', array_filter(['project_id' => $projectId])) }}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
-                  <path d="M14 3v6h6M12 12v6M9 15l3 3 3-3" />
-                </svg>
-                <span><b>Import template</b><small>Date, Rider, Transporter ID, Shift…</small></span>
-              </a>
-              @endcanany
-            </div>
-            <div class="rl-menu-ft">Roster · project scoped</div>
-          </div>
-        </div>
-
         <a class="rl-btn is-active" href="{{ route('attendance.roster', array_filter(['project_id' => $projectId])) }}#roster" aria-current="page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <rect x="3" y="5" width="18" height="16" rx="2" />
@@ -112,6 +78,16 @@
           </svg>
           Attendance Report
         </a>
+        @canany(['riders_attendance_create', 'riders_attendance_edit'])
+        <button type="button" class="rl-btn" id="roImpBtn" title="Import roster CSV / Excel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <path d="M17 8l-5-5-5 5" />
+            <path d="M12 3v12" />
+          </svg>
+          Import
+        </button>
+        @endcanany
         @if($projectName)
         <span class="rl-chip">
           <span>{{ $projectName }}</span>
@@ -119,6 +95,15 @@
         @endif
       </div>
       <div class="rl-tb-right">
+        <input type="month" class="rl-month" id="roExportMonth" value="{{ ($date ?? now())->format('Y-m') }}" aria-label="Export month" title="Export month">
+        <a class="rl-btn" id="roExportBtn" href="{{ $rosterExportUrl ?? route('attendance.roster.export', array_filter(['project_id' => $projectId, 'date' => ($date ?? now())->format('Y-m-d')])) }}" title="Export roster sheet">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <path d="M7 10l5 5 5-5" />
+            <path d="M12 15V3" />
+          </svg>
+          Export
+        </a>
         <input class="rl-search" id="roQuickSearch" type="search" placeholder="Quick Search..." aria-label="Quick search">
         <button type="button" class="rl-btn" id="roFilterBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">

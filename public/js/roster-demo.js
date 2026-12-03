@@ -1003,21 +1003,22 @@
     });
   }
 
-  // Actions menu
-  var actBtn = document.getElementById('roActBtn');
-  var actMenu = document.getElementById('roActMenu');
-  if (actBtn && actMenu) {
-    actBtn.addEventListener('click', function () {
-      var open = actMenu.hasAttribute('hidden');
-      if (open) actMenu.removeAttribute('hidden'); else actMenu.setAttribute('hidden', '');
-      actBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
-    document.addEventListener('click', function (e) {
-      if (!e.target.closest('.rl-dd')) {
-        actMenu.setAttribute('hidden', '');
-        actBtn.setAttribute('aria-expanded', 'false');
-      }
-    });
+  // Export month → refresh export href (YYYY-MM → YYYY-MM-01)
+  var exportBtn = document.getElementById('roExportBtn');
+  var exportMonth = document.getElementById('roExportMonth');
+  if (exportBtn && exportMonth) {
+    var syncExportHref = function () {
+      var month = String(exportMonth.value || '').trim();
+      if (!/^\d{4}-\d{2}$/.test(month)) return;
+      try {
+        var url = new URL(exportBtn.href, window.location.origin);
+        url.searchParams.set('date', month + '-01');
+        if (RO.project_id) url.searchParams.set('project_id', String(RO.project_id));
+        exportBtn.href = url.pathname + url.search;
+      } catch (err) { /* keep original href */ }
+    };
+    exportMonth.addEventListener('change', syncExportHref);
+    syncExportHref();
   }
 
   if (location.hash === '#roster') {

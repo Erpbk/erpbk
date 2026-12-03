@@ -38,16 +38,16 @@
 
   <div class="tabrow">
     <div class="ptabs">
-      <a class="ptab" href="{{ route('attendance.summary', ['user_type' => $refType]) }}">
+      <a class="ptab" href="{{ route('attendance.summary', array_filter(['user_type' => $refType, 'project_id' => request('project_id')])) }}">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
         Attendance
       </a>
-      <a class="ptab on" href="{{ route('attendance.index', ['ref_type' => $refType]) }}">
+      <a class="ptab on" href="{{ route('attendance.index', array_filter(['ref_type' => $refType, 'project_id' => request('project_id')])) }}" aria-current="page">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
         Attendance Report
       </a>
       @if(($refType ?? 'employee') === 'rider')
-      <a class="ptab" href="{{ route('attendance.roster', array_filter(['project_id' => request('project_id')])) }}">
+      <a class="ptab" href="{{ route('attendance.roster', array_filter(['project_id' => request('project_id')])) }}#roster">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6"/></svg>
         Roster
       </a>

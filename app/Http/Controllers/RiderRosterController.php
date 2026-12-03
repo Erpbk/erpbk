@@ -95,7 +95,7 @@ class RiderRosterController extends Controller
         $payloadRiders = $activeRiders->map(function (Riders $r) use ($settings, $cells, $orders, $favourites) {
             $status = Riders::currentStatusDisplay($r);
             $imageName = trim((string) ($r->image_name ?? ''));
-            $photoUrl = $imageName !== ''
+            $photoUrl = ($imageName !== '' && ! in_array(strtolower($imageName), ['default.png', 'default.jpg'], true))
                 ? (storage_url('profile/'.$imageName) ?: null)
                 : null;
 

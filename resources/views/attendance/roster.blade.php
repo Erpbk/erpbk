@@ -91,14 +91,14 @@
           </div>
         </div>
 
-        <a class="rl-btn" href="{{ route('attendance.summary', ['user_type' => 'rider']) }}">
+        <a class="rl-btn" href="{{ route('attendance.summary', array_filter(['user_type' => 'rider', 'project_id' => $projectId])) }}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="4" width="18" height="18" rx="2" />
             <path d="M16 2v4M8 2v4M3 10h18" />
           </svg>
           Attendance
         </a>
-        <a class="rl-btn" href="{{ route('attendance.index', ['ref_type' => 'rider']) }}">
+        <a class="rl-btn" href="{{ route('attendance.index', array_filter(['ref_type' => 'rider', 'project_id' => $projectId])) }}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M3 3v18h18" />
             <path d="M7 15l4-4 3 3 5-6" />
@@ -147,7 +147,10 @@
 <div id="az-pop" aria-hidden="true"></div>
 <div id="az-hc" aria-hidden="true">
   <div class="ph"></div>
-  <div class="bd"><span class="id"></span><div class="n"></div></div>
+  <div class="bd">
+    <div class="n"></div>
+    <div class="id-row"><span class="id-lbl">Rider ID</span><span class="id"></span></div>
+  </div>
 </div>
 <div id="az-toast" aria-live="polite"></div>
 <div id="az-dlg" aria-hidden="true">

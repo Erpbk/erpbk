@@ -1130,6 +1130,24 @@
   overflow: auto;
 }
 
+/* Keep Select2 menus anchored to each filter field (not the top of the drawer). */
+.filter-sidebar .rider-info-field,
+.filter-sidebar .form-group {
+  position: relative;
+}
+
+.filter-sidebar .select2-container {
+  width: 100% !important;
+}
+
+.filter-sidebar .select2-container--open {
+  z-index: 30;
+}
+
+.filter-sidebar .select2-dropdown {
+  z-index: 31;
+}
+
 /* WhatsApp alerts drawer shell/header styles moved to public/css/whatsapp-ui.css */
 
 

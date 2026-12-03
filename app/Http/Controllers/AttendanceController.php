@@ -802,11 +802,17 @@ class AttendanceController extends Controller
             $rangeEnd = $rangeStart->copy()->addDays(62);
         }
 
-        // Get all users based on type
-        $users = $this->getUsersForSummary($userType, $usersId, $projectId, $fleetSupervisor);
+        // Riders attendance sheet defaults to Active riders only.
+        $users = $this->getUsersForSummary(
+            $userType,
+            $usersId,
+            $projectId,
+            $fleetSupervisor,
+            $userType === 'rider'
+        );
         $filterUsers = $usersId === 'all'
             ? $users
-            : $this->getUsersForSummary($userType, 'all', $projectId, $fleetSupervisor);
+            : $this->getUsersForSummary($userType, 'all', $projectId, $fleetSupervisor, $userType === 'rider');
         ['projects' => $projects, 'fleetSupervisors' => $fleetSupervisors] = $this->riderFilterOptions();
 
         // Get attendance for the visible range (scoped to user type)
@@ -1292,7 +1298,7 @@ class AttendanceController extends Controller
     /**
      * Get users for summary based on type
      */
-    private function getUsersForSummary($userType, $userId, $projectId = null, $fleetSupervisor = null)
+    private function getUsersForSummary($userType, $userId, $projectId = null, $fleetSupervisor = null, bool $activeRidersOnly = false)
     {
         $users = null;
 
@@ -1365,6 +1371,14 @@ class AttendanceController extends Controller
 
         // Sort by name and reset keys
         $users = collect($users)->sortBy('name')->values();
+
+        if ($userType === 'rider' && $activeRidersOnly) {
+            $users = $users->filter(function ($rider) {
+                $label = strtolower(trim((string) (Riders::currentStatusDisplay($rider)['label'] ?? '')));
+
+                return $label === 'active';
+            })->values();
+        }
 
         if ($userType === 'rider') {
             Riders::hydrateEmploymentStatusDays($users);
@@ -1718,6 +1732,7 @@ class AttendanceController extends Controller
 
     /**
      * Cancelled / rejected default to 0 when left blank; user may override.
+     * Zero orders + zero hours forces Absent for riders.
      *
      * @param  array<string, mixed>  $validated
      * @return array<string, mixed>
@@ -1726,6 +1741,24 @@ class AttendanceController extends Controller
     {
         $validated['cancelled_orders'] = (int) ($validated['cancelled_orders'] ?? 0);
         $validated['rejected_orders'] = (int) ($validated['rejected_orders'] ?? 0);
+
+        if (array_key_exists('total_orders', $validated)) {
+            $validated['total_orders'] = (int) ($validated['total_orders'] ?? 0);
+        }
+        if (array_key_exists('working_hours', $validated)) {
+            $validated['working_hours'] = (float) ($validated['working_hours'] ?? 0);
+        }
+
+        $orders = (int) ($validated['total_orders'] ?? 0);
+        $hours = (float) ($validated['working_hours'] ?? 0);
+        $status = strtolower(trim((string) ($validated['status'] ?? '')));
+        if (
+            $orders <= 0
+            && $hours <= 0
+            && in_array($status, ['present', 'late', 'half day', ''], true)
+        ) {
+            $validated['status'] = 'absent';
+        }
 
         return $validated;
     }

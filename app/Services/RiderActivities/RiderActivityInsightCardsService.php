@@ -6,6 +6,7 @@ use App\Models\Customers;
 use App\Models\RiderActivities;
 use App\Models\Riders;
 use App\Models\liveactivities;
+use App\Services\Module\TopBarListingService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -164,8 +165,17 @@ class RiderActivityInsightCardsService
         });
 
         $workedToday = $byRider->filter(fn ($row) => $row->login_hr > 0)->keyBy('rider_id');
-        $activeRiders = $this->activeRidersScoped($projectId, $supervisor !== '' ? $supervisor : null);
-        $lastWorked = $this->lastWorkedMap();
+        $activeRiders = $this->activeRidersScoped($projectId, $supervisor !== '' ? $supervisor : null, $request);
+        $lastWorked = $this->lastWorkedMap($activeRiders->pluck('id')->map(fn ($id) => (int) $id)->all());
+        // Off-streak cards are opened on the activities list — only count riders that
+        // have at least one activity row so the banner count matches the table.
+        $ridersWithActivities = RiderActivities::query()
+            ->whereNotNull('rider_id')
+            ->whereIn('rider_id', $activeRiders->pluck('id'))
+            ->distinct()
+            ->pluck('rider_id')
+            ->map(fn ($id) => (int) $id)
+            ->flip();
 
         $absent = collect();
         $off2 = collect();
@@ -176,9 +186,6 @@ class RiderActivityInsightCardsService
             $riderId = (int) $rider->id;
             $last = $lastWorked->get($riderId);
             $lastDate = $last ? Carbon::parse($last)->startOfDay() : null;
-            $daysOff = $lastDate
-                ? max(0, $lastDate->diffInDays($referenceDate) - ($lastDate->equalTo($referenceDate) ? 0 : 0))
-                : 99;
 
             // Days since last work, not counting the reference day itself when they worked.
             if ($lastDate && $lastDate->equalTo($referenceDate)) {
@@ -195,6 +202,11 @@ class RiderActivityInsightCardsService
                     'days_absent' => max(1, $daysOff),
                     'last_login' => $lastDate?->toDateString(),
                 ]);
+            }
+
+            // Skip riders with no activity history — they cannot appear in this listing.
+            if (! $ridersWithActivities->has($riderId)) {
+                continue;
             }
 
             if ($daysOff >= 6) {
@@ -240,7 +252,7 @@ class RiderActivityInsightCardsService
                 'criteria' => 'Active',
                 'meta' => $presentCount . ' present · ' . $absent->count() . ' absent',
                 'rider_ids' => $activeRiders->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
-                'active' => $activeKey === '' || $activeKey === self::KEY_TOTAL,
+                'active' => $activeKey === self::KEY_TOTAL,
                 'action_label' => 'Show all active riders',
                 'demo_variant' => 'blue',
             ]),
@@ -267,6 +279,7 @@ class RiderActivityInsightCardsService
                 'rider_ids' => $off2->pluck('rider_id')->map(fn ($id) => (int) $id)->values()->all(),
                 'active' => $activeKey === self::KEY_OFF_2,
                 'action_label' => 'Show riders off 2–3 days',
+                'reference_date' => $referenceDate->toDateString(),
                 'demo_variant' => 'amber',
             ]),
             $this->card(self::KEY_OFF_4, [
@@ -279,6 +292,7 @@ class RiderActivityInsightCardsService
                 'rider_ids' => $off4->pluck('rider_id')->map(fn ($id) => (int) $id)->values()->all(),
                 'active' => $activeKey === self::KEY_OFF_4,
                 'action_label' => 'Show riders off 4–5 days',
+                'reference_date' => $referenceDate->toDateString(),
                 'demo_variant' => 'orange',
             ]),
             $this->card(self::KEY_OFF_6, [
@@ -291,6 +305,7 @@ class RiderActivityInsightCardsService
                 'rider_ids' => $off6->pluck('rider_id')->map(fn ($id) => (int) $id)->values()->all(),
                 'active' => $activeKey === self::KEY_OFF_6,
                 'action_label' => 'Show riders off 6+ days',
+                'reference_date' => $referenceDate->toDateString(),
                 'demo_variant' => 'red',
             ]),
             $this->card(self::KEY_NOT_WORKED, [
@@ -303,6 +318,7 @@ class RiderActivityInsightCardsService
                 'rider_ids' => $notWorked->pluck('rider_id')->map(fn ($id) => (int) $id)->values()->all(),
                 'active' => $activeKey === self::KEY_NOT_WORKED,
                 'action_label' => 'Show absent riders',
+                'reference_date' => $referenceDate->toDateString(),
                 'hidden_in_demo' => true,
             ]),
             $this->card(self::KEY_LOW_HOURS, [
@@ -383,7 +399,7 @@ class RiderActivityInsightCardsService
         $scopeLabel = $this->scopeLabel($projectId);
         $referenceDate = $this->resolveLiveReferenceDate($request);
 
-        $activeRiders = $this->activeRidersScoped($projectId, $supervisor !== '' ? $supervisor : null);
+        $activeRiders = $this->activeRidersScoped($projectId, $supervisor !== '' ? $supervisor : null, $request);
         $liveRows = liveactivities::query()
             ->whereDate('date', $referenceDate->toDateString())
             ->whereIn('rider_id', $activeRiders->pluck('id'))
@@ -419,7 +435,7 @@ class RiderActivityInsightCardsService
                 'criteria' => 'Active',
                 'meta' => $notInLive->count() . ' not in live data · ' . $scopeLabel,
                 'rider_ids' => $activeRiders->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
-                'active' => $activeKey === '' || $activeKey === self::KEY_TOTAL,
+                'active' => $activeKey === self::KEY_TOTAL,
                 'action_label' => 'Show all active riders',
                 'demo_variant' => 'blue',
             ]),
@@ -612,14 +628,43 @@ class RiderActivityInsightCardsService
             }
         }
 
-        // Day-based cards should lock the listing to the calculation date.
-        if (
-            ! in_array($key, [self::KEY_OFF_2, self::KEY_OFF_4, self::KEY_OFF_6, self::KEY_NOT_WORKED, self::KEY_TOTAL], true)
-            && ! empty($card['reference_date'])
-            && ! $request->filled('from_date')
-            && ! $request->filled('to_date')
-            && ! $request->filled('billing_month')
-        ) {
+        $offStreakKeys = [
+            self::KEY_OFF_2,
+            self::KEY_OFF_4,
+            self::KEY_OFF_6,
+            self::KEY_NOT_WORKED,
+        ];
+
+        // Off-streak cards count unique riders; list one latest activity row each
+        // so the table matches the banner count (not every historic day for those riders).
+        // Use Eloquent so company / pending-deletion scopes match the listing query.
+        if (in_array($key, $offStreakKeys, true)) {
+            $latestIds = RiderActivities::query()
+                ->whereIn($riderIdColumn, $ids)
+                ->selectRaw('MAX(id) as id')
+                ->groupBy($riderIdColumn)
+                ->pluck('id')
+                ->filter()
+                ->values()
+                ->all();
+
+            if ($latestIds === []) {
+                $query->whereRaw('1 = 0');
+
+                return;
+            }
+
+            $query->whereIn(
+                method_exists($query, 'getModel') ? $query->getModel()->getTable() . '.id' : 'id',
+                $latestIds
+            );
+
+            return;
+        }
+
+        // Day-based cards always lock the listing to the card calculation date,
+        // even when sidebar date fields are also present (AND composition).
+        if ($key !== self::KEY_TOTAL && ! empty($card['reference_date'])) {
             $query->whereDate('date', $card['reference_date']);
         }
     }
@@ -647,6 +692,15 @@ class RiderActivityInsightCardsService
 
     public function resolveReferenceDate(Request $request): Carbon
     {
+        // Freeze cohort date while an insight card is active.
+        if ($request->filled('insight_card') && $request->filled('insight_ref_date')) {
+            try {
+                return Carbon::parse($request->input('insight_ref_date'))->startOfDay();
+            } catch (\Throwable $e) {
+                // fall through
+            }
+        }
+
         if ($request->filled('to_date')) {
             return Carbon::parse($request->to_date)->startOfDay();
         }
@@ -682,6 +736,15 @@ class RiderActivityInsightCardsService
 
     public function resolveLiveReferenceDate(Request $request): Carbon
     {
+        // Freeze cohort date while an insight card is active.
+        if ($request->filled('insight_card') && $request->filled('insight_ref_date')) {
+            try {
+                return Carbon::parse($request->input('insight_ref_date'))->startOfDay();
+            } catch (\Throwable $e) {
+                // fall through
+            }
+        }
+
         if ($request->filled('to_date')) {
             return Carbon::parse($request->to_date)->startOfDay();
         }
@@ -706,10 +769,13 @@ class RiderActivityInsightCardsService
     }
 
     /**
+     * Active riders for insight cohorts, scoped by sidebar / top-bar rider filters.
+     *
      * @return Collection<int, Riders>
      */
-    private function activeRidersScoped(?int $projectId, ?string $supervisor): Collection
+    private function activeRidersScoped(?int $projectId, ?string $supervisor, ?Request $request = null): Collection
     {
+        $request = $request ?? request();
         $query = Riders::query();
         Riders::applyCurrentStatusFilter($query, 'Active');
         if ($projectId) {
@@ -717,6 +783,18 @@ class RiderActivityInsightCardsService
         }
         if ($supervisor) {
             $query->where('fleet_supervisor', $supervisor);
+        }
+
+        if ($request->filled('rider_id')) {
+            $query->where('id', (int) $request->input('rider_id'));
+        }
+
+        if ($request->filled('id')) {
+            $query->where('rider_id', trim((string) $request->input('id')));
+        }
+
+        if ($request->filled('rider_top_option_id')) {
+            app(TopBarListingService::class)->applyFilters($query, $request, 'riders');
         }
 
         return $query->get(['id', 'customer_id', 'fleet_supervisor', 'name', 'rider_id']);

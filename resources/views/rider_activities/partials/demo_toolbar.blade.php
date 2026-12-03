@@ -97,7 +97,7 @@ $opsCount = count($opsItems);
       </div>
     </div>
 
-    @include('rider_activities.partials.filter_chips')
+    <span id="raFilterChips">@include('rider_activities.partials.filter_chips')</span>
 
     @if($demoMode === 'live')
     <span class="rl-chip ra-chip-today">Today</span>

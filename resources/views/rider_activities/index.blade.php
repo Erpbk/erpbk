@@ -39,12 +39,11 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
       @if($isAllTab)
       <form id="allFilterForm" class="rider-form-layout" action="{{ route('riderActivities.index') }}" method="GET" data-rfp-skip-lock="1">
         <input type="hidden" name="tab" value="all">
-        @if(request()->filled('rider_top_option_id'))
-          <input type="hidden" name="rider_top_option_id" value="{{ request('rider_top_option_id') }}">
-        @endif
-        @if(request()->filled('insight_card'))
-          <input type="hidden" name="insight_card" value="{{ request('insight_card') }}">
-        @endif
+        @foreach(['rider_top_option_id', 'top_option_id', 'insight_card', 'insight_ref_date'] as $preserveKey)
+          @if(request()->filled($preserveKey))
+            <input type="hidden" name="{{ $preserveKey }}" value="{{ request($preserveKey) }}">
+          @endif
+        @endforeach
 
         <div class="rider-info-group">
           <div class="card riders-filter-card">
@@ -128,12 +127,11 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
       </form>
       @else
       <form id="filterForm" class="rider-form-layout" action="{{ route('riderActivities.index') }}" method="GET" data-rfp-skip-lock="1">
-        @if(request()->filled('rider_top_option_id'))
-          <input type="hidden" name="rider_top_option_id" value="{{ request('rider_top_option_id') }}">
-        @endif
-        @if(request()->filled('insight_card'))
-          <input type="hidden" name="insight_card" value="{{ request('insight_card') }}">
-        @endif
+        @foreach(['rider_top_option_id', 'top_option_id', 'insight_card', 'insight_ref_date'] as $preserveKey)
+          @if(request()->filled($preserveKey))
+            <input type="hidden" name="{{ $preserveKey }}" value="{{ request($preserveKey) }}">
+          @endif
+        @endforeach
 
         <div class="rider-info-group">
           <div class="card riders-filter-card">
@@ -291,11 +289,13 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
     </div>
     @endif
 
-    @include('rider_activities.partials.insight_cards', [
-      'insightCards' => $insightCards,
-      'demoMode' => $demoMode,
-      'projects' => $projects,
-    ])
+    <div id="raInsightBannerWrap">
+      @include('rider_activities.partials.insight_cards', [
+        'insightCards' => $insightCards,
+        'demoMode' => $demoMode,
+        'projects' => $projects,
+      ])
+    </div>
 
     <div class="ra-tbox" id="table-data">
       @include('rider_activities.table', [
@@ -344,47 +344,26 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
     })
   }
   $(document).ready(function() {
+    function raFilterSelect2($el, placeholder) {
+      if (!$el.length) return;
+      const $parent = $el.closest('.rider-info-field, .form-group');
+      $el.select2({
+        dropdownParent: $parent.length ? $parent : $('#filterSidebar'),
+        placeholder: placeholder,
+        allowClear: true,
+        width: '100%',
+      });
+    }
+
     @unless($isAllTab)
-    $('#fleet_supervisor').select2({
-      dropdownParent: $('#searchTopbody'),
-      placeholder: "Filter By Fleet SuperVisor",
-      allowClear: true,
-    });
-    $('#rider_id').select2({
-      dropdownParent: $('#searchTopbody'),
-      placeholder: "Filter By Rider",
-      allowClear: true,
-    });
-    $('#from_date_range').select2({
-      dropdownParent: $('#searchTopbody'),
-      placeholder: "Filter By From Date Range",
-      allowClear: true,
-    });
-    $('#id').select2({
-      dropdownParent: $('#searchTopbody'),
-      placeholder: "Filter By Rider ID",
-      allowClear: true,
-    });
-    $('#payout_type').select2({
-      dropdownParent: $('#searchTopbody'),
-      placeholder: "Filter By Payout Type",
-      allowClear: true,
-    });
-    $('#valid_day').select2({
-      dropdownParent: $('#searchTopbody'),
-      placeholder: "Filter By Valid Day",
-      allowClear: true,
-    });
-    $('#customer_id').select2({
-      dropdownParent: $('#searchTopbody'),
-      placeholder: "Filter By Project",
-      allowClear: true,
-    });
-    $('#bike_assignment_status').select2({
-      dropdownParent: $('#searchTopbody'),
-      placeholder: "Filter By Bike Assignment",
-      allowClear: true,
-    });
+    raFilterSelect2($('#fleet_supervisor'), "Filter By Fleet SuperVisor");
+    raFilterSelect2($('#rider_id'), "Filter By Rider");
+    raFilterSelect2($('#from_date_range'), "Filter By From Date Range");
+    raFilterSelect2($('#id'), "Filter By Rider ID");
+    raFilterSelect2($('#payout_type'), "Filter By Payout Type");
+    raFilterSelect2($('#valid_day'), "Filter By Valid Day");
+    raFilterSelect2($('#customer_id'), "Filter By Project");
+    raFilterSelect2($('#bike_assignment_status'), "Filter By Bike Assignment");
     $('#from_date_range').on('change', function() {
       const selectedValue = $(this).val();
       if (selectedValue === 'Today') {
@@ -400,30 +379,10 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
       }
     });
     @else
-    $('#all_fleet_supervisor').select2({
-      dropdownParent: $('#searchTopbody'),
-      placeholder: "Filter By Fleet SuperVisor",
-      allowClear: true,
-      width: '100%',
-    });
-    $('#all_rider_id').select2({
-      dropdownParent: $('#searchTopbody'),
-      placeholder: "Filter By Rider",
-      allowClear: true,
-      width: '100%',
-    });
-    $('#all_customer_id').select2({
-      dropdownParent: $('#searchTopbody'),
-      placeholder: "Filter By Project",
-      allowClear: true,
-      width: '100%',
-    });
-    $('#all_rider_status').select2({
-      dropdownParent: $('#searchTopbody'),
-      placeholder: "Filter By Rider Status",
-      allowClear: true,
-      width: '100%',
-    });
+    raFilterSelect2($('#all_fleet_supervisor'), "Filter By Fleet SuperVisor");
+    raFilterSelect2($('#all_rider_id'), "Filter By Rider");
+    raFilterSelect2($('#all_customer_id'), "Filter By Project");
+    raFilterSelect2($('#all_rider_status'), "Filter By Rider Status");
     @endunless
   });
 </script>
@@ -468,6 +427,55 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
       document.getElementById('raFilterBtn')?.classList.remove('is-open');
     });
 
+    function raPreserveFilterParams(form, fields) {
+      const preserveKeys = ['insight_card', 'insight_ref_date', 'rider_top_option_id', 'top_option_id'];
+      const urlParams = new URLSearchParams(window.location.search);
+      const names = new Set(fields.map(f => f.name));
+      preserveKeys.forEach(function(key) {
+        const fromForm = $(form).find('input[name="' + key + '"]').val();
+        const val = (fromForm && String(fromForm).trim() !== '') ? String(fromForm).trim() : (urlParams.get(key) || '');
+        if (val && !names.has(key)) {
+          fields.push({ name: key, value: val });
+          names.add(key);
+        }
+      });
+      return fields;
+    }
+
+    function raSyncPreserveHiddens(form, queryString) {
+      const preserveKeys = ['insight_card', 'insight_ref_date', 'rider_top_option_id', 'top_option_id'];
+      const params = new URLSearchParams(queryString || '');
+      preserveKeys.forEach(function(key) {
+        let $el = $(form).find('input[type="hidden"][name="' + key + '"]');
+        const val = params.get(key);
+        if (val) {
+          if (!$el.length) {
+            $(form).prepend('<input type="hidden" name="' + key + '" value="">');
+            $el = $(form).find('input[type="hidden"][name="' + key + '"]');
+          }
+          $el.val(val);
+        } else {
+          $el.remove();
+        }
+      });
+    }
+
+    function raApplyFilterUi(data, formData, form) {
+      if (data.insightBannerHtml !== undefined) {
+        $('#raInsightBannerWrap').html(data.insightBannerHtml);
+      }
+      if (data.filterChipsHtml !== undefined) {
+        $('#raFilterChips').html(data.filterChipsHtml);
+      }
+      if (data.alertsCount !== undefined) {
+        const cnt = parseInt(data.alertsCount || 0, 10) || 0;
+        $('#raWaCnt').text(cnt.toLocaleString());
+      }
+      if (form) {
+        raSyncPreserveHiddens(form, formData);
+      }
+    }
+
     @unless($isAllTab)
     $('#filterForm').on('submit', function(e) {
       e.preventDefault();
@@ -478,15 +486,18 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
       document.getElementById('raFilterBtn')?.classList.remove('is-open');
 
       const loaderStartTime = Date.now();
+      const formEl = this;
 
-      // Exclude _token and empty fields
+      // Exclude _token and empty fields; keep insight / top-bar context
       let filteredFields = $(this).serializeArray().filter(field => field.name !== '_token' && field.value.trim() !== '');
+      filteredFields = raPreserveFilterParams(formEl, filteredFields);
       let formData = $.param(filteredFields);
 
       $.ajax({
         url: "{{ route('riderActivities.index') }}",
         type: "GET",
         data: formData,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
         success: function(data) {
           $('#table-data').html(data.tableData);
 
@@ -497,6 +508,8 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
             $('#total_rejected').text(parseInt(data.totals.total_rejected || 0).toLocaleString());
             $('#total_hours').text(parseFloat(data.totals.total_hours || 0).toFixed(2));
           }
+
+          raApplyFilterUi(data, formData, formEl);
 
           // Reinitialize table sorting after AJAX load
           setTimeout(() => {
@@ -530,8 +543,10 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
       $('#filterSidebar').removeClass('open');
       $('#filterOverlay').removeClass('show');
       const loaderStartTime = Date.now();
+      const formEl = this;
 
       let filteredFields = $(this).serializeArray().filter(field => field.name !== '_token' && String(field.value).trim() !== '');
+      filteredFields = raPreserveFilterParams(formEl, filteredFields);
       let formData = $.param(filteredFields);
 
       $.ajax({
@@ -543,6 +558,7 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
         },
         success: function(data) {
           $('#table-data').html(data.tableData);
+          raApplyFilterUi(data, formData, formEl);
 
           if (data.totals) {
             $('#working_days').text(parseInt(data.totals.valid_days || 0).toLocaleString());

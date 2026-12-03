@@ -8,6 +8,10 @@
   @php
     $params = $keep;
     unset($params[$chip['key']]);
+    // Clearing an insight card also drops its frozen reference date.
+    if (($chip['key'] ?? '') === 'insight_card') {
+      unset($params['insight_ref_date']);
+    }
     $href = request()->url() . (count($params) ? '?' . http_build_query($params) : '');
   @endphp
   <span class="rl-chip">

@@ -37,12 +37,11 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
     </div>
     <div class="filter-body" id="searchTopbody">
       <form id="filterForm" action="{{ route('rider.liveactivities') }}" method="GET">
-        @if(request()->filled('rider_top_option_id'))
-          <input type="hidden" name="rider_top_option_id" value="{{ request('rider_top_option_id') }}">
-        @endif
-        @if(request()->filled('insight_card'))
-          <input type="hidden" name="insight_card" value="{{ request('insight_card') }}">
-        @endif
+        @foreach(['rider_top_option_id', 'top_option_id', 'insight_card', 'insight_ref_date'] as $preserveKey)
+          @if(request()->filled($preserveKey))
+            <input type="hidden" name="{{ $preserveKey }}" value="{{ request($preserveKey) }}">
+          @endif
+        @endforeach
         <div class="row">
           <div class="form-group col-md-12">
             <label for="id">Filter by Rider ID</label>
@@ -94,7 +93,7 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
           {{-- BILLING MONTH FILTER --}}
           <div class="form-group col-md-12">
             <label for="billing_month">Billing Month</label>
-            <input type="month" name="billing_month" class="form-control" value="{{ request('billing_month') ?? date('Y-m') }}">
+            <input type="month" name="billing_month" class="form-control" value="{{ request('billing_month') }}">
           </div>
 
           <div class="form-group col-md-12">
@@ -186,11 +185,13 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
       ])
     </div>
 
-    @include('rider_activities.partials.insight_cards', [
-      'insightCards' => $insightCards,
-      'demoMode' => 'live',
-      'projects' => $projects ?? collect(),
-    ])
+    <div id="raInsightBannerWrap">
+      @include('rider_activities.partials.insight_cards', [
+        'insightCards' => $insightCards,
+        'demoMode' => 'live',
+        'projects' => $projects ?? collect(),
+      ])
+    </div>
 
     <div class="ra-tbox" id="table-data">
       @include('rider_live_activities.table', ['data' => $data, 'totals' => $totals ?? []])
@@ -233,46 +234,25 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
     })
   }
   $(document).ready(function() {
-    $('#fleet_supervisor').select2({
-      dropdownParent: $('#searchTopbody'),
-      placeholder: "Filter By Fleet SuperVisor",
-      allowClear: true, // ✅ cross icon enable
-    });
-    $('#rider_id').select2({
-      dropdownParent: $('#searchTopbody'),
-      placeholder: "Filter By Rider",
-      allowClear: true, // ✅ cross icon enable
-    });
-    $('#from_date_range').select2({
-      dropdownParent: $('#searchTopbody'),
-      placeholder: "Filter By From Date Range",
-      allowClear: true, // ✅ cross icon enable
-    });
-    $('#id').select2({
-      dropdownParent: $('#searchTopbody'),
-      placeholder: "Filter By Rider ID",
-      allowClear: true, // ✅ cross icon enable
-    });
-    $('#payout_type').select2({
-      dropdownParent: $('#searchTopbody'),
-      placeholder: "Filter By Payout Type",
-      allowClear: true, // ✅ cross icon enable
-    });
-    $('#valid_day').select2({
-      dropdownParent: $('#searchTopbody'),
-      placeholder: "Filter By Valid Day",
-      allowClear: true, // ✅ cross icon enable
-    });
-    $('#bike_assignment_status').select2({
-      dropdownParent: $('#searchTopbody'),
-      placeholder: "Filter By Bike Assignment",
-      allowClear: true, // ✅ cross icon enable
-    });
-    $('#customer_id').select2({
-      dropdownParent: $('#searchTopbody'),
-      placeholder: "Filter By Project",
-      allowClear: true,
-    });
+    function raFilterSelect2($el, placeholder) {
+      if (!$el.length) return;
+      const $parent = $el.closest('.rider-info-field, .form-group');
+      $el.select2({
+        dropdownParent: $parent.length ? $parent : $('#filterSidebar'),
+        placeholder: placeholder,
+        allowClear: true,
+        width: '100%',
+      });
+    }
+
+    raFilterSelect2($('#fleet_supervisor'), "Filter By Fleet SuperVisor");
+    raFilterSelect2($('#rider_id'), "Filter By Rider");
+    raFilterSelect2($('#from_date_range'), "Filter By From Date Range");
+    raFilterSelect2($('#id'), "Filter By Rider ID");
+    raFilterSelect2($('#payout_type'), "Filter By Payout Type");
+    raFilterSelect2($('#valid_day'), "Filter By Valid Day");
+    raFilterSelect2($('#bike_assignment_status'), "Filter By Bike Assignment");
+    raFilterSelect2($('#customer_id'), "Filter By Project");
     $('#from_date_range').on('change', function() {
       const selectedValue = $(this).val();
       if (selectedValue === 'Today') {
@@ -336,6 +316,55 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
       $('#filterOverlay').removeClass('show');
     });
 
+    function raPreserveFilterParams(form, fields) {
+      const preserveKeys = ['insight_card', 'insight_ref_date', 'rider_top_option_id', 'top_option_id'];
+      const urlParams = new URLSearchParams(window.location.search);
+      const names = new Set(fields.map(f => f.name));
+      preserveKeys.forEach(function(key) {
+        const fromForm = $(form).find('input[name="' + key + '"]').val();
+        const val = (fromForm && String(fromForm).trim() !== '') ? String(fromForm).trim() : (urlParams.get(key) || '');
+        if (val && !names.has(key)) {
+          fields.push({ name: key, value: val });
+          names.add(key);
+        }
+      });
+      return fields;
+    }
+
+    function raSyncPreserveHiddens(form, queryString) {
+      const preserveKeys = ['insight_card', 'insight_ref_date', 'rider_top_option_id', 'top_option_id'];
+      const params = new URLSearchParams(queryString || '');
+      preserveKeys.forEach(function(key) {
+        let $el = $(form).find('input[type="hidden"][name="' + key + '"]');
+        const val = params.get(key);
+        if (val) {
+          if (!$el.length) {
+            $(form).prepend('<input type="hidden" name="' + key + '" value="">');
+            $el = $(form).find('input[type="hidden"][name="' + key + '"]');
+          }
+          $el.val(val);
+        } else {
+          $el.remove();
+        }
+      });
+    }
+
+    function raApplyFilterUi(data, formData, form) {
+      if (data.insightBannerHtml !== undefined) {
+        $('#raInsightBannerWrap').html(data.insightBannerHtml);
+      }
+      if (data.filterChipsHtml !== undefined) {
+        $('#raFilterChips').html(data.filterChipsHtml);
+      }
+      if (data.alertsCount !== undefined) {
+        const cnt = parseInt(data.alertsCount || 0, 10) || 0;
+        $('#raWaCnt').text(cnt.toLocaleString());
+      }
+      if (form) {
+        raSyncPreserveHiddens(form, formData);
+      }
+    }
+
     $('#filterForm').on('submit', function(e) {
       e.preventDefault();
 
@@ -344,17 +373,21 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
       $('#filterOverlay').removeClass('show');
 
       const loaderStartTime = Date.now();
+      const formEl = this;
 
-      // Exclude _token and empty fields
+      // Exclude _token and empty fields; keep insight / top-bar context
       let filteredFields = $(this).serializeArray().filter(field => field.name !== '_token' && field.value.trim() !== '');
+      filteredFields = raPreserveFilterParams(formEl, filteredFields);
       let formData = $.param(filteredFields);
 
       $.ajax({
         url: "{{ route('rider.liveactivities') }}",
         type: "GET",
         data: formData,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
         success: function(data) {
           $('#table-data').html(data.tableData);
+          raApplyFilterUi(data, formData, formEl);
 
           // Reinitialize table sorting after AJAX load
           setTimeout(() => {

@@ -458,12 +458,22 @@ class RiderActivitiesController extends AppBaseController
             $paginationLinks = method_exists($data, 'links')
                 ? $data->links('components.global-pagination')->render()
                 : '';
+            $insightBannerHtml = view('rider_activities.partials.insight_cards', [
+                'insightCards' => $insightCards,
+                'demoMode' => $demoMode,
+                'projects' => $projects,
+            ])->render();
+            $filterChipsHtml = view('rider_activities.partials.filter_chips', [
+                'filterChips' => $filterChips,
+            ])->render();
 
             return response()->json([
                 'tableData' => $tableData,
                 'paginationLinks' => $paginationLinks,
                 'totals' => $totals,
                 'insightCards' => $insightCards,
+                'insightBannerHtml' => $insightBannerHtml,
+                'filterChipsHtml' => $filterChipsHtml,
                 'alertsCount' => $alertsCount,
             ]);
         }
@@ -673,6 +683,14 @@ class RiderActivitiesController extends AppBaseController
             $paginationLinks = method_exists($data, 'links')
                 ? $data->links('components.global-pagination')->render()
                 : '';
+            $insightBannerHtml = view('rider_activities.partials.insight_cards', [
+                'insightCards' => $insightCards,
+                'demoMode' => 'summary',
+                'projects' => $projects,
+            ])->render();
+            $filterChipsHtml = view('rider_activities.partials.filter_chips', [
+                'filterChips' => $filterChips,
+            ])->render();
 
             return response()->json([
                 'tableData' => $tableData,
@@ -680,6 +698,8 @@ class RiderActivitiesController extends AppBaseController
                 'totals' => $totals,
                 'isConsolidated' => $isConsolidated,
                 'insightCards' => $insightCards,
+                'insightBannerHtml' => $insightBannerHtml,
+                'filterChipsHtml' => $filterChipsHtml,
                 'alertsCount' => $alertsCount,
             ]);
         }
@@ -1464,12 +1484,22 @@ class RiderActivitiesController extends AppBaseController
             $paginationLinks = method_exists($data, 'links')
                 ? $data->links('components.global-pagination')->render()
                 : '';
+            $insightBannerHtml = view('rider_activities.partials.insight_cards', [
+                'insightCards' => $insightCards,
+                'demoMode' => $demoMode,
+                'projects' => $projects,
+            ])->render();
+            $filterChipsHtml = view('rider_activities.partials.filter_chips', [
+                'filterChips' => $filterChips,
+            ])->render();
 
             return response()->json([
                 'tableData' => $tableData,
                 'paginationLinks' => $paginationLinks,
                 'totals' => $totals,
                 'insightCards' => $insightCards,
+                'insightBannerHtml' => $insightBannerHtml,
+                'filterChipsHtml' => $filterChipsHtml,
                 'alertsCount' => $alertsCount,
             ]);
         }

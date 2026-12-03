@@ -78,16 +78,6 @@
           </svg>
           Attendance Report
         </a>
-        @canany(['riders_attendance_create', 'riders_attendance_edit'])
-        <button type="button" class="rl-btn" id="roImpBtn" title="Import roster CSV / Excel">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <path d="M17 8l-5-5-5 5" />
-            <path d="M12 3v12" />
-          </svg>
-          Import
-        </button>
-        @endcanany
         @if($projectName)
         <span class="rl-chip">
           <span>{{ $projectName }}</span>

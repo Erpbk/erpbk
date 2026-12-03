@@ -423,10 +423,17 @@
       '<button type="button" class="pjb"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/></svg>' +
       esc(projName) +
       ' <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button>' +
-      '<div class="pjm"><div class="pjh">Project</div>' +
+      '<div class="pjm"><div class="pjh">Projects</div>' +
       (RO.projects || []).map(function (p) {
-        return '<a class="pji' + (+p.id === +RO.project_id ? ' on' : '') + '" data-p="' + p.id + '">' + esc(p.name) +
+        var selected = +p.id === +RO.project_id;
+        var row = '<div class="pjrow' + (selected ? ' on' : '') + '">' +
+          '<a class="pji" href="#" data-p="' + p.id + '">' + esc(p.name) +
           ' <small>' + (p.has_roster ? 'roster' : 'no roster') + '</small></a>';
+        if (RO.can_import) {
+          row += '<button type="button" class="mimp" data-import-p="' + p.id + '" title="Import roster for ' + esc(p.name) + '">' +
+            '<i class="ti ti-upload"></i> Import</button>';
+        }
+        return row + '</div>';
       }).join('') +
       '</div></div>' +
       '<span class="ro-lim" title="Max riders off on any one day = active riders ÷ 7, rounded up">Max off/day: <b>' + MX + '</b> · Online: <b>' + online + '</b></span>' +
@@ -465,7 +472,7 @@
     }
 
     if (!RO.has_roster_data && RO.riders.length === 0) {
-      html += '<div class="ro-empty">No roster uploaded for ' + esc(projName) + ' yet. Use Actions → Import Roster, or assign shifts once riders exist on this project.</div></section></div>';
+      html += '<div class="ro-empty">No roster uploaded for ' + esc(projName) + ' yet. Use Projects → Import, or assign shifts once riders exist on this project.</div></section></div>';
       panel.innerHTML = html;
       if (window.NbWaveBanner && typeof window.NbWaveBanner.refresh === 'function') {
         window.NbWaveBanner.refresh(panel);
@@ -720,6 +727,24 @@
       }
       return;
     }
+    var imp = t.closest('.ro-pj .mimp');
+    if (imp) {
+      e.preventDefault();
+      e.stopPropagation();
+      var importPid = imp.getAttribute('data-import-p');
+      if (!importPid) return;
+      if (+importPid === +RO.project_id) {
+        projOpen = false;
+        var pjClose = panel.querySelector('.ro-pj');
+        if (pjClose) pjClose.classList.remove('open');
+        if (impBox) impBox.classList.add('show');
+        return;
+      }
+      var impUrl = RO.urls.page + '?project_id=' + encodeURIComponent(importPid) + '&import=1';
+      if (RO.date) impUrl += '&date=' + encodeURIComponent(RO.date);
+      location.href = impUrl;
+      return;
+    }
     var pi = t.closest('.ro-pj .pji');
     if (pi) {
       e.preventDefault();
@@ -967,13 +992,11 @@
     }
   }, true);
 
-  // Import modal
-  var impBtn = document.getElementById('roImpBtn');
+  // Import modal (opened from Projects → Import)
   var impBox = document.getElementById('roImpBackdrop');
   var impForm = document.getElementById('roImpForm');
   var impClose = document.getElementById('roImpClose');
-  if (impBtn && impBox) {
-    impBtn.addEventListener('click', function () { impBox.classList.add('show'); });
+  if (impBox) {
     if (impClose) impClose.addEventListener('click', function () { impBox.classList.remove('show'); });
     impBox.addEventListener('click', function (e) { if (e.target === impBox) impBox.classList.remove('show'); });
   }

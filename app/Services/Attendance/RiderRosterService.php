@@ -144,11 +144,19 @@ class RiderRosterService
         return null;
     }
 
+    /**
+     * Riders shown on the roster grid: Active, plus Cyclist / Walker (no bike).
+     */
     public function isRiderActive(Riders $rider): bool
     {
         $label = strtolower(trim(Riders::currentStatusDisplay($rider)['label'] ?? ''));
+        if (in_array($label, ['active', 'walker', 'cyclist'], true)) {
+            return true;
+        }
 
-        return $label === 'active';
+        $designation = strtolower(trim((string) ($rider->designation ?? '')));
+
+        return in_array($designation, ['walker', 'cyclist'], true);
     }
 
     /**
@@ -156,7 +164,7 @@ class RiderRosterService
      */
     public function maxOff(Collection $riders): int
     {
-        $active = $riders->filter(fn (Riders $r) => $this->isRiderActive($r))->count();
+        $active = $riders->filter(fn(Riders $r) => $this->isRiderActive($r))->count();
 
         return max(0, (int) ceil($active / 7));
     }
@@ -173,7 +181,7 @@ class RiderRosterService
         }
 
         return $riders
-            ->filter(fn (Riders $r) => $this->isRiderActive($r))
+            ->filter(fn(Riders $r) => $this->isRiderActive($r))
             ->filter(function (Riders $r) use ($weekOffByRider, $day, $exceptRiderId) {
                 if ($exceptRiderId !== null && (int) $r->id === $exceptRiderId) {
                     return false;
@@ -200,7 +208,7 @@ class RiderRosterService
         return DB::transaction(function () use ($projectId, $riderId, $date, $value, $rangeEnd) {
             $riders = $this->projectRiders($projectId);
             $settingsMap = $this->settingsMap($projectId, $riders->pluck('id')->all());
-            $weekOffByRider = collect($settingsMap)->map(fn ($s) => $s['week_off_day'] ?? null)->all();
+            $weekOffByRider = collect($settingsMap)->map(fn($s) => $s['week_off_day'] ?? null)->all();
 
             if ($value === 'Week off') {
                 $day = self::WEEKDAYS[$date->dayOfWeek];
@@ -221,16 +229,16 @@ class RiderRosterService
                 return [
                     'cells' => $cells,
                     'settings' => $this->settingFor($projectId, $riderId),
-                    'toast' => 'Next week offs set every 7 days from '.$date->format('D, M j'),
+                    'toast' => 'Next week offs set every 7 days from ' . $date->format('D, M j'),
                 ];
             }
 
             if ($this->isShift($value)) {
                 $cells = $this->applyDutyTimeFromDate($projectId, $riderId, $date, $rangeEnd, $value);
                 $extra = max(0, count($cells) - 1);
-                $toast = 'Duty time '.$this->shortShift($value).' set from '.$date->format('D, M j').' onward';
+                $toast = 'Duty time ' . $this->shortShift($value) . ' set from ' . $date->format('D, M j') . ' onward';
                 if ($extra > 0) {
-                    $toast .= ' ('.$extra.' more day'.($extra === 1 ? '' : 's').' updated)';
+                    $toast .= ' (' . $extra . ' more day' . ($extra === 1 ? '' : 's') . ' updated)';
                 }
 
                 return [
@@ -265,7 +273,7 @@ class RiderRosterService
         return DB::transaction(function () use ($projectId, $riderId, $day, $fromDate, $rangeEnd) {
             $riders = $this->projectRiders($projectId);
             $settingsMap = $this->settingsMap($projectId, $riders->pluck('id')->all());
-            $weekOffByRider = collect($settingsMap)->map(fn ($s) => $s['week_off_day'] ?? null)->all();
+            $weekOffByRider = collect($settingsMap)->map(fn($s) => $s['week_off_day'] ?? null)->all();
             $current = $weekOffByRider[$riderId] ?? null;
 
             if ($day !== null && $day !== $current) {
@@ -283,7 +291,7 @@ class RiderRosterService
             $cells = [];
             if ($day !== null) {
                 $cells = $this->regenFrom($projectId, $riderId, $fromDate, $rangeEnd, $day);
-                $toast = 'Schedule updated from tomorrow ('.$fromDate->format('D, M j').') — '.$day.' off every week';
+                $toast = 'Schedule updated from tomorrow (' . $fromDate->format('D, M j') . ') — ' . $day . ' off every week';
             } else {
                 $toast = 'Off day cleared';
             }
@@ -598,6 +606,7 @@ class RiderRosterService
             'rider_id',
             'status',
             'rider_status',
+            'designation',
             'image_name',
             'customer_id',
             'branch_id',
@@ -623,7 +632,7 @@ class RiderRosterService
             ->where('user_id', $userId)
             ->where('project_id', $projectId)
             ->pluck('rider_id')
-            ->map(fn ($id) => (int) $id)
+            ->map(fn($id) => (int) $id)
             ->all();
     }
 
@@ -767,7 +776,7 @@ class RiderRosterService
             ->whereIn('project_id', $projectIds)
             ->groupBy('project_id')
             ->pluck('c', 'project_id')
-            ->map(fn ($c) => (int) $c)
+            ->map(fn($c) => (int) $c)
             ->all();
     }
 

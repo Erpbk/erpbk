@@ -90,8 +90,9 @@
   display: none;
   position: fixed;
   z-index: 10050;
-  min-width: 220px;
-  max-height: min(280px, 60vh);
+  min-width: 290px;
+  max-width: min(380px, 90vw);
+  max-height: min(320px, 60vh);
   overflow: auto;
   background: #fff;
   border: 1px solid #e4e8f0;
@@ -99,13 +100,53 @@
   box-shadow: 0 12px 28px rgba(15,30,54,.18);
 }
 .ro-pj.open .pjm { display: block; }
-.ro-pj .pjh { padding: 8px 12px; font-size: 11px; font-weight: 700; color: #64748b; background: #f8fafc; }
-.ro-pj .pji {
-  display: flex; justify-content: space-between; gap: 8px;
-  padding: 8px 12px; color: #0f172a; text-decoration: none; cursor: pointer;
+.ro-pj .pjh { padding: 8px 12px; font-size: 11px; font-weight: 700; color: #64748b; background: #f8fafc; position: sticky; top: 0; }
+.ro-pj .pjrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px 0 0;
 }
-.ro-pj .pji:hover, .ro-pj .pji.on { background: #eef4ff; color: #1e3a8a; }
-.ro-pj .pji small { color: #64748b; font-weight: 600; }
+.ro-pj .pjrow:hover,
+.ro-pj .pjrow.on { background: #eef4ff; }
+.ro-pj .pji {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  color: #1e4fc2;
+  text-decoration: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+}
+.ro-pj .pji small { color: #64748b; font-weight: 600; margin-left: 6px; }
+.ro-pj .mimp {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid #cfdaf3;
+  border-radius: 7px;
+  background: #fff;
+  color: #1e4fc2;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+.ro-pj .mimp:hover,
+.ro-pj .mimp:hover i {
+  background: #1e4fc2;
+  border-color: #1e4fc2;
+  color: #fff !important;
+}
 
 .ro-lim {
   font: 600 11.5px "Public Sans", sans-serif; color: #475569;

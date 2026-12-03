@@ -393,6 +393,8 @@ class WhatsAppOutbound
             'source' => 'notification',
             'trigger_key' => $triggerKey,
             'participant' => $participant,
+            // user_id: inherit from latest message for this rider/participant;
+            // if none, stays null → visible to all WhatsApp inbox users.
             'payload' => [
                 'dedupe_key' => $dedupeKey,
                 'result' => $result['response'] ?? null,

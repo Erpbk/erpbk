@@ -646,6 +646,24 @@
                                                         </select>
                                                     </div>
                                                 @endif
+
+                                                @if($inAppEntitled)
+                                                    <div class="col-12">
+                                                        <div class="nr-section-title">{{ __('Staff in-app inbox (optional)') }}</div>
+                                                        <div class="nr-hint mb-2">{{ __('Also create notification-center rows for these users when a rider is reminded. Rider WhatsApp/email is unchanged.') }}</div>
+                                                        <div class="nr-panel" style="max-width: 28rem;">
+                                                            <div class="nr-panel-title"><i class="ti ti-bell"></i> {{ __('In-app') }}</div>
+                                                            <div class="nr-panel-desc">{{ __('Inbox alert') }}</div>
+                                                            @include('settings.notification_rules._user_picker', [
+                                                                'ruleId' => $rule->id,
+                                                                'panel' => 'in_app',
+                                                                'inputName' => 'in_app_user_ids[]',
+                                                                'moduleUsers' => $moduleUsers,
+                                                                'selectedIds' => $inAppIds,
+                                                            ])
+                                                        </div>
+                                                    </div>
+                                                @endif
                                             @else
                                                 @if($emailEntitled)
                                                     <div class="col-12 col-lg-6">

@@ -278,6 +278,14 @@ class NotificationRulesSettingsController extends Controller
             unset($config['display_banner'], $config['whatsapp_template_id'], $config['template_name'], $config['template_language']);
             // Mark that channel toggles were set by the user (never auto-on from defaults).
             $config['channels_configured'] = true;
+
+            // Optional staff in-app inbox copies (rider WhatsApp/email stay rider-direct).
+            $buckets = RecipientBuckets::normalize([
+                'in_app_user_ids' => $inAppEntitled ? ($validated['in_app_user_ids'] ?? []) : [],
+                'email_user_ids' => [],
+                'whatsapp_user_ids' => [],
+                'emails' => [],
+            ]);
         } else {
             $existingBuckets = RecipientBuckets::normalize(
                 is_array($notificationRule->recipient_config) ? $notificationRule->recipient_config : []

@@ -46,11 +46,17 @@ class WhatsAppMessageStore
             $participantId = (int) $attributes['participant_id'];
         }
 
-        $userId = isset($attributes['user_id']) ? (int) $attributes['user_id'] : 0;
-        if ($userId <= 0 && isset($attributes['sent_by_user_id'])) {
+        $inheritOwner = ! array_key_exists('inherit_owner', $attributes)
+            || (bool) $attributes['inherit_owner'];
+        $userId = 0;
+        if (array_key_exists('user_id', $attributes)) {
+            $userId = (int) ($attributes['user_id'] ?? 0);
+        } elseif (isset($attributes['sent_by_user_id'])) {
             $userId = (int) $attributes['sent_by_user_id'];
         }
-        if ($userId <= 0) {
+        // Automated notification sends pass inherit_owner=false so threads stay
+        // company-shared (null user_id) instead of attaching to a prior chat owner.
+        if ($userId <= 0 && $inheritOwner) {
             $userId = (int) ($this->latestOwnerUserIdForParticipant(
                 isset($attributes['company_id']) ? (int) $attributes['company_id'] : null,
                 $participantType,

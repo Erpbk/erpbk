@@ -59,7 +59,7 @@ class UpcomingDutyEvaluator implements ScheduledEvaluator
 
         $query = Roster::query()
             ->whereDate('date', $today)
-            ->whereIn('value', RiderRosterService::SHIFTS)
+            ->whereRaw("value REGEXP '^[0-9]{1,2}:[0-9]{2}[[:space:]]*(AM|PM)$'")
             ->whereHas('rider', function ($q) use ($companyId) {
                 $q->where('company_id', $companyId);
             })

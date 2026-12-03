@@ -21,6 +21,14 @@ $attendanceUserType = $attendanceUserType
 <div class="content mb-2">
   <ul class="nav nav-tabs attendance-module-tabs" role="tablist">
     @canany(['riders_attendance_view', 'employees_attendance_view'])
+    @if($attendanceUserType === 'rider')
+    <li class="nav-item" role="presentation">
+      <a class="nav-link {{ $activeAttendanceTab === 'roster' ? 'active' : '' }}"
+        href="{{ route('attendance.roster') }}#roster">
+        Roster
+      </a>
+    </li>
+    @endif
     <li class="nav-item" role="presentation">
       <a class="nav-link {{ $activeAttendanceTab === 'attendance' ? 'active' : '' }}"
         href="{{ route('attendance.summary', ['user_type' => $attendanceUserType]) }}">

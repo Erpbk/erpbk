@@ -490,9 +490,9 @@
 
 @section('content')
 @php
-  $defaultCustomerId = $defaultCustomerId ?? \App\Services\RiderActivities\RiderActivityImportMappingService::DEFAULT_CUSTOMER_ID;
-  $selectedCustomerId = (int) old('customer_id', $defaultCustomerId);
-  $errorsRoute = route('rider.activities_import_errors', ['type' => 'noon']);
+$defaultCustomerId = $defaultCustomerId ?? \App\Services\RiderActivities\RiderActivityImportMappingService::DEFAULT_CUSTOMER_ID;
+$selectedCustomerId = (int) old('customer_id', $defaultCustomerId);
+$errorsRoute = route('rider.activities_import_errors', ['type' => 'noon']);
   $configuredCustomerIds = $configuredCustomerIds ?? [];
   $customers = $customers ?? collect();
   $fieldLabels = $fieldLabels ?? \App\Services\RiderActivities\RiderActivityImportMappingService::fieldLabels();
@@ -522,7 +522,7 @@
   <div class="nb-wave-banner ira-hdr" id="iraHdr">
     <div class="nb-wave-banner__brand">
       <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-file-import"></i></div>
-      <div>
+    <div>
         <h1 class="nb-wave-banner__title">Import Rider Activities</h1>
         <p class="nb-wave-banner__sub">Bulk import rider activities · Excel / CSV</p>
       </div>
@@ -546,7 +546,7 @@
         <div class="l">Import month</div>
       </div>
       @can('gn_settings')
-      @if($importSettingsUrl)
+    @if($importSettingsUrl)
       <a class="ira-stat is-btn" id="ira-mappings-link" href="{{ $importSettingsUrl }}?customer_id={{ $selectedCustomerId }}" title="Configure Mappings" target="_blank">
         <i class="ti ti-settings" style="font-size:13px"></i>
         <div class="l">Mappings</div>
@@ -598,7 +598,7 @@
               data-short="{{ $opt['short'] }}"
               data-name="{{ $opt['name'] }}">
               {{ $opt['name'] }}
-            </option>
+          </option>
           @empty
             <option value="{{ $defaultCustomerId }}" selected data-ready="1" data-short="Default" data-name="Default Project">Default Project</option>
           @endforelse
@@ -620,7 +620,7 @@
         </div>
       </div>
 
-      @include('rider_activities.partials.file_preview', [
+        @include('rider_activities.partials.file_preview', [
         'previewPrefix' => 'rider-act-import-pg',
         'previewUrl' => $previewUrl,
         'fieldLabels' => $fieldLabels,

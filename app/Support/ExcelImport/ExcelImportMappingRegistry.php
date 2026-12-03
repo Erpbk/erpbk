@@ -11,6 +11,10 @@ class ExcelImportMappingRegistry
 {
     public const MODULE_SIM_INVOICES = 'sim_invoices';
 
+    public const MODULE_ATTENDANCE_EMPLOYEE = 'attendance_employee';
+
+    public const MODULE_ATTENDANCE_RIDER = 'attendance_rider';
+
     /** @var array<string, ExcelImportModuleProfile>|null */
     private static ?array $profiles = null;
 
@@ -42,6 +46,14 @@ class ExcelImportMappingRegistry
      */
     private static function boot(): array
     {
+        $attendanceFields = [
+            ['key' => 'name', 'label' => 'Name', 'required' => true],
+            ['key' => 'date', 'label' => 'Date', 'required' => true],
+            ['key' => 'status', 'label' => 'Status', 'required' => false],
+            ['key' => 'check_in', 'label' => 'Check In', 'required' => false],
+            ['key' => 'check_out', 'label' => 'Check Out', 'required' => false],
+        ];
+
         $profiles = [
             self::MODULE_SIM_INVOICES => new ExcelImportModuleProfile(
                 key: self::MODULE_SIM_INVOICES,
@@ -62,6 +74,31 @@ class ExcelImportMappingRegistry
                 defaultHeaderRowsToSkip: 1,
                 permission: 'sims_invoices_view',
                 maxColumnIndex: 60,
+            ),
+            self::MODULE_ATTENDANCE_EMPLOYEE => new ExcelImportModuleProfile(
+                key: self::MODULE_ATTENDANCE_EMPLOYEE,
+                label: 'Employee Attendance Import',
+                fields: $attendanceFields,
+                scope: null,
+                dynamic: null,
+                importType: 'default',
+                defaultHeaderRowsToSkip: 1,
+                permission: 'employees_attendance_view',
+                maxColumnIndex: 40,
+            ),
+            self::MODULE_ATTENDANCE_RIDER => new ExcelImportModuleProfile(
+                key: self::MODULE_ATTENDANCE_RIDER,
+                label: 'Rider Attendance Import',
+                fields: $attendanceFields,
+                scope: [
+                    'type' => 'customer',
+                    'label' => 'Project',
+                ],
+                dynamic: null,
+                importType: 'default',
+                defaultHeaderRowsToSkip: 1,
+                permission: 'riders_attendance_view',
+                maxColumnIndex: 40,
             ),
         ];
 

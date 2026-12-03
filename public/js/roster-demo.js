@@ -6,17 +6,14 @@
   var RO = {};
   try { RO = JSON.parse(bootEl.textContent || '{}'); } catch (e) { return; }
 
-  var TYPES = [
-    ['3:00 PM', 't3', '#7fd6d6'],
-    ['2:00 PM', 't2', '#b8e65a'],
-    ['10:00 AM', 't10', '#f59a9a'],
-    ['6:00 PM', 't6', '#ffd84d'],
+  var STATUS_TYPES = [
     ['Week off', 'off', '#d5dbdb'],
     ['Suspended', 'sus', '#d13212'],
     ['Accident', 'acc', '#a4161a'],
     ['Absent', 'abs', '#f43f5e'],
     ['Extra work', 'ext', '#ff9900']
   ];
+  var TYPES = STATUS_TYPES.slice();
   var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   var KEEP = ['Absent', 'Accident', 'Suspended'];
 
@@ -80,11 +77,24 @@
     return x;
   }
   function fmt(d, o) { return d.toLocaleDateString('en-US', o); }
-  function isShift(v) { return /(AM|PM)$/.test(v || ''); }
-  function short(v) { return isShift(v) ? v.replace(':00', '') : v; }
+  function isShift(v) { return /^\d{1,2}:\d{2}\s*(AM|PM)$/i.test(String(v || '').trim()); }
+  function short(v) { return isShift(v) ? String(v).replace(':00', '') : v; }
   function cls(v) {
-    for (var i = 0; i < TYPES.length; i++) if (TYPES[i][0] === v) return TYPES[i][1];
-    return 't2';
+    for (var i = 0; i < STATUS_TYPES.length; i++) if (STATUS_TYPES[i][0] === v) return STATUS_TYPES[i][1];
+    if (isShift(v)) return 'tshift';
+    return 'tshift';
+  }
+  function parseShiftParts(v) {
+    var m = String(v || '').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+    if (!m) return { hour: '', minute: '00', ampm: 'AM' };
+    return { hour: String(parseInt(m[1], 10)), minute: m[2], ampm: m[3].toUpperCase() };
+  }
+  function formatShift(hour, minute, ampm) {
+    var h = parseInt(hour, 10);
+    var min = parseInt(minute, 10);
+    if (!h || h < 1 || h > 12 || isNaN(min) || min < 0 || min > 59) return null;
+    ampm = String(ampm || 'AM').toUpperCase() === 'PM' ? 'PM' : 'AM';
+    return h + ':' + ('0' + min).slice(-2) + ' ' + ampm;
   }
   function toast(t, err) {
     tst.textContent = t;
@@ -403,8 +413,8 @@
       ? (fmt(a, { month: 'short', year: 'numeric' }))
       : (fmt(a, { day: 'numeric', month: 'short' }) + ' – ' + fmt(b, { day: 'numeric', month: 'short' }));
     var lbl = 'Today · ' + todayLbl + (view === 'm' ? '' : (' · ' + rangeLbl));
-    var statusLegend = TYPES.filter(function (t) {
-      return !isShift(t[0]) && t[0] !== 'Week off';
+    var statusLegend = STATUS_TYPES.filter(function (t) {
+      return t[0] !== 'Week off';
     });
 
     html += '<section class="sheet ro-sheet">' +
@@ -576,19 +586,46 @@
         : '<div class="k">STATUS</div><div class="t">' + esc(v) + '</div><div class="s">' + fmt(d, { weekday: 'short', month: 'short', day: 'numeric' }) + '</div>')
       : '<div class="k">ADD WORK BLOCK</div><div class="t">' + esc(r.name) + '</div><div class="s">' + fmt(d, { weekday: 'short', month: 'short', day: 'numeric' }) + (station ? (' • ' + esc(station)) : '') + '</div>';
 
-    pop.innerHTML = '<div class="hd">' + head + '</div><div class="lst">' +
-      TYPES.map(function (t) {
+    var parts = isShift(v) ? parseShiftParts(v) : { hour: '', minute: '00', ampm: 'AM' };
+    var minuteOpts = ['00', '15', '30', '45'];
+    if (parts.minute && minuteOpts.indexOf(parts.minute) < 0) minuteOpts = [parts.minute].concat(minuteOpts);
+
+    pop.innerHTML = '<div class="hd">' + head + '</div>' +
+      '<div class="az-time">' +
+      '<div class="az-time-lbl">Shift time</div>' +
+      '<div class="az-time-row">' +
+      '<input type="number" class="az-time-h" min="1" max="12" step="1" inputmode="numeric" placeholder="Hr" value="' + esc(parts.hour) + '" aria-label="Hour">' +
+      '<span class="az-time-sep">:</span>' +
+      '<select class="az-time-m" aria-label="Minutes">' +
+      minuteOpts.map(function (m) {
+        return '<option value="' + m + '"' + (parts.minute === m ? ' selected' : '') + '>' + m + '</option>';
+      }).join('') +
+      '</select>' +
+      '<div class="az-ampm" role="group" aria-label="AM or PM">' +
+      '<button type="button" class="az-ampm-btn' + (parts.ampm === 'AM' ? ' on' : '') + '" data-ampm="AM">AM</button>' +
+      '<button type="button" class="az-ampm-btn' + (parts.ampm === 'PM' ? ' on' : '') + '" data-ampm="PM">PM</button>' +
+      '</div>' +
+      '<button type="button" class="az-time-add">Add</button>' +
+      '</div>' +
+      '<div class="az-time-hint">Enter hour (1–12), pick minutes, then AM/PM</div>' +
+      '</div>' +
+      '<div class="lst">' +
+      STATUS_TYPES.map(function (t) {
         return '<div class="it' + (t[0] === v ? ' on' : '') + '" data-v="' + t[0] + '"><i style="border-color:' + t[2] + '"></i>' + t[0] + '</div>';
       }).join('') +
       '</div><div class="ft"><button type="button" class="un"' + (v ? '' : ' disabled') + '>🗑 Unassign work block</button></div>';
-    popState = { r: r, i: i };
+    popState = { r: r, i: i, ampm: parts.ampm || 'AM' };
     pop.classList.add('show');
     var bb = el.getBoundingClientRect();
-    var left = Math.min(bb.left, innerWidth - 295);
+    var left = Math.min(bb.left, innerWidth - 320);
     var top = bb.bottom + 6;
-    if (top + 360 > innerHeight - 8) top = Math.max(8, bb.top - 360);
+    if (top + 400 > innerHeight - 8) top = Math.max(8, bb.top - 400);
     pop.style.left = left + 'px';
     pop.style.top = top + 'px';
+    var hourInput = pop.querySelector('.az-time-h');
+    if (hourInput) {
+      setTimeout(function () { hourInput.focus(); hourInput.select && hourInput.select(); }, 0);
+    }
   }
 
   function setVal(v) {
@@ -745,9 +782,43 @@
   });
 
   pop.addEventListener('click', function (e) {
+    var ampmBtn = e.target.closest('.az-ampm-btn');
+    if (ampmBtn) {
+      e.preventDefault();
+      popState = popState || {};
+      popState.ampm = ampmBtn.getAttribute('data-ampm') || 'AM';
+      pop.querySelectorAll('.az-ampm-btn').forEach(function (b) {
+        b.classList.toggle('on', b === ampmBtn);
+      });
+      return;
+    }
+    if (e.target.closest('.az-time-add')) {
+      e.preventDefault();
+      var hEl = pop.querySelector('.az-time-h');
+      var mEl = pop.querySelector('.az-time-m');
+      var onBtn = pop.querySelector('.az-ampm-btn.on');
+      var ampm = (onBtn && onBtn.getAttribute('data-ampm'))
+        || (popState && popState.ampm)
+        || 'AM';
+      var formatted = formatShift(hEl && hEl.value, mEl && mEl.value, ampm);
+      if (!formatted) {
+        toast('Enter a valid time (1–12) with AM/PM', true);
+        if (hEl) hEl.focus();
+        return;
+      }
+      setVal(formatted);
+      return;
+    }
     var it = e.target.closest('.it');
     if (it) { setVal(it.dataset.v); return; }
     if (e.target.closest('.un')) setVal('');
+  });
+  pop.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    if (!e.target.closest('.az-time')) return;
+    e.preventDefault();
+    var addBtn = pop.querySelector('.az-time-add');
+    if (addBtn) addBtn.click();
   });
   document.addEventListener('click', function (e) {
     if (!pop.contains(e.target) && !e.target.closest('.az-blk, .az-empty')) pop.classList.remove('show');

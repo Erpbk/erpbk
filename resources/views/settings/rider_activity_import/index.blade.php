@@ -536,20 +536,20 @@
 @section('content')
 @include('flash::message')
 @php
-  $companySlug = request()->route('company_slug') ?? session('company_slug');
-  $importType = $importType ?? \App\Services\RiderActivities\RiderActivityImportMappingService::TYPE_RIDER;
-  $importTypeLabels = $importTypeLabels ?? \App\Services\RiderActivities\RiderActivityImportMappingService::importTypeLabels();
-  $excelColumnChoices = $excelColumnChoices ?? \App\Services\RiderActivities\RiderActivityImportMappingService::excelColumnChoices();
+$companySlug = request()->route('company_slug') ?? session('company_slug');
+$importType = $importType ?? \App\Services\RiderActivities\RiderActivityImportMappingService::TYPE_RIDER;
+$importTypeLabels = $importTypeLabels ?? \App\Services\RiderActivities\RiderActivityImportMappingService::importTypeLabels();
+$excelColumnChoices = $excelColumnChoices ?? \App\Services\RiderActivities\RiderActivityImportMappingService::excelColumnChoices();
   $fieldLabels = $fieldLabels ?? \App\Services\RiderActivities\RiderActivityImportMappingService::fieldLabels();
   $columnMappings = $columnMappings ?? [];
   $defaultMappings = $defaultMappings ?? \App\Services\RiderActivities\RiderActivityImportMappingService::defaultColumnMappings($importType);
   $requiredFields = $requiredFields ?? \App\Services\RiderActivities\RiderActivityImportMappingService::requiredFields();
   $lockedFields = \App\Services\RiderActivities\RiderActivityImportMappingService::alwaysRequiredFieldKeys();
-  $indexUrl = route('settings-panel.rider-activity-import-settings.index', ['company_slug' => $companySlug]);
-  $storeUrl = route('settings-panel.rider-activity-import-settings.store', ['company_slug' => $companySlug]);
-  $previewUrl = route('settings-panel.rider-activity-import-settings.preview', ['company_slug' => $companySlug]);
-  $exportUrl = route('settings-panel.rider-activity-import-settings.export-template', ['company_slug' => $companySlug]);
-  $backUrl = route('settings-panel.index', ['company_slug' => $companySlug]);
+$indexUrl = route('settings-panel.rider-activity-import-settings.index', ['company_slug' => $companySlug]);
+$storeUrl = route('settings-panel.rider-activity-import-settings.store', ['company_slug' => $companySlug]);
+$previewUrl = route('settings-panel.rider-activity-import-settings.preview', ['company_slug' => $companySlug]);
+$exportUrl = route('settings-panel.rider-activity-import-settings.export-template', ['company_slug' => $companySlug]);
+$backUrl = route('settings-panel.index', ['company_slug' => $companySlug]);
 
   $indexToField = [];
   foreach ($columnMappings as $fieldKey => $colIndex) {
@@ -656,7 +656,7 @@
           <select class="form-select" id="header_rows_to_skip" name="header_rows_to_skip" required>
             @for($i = 0; $i <= 10; $i++)
               <option value="{{ $i }}" @selected((int) old('header_rows_to_skip', $headerRowsToSkip) === $i)>{{ $i }}</option>
-            @endfor
+              @endfor
           </select>
           <small class="text-muted">Number of top rows to ignore before data (Noon default: 2).</small>
         </div>
@@ -690,34 +690,34 @@
           </thead>
           <tbody id="ais-mapping-tbody">
             @forelse($mappedColIndexes as $col)
-              @php
+            @php
                 $letter = \App\Services\RiderActivities\RiderActivityImportMappingService::columnIndexToLetter($col);
                 $mappedField = $indexToField[$col] ?? '';
                 $headingHint = $mappedField !== '' ? ($fieldLabels[$mappedField] ?? $mappedField) : '';
                 $isLockedField = in_array($mappedField, $lockedFields, true);
-              @endphp
+            @endphp
               <tr class="ais-col-row is-mapped" data-col="{{ $col }}">
                 <td>
                   <span class="ais-col-letter">{{ $letter }}</span>
-                </td>
-                <td>
-                  <input
+              </td>
+              <td>
+                    <input
                     type="text"
                     class="ais-heading-input"
                     data-col="{{ $col }}"
                     value="{{ $headingHint }}"
                     placeholder="— from file or template —"
                     autocomplete="off">
-                </td>
-                <td>
+              </td>
+              <td>
                   <select class="ais-field-select" data-col="{{ $col }}">
                     <option value="">— not used —</option>
                     @foreach($fieldLabels as $fieldKey => $fieldLabel)
                       <option value="{{ $fieldKey }}" @selected($mappedField === $fieldKey)>{{ $fieldLabel }}</option>
-                    @endforeach
-                  </select>
-                </td>
-                <td class="text-center">
+                  @endforeach
+                </select>
+              </td>
+              <td class="text-center">
                   <button type="button"
                           class="ais-remove-col"
                           data-col="{{ $col }}"
@@ -725,9 +725,9 @@
                           @disabled($isLockedField)
                           aria-label="Remove mapping">
                     <i class="ti ti-x"></i>
-                  </button>
-                </td>
-              </tr>
+                </button>
+              </td>
+            </tr>
             @empty
             @endforelse
           </tbody>
@@ -808,14 +808,14 @@
     <div>
       <h5 class="mb-0" style="font-size:15px;font-weight:700;">Template view</h5>
       <small class="text-muted" id="ais-preview-meta">Live preview of mapped columns for this project</small>
-    </div>
+      </div>
     <div class="d-flex gap-2">
       <button type="button" class="ais-btn-o" id="ais-choose-file-btn">
         <i class="ti ti-upload"></i> Load file headings
       </button>
       <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="ais-clear-preview-btn">Clear file</button>
+      </div>
     </div>
-  </div>
   <input type="file" id="ais-preview-file" accept=".xlsx,.xls,.csv" hidden>
   <div class="ais-preview-empty" id="ais-preview-empty">
     <div class="dz-ic"><i class="ti ti-table"></i></div>
@@ -842,7 +842,7 @@
           <li>Click <strong>Save Import Settings</strong> so imports for this project use these columns.</li>
         </ol>
         <p class="mb-0 ais-mapping-summary" id="ais-help-mapping-summary"></p>
-      </div>
+        </div>
     </div>
   </div>
 </div>
@@ -1177,13 +1177,13 @@
       );
       if (dup) {
         select.value = previousValue || '';
-        if (window.Swal) {
-          Swal.fire({
+      if (window.Swal) {
+        Swal.fire({
             icon: 'warning',
             title: 'Field already mapped',
             text: (fieldLabels[field] || field) + ' is already assigned to column ' + indexToLetter(dup.dataset.col) + '.'
-          });
-        } else {
+        });
+      } else {
           alert((fieldLabels[field] || field) + ' is already mapped to another column.');
         }
         return false;
@@ -1276,8 +1276,8 @@
             text: (fieldLabels[field] || field) + ' is already assigned to column ' + indexToLetter(existing.dataset.col) + '.'
           });
         }
-        return;
-      }
+          return;
+        }
 
       const row = getOrCreateColumnRow(col);
       const select = row?.querySelector('.ais-field-select');
@@ -1317,7 +1317,7 @@
       Object.keys(defaultMappings).forEach((field) => {
         const col = defaultMappings[field];
         const select = document.querySelector('.ais-field-select[data-col="' + col + '"]');
-        if (select) {
+      if (select) {
           select.value = field;
           select.dataset.prev = field;
         }
@@ -1439,13 +1439,13 @@
       if (previewMeta) previewMeta.textContent = 'Loading preview…';
 
       fetch(previewUrl, {
-        method: 'POST',
-        headers: {
-          'X-CSRF-TOKEN': csrfToken,
-          'Accept': 'application/json'
-        },
-        body: formData
-      })
+          method: 'POST',
+          headers: {
+            'X-CSRF-TOKEN': csrfToken,
+            'Accept': 'application/json'
+          },
+          body: formData
+        })
         .then(async (response) => {
           const data = await response.json().catch(() => ({}));
           if (!response.ok) {

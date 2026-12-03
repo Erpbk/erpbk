@@ -329,7 +329,8 @@ class UpcomingDutyEvaluator implements ScheduledEvaluator
             if ($hoursFloat > $hoursBefore) {
                 continue;
             }
-            $hoursLabel = (string) max(1, (int) ceil($hoursFloat));
+            // Remaining time until duty (not rule hours_before), 2 decimal places.
+            $hoursLabel = number_format(max(0.01, round($hoursFloat, 2)), 2, '.', '');
 
             $rider = $rosterRow->rider;
             if (! $rider instanceof Riders) {

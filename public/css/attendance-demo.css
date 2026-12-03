@@ -85,7 +85,8 @@
 .att-demo .kpi .tr { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line2); overflow: hidden; }
 .att-demo .kpi .tr i { display: block; height: 100%; border-radius: 3px; background: var(--c); width: var(--w, 0%); }
 
-.att-demo .sheet { background: #fff; border: 1px solid var(--line); border-radius: 16px; margin-top: 0; overflow: hidden; }
+.att-demo .sheet { background: #fff; border: 1px solid var(--line); border-radius: 16px; margin-top: 0; overflow: visible; }
+.att-demo .nb-wave-stack { overflow: visible !important; }
 .att-demo .nb-wave-stack > .sheet { border-top: 0; border-radius: 0 0 16px 16px; }
 .att-demo .sheet-top {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
@@ -143,7 +144,7 @@
   min-width: 0;
   overflow: visible;
 }
-.att-demo .att-pj { position: relative; flex: 0 0 auto; }
+.att-demo .att-pj { position: relative; flex: 0 0 auto; z-index: 60; }
 .att-demo .att-pj .pjb {
   display: inline-flex;
   align-items: center;
@@ -163,20 +164,21 @@
 .att-demo .att-pj .pjb svg:first-child { flex: 0 0 auto; color: #2F5FCF; }
 .att-demo .att-pj .pjm {
   display: none;
-  position: absolute;
-  z-index: 40;
-  top: calc(100% + 4px);
-  left: 0;
+  position: fixed;
+  z-index: 10050;
   min-width: 220px;
   max-width: min(320px, 80vw);
-  max-height: 280px;
+  max-height: min(280px, 60vh);
   overflow: auto;
   background: #fff;
   border: 1px solid #e4e8f0;
   border-radius: 10px;
-  box-shadow: 0 12px 28px rgba(15, 30, 54, .14);
+  box-shadow: 0 12px 28px rgba(15, 30, 54, .18);
 }
-.att-demo .att-pj.open .pjm { display: block; }
+.att-demo .att-pj.open .pjm {
+  display: block !important;
+}
+.att-demo .viewbar { position: relative; z-index: 40; overflow: visible; }
 .att-demo .att-pj .pjh {
   padding: 8px 12px;
   font-size: 11px;
@@ -420,7 +422,7 @@
 .att-demo table.att td.today, .att-demo table.att th.today, .att-demo table.att tbody tr:nth-child(even) td.today { background: #EEF2FF; }
 .att-demo table.att .stick {
   position: sticky; left: 0; z-index: 2; box-shadow: 1px 0 0 var(--line2);
-  min-width: 280px; max-width: 280px; padding: 10px 12px 10px 20px;
+  min-width: 300px; max-width: 320px; padding: 10px 12px 10px 14px;
   background: #fff;
 }
 .att-demo table.att tbody tr:nth-child(even) td.stick { background: #F8FAFF; }
@@ -431,6 +433,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
+  text-align: left;
 }
 .att-demo .emp .rl-star {
   all: unset;
@@ -444,26 +447,27 @@
 .att-demo .av {
   position: relative;
   flex: 0 0 auto;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  background: #14148c;
-  color: #fff !important;
+  background: #e2e8f0;
+  color: #1e3a8a !important;
   font-weight: 700;
-  font-size: 11.5px;
+  font-size: 12px;
   display: grid;
   place-items: center;
   text-decoration: none;
   overflow: hidden;
   line-height: 1;
 }
-.att-demo .av:hover { background: #1d1db8; color: #fff !important; }
+.att-demo .av:hover { background: #dbe4f5; color: #1e3a8a !important; }
 .att-demo .av-ini {
   display: grid;
   place-items: center;
   width: 100%;
   height: 100%;
-  color: #fff !important;
+  color: inherit !important;
+  letter-spacing: .02em;
   z-index: 0;
 }
 .att-demo .av.has-img .av-ini { visibility: hidden; }
@@ -474,30 +478,38 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center top;
   border-radius: inherit;
   background: #cbd5e1;
 }
+.att-demo .emp-inf {
+  min-width: 0;
+  flex: 1 1 auto;
+  text-align: left;
+}
 .att-demo .emp .nm {
+  display: block;
   font-size: 13px;
-  font-weight: 600;
-  color: #445ee2;
+  font-weight: 700;
+  color: #1e4b8e;
   text-decoration: none;
   line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 200px;
+  max-width: 220px;
   min-width: 0;
 }
-.att-demo .emp .nm .id {
-  font-weight: 700;
-  color: #334155;
+.att-demo .emp .nm:hover { color: #1f4fbf; text-decoration: none; }
+.att-demo .emp-id {
+  font-size: 11.5px;
+  color: #64748b;
+  margin-top: 1px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.att-demo .emp .nm .id-sep {
-  color: #64748B;
-  font-weight: 600;
-}
-.att-demo .emp .nm:hover { text-decoration: underline; }
 .att-demo .stpill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
 .att-demo .stpill i { width: 7px; height: 7px; border-radius: 4px; }
 .att-demo td.stc { padding: 6px 12px; min-width: 110px; vertical-align: middle; }
@@ -627,6 +639,13 @@
   align-self: flex-start;
   line-height: 1.35;
   white-space: nowrap;
+  border: 1px solid #c9d8f5;
+}
+.att-demo .cell.att-blk.P .att-ord,
+.att-demo .cell.att-blk.L .att-ord,
+.att-demo .cell.att-blk.V .att-ord,
+.att-demo .cell.att-blk.H .att-ord {
+  border-color: transparent;
 }
 .att-demo .cell.att-blk.A .att-ord,
 .att-demo .cell.att-blk.W .att-ord {
@@ -635,8 +654,9 @@
 }
 .att-demo .cell.att-blk.blank .att-ord.e {
   background: #eef4ff;
+  border: 1px solid #c9d8f5;
   margin-top: 6px;
-  align-self: center;
+  align-self: flex-start;
 }
 .att-demo .empty { padding: 40px; text-align: center; color: var(--muted); }
 

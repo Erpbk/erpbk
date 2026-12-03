@@ -166,14 +166,30 @@
   display: none;
   position: fixed;
   z-index: 10050;
-  min-width: 220px;
-  max-width: min(320px, 80vw);
-  max-height: min(280px, 60vh);
+  min-width: 290px;
+  max-width: min(380px, 90vw);
+  max-height: min(320px, 60vh);
   overflow: auto;
   background: #fff;
   border: 1px solid #e4e8f0;
   border-radius: 10px;
   box-shadow: 0 12px 28px rgba(15, 30, 54, .18);
+}
+.att-demo.module-list input.rl-month[type="month"] {
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #93C5FD;
+  box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
+  padding: 0 10px;
+  font: 13px inherit;
+  color: #0f172a;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
+  outline: none;
+  max-width: 150px;
+}
+.att-demo.module-list input.rl-month[type="month"]:focus {
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.45);
 }
 .att-demo .att-pj.open .pjm {
   display: block !important;
@@ -188,20 +204,51 @@
   position: sticky;
   top: 0;
 }
-.att-demo .att-pj .pji {
+.att-demo .att-pj .pjrow {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 12px;
-  color: #0f172a;
+  padding: 0 8px 0 0;
+}
+.att-demo .att-pj .pjrow:hover,
+.att-demo .att-pj .pjrow.on { background: #eef4ff; }
+.att-demo .att-pj .pji {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  color: #1e4fc2;
   text-decoration: none;
   cursor: pointer;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
+  min-width: 0;
 }
-.att-demo .att-pj .pji:hover,
-.att-demo .att-pj .pji.on { background: #eef4ff; color: #1e3a8a; }
-.att-demo .att-pj .pji small { color: #64748b; font-weight: 600; }
+.att-demo .att-pj .pji small { color: #64748b; font-weight: 600; margin-left: 6px; }
+.att-demo .att-pj .mimp {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid #cfdaf3;
+  border-radius: 7px;
+  background: #fff;
+  color: #1e4fc2;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.att-demo .att-pj .mimp:hover,
+.att-demo .att-pj .mimp:hover i {
+  background: #1e4fc2;
+  border-color: #1e4fc2;
+  color: #fff !important;
+}
 .att-demo .seg {
   display: inline-flex;
   flex: 0 0 auto;

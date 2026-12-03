@@ -14,6 +14,28 @@ use InvalidArgumentException;
 
 class RiderRosterService
 {
+    /** Non-time status labels shown in the work-block picker. */
+    public const STATUS_VALUES = [
+        'Week off',
+        'Suspended',
+        'Accident',
+        'Absent',
+        'Extra work',
+    ];
+
+    /**
+     * Legacy preset shift labels (still accepted). Any valid "h:mm AM/PM" is allowed.
+     *
+     * @deprecated Prefer free-form times via normalizeValue(); kept for queries/back-compat.
+     */
+    public const SHIFTS = [
+        '10:00 AM',
+        '2:00 PM',
+        '3:00 PM',
+        '6:00 PM',
+    ];
+
+    /** @deprecated Use STATUS_VALUES + free-form times */
     public const VALUES = [
         '10:00 AM',
         '2:00 PM',
@@ -24,13 +46,6 @@ class RiderRosterService
         'Accident',
         'Absent',
         'Extra work',
-    ];
-
-    public const SHIFTS = [
-        '10:00 AM',
-        '2:00 PM',
-        '3:00 PM',
-        '6:00 PM',
     ];
 
     public const KEEP = [
@@ -51,12 +66,16 @@ class RiderRosterService
 
     public function allowedValues(): array
     {
-        return self::VALUES;
+        return array_values(array_unique(array_merge(self::SHIFTS, self::STATUS_VALUES)));
     }
 
     public function isShift(?string $value): bool
     {
-        return in_array($value, self::SHIFTS, true);
+        if ($value === null || trim($value) === '') {
+            return false;
+        }
+
+        return (bool) preg_match('/^\d{1,2}:\d{2}\s*(AM|PM)$/i', trim($value));
     }
 
     public function normalizeValue(?string $value): ?string
@@ -70,31 +89,43 @@ class RiderRosterService
             return null;
         }
 
-        foreach (self::VALUES as $allowed) {
+        foreach (self::STATUS_VALUES as $allowed) {
             if (strcasecmp($allowed, $value) === 0) {
                 return $allowed;
             }
         }
 
-        // Accept short forms like "3 PM"
         $compact = strtoupper(preg_replace('/\s+/', ' ', $value) ?? '');
-        $map = [
-            '10 AM' => '10:00 AM',
-            '10:00 AM' => '10:00 AM',
-            '2 PM' => '2:00 PM',
-            '2:00 PM' => '2:00 PM',
-            '3 PM' => '3:00 PM',
-            '3:00 PM' => '3:00 PM',
-            '6 PM' => '6:00 PM',
-            '6:00 PM' => '6:00 PM',
+        $statusMap = [
             'WEEK OFF' => 'Week off',
             'SUSPENDED' => 'Suspended',
             'ACCIDENT' => 'Accident',
             'ABSENT' => 'Absent',
             'EXTRA WORK' => 'Extra work',
         ];
+        if (isset($statusMap[$compact])) {
+            return $statusMap[$compact];
+        }
 
-        return $map[$compact] ?? null;
+        // Accept "3 PM", "3:00 PM", "03:00 pm", etc.
+        if (preg_match('/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/i', $compact, $m)) {
+            $hour = (int) $m[1];
+            $minute = isset($m[2]) && $m[2] !== '' ? (int) $m[2] : 0;
+            $ampm = strtoupper($m[3]);
+            if ($hour >= 1 && $hour <= 12 && $minute >= 0 && $minute <= 59) {
+                return sprintf('%d:%02d %s', $hour, $minute, $ampm);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * SQL fragment / binding helpers for timed shift cells (any h:mm AM/PM).
+     */
+    public function scopeTimedShifts($query)
+    {
+        return $query->whereRaw("value REGEXP '^[0-9]{1,2}:[0-9]{2}[[:space:]]*(AM|PM)$'");
     }
 
     public function normalizeWeekday(?string $day): ?string
@@ -383,15 +414,16 @@ class RiderRosterService
 
     public function lastTime(int $projectId, int $riderId, Carbon $rangeEnd): ?string
     {
-        $row = Roster::query()
+        $query = Roster::query()
             ->where('project_id', $projectId)
             ->where('rider_id', $riderId)
-            ->whereDate('date', '<=', $rangeEnd->format('Y-m-d'))
-            ->whereIn('value', self::SHIFTS)
+            ->whereDate('date', '<=', $rangeEnd->format('Y-m-d'));
+
+        $value = $this->scopeTimedShifts($query)
             ->orderByDesc('date')
             ->value('value');
 
-        return $row ?: null;
+        return $value ?: null;
     }
 
     public function cellValue(int $projectId, int $riderId, string $ymd): ?string
@@ -622,6 +654,103 @@ class RiderRosterService
     {
         return Roster::query()->where('project_id', $projectId)->exists()
             || RosterRiderSetting::query()->where('project_id', $projectId)->exists();
+    }
+
+    /**
+     * Today's roster value per rider for Live Activities duty/attendance cells.
+     *
+     * @param  array<int, int|null>  $riderProjectMap  rider_id => project_id
+     * @return array<int, array{value: ?string, has_roster: bool, label: string}>
+     */
+    public function todayDutyByRider(array $riderProjectMap, ?Carbon $today = null): array
+    {
+        $today = ($today ?? Carbon::now('Asia/Dubai'))->copy()->startOfDay();
+        $ymd = $today->format('Y-m-d');
+        $out = [];
+
+        $byProject = [];
+        foreach ($riderProjectMap as $riderId => $projectId) {
+            $riderId = (int) $riderId;
+            $projectId = $projectId !== null ? (int) $projectId : 0;
+            if ($riderId <= 0) {
+                continue;
+            }
+            if ($projectId <= 0) {
+                $out[$riderId] = [
+                    'value' => null,
+                    'has_roster' => false,
+                    'label' => '—',
+                ];
+                continue;
+            }
+            $byProject[$projectId][] = $riderId;
+        }
+
+        foreach ($byProject as $projectId => $riderIds) {
+            $riderIds = array_values(array_unique(array_map('intval', $riderIds)));
+            $hasRoster = $this->projectHasRoster((int) $projectId);
+            if (! $hasRoster) {
+                foreach ($riderIds as $riderId) {
+                    $out[$riderId] = [
+                        'value' => null,
+                        'has_roster' => false,
+                        'label' => '—',
+                    ];
+                }
+                continue;
+            }
+
+            $cells = $this->cellsMap((int) $projectId, $riderIds, $today, $today);
+            foreach ($riderIds as $riderId) {
+                $value = $cells[$riderId][$ymd] ?? null;
+                $value = is_string($value) ? trim($value) : $value;
+                if ($value === '') {
+                    $value = null;
+                }
+                $out[$riderId] = [
+                    'value' => $value,
+                    'has_roster' => true,
+                    'label' => $this->dutyDisplayLabel($value),
+                ];
+            }
+        }
+
+        return $out;
+    }
+
+    public function dutyDisplayLabel(?string $value): string
+    {
+        if ($value === null || trim($value) === '') {
+            return 'Not rostered';
+        }
+
+        $value = trim($value);
+        if (preg_match('/^(\d{1,2}):00\s*(AM|PM)$/i', $value, $m)) {
+            return ((int) $m[1]) . ' ' . strtoupper($m[2]);
+        }
+
+        return $value;
+    }
+
+    /**
+     * Minutes from midnight in Asia/Dubai for a shift label, or null if not a timed shift.
+     */
+    public function dutyStartMinutes(?string $value): ?int
+    {
+        if (! $this->isShift($value)) {
+            return null;
+        }
+
+        try {
+            $dt = Carbon::createFromFormat('g:i A', (string) $value, 'Asia/Dubai');
+            if (! $dt) {
+                return null;
+            }
+
+            return ((int) $dt->format('G')) * 60 + (int) $dt->format('i');
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Services\ExcelImport;
 
+use App\Models\Customers;
 use App\Models\ExcelImportMapping;
 use App\Models\Items;
 use App\Models\SimCompany;
@@ -201,6 +202,9 @@ class ExcelImportMappingService
         return match ($profile->scopeType()) {
             'sim_company' => SimCompany::query()
                 ->where('status', 1)
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'customer' => Customers::query()
                 ->orderBy('name')
                 ->get(['id', 'name']),
             default => collect(),

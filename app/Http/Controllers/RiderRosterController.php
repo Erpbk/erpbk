@@ -19,7 +19,7 @@ class RiderRosterController extends Controller
         private RiderRosterService $roster
     ) {
         $this->middleware('auth');
-        $this->middleware('permission:riders_attendance_view')->only(['index']);
+        $this->middleware('permission:riders_attendance_view')->only(['index', 'export']);
         $this->middleware('permission:riders_attendance_create|riders_attendance_edit')->only([
             'updateCell',
             'updateWeekOff',
@@ -169,6 +169,10 @@ class RiderRosterController extends Controller
                 'importTemplate' => route('attendance.roster.import.template', array_filter([
                     'project_id' => $projectId,
                 ])),
+                'export' => route('attendance.roster.export', array_filter([
+                    'project_id' => $projectId,
+                    'date' => $date->format('Y-m-d'),
+                ])),
                 'summary' => route('attendance.summary', ['user_type' => 'rider']),
                 'report' => route('attendance.index', ['ref_type' => 'rider']),
             ],
@@ -185,6 +189,80 @@ class RiderRosterController extends Controller
             'date' => $date,
             'viewMode' => $viewMode,
             'boot' => $boot,
+            'rosterExportUrl' => route('attendance.roster.export', array_filter([
+                'project_id' => $projectId,
+                'date' => $date->format('Y-m-d'),
+            ])),
+        ]);
+    }
+
+    public function export(Request $request)
+    {
+        if (! \App\Support\RoleFieldAccess::canAccessModule('attendance')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $projectId = $request->filled('project_id') ? (int) $request->get('project_id') : null;
+        if (! $projectId) {
+            return redirect()
+                ->route('attendance.roster')
+                ->with('error', 'Select a project before exporting the roster.');
+        }
+
+        $rawDate = trim((string) $request->get('date', ''));
+        if ($rawDate === '') {
+            $rawDate = now()->format('Y-m-d');
+        } elseif (preg_match('/^\d{4}-\d{2}$/', $rawDate)) {
+            $rawDate .= '-01';
+        }
+        $date = Carbon::parse($rawDate);
+        $monthStart = $date->copy()->startOfMonth();
+        $monthEnd = $date->copy()->endOfMonth();
+
+        $riders = $this->roster->projectRiders($projectId)
+            ->filter(fn (Riders $r) => $this->roster->isRiderActive($r))
+            ->values();
+        $riderIds = $riders->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $settings = $this->roster->settingsMap($projectId, $riderIds);
+        $cells = $this->roster->cellsMap($projectId, $riderIds, $monthStart, $monthEnd);
+
+        $projectName = (string) (company_table('customers')->where('id', $projectId)->value('name') ?: 'project');
+        $safeName = preg_replace('/[^A-Za-z0-9_-]+/', '-', strtolower($projectName)) ?: 'project';
+        $filename = 'roster-'.$safeName.'-'.$date->format('Y-m').'.csv';
+        $phpDateFormat = CompanyGlobalPreferences::phpDateFormat();
+
+        return response()->streamDownload(function () use ($riders, $settings, $cells, $monthStart, $monthEnd, $phpDateFormat) {
+            $handle = fopen('php://output', 'w');
+            fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
+            fputcsv($handle, ['Date', 'Rider Name', 'Transporter ID', 'Status', 'Break Time', 'Week Off Day', 'Shift / Status']);
+
+            $cursor = $monthStart->copy();
+            while ($cursor->lte($monthEnd)) {
+                $ymd = $cursor->format('Y-m-d');
+                $displayDate = $cursor->format($phpDateFormat);
+                foreach ($riders as $rider) {
+                    $riderId = (int) $rider->id;
+                    $value = $cells[$riderId][$ymd] ?? null;
+                    if ($value === null || $value === '') {
+                        continue;
+                    }
+                    $setting = $settings[$riderId] ?? ['week_off_day' => null, 'break_time' => null];
+                    fputcsv($handle, [
+                        $displayDate,
+                        (string) $rider->name,
+                        (string) ($rider->rider_id ?? ''),
+                        'Active',
+                        (string) ($setting['break_time'] ?? ''),
+                        (string) ($setting['week_off_day'] ?? ''),
+                        (string) $value,
+                    ]);
+                }
+                $cursor->addDay();
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
 

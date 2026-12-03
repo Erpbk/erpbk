@@ -143,6 +143,40 @@
     color: #ffffff !important;
   }
 
+  /* Custom dark action buttons / chips (non-Bootstrap) */
+  .ira-btn-pri,
+  .ira-btn-pri:hover,
+  .ira-btn-pri:focus,
+  .ira-btn-pri:active,
+  .ira-btn-pri:disabled,
+  .ira-btn-pri i,
+  .ira-btn-pri svg,
+  .ira-info a,
+  .ira-info a:hover,
+  .ira-info a:focus,
+  .ira-info a i,
+  .ira-info a svg,
+  .ira-back,
+  .ira-back:hover,
+  .ira-back:focus,
+  .ira-back i,
+  .ira-stat.is-btn,
+  .ira-stat.is-btn:hover,
+  .ira-stat.is-btn i,
+  .ira-filehelp a span,
+  .la-mimp:hover,
+  .la-mimp:hover i,
+  .la-mimp:focus-visible,
+  .la-mimp:focus-visible i,
+  .ra-demo .module-list .rl-btn.is-active,
+  .ra-demo .module-list .rl-btn.is-active:hover,
+  .ra-demo .module-list .rl-btn.is-active svg,
+  .ra-demo .module-list a.rl-btn.is-active,
+  .ra-demo .module-list a.rl-btn.is-active:hover,
+  .ra-demo .module-list a.rl-btn.is-active svg {
+    color: #ffffff !important;
+  }
+
   .btn-group .btn-primary,
   .input-group .btn-primary {
     border-right-color: {{ $themePrimary }} !important;
@@ -299,11 +333,11 @@
   }
 
   /* —— Links —— */
-  a:not(.btn):not(.menu-link):not(.dropdown-item):not(.list-group-item):not(.page-link):not(.nav-link) {
+  a:not(.btn):not(.menu-link):not(.dropdown-item):not(.list-group-item):not(.page-link):not(.nav-link):not(.ira-btn):not(.ira-btn-pri):not(.ira-btn-warn):not(.ira-back):not(.is-btn):not(.la-mimp):not(.rl-btn) {
     color: {{ $themePrimary }};
   }
 
-  a:not(.btn):not(.menu-link):not(.dropdown-item):not(.list-group-item):not(.page-link):not(.nav-link):hover {
+  a:not(.btn):not(.menu-link):not(.dropdown-item):not(.list-group-item):not(.page-link):not(.nav-link):not(.ira-btn):not(.ira-btn-pri):not(.ira-btn-warn):not(.ira-back):not(.is-btn):not(.la-mimp):not(.rl-btn):hover {
     color: {{ $themeSecondary }};
   }
 

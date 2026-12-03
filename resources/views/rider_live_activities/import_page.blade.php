@@ -3,193 +3,780 @@
 @section('title', 'Import Live Activities')
 
 @push('third_party_stylesheets')
+<link rel="stylesheet" href="{{ asset('css/nb-wave-banner.css') }}?v={{ @filemtime(public_path('css/nb-wave-banner.css')) ?: time() }}">
 <style>
-  .imp-page-header {
-    margin-bottom: 1.5rem;
+  :root {
+    --ira-blue-900: #1e3a8a;
+    --ira-blue-600: #2563eb;
+    --ira-blue-100: #dbeafe;
+    --ira-blue-50: #eff6ff;
+    --ira-amber: #f59e0b;
+    --ira-green: #16a34a;
+    --ira-red: #dc2626;
+    --ira-slate-900: #0f172a;
+    --ira-slate-700: #334155;
+    --ira-slate-500: #64748b;
+    --ira-line: #e5e9f2;
+    --ira-radius: 10px;
+    --ira-ctl-h: 36px;
+    --ira-btn-h: 30px;
   }
 
-  .imp-back-btn {
-    width: 36px;
-    height: 36px;
+  .ira-page {
+    padding: 0 0 32px;
+  }
+
+  .ira-hdr.nb-wave-banner {
+    min-height: 44px;
+    padding: 5px 10px;
+    border-left-width: 6px;
+    border-radius: 16px 16px 0 0;
+    flex-wrap: nowrap;
+    gap: 10px;
+    margin-bottom: 0;
+  }
+
+  .ira-hdr .nb-wave-banner__ico {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--ira-amber);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, .25);
+    color: #1e293b;
+    font-size: 16px;
+  }
+
+  .ira-hdr .nb-wave-banner__title {
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0;
+    line-height: 1.2;
+  }
+
+  .ira-hdr .nb-wave-banner__sub {
+    font-size: 11px;
+    margin: 0;
+    opacity: .88;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ira-stats {
+    display: flex;
+    gap: 5px;
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  .ira-stat {
+    width: 118px;
+    height: 34px;
+    border-radius: 9px;
+    padding: 2px 10px;
+    background: rgba(255, 255, 255, .12);
+    border: 1px solid rgba(255, 255, 255, .22);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    color: #fff;
+    text-decoration: none;
+  }
+
+  .ira-stat .v {
+    font-size: 12.5px;
+    font-weight: 800;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ira-stat .l {
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    opacity: .9;
+  }
+
+  .ira-stat.is-on {
+    border: 1.5px solid #fff;
+    background: rgba(255, 255, 255, .16);
+  }
+
+  .ira-stat.is-btn {
+    align-items: center;
+    cursor: pointer;
+    gap: 1px;
+  }
+
+  .ira-stat.is-btn:hover {
+    background: rgba(255, 255, 255, .25);
+    color: #fff;
+    text-decoration: none;
+  }
+
+  .ira-back {
+    width: 26px;
+    height: 26px;
     border-radius: 8px;
-    border: 1px solid #e5e7eb;
-    background: #fff;
-    color: #4b5563;
+    background: rgba(255, 255, 255, .15);
+    border: 1px solid rgba(255, 255, 255, .3);
+    color: #fff;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    text-decoration: none;
-    transition: background .15s, color .15s;
-  }
-
-  .imp-back-btn:hover {
-    background: #f1f5f9;
-    color: #111827;
+    flex-shrink: 0;
     text-decoration: none;
   }
 
-  .imp-title {
-    font-size: 1.35rem;
-    font-weight: 700;
-    color: #111827;
-    margin: 0;
+  .ira-back:hover {
+    background: rgba(255, 255, 255, .28);
+    color: #fff;
+    text-decoration: none;
   }
 
-  .imp-subtitle {
-    color: #6b7280;
-    font-size: .875rem;
-    margin: .2rem 0 0;
-  }
-
-  .imp-card {
+  .ira-card {
     background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 14px;
-    box-shadow: 0 4px 24px rgba(15, 23, 42, .06);
-    padding: 2rem;
-    max-width: 860px;
-    margin: 0 auto;
+    border: 1px solid var(--ira-line);
+    border-top: none;
+    border-radius: 0 0 16px 16px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, .06);
+    padding: 16px 20px;
   }
 
-  .imp-section-label {
-    font-size: .75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: .06em;
-    color: #94a3b8;
-    margin-bottom: .5rem;
-  }
-
-  .imp-info-banner {
-    background: #f0fdf4;
-    color: #166534;
-    border-radius: 8px;
-    padding: .7rem 1rem;
-    font-size: .85rem;
+  .ira-steps {
+    height: var(--ira-ctl-h);
     display: flex;
-    align-items: flex-start;
-    gap: .6rem;
+    align-items: center;
+    background: #f8fafc;
+    border: 1px solid var(--ira-line);
+    border-radius: var(--ira-radius);
+    padding: 3px;
+    margin-bottom: 12px;
   }
 
-  .imp-divider {
-    border: 0;
-    border-top: 1px solid #f1f5f9;
-    margin: 1.5rem 0;
-  }
-
-  .imp-actions {
-    display: flex;
-    gap: .75rem;
-    margin-top: 1.5rem;
-  }
-
-  .imp-actions .btn {
+  .ira-step {
     flex: 1;
+    height: 28px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ira-slate-500);
+    position: relative;
+  }
+
+  .ira-step b {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    color: #475569;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+  }
+
+  .ira-step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    right: -6px;
+    top: 50%;
+    width: 12px;
+    height: 2px;
+    background: #cbd5e1;
+  }
+
+  .ira-step.is-on {
+    background: var(--ira-blue-600);
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, .3);
+  }
+
+  .ira-step.is-on b {
+    background: #fff;
+    color: var(--ira-blue-600);
+  }
+
+  .ira-step.is-done {
+    color: #15803d;
+  }
+
+  .ira-step.is-done b {
+    background: var(--ira-green);
+    color: #fff;
+    font-size: 0;
+  }
+
+  .ira-step.is-done b::before {
+    content: '✓';
+    font-size: 11px;
+  }
+
+  .ira-ctl-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .ira-lbl {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--ira-slate-700);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .ira-lbl i {
+    color: var(--ira-blue-600);
+    font-size: 15px;
+  }
+
+  .ira-pdd {
+    position: relative;
+    flex: 1;
+    max-width: 340px;
+    min-width: 200px;
+  }
+
+  .ira-pdd-btn {
+    height: var(--ira-ctl-h);
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: var(--ira-radius);
+    background: #fff;
+    cursor: pointer;
+    font: 600 13px inherit;
+    color: var(--ira-slate-900);
+    text-align: left;
+  }
+
+  .ira-pdd.is-readonly .ira-pdd-btn {
+    cursor: default;
+    background: #f8fafc;
+    color: var(--ira-slate-700);
+    pointer-events: none;
+  }
+
+  .ira-pdd.is-readonly .ira-pdd-btn i {
+    display: none;
+  }
+
+  .ira-pdd.is-open .ira-pdd-btn {
+    border-color: var(--ira-blue-600);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+  }
+
+  .ira-pdd-btn .nm {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ira-pdd-btn i {
+    color: var(--ira-slate-500);
+    transition: .2s;
+  }
+
+  .ira-pdd.is-open .ira-pdd-btn i {
+    transform: rotate(180deg);
+  }
+
+  .ira-pdd-menu {
+    display: none;
+    position: absolute;
+    top: 42px;
+    left: 0;
+    width: 100%;
+    min-width: 240px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 14px 34px rgba(15, 23, 42, .18);
+    z-index: 50;
+    padding: 6px;
+  }
+
+  .ira-pdd.is-open .ira-pdd-menu {
+    display: block;
+  }
+
+  .ira-pdd-menu input {
+    width: 100%;
+    height: 32px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0 10px;
+    font-size: 12px;
+    margin-bottom: 6px;
+    outline: none;
+  }
+
+  .ira-pdd-menu input:focus {
+    border-color: var(--ira-blue-600);
+  }
+
+  .ira-pdd-it {
+    display: flex;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .ira-pdd-it:hover {
+    background: #f1f5f9;
+  }
+
+  .ira-pdd-it.is-sel {
+    background: var(--ira-blue-50);
+    color: #1d4ed8;
+  }
+
+  .ira-pdd-it .ck {
+    margin-left: auto;
+    display: none;
+    color: var(--ira-blue-600);
+    font-weight: 800;
+  }
+
+  .ira-pdd-it.is-sel .ck {
+    display: inline;
+  }
+
+  .ira-pdd-it.is-dis {
+    color: #94a3b8;
+    cursor: not-allowed;
+  }
+
+  .ira-pdd-it.is-dis:hover {
+    background: transparent;
+  }
+
+  .ira-info {
+    height: var(--ira-ctl-h);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 5px 0 12px;
+    border-radius: var(--ira-radius);
+    border: 1px solid #bfdbfe;
+    background: var(--ira-blue-50);
+    color: #1e40af;
+    font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .ira-info a {
+    background: var(--ira-blue-600);
+    color: #fff;
+    border-radius: 7px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+    margin-left: 4px;
+  }
+
+  .ira-info a:hover {
+    color: #fff;
+    filter: brightness(1.05);
+  }
+
+  .ira-filehelp {
+    height: var(--ira-ctl-h);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    border: 1px solid var(--ira-line);
+    border-radius: var(--ira-radius);
+    background: #fff;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .ira-filehelp a {
+    font-size: 12px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ira-blue-600);
+    font-weight: 500;
+  }
+
+  .ira-filehelp a span {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--ira-blue-600);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 12px;
+  }
+
+  .ira-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    border-top: 1px solid #eef2f7;
+    padding-top: 10px;
+    margin-top: 10px;
+  }
+
+  .ira-btn {
+    height: var(--ira-btn-h);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px;
+    border-radius: var(--ira-radius);
+    font: 700 12px inherit;
+    cursor: pointer;
+    border: 1px solid;
+    text-decoration: none;
+  }
+
+  .ira-btn-warn {
+    color: #b45309;
+    border-color: #fcd34d;
+    background: #fffbeb;
+  }
+
+  .ira-btn-warn:hover {
+    background: #fef3c7;
+    color: #92400e;
+    text-decoration: none;
+  }
+
+  .ira-btn-pri {
+    color: #fff;
+    border-color: transparent;
+    background: linear-gradient(135deg, #1d4ed8, #2563eb);
+  }
+
+  .ira-btn-pri:hover {
+    color: #fff;
+    filter: brightness(1.05);
+    text-decoration: none;
+  }
+
+  .ira-btn-pri:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    filter: none;
+  }
+
+  @media (max-width: 1100px) {
+    .ira-stats {
+      display: none;
+    }
   }
 </style>
 @endpush
 
 @section('content')
 @php
-$successMessage = session('success');
-$errorMessage = session('error');
-$importSummary = session('activities_import_summary');
-$validationErrors = $errors ? $errors->all() : [];
-$defaultCustomerId = $defaultCustomerId ?? \App\Services\RiderActivities\RiderActivityImportMappingService::DEFAULT_CUSTOMER_ID;
-$selectedCustomerId = (int) old('customer_id', $defaultCustomerId);
-$errorsRoute = route('rider.live_activities_import_errors', ['type' => 'noon']);
+  $defaultCustomerId = $defaultCustomerId ?? \App\Services\RiderActivities\RiderActivityImportMappingService::DEFAULT_CUSTOMER_ID;
+  $selectedCustomerId = (int) old('customer_id', $defaultCustomerId);
+  $errorsRoute = route('rider.live_activities_import_errors');
+  $configuredCustomerIds = $configuredCustomerIds ?? [];
+  $customers = $customers ?? collect();
+  $fieldLabels = $fieldLabels ?? \App\Services\RiderActivities\RiderActivityImportMappingService::fieldLabels();
+  $previewConfigs = $previewConfigs ?? [];
+  $previewUrl = $previewUrl ?? route('rider.activities_import_preview');
+  $importSettingsUrl = $importSettingsUrl ?? null;
+  $importMonth = now()->format('M Y');
+
+  $selectedCustomer = $customers->firstWhere('id', $selectedCustomerId);
+  $selectedProjectLabel = $selectedCustomer
+    ? trim(explode('(', (string) $selectedCustomer->name)[0])
+    : '—';
+
+  $projectOptions = $customers->map(function ($customer) use ($configuredCustomerIds, $defaultCustomerId) {
+      $id = (int) $customer->id;
+      $ready = in_array($id, $configuredCustomerIds, true) || $id === (int) $defaultCustomerId;
+      return [
+          'id' => $id,
+          'name' => (string) $customer->name,
+          'short' => trim(explode('(', (string) $customer->name)[0]),
+          'ready' => $ready,
+      ];
+  })->values();
 @endphp
 
-<div class="container-fluid">
-  {{-- Page header --}}
-  <div class="imp-page-header d-flex align-items-center gap-3">
-    <a href="{{ route('rider.liveactivities') }}" class="imp-back-btn" title="Back to Live Activities">
-      <i class="ti ti-arrow-left" style="font-size:1.1rem;"></i>
-    </a>
-    <div>
-      <h1 class="imp-title">
-        <i class="ti ti-live-photo" style="color:#16a34a;margin-right:.3rem;"></i>
-        Import Live Activities
-      </h1>
-      <p class="imp-subtitle">Upload an Excel or CSV file to bulk-import live activity records.</p>
+<div class="container-fluid ira-page">
+  <div class="nb-wave-banner ira-hdr" id="iraHdr">
+    <div class="nb-wave-banner__brand">
+      <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-file-import"></i></div>
+      <div>
+        <h1 class="nb-wave-banner__title">Import Live Activities</h1>
+        <p class="nb-wave-banner__sub">Bulk Import Live Activities · Excel / CSV</p>
+      </div>
     </div>
-    @if($importSettingsUrl)
-    <div class="ml-auto">
-      <a href="{{ $importSettingsUrl }}" class="btn btn-outline-secondary btn-sm" target="_blank">
-        <i class="ti ti-settings"></i> Configure Mappings
+
+    <div class="ira-stats">
+      <div class="ira-stat is-on" title="Selected project">
+        <div class="v" id="ira-stat-project">{{ $selectedProjectLabel }}</div>
+        <div class="l">Project</div>
+      </div>
+      <div class="ira-stat" title="">
+        <div class="v" id="ira-stat-file">No file</div>
+        <div class="l">File</div>
+      </div>
+      <div class="ira-stat">
+        <div class="v" id="ira-stat-rows">0</div>
+        <div class="l">Rows in file</div>
+      </div>
+      <div class="ira-stat">
+        <div class="v">{{ $importMonth }}</div>
+        <div class="l">Import month</div>
+      </div>
+      @can('gn_settings')
+      @if($importSettingsUrl)
+      <a class="ira-stat is-btn" id="ira-mappings-link" href="{{ $importSettingsUrl }}?customer_id={{ $selectedCustomerId }}" title="Configure Mappings" target="_blank">
+        <i class="ti ti-settings" style="font-size:13px"></i>
+        <div class="l">Mappings</div>
       </a>
+      @endif
+      @endcan
     </div>
-    @endif
+
+    <a href="{{ route('rider.liveactivities') }}" class="ira-back" title="Back to Live Activities">
+      <i class="ti ti-arrow-left"></i>
+    </a>
   </div>
 
-  <div class="imp-card">
-    {{-- Info banner --}}
-    <div class="imp-info-banner mb-4">
-      <i class="ti ti-info-circle" style="font-size:1.1rem;flex-shrink:0;margin-top:.05rem;"></i>
-      <span>
-        Select the project, then upload the Excel file.
-        Column mappings are loaded from import settings for that project.
-        <a href="{{ url('sample/live_activity_sample.xlsx') }}" class="font-weight-bold ml-1" download="Live Activities Sample">
-          <i class="ti ti-download" style="font-size:.85rem;"></i> Download sample file
-        </a>
-      </span>
+  <div class="ira-card">
+    <div class="ira-steps" id="ira-steps">
+      <div class="ira-step" data-s="1"><b>1</b>Project</div>
+      <div class="ira-step" data-s="2"><b>2</b>Upload File &amp; Preview</div>
+      <div class="ira-step" data-s="3"><b>3</b>Start Import</div>
     </div>
 
     <form
       action="{{ route('rider.live_activities_import_page') }}"
       method="POST"
       enctype="multipart/form-data"
-      id="live-activities-import-page-form">
+      id="rider-activities-import-page-form">
       @csrf
 
-      {{-- Project select --}}
-      <div class="mb-4">
-        <label class="imp-section-label">Project</label>
-        <select name="customer_id" class="form-control" required>
-          @forelse($customers as $customer)
-          @php
-          $isReady = in_array((int) $customer->id, $configuredCustomerIds, true)
-          || (int) $customer->id === (int) $defaultCustomerId;
-          @endphp
-          <option value="{{ $customer->id }}"
-            @selected((int) $customer->id === $selectedCustomerId)
-            @disabled(!$isReady)>
-            {{ $customer->name }}{{ (int) $customer->id === (int) $defaultCustomerId ? ' (Noon — default)' : '' }}{{ !$isReady ? ' — configure in settings' : '' }}
-          </option>
+      <div class="ira-ctl-row">
+        <label class="ira-lbl"><i class="ti ti-briefcase"></i>Project</label>
+
+        <div class="ira-pdd is-readonly" id="ira-pdd">
+          <div class="ira-pdd-btn" id="ira-pdd-btn" aria-readonly="true" title="Project is fixed for this import">
+            <span class="nm" id="ira-pdd-label">{{ $selectedCustomer?->name ?? 'Select project' }}</span>
+          </div>
+        </div>
+
+        <select name="customer_id" id="ira-customer-select" class="d-none" required>
+          @forelse($projectOptions as $opt)
+            <option
+              value="{{ $opt['id'] }}"
+              @selected((int) $opt['id'] === $selectedCustomerId)
+              @disabled(!$opt['ready'] && (int) $opt['id'] !== $selectedCustomerId)
+              data-ready="{{ $opt['ready'] ? '1' : '0' }}"
+              data-short="{{ $opt['short'] }}"
+              data-name="{{ $opt['name'] }}">
+              {{ $opt['name'] }}
+            </option>
           @empty
-          <option value="{{ $defaultCustomerId }}" selected>Default Project (ID: {{ $defaultCustomerId }})</option>
+            <option value="{{ $defaultCustomerId }}" selected data-ready="1" data-short="Default" data-name="Default Project">Default Project</option>
           @endforelse
         </select>
+
+        <div class="ira-info">
+          <i class="ti ti-info-circle"></i>
+          Mappings load from this project.
+          <a href="{{ url('sample/noon_activity_sample.xlsx') }}" download>
+            <i class="ti ti-download"></i> Download sample file
+          </a>
+        </div>
+
+        <div class="ira-filehelp">
+          <span class="ira-lbl">File</span>
+          <a href="javascript:void(0);" id="ira-mapping-help">
+            <span>?</span> How does column mapping work?
+          </a>
+        </div>
       </div>
 
-      <hr class="imp-divider">
+      @include('rider_activities.partials.file_preview', [
+        'previewPrefix' => 'rider-act-import-pg',
+        'previewUrl' => $previewUrl,
+        'fieldLabels' => $fieldLabels,
+        'previewConfigs' => $previewConfigs,
+        'previewLayout' => 'redesign',
+        'customerSelectSelector' => '#ira-customer-select',
+      ])
 
-      {{-- File upload + preview --}}
-      <div class="mb-3">
-        <label class="imp-section-label">File</label>
-        @include('rider_activities.partials.file_preview', [
-        'previewPrefix' => 'live-act-import-pg',
-        'previewUrl' => $previewUrl ?? route('rider.activities_import_preview'),
-        'fieldLabels' => $fieldLabels ?? \App\Services\RiderActivities\RiderActivityImportMappingService::fieldLabels(),
-        'previewConfigs' => $previewConfigs ?? [],
-        ])
-      </div>
-
-      <div class="imp-actions">
-        <button type="submit" class="btn btn-success">
-          <i class="ti ti-upload"></i> Start Import
-        </button>
-        <a href="{{ $errorsRoute }}" class="btn btn-outline-info">
+      <div class="ira-actions">
+        <a href="{{ $errorsRoute }}" class="ira-btn ira-btn-warn" target="_blank">
           <i class="ti ti-alert-triangle"></i> Last Import Errors
         </a>
+        <button type="submit" class="ira-btn ira-btn-pri" id="ira-start-btn" disabled>
+          <i class="ti ti-upload"></i> Start Import
+        </button>
       </div>
     </form>
   </div>
 </div>
 
 @include('rider_activities.partials.import_ajax_script', [
-  'formId' => 'live-activities-import-page-form',
+  'formId' => 'rider-activities-import-page-form',
   'errorsRoute' => $errorsRoute,
   'reloadOnSuccess' => true,
+  'confirmWrongRows' => true,
+  'previewPrefix' => 'rider-act-import-pg',
+  'successRedirect' => route('rider.liveactivities'),
 ])
+
+<script src="{{ asset('js/nb-wave-banner.js') }}?v={{ @filemtime(public_path('js/nb-wave-banner.js')) ?: time() }}"></script>
+<script>
+(function() {
+  const projects = @json($projectOptions);
+  const importSettingsBase = @json($importSettingsUrl);
+  const fieldLabels = @json($fieldLabels);
+  const previewConfigs = @json($previewConfigs);
+  const selectEl = document.getElementById('ira-customer-select');
+  const pddLabel = document.getElementById('ira-pdd-label');
+  const startBtn = document.getElementById('ira-start-btn');
+  const mappingsLink = document.getElementById('ira-mappings-link');
+  const steps = Array.from(document.querySelectorAll('#ira-steps .ira-step'));
+  const helpBtn = document.getElementById('ira-mapping-help');
+
+  let hasFile = false;
+  let lastValidation = { total: 0, bad: 0, ok: 0 };
+
+  const currentProject = () => {
+    const id = parseInt(selectEl?.value || '0', 10);
+    return projects.find((p) => p.id === id) || null;
+  };
+
+  const updateChrome = () => {
+    const project = currentProject();
+    const hasProject = !!(project && project.ready);
+    if (pddLabel) {
+      pddLabel.textContent = project ? project.name : 'Select project';
+    }
+    const projectStat = document.getElementById('ira-stat-project');
+    if (projectStat) {
+      projectStat.textContent = project ? project.short : '—';
+    }
+    if (mappingsLink && importSettingsBase && project) {
+      mappingsLink.href = importSettingsBase + (importSettingsBase.includes('?') ? '&' : '?') + 'customer_id=' + project.id;
+    }
+
+    if (steps.length >= 3) {
+      steps[0].className = 'ira-step ' + (hasProject ? 'is-done' : 'is-on');
+      steps[1].className = 'ira-step ' + (hasFile ? 'is-done' : (hasProject ? 'is-on' : ''));
+      steps[2].className = 'ira-step ' + (hasProject && hasFile ? 'is-on' : '');
+    }
+
+    if (startBtn) {
+      startBtn.disabled = !(hasProject && hasFile);
+    }
+  };
+
+  document.addEventListener('ira-preview:file', function(e) {
+    const detail = e.detail || {};
+    hasFile = !!detail.name;
+    const fileStat = document.getElementById('ira-stat-file');
+    const rowsStat = document.getElementById('ira-stat-rows');
+    if (fileStat) {
+      fileStat.textContent = detail.name || 'No file';
+      fileStat.parentElement.title = detail.name || '';
+    }
+    if (rowsStat) {
+      rowsStat.textContent = String(detail.dataRows ?? 0);
+    }
+    updateChrome();
+  });
+
+  document.addEventListener('ira-preview:clear', function() {
+    hasFile = false;
+    lastValidation = { total: 0, bad: 0, ok: 0 };
+    const fileStat = document.getElementById('ira-stat-file');
+    const rowsStat = document.getElementById('ira-stat-rows');
+    if (fileStat) {
+      fileStat.textContent = 'No file';
+      fileStat.parentElement.title = '';
+    }
+    if (rowsStat) rowsStat.textContent = '0';
+    updateChrome();
+  });
+
+  document.addEventListener('ira-preview:validated', function(e) {
+    lastValidation = e.detail || lastValidation;
+    window.__iraPreviewValidation = lastValidation;
+  });
+
+  helpBtn?.addEventListener('click', function(e) {
+    e.preventDefault();
+    const project = currentProject();
+    const config = previewConfigs[project?.id] || previewConfigs[String(project?.id)] || { column_mappings: {} };
+    const mappings = config.column_mappings || {};
+    const indexToLetter = (index) => {
+      let n = parseInt(index, 10) + 1;
+      let letter = '';
+      while (n > 0) {
+        n--;
+        letter = String.fromCharCode(65 + (n % 26)) + letter;
+        n = Math.floor(n / 26);
+      }
+      return letter;
+    };
+    const parts = Object.keys(mappings)
+      .map((field) => '<b>' + indexToLetter(mappings[field]) + '</b> → ' + (fieldLabels[field] || field))
+      .join(' · ');
+
+    const html = '<ol style="text-align:left;margin:0;padding-left:18px;line-height:1.5">'
+      + '<li style="margin-bottom:8px">Each project has its own <b>mapping</b>: which Excel column (A, B, C…) fills which FleetValue field.</li>'
+      + '<li style="margin-bottom:8px">Choose the <b>project</b> first — its mapping is loaded automatically.</li>'
+      + '<li style="margin-bottom:8px">Select or drop the file. The preview shows every row; the blue <b>Map</b> row shows the field each column goes to.</li>'
+      + '<li style="margin-bottom:8px">Rows with problems turn <b style="color:#b91c1c">red</b>. Hover a red cell to see why.</li>'
+      + '<li>Press <b>Start Import</b>. Correct rows are saved; wrong rows are skipped and listed in <b>Last Import Errors</b>.</li>'
+      + '</ol>'
+      + (parts ? '<p style="margin:12px 0 0;color:#64748b;text-align:left">Mapping for this project: ' + parts + '</p>' : '');
+
+    if (window.Swal) {
+      Swal.fire({
+        title: 'How does column mapping work?',
+        html,
+        width: 640,
+        confirmButtonText: 'Close'
+      });
+    } else {
+      alert('Column mappings load from Activity Import Settings for the selected project.');
+    }
+  });
+
+  updateChrome();
+})();
+</script>
 @endsection

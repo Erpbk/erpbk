@@ -38,6 +38,12 @@
 
   <div class="tabrow">
     <div class="ptabs">
+      @if(($refType ?? 'employee') === 'rider')
+      <a class="ptab" href="{{ route('attendance.roster', array_filter(['project_id' => request('project_id')])) }}#roster">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6"/></svg>
+        Roster
+      </a>
+      @endif
       <a class="ptab" href="{{ route('attendance.summary', array_filter(['user_type' => $refType, 'project_id' => request('project_id')])) }}">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
         Attendance
@@ -46,19 +52,13 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
         Attendance Report
       </a>
-      @if(($refType ?? 'employee') === 'rider')
-      <a class="ptab" href="{{ route('attendance.roster', array_filter(['project_id' => request('project_id')])) }}#roster">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6"/></svg>
-        Roster
-      </a>
-      @endif
     </div>
     <div class="actions">
       @canany(['employees_attendance_create', 'riders_attendance_create'])
-      <button type="button" class="btn outline" id="attImpBtn">
+      <a class="btn outline" href="{{ route('attendance.import', ['ref_type' => $refType]) }}">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="M17 8l-5-5-5 5"></path><path d="M12 3v12"></path></svg>
         Import
-      </button>
+      </a>
       @endcanany
       <a class="btn green" href="{{ safe_route('attendance.export', array_filter([
           'ref_type' => $refType,
@@ -285,11 +285,6 @@
     </div>
   </div>
 
-  @include('attendance.partials.import_modal', [
-    'refType' => $refType,
-    'importPeople' => $importPeople ?? collect(),
-    'openImport' => $openImport ?? false,
-  ])
 </div>
 
 {{-- Keep bulk mark modal (existing behaviour) --}}

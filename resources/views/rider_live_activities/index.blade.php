@@ -21,7 +21,26 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
 
 @push('third_party_stylesheets')
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}">
+<link rel="stylesheet" href="{{ asset('css/nb-wave-banner.css') }}?v={{ @filemtime(public_path('css/nb-wave-banner.css')) ?: time() }}">
 @include('rider_activities.partials.demo_shell_styles')
+<style>
+  .la-blk {
+    display: flex; align-items: center; justify-content: flex-start; width: 100%; min-width: 110px;
+    height: 38px; padding: 0 12px; border-radius: 3px; font-weight: 800; font-size: 13px;
+  }
+  .la-blk.ok, .la-blk.sh {
+    color: #fff; border: 1.5px solid #5eead4;
+    background: repeating-linear-gradient(135deg, rgba(255,255,255,.07) 0 6px, transparent 6px 12px), #2f5fd0;
+  }
+  .la-blk.late {
+    color: #7a1414; border: 1.5px solid #b42318;
+    background: repeating-linear-gradient(135deg, #fca5a5 0 8px, #fecaca 8px 16px);
+  }
+  .la-blk.wait { color: #1e4fc2; border: 1.5px dashed #93b4ef; background: #f3f7ff; }
+  .la-blk.off { color: #667085; border: 1px solid #e4e7ec; background: #f2f4f7; font-weight: 600; }
+  .la-blk.extra { color: #92400e; border: 1.5px solid #f59e0b; background: #fffbeb; }
+  .la-none { color: #98a2b3; }
+</style>
 @endpush
 
 @section('content')
@@ -143,8 +162,8 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
           <div class="form-group col-md-12">
             <label for="bike_assignment_status">Filter by Status</label>
             <select class="form-control" id="bike_assignment_status" name="bike_assignment_status">
-              <option value="" selected>Select</option>
-              <option value="Active" {{ request('bike_assignment_status') == 'Active' ? 'selected' : '' }}>Active</option>
+              <option value="">Select</option>
+              <option value="Active" {{ request('bike_assignment_status', 'Active') == 'Active' ? 'selected' : '' }}>Active</option>
               <option value="Inactive" {{ request('bike_assignment_status') == 'Inactive' ? 'selected' : '' }}>Inactive</option>
             </select>
           </div>
@@ -193,8 +212,19 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
       ])
     </div>
 
+    @include('rider_live_activities.partials.live_strip', [
+      'projects' => $projects ?? collect(),
+      'dubaiNow' => $dubaiNow ?? now('Asia/Dubai'),
+      'liveImportPageUrl' => $liveImportPageUrl ?? route('rider.live_activities_import_page'),
+    ])
+
     <div class="ra-tbox" id="table-data">
-      @include('rider_live_activities.table', ['data' => $data, 'totals' => $totals ?? []])
+      @include('rider_live_activities.table', [
+        'data' => $data,
+        'totals' => $totals ?? [],
+        'rosterDutyByRider' => $rosterDutyByRider ?? [],
+        'dubaiNow' => $dubaiNow ?? now('Asia/Dubai'),
+      ])
     </div>
   </div>
 </div>
@@ -216,8 +246,55 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
 @endsection
 @section('page-script')
 @include('rider_activities.partials.demo_scripts')
+<script src="{{ asset('js/nb-wave-banner.js') }}?v={{ @filemtime(public_path('js/nb-wave-banner.js')) ?: time() }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script type="text/javascript">
+  (function () {
+    const pad = (n) => String(n).padStart(2, '0');
+    const dubaiParts = () => {
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'Asia/Dubai', hour: 'numeric', minute: '2-digit', hour12: true
+        }).formatToParts(new Date());
+        const get = (t) => (parts.find((p) => p.type === t) || {}).value || '';
+        return { h: get('hour'), m: get('minute'), dayPeriod: get('dayPeriod') };
+      } catch (e) {
+        const d = new Date();
+        let h = d.getHours();
+        const dayPeriod = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        return { h: String(h), m: pad(d.getMinutes()), dayPeriod };
+      }
+    };
+    const dubaiMinutes = () => {
+      const p = dubaiParts();
+      let h = parseInt(p.h, 10) || 0;
+      if (String(p.dayPeriod).toUpperCase() === 'PM' && h < 12) h += 12;
+      if (String(p.dayPeriod).toUpperCase() === 'AM' && h === 12) h = 0;
+      return h * 60 + (parseInt(p.m, 10) || 0);
+    };
+    const refreshAttendance = () => {
+      const nowMin = dubaiMinutes();
+      document.querySelectorAll('.la-att[data-mode="shift"]').forEach((el) => {
+        if (el.dataset.present === '1') return;
+        const dutyMin = parseInt(el.dataset.dutyMin || '', 10);
+        if (Number.isNaN(dutyMin)) return;
+        const label = el.dataset.dutyLabel || '';
+        if (nowMin < dutyMin) {
+          el.classList.remove('late', 'ok');
+          el.classList.add('wait');
+          el.title = 'Shift not started yet · ' + label;
+        } else {
+          el.classList.remove('wait', 'ok');
+          el.classList.add('late');
+          el.title = 'Shift time passed · not logged in · ' + label;
+        }
+      });
+    };
+    refreshAttendance();
+    setInterval(refreshAttendance, 1000);
+  })();
+
   function confirmDelete(url) {
     Swal.fire({
       title: 'Are you sure?',

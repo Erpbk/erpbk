@@ -227,42 +227,15 @@
 
     <div class="rl-toolbar">
       <div class="rl-tb-left">
-        <div class="rl-dd">
-          <button type="button" class="rl-btn" id="attActBtn" aria-haspopup="true" aria-expanded="false">
-            Actions
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" id="attActChev">
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </button>
-          <div class="rl-menu" id="attActMenu" hidden role="menu">
-            <div class="rl-menu-hd">
-              <span class="rl-menu-hd-bar" aria-hidden="true"></span>
-              <b>Attendance Actions</b>
-            </div>
-            <div class="rl-menu-body">
-              @php $attActCount = 0; @endphp
-              @canany(['employees_attendance_create', 'riders_attendance_create'])
-              @php $attActCount++; @endphp
-              <button type="button" role="menuitem" class="mi" id="attImpBtn">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
-                  <path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3" />
-                </svg>
-                <span><b>Import</b><small>Upload attendance from Excel / CSV</small></span>
-              </button>
-              @endcanany
-              @php $attActCount++; @endphp
-              <a role="menuitem" class="mi" href="{{ $attSummaryExportUrl }}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
-                  <path d="M14 3v6h6M12 12v6M9 15l3 3 3-3" />
-                </svg>
-                <span><b>Export</b><small>Download the current attendance sheet</small></span>
-              </a>
-            </div>
-            <div class="rl-menu-ft">Attendance · {{ $attActCount }} actions</div>
-          </div>
-        </div>
+        @if(($userType ?? 'employee') === 'rider')
+        <a class="rl-btn" href="{{ route('attendance.roster', array_filter(['project_id' => $projectId ?? null])) }}#roster">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6" />
+          </svg>
+          Roster
+        </a>
+        @endif
         <a class="rl-btn is-active" href="{{ route('attendance.summary', array_filter(['user_type' => $userType, 'project_id' => $projectId ?? null])) }}" aria-current="page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="4" width="18" height="18" rx="2" />
@@ -277,15 +250,6 @@
           </svg>
           Attendance Report
         </a>
-        @if(($userType ?? 'employee') === 'rider')
-        <a class="rl-btn" href="{{ route('attendance.roster', array_filter(['project_id' => $projectId ?? null])) }}#roster">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <rect x="3" y="5" width="18" height="16" rx="2" />
-            <path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6" />
-          </svg>
-          Roster
-        </a>
-        @endif
         @if($selectedProjectName)
         <span class="rl-chip" id="attProjectChip">
           <span>{{ $selectedProjectName }}</span>
@@ -294,6 +258,15 @@
         @endif
       </div>
       <div class="rl-tb-right">
+        <input type="month" class="rl-month" id="attExportMonth" value="{{ $date->format('Y-m') }}" aria-label="Export month" title="Export month">
+        <a class="rl-btn" id="attExportBtn" href="{{ $attSummaryExportUrl }}" title="Export attendance sheet">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <path d="M7 10l5 5 5-5" />
+            <path d="M12 15V3" />
+          </svg>
+          Export
+        </a>
         <input class="rl-search" id="attQuickSearch" type="search" placeholder="Quick Search..." aria-label="Quick search" value="{{ request('quick_search') }}">
         <button type="button" class="rl-btn" id="attFilterBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
@@ -358,15 +331,29 @@
         </button>
         <div class="pjm" id="attPjMenu" hidden>
           <div class="pjh">Projects</div>
-          <a class="pji{{ empty($projectId) ? ' on' : '' }}" href="{{ route('attendance.summary') }}?{{ $q(['project_id' => null]) }}">
-            Projects <small>all</small>
-          </a>
+          <div class="pjrow{{ empty($projectId) ? ' on' : '' }}">
+            <a class="pji" href="{{ route('attendance.summary') }}?{{ $q(['project_id' => null]) }}">
+              Projects <small>all</small>
+            </a>
+          </div>
           @foreach(($projects ?? collect()) as $project)
-          <a class="pji{{ (string) ($projectId ?? '') === (string) $project->id ? ' on' : '' }}"
-             href="{{ route('attendance.summary') }}?{{ $q(['project_id' => $project->id]) }}">
-            {{ $project->name }}
-            <small>{{ (string) ($projectId ?? '') === (string) $project->id ? 'selected' : 'project' }}</small>
-          </a>
+          @php
+            $isSel = (string) ($projectId ?? '') === (string) $project->id;
+            $importUrl = route('attendance.import', array_filter([
+              'ref_type' => 'rider',
+              'project_id' => $project->id,
+            ]));
+          @endphp
+          <div class="pjrow{{ $isSel ? ' on' : '' }}">
+            <a class="pji" href="{{ route('attendance.summary') }}?{{ $q(['project_id' => $project->id]) }}">
+              {{ $project->name }}
+            </a>
+            @canany(['employees_attendance_create', 'riders_attendance_create'])
+            <a class="mimp" href="{{ $importUrl }}" title="Import attendance for {{ $project->name }}">
+              <i class="ti ti-upload"></i> Import
+            </a>
+            @endcanany
+          </div>
           @endforeach
         </div>
       </div>
@@ -642,11 +629,6 @@
 
   <div class="toast" id="attToast"></div>
 
-  @include('attendance.partials.import_modal', [
-    'refType' => $userType,
-    'importPeople' => $importPeople ?? $filterUsers ?? $users ?? collect(),
-    'openImport' => $openImport ?? false,
-  ])
 </div>
 
 {{-- Filter sidebar outside list wrapper so fixed positioning / z-index work --}}
@@ -782,29 +764,21 @@
     setTimeout(() => el.classList.remove('show'), 2200);
   };
 
-  // Actions menu
-  const actBtn = document.getElementById('attActBtn');
-  const actMenu = document.getElementById('attActMenu');
-  const actDd = actBtn ? actBtn.closest('.rl-dd') : null;
-  if (actBtn && actMenu) {
-    actBtn.addEventListener('click', function () {
-      const open = actMenu.hidden;
-      actMenu.hidden = !open;
-      actBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      actBtn.classList.toggle('is-open', open);
-      actDd?.classList.toggle('is-open', open);
-    });
-    const closeActMenu = () => {
-      actMenu.hidden = true;
-      actBtn.setAttribute('aria-expanded', 'false');
-      actBtn.classList.remove('is-open');
-      actDd?.classList.remove('is-open');
+  // Export month → refresh export href (YYYY-MM → YYYY-MM-01)
+  const exportBtn = document.getElementById('attExportBtn');
+  const exportMonth = document.getElementById('attExportMonth');
+  if (exportBtn && exportMonth) {
+    const syncExportHref = () => {
+      const month = (exportMonth.value || '').trim();
+      if (!/^\d{4}-\d{2}$/.test(month)) return;
+      try {
+        const url = new URL(exportBtn.href, window.location.origin);
+        url.searchParams.set('date', month + '-01');
+        exportBtn.href = url.pathname + url.search;
+      } catch (err) { /* keep original href */ }
     };
-    document.addEventListener('click', function (e) {
-      if (actBtn.contains(e.target) || actMenu.contains(e.target)) return;
-      closeActMenu();
-    });
-    document.getElementById('attImpBtn')?.addEventListener('click', closeActMenu);
+    exportMonth.addEventListener('change', syncExportHref);
+    syncExportHref();
   }
 
   // Project ticker: drag / wheel + click to filter

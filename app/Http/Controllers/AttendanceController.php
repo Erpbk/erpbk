@@ -6,6 +6,7 @@ use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\RiderActivities;
 use App\Models\Riders;
+use App\Services\Attendance\AttendanceImportMappingService;
 use App\Services\Attendance\RiderAttendanceActivitySync;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -34,6 +35,10 @@ class AttendanceController extends Controller
 
         $refType = $request->get('ref_type', $request->get('user_type', 'employee')) ?: 'employee';
         $request->merge(['ref_type' => $refType]);
+
+        if ($request->boolean('import')) {
+            return redirect()->route('attendance.import', ['ref_type' => $refType]);
+        }
 
         $billingMonth = $this->applyBillingMonthFilter($request);
 
@@ -132,9 +137,6 @@ class AttendanceController extends Controller
         // Keep name order stable for the report table
         usort($personSheets, fn($a, $b) => strcasecmp((string) $a['name'], (string) $b['name']));
 
-        $importPeople = $users;
-        $openImport = $request->boolean('import');
-
         return view('attendance.index', compact(
             'attendances',
             'projects',
@@ -144,9 +146,7 @@ class AttendanceController extends Controller
             'monthStart',
             'monthEnd',
             'billingMonth',
-            'refType',
-            'importPeople',
-            'openImport'
+            'refType'
         ));
     }
 
@@ -522,7 +522,7 @@ class AttendanceController extends Controller
     /**
      * Show / process CSV attendance import (Employee Name, Date, Status, Check In, Check Out).
      */
-    public function import(Request $request)
+    public function import(Request $request, AttendanceImportMappingService $mappingService)
     {
         $refType = $request->input('ref_type', $request->input('user_type', 'employee'));
         if (! in_array($refType, ['employee', 'rider'], true)) {
@@ -531,40 +531,56 @@ class AttendanceController extends Controller
 
         if ($request->isMethod('post')) {
             $request->validate([
-                'file' => 'required|file|mimes:csv,txt|max:10240',
+                'file' => 'required|file|mimes:csv,txt,xlsx,xls|max:10240',
                 'ref_type' => 'required|in:employee,rider',
             ]);
 
             $refType = $request->input('ref_type');
-            $handle = fopen($request->file('file')->getRealPath(), 'r');
-            if ($handle === false) {
-                return back()->with('error', 'Unable to read uploaded file.');
-            }
+            $projectId = $request->filled('project_id') ? (int) $request->get('project_id') : null;
+            $mapping = $mappingService->resolveForImport($refType, $projectId);
 
-            $header = fgetcsv($handle);
-            $imported = 0;
-            $skipped = 0;
-
-            while (($row = fgetcsv($handle)) !== false) {
-                if (count(array_filter($row, fn($v) => trim((string) $v) !== '')) === 0) {
-                    continue;
+            try {
+                $rawRows = $mappingService->readUploadedRows($request->file('file'));
+            } catch (\InvalidArgumentException $e) {
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
                 }
 
-                $name = trim((string) ($row[0] ?? ''));
-                $date = trim((string) ($row[1] ?? ''));
-                $statusRaw = strtolower(trim((string) ($row[2] ?? 'present')));
-                $checkIn = trim((string) ($row[3] ?? ''));
-                $checkOut = trim((string) ($row[4] ?? ''));
+                return back()->with('error', $e->getMessage());
+            } catch (\Throwable $e) {
+                $msg = 'Unable to read uploaded file.';
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json(['success' => false, 'message' => $msg], 422);
+                }
 
-                if ($name === '' || $date === '') {
+                return back()->with('error', $msg);
+            }
+
+            $mappedRows = $mappingService->mapRows(
+                $rawRows,
+                $mapping['column_mappings'],
+                $mapping['header_rows_to_skip']
+            );
+
+            $imported = 0;
+            $skipped = 0;
+            $phpDateFormat = \App\Support\CompanyGlobalPreferences::phpDateFormat();
+            $slashOrder = str_starts_with($phpDateFormat, 'm')
+                ? \App\Support\ExcelSlashDateFormat::ORDER_MDY
+                : \App\Support\ExcelSlashDateFormat::ORDER_DMY;
+
+            foreach ($mappedRows as $row) {
+                $name = $row['name'];
+                $date = $row['date'];
+                $statusRaw = strtolower(trim((string) $row['status']));
+                $checkIn = $row['check_in'];
+                $checkOut = $row['check_out'];
+
+                if ($name === '' || $date === '' || $statusRaw === '') {
                     $skipped++;
                     continue;
                 }
 
-                $phpDateFormat = \App\Support\CompanyGlobalPreferences::phpDateFormat();
-                $slashOrder = str_starts_with($phpDateFormat, 'm')
-                    ? \App\Support\ExcelSlashDateFormat::ORDER_MDY
-                    : \App\Support\ExcelSlashDateFormat::ORDER_DMY;
                 $parsedDate = \App\Support\ExcelDate::parse($date, $slashOrder);
                 if (! $parsedDate) {
                     try {
@@ -617,8 +633,11 @@ class AttendanceController extends Controller
                 );
                 $imported++;
             }
-            fclose($handle);
 
+            $redirectParams = array_filter([
+                'user_type' => $refType,
+                'project_id' => $projectId,
+            ]);
             $message = "Imported {$imported} attendance row(s). Skipped {$skipped}.";
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
@@ -626,50 +645,96 @@ class AttendanceController extends Controller
                     'message' => $message,
                     'imported' => $imported,
                     'skipped' => $skipped,
-                    'redirect' => route('attendance.summary', ['user_type' => $refType]),
+                    'redirect' => route('attendance.summary', $redirectParams),
                 ]);
             }
 
             return redirect()
-                ->route('attendance.summary', ['user_type' => $refType])
+                ->route('attendance.summary', $redirectParams)
                 ->with('success', $message);
         }
 
-        // GET: open Attendance with import modal (HTML demo parity)
-        return redirect()->route('attendance.summary', [
-            'user_type' => $refType,
-            'import' => 1,
-        ]);
+        $projectId = $request->filled('project_id') ? (int) $request->get('project_id') : null;
+        $importPeople = $this->getUsersForSummary($refType, 'all', $projectId);
+        $importProject = null;
+        if ($refType === 'rider' && $projectId) {
+            $importProject = company_table('customers')
+                ->where('id', $projectId)
+                ->first(['id', 'name']);
+        }
+
+        $mapping = $mappingService->resolveForImport($refType, $projectId);
+        $fieldLabels = AttendanceImportMappingService::fieldLabels();
+        $companySlug = $request->route('company_slug') ?? session('company_slug');
+        $importSettingsUrl = null;
+        if ($companySlug) {
+            $importSettingsUrl = route('settings-panel.excel-import-mappings.index', array_filter([
+                'company_slug' => $companySlug,
+                'module' => $mapping['module_key'],
+                'scope_id' => $refType === 'rider' ? $projectId : null,
+            ]));
+        }
+
+        return view('attendance.import', compact(
+            'refType',
+            'importPeople',
+            'projectId',
+            'importProject',
+            'mapping',
+            'fieldLabels',
+            'importSettingsUrl'
+        ));
     }
 
-    public function importTemplate(Request $request)
+    public function importTemplate(Request $request, AttendanceImportMappingService $mappingService)
     {
         $refType = $request->get('ref_type', $request->get('user_type', 'employee')) ?: 'employee';
         if (! in_array($refType, ['employee', 'rider'], true)) {
             $refType = 'employee';
         }
-        $people = $this->getUsersForSummary($refType, 'all');
+        $projectId = $request->filled('project_id') ? (int) $request->get('project_id') : null;
+        $people = $this->getUsersForSummary($refType, 'all', $projectId);
         $phpDateFormat = \App\Support\CompanyGlobalPreferences::phpDateFormat();
         $today = now()->format($phpDateFormat);
-        $nameHeader = $refType === 'rider' ? 'Rider Name' : 'Employee Name';
+        $mapping = $mappingService->resolveForImport($refType, $projectId);
+        $labels = AttendanceImportMappingService::fieldLabels();
+        if ($refType === 'rider') {
+            $labels['name'] = 'Rider Name';
+        } else {
+            $labels['name'] = 'Employee Name';
+        }
+
+        // Build a sparse header row so columns land on the mapped Excel letters.
+        $maxCol = max(array_values($mapping['column_mappings']) ?: [5]);
+        $header = array_fill(0, $maxCol, '');
+        foreach ($mapping['column_mappings'] as $field => $col) {
+            $header[max(1, (int) $col) - 1] = $labels[$field] ?? $field;
+        }
+
         $filename = 'attendance-import-template-' . $refType . '-' . now()->format('Y-m-d') . '.csv';
 
-        return response()->streamDownload(function () use ($people, $today, $nameHeader) {
+        return response()->streamDownload(function () use ($people, $today, $header, $mapping) {
             $handle = fopen('php://output', 'w');
             fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
-            fputcsv($handle, [$nameHeader, 'Date', 'Status', 'Check In', 'Check Out']);
-            // Match HTML demo: name + today filled; Status / Check In / Check Out left blank
+            fputcsv($handle, $header);
+
+            $writePerson = function ($name) use ($handle, $today, $mapping) {
+                $maxCol = max(array_values($mapping['column_mappings']) ?: [5]);
+                $row = array_fill(0, $maxCol, '');
+                if (isset($mapping['column_mappings']['name'])) {
+                    $row[$mapping['column_mappings']['name'] - 1] = $name;
+                }
+                if (isset($mapping['column_mappings']['date'])) {
+                    $row[$mapping['column_mappings']['date'] - 1] = $today;
+                }
+                fputcsv($handle, $row);
+            };
+
             if ($people->isEmpty()) {
-                fputcsv($handle, ['Example Name', $today, '', '', '']);
+                $writePerson('Example Name');
             } else {
                 foreach ($people as $person) {
-                    fputcsv($handle, [
-                        $person->name,
-                        $today,
-                        '',
-                        '',
-                        '',
-                    ]);
+                    $writePerson($person->name);
                 }
             }
             fclose($handle);
@@ -740,6 +805,9 @@ class AttendanceController extends Controller
         $userType = $request->get('user_type', $request->get('ref_type', 'employee')) ?: 'employee';
         if (! in_array($userType, ['employee', 'rider'], true)) {
             $userType = 'employee';
+        }
+        if ($request->boolean('import')) {
+            return redirect()->route('attendance.import', ['ref_type' => $userType]);
         }
         $usersId = $request->input('user_id', $request->input('ref_id', 'all'));
         if ($usersId === null || $usersId === '' || $usersId === 'all') {
@@ -1137,14 +1205,9 @@ class AttendanceController extends Controller
                 ->values();
         }
 
-        $importPeople = $filterUsers ?? $users;
-        $openImport = $request->boolean('import');
-
         return view('attendance.summary', compact(
             'users',
             'filterUsers',
-            'importPeople',
-            'openImport',
             'days',
             'date',
             'userType',

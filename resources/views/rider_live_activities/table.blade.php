@@ -1,33 +1,105 @@
 @php
 $favoriteIds = collect(auth()->user()->favorite_rider_ids ?? [])->map(fn ($id) => (int) $id)->all();
+$rosterDutyByRider = $rosterDutyByRider ?? [];
+$rosterService = app(\App\Services\Attendance\RiderRosterService::class);
+$dubaiNow = $dubaiNow ?? now('Asia/Dubai');
+$nowMinutes = ((int) $dubaiNow->format('G')) * 60 + (int) $dubaiNow->format('i');
 @endphp
-<table class="table table-striped dataTable no-footer" id="dataTableBuilder">
+<table class="table table-striped dataTable no-footer la-table" id="dataTableBuilder">
    <thead class="text-center">
       <tr role="row">
-         <th title="Date" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-sort="descending" aria-label="Date: activate to sort column ascending">Date</th>
-         <th title="Name" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Name: activate to sort column ascending">Name</th>
-         <th title="Fleet Supr" class="sorting_disabled" rowspan="1" colspan="1" aria-label="Fleet Supr">Fleet Supr</th>
-         <th title="Project" class="sorting_disabled" rowspan="1" colspan="1" aria-label="Project">Project</th>
-         <th title="Status" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Status: activate to sort column ascending">Status</th>
-         <th title="Attendance" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Attendance: activate to sort column ascending">Attendance</th>
+         <th title="Date">Date</th>
+         <th title="Name" class="text-left">Name</th>
+         <th title="Fleet Supr">Fleet Supr</th>
+         <th title="Project">Project</th>
+         <th title="Status">Status</th>
+         <th title="Today Duty">Today Duty</th>
+         <th title="Attendance">Attendance</th>
       </tr>
    </thead>
    <tbody>
       @foreach($data as $r)
       @php
-         $rider = $r->rider ?? company_table('riders')->where('id', $r->rider_id)->first();
+         $rider = $r->rider ?? null;
          $hours = (float) ($r->login_hr ?? 0);
-         $attendance = $hours > 0 ? 'Present' : 'Absent';
+         $isPresent = $hours > 0;
+         $attendance = $isPresent ? 'Present' : 'Absent';
          $date = \Carbon\Carbon::parse($r->date);
+         $dutyMeta = $rider
+            ? ($rosterDutyByRider[(int) $rider->id] ?? ['value' => null, 'has_roster' => false, 'label' => '—'])
+            : ['value' => null, 'has_roster' => false, 'label' => '—'];
+         $dutyValue = $dutyMeta['value'] ?? null;
+         $hasRoster = !empty($dutyMeta['has_roster']);
+         $dutyLabel = $dutyMeta['label'] ?? '—';
+         $dutyMinutes = $rosterService->dutyStartMinutes(is_string($dutyValue) ? $dutyValue : null);
+         $isShift = $rosterService->isShift(is_string($dutyValue) ? $dutyValue : null);
+         $isWeekOff = is_string($dutyValue) && strcasecmp($dutyValue, 'Week off') === 0;
+         $isSpecial = is_string($dutyValue) && in_array($dutyValue, ['Accident', 'Suspended', 'Absent', 'Extra work'], true);
+
+         // Today Duty block class
+         if (! $hasRoster) {
+            $dutyClass = 'none';
+            $dutyText = '—';
+         } elseif ($dutyValue === null) {
+            $dutyClass = 'none';
+            $dutyText = 'Not rostered';
+         } elseif ($isWeekOff) {
+            $dutyClass = 'off';
+            $dutyText = 'Week off';
+         } elseif ($isSpecial) {
+            $dutyClass = $dutyValue === 'Extra work' ? 'extra' : 'late';
+            $dutyText = $dutyValue;
+         } elseif ($isShift) {
+            $dutyClass = 'sh';
+            $dutyText = $dutyLabel;
+         } else {
+            $dutyClass = 'off';
+            $dutyText = $dutyLabel;
+         }
+
+         // Attendance cell rules
+         $attClass = 'ok';
+         $attText = '';
+         $attTitle = $attendance;
+         if (! $hasRoster) {
+            $attClass = $isPresent ? 'ok' : 'late';
+            $attText = '';
+            $attTitle = $isPresent ? 'Present (no roster)' : 'Absent (no roster)';
+         } elseif ($isWeekOff) {
+            $attClass = 'off';
+            $attText = 'Week off';
+            $attTitle = 'Week off';
+         } elseif ($isSpecial) {
+            $attClass = $dutyValue === 'Extra work' ? 'extra' : 'late';
+            $attText = $dutyValue;
+            $attTitle = $dutyValue;
+         } elseif ($isShift) {
+            $attText = $dutyLabel;
+            if ($isPresent) {
+               $attClass = 'ok';
+               $attTitle = 'Logged in · ' . $dutyLabel;
+            } elseif ($dutyMinutes !== null && $nowMinutes < $dutyMinutes) {
+               $attClass = 'wait';
+               $attTitle = 'Shift not started yet · ' . $dutyLabel;
+            } else {
+               $attClass = 'late';
+               $attTitle = 'Shift time passed · not logged in · ' . $dutyLabel;
+            }
+         } else {
+            // Rostered project but no shift today
+            $attClass = $isPresent ? 'ok' : 'late';
+            $attText = '';
+            $attTitle = $isPresent ? 'Present' : 'Absent';
+         }
       @endphp
       <tr class="text-center"
          data-delivered="{{ $r->delivered_orders ?? 0 }}"
          data-rejected="{{ $r->rejected_orders ?? 0 }}"
          data-hours="{{ $hours }}"
          data-ontime="{{ $r->ontime_orders_percentage ?? 0 }}"
-         data-valid="{{ $attendance === 'Present' ? 1 : 0 }}"
+         data-valid="{{ $isPresent ? 1 : 0 }}"
          data-invalid="0"
-         data-off="{{ $attendance === 'Absent' ? 1 : 0 }}">
+         data-off="{{ $isPresent ? 0 : 1 }}">
          <td class="ra-date">
             <span>{{ $date->format('d M Y') }}</span>
             <small>{{ $date->format('l') }}</small>
@@ -61,16 +133,16 @@ $favoriteIds = collect(auth()->user()->favorite_rider_ids ?? [])->map(fn ($id) =
                        onerror="this.remove()">
                 @endif
               </div>
-              <a class="emp-name-link"
+              <a class="emp-name-link la-nm"
                  href="{{ route('rider.activities', $r->rider_id) }}"
                  data-hv-id="{{ $personCode }}"
                  data-hv-name="{{ $rider->name }}"
                  data-hv-photo="{{ $photoUrl ?? '' }}"
                  data-hv-initials="{{ $initials }}">
+                <span class="la-nm-name">{{ $rider->name }}</span>
                 @if($personCode !== '')
-                  <span class="id">{{ $personCode }}</span><span class="id-sep"> - </span>
+                  <small class="la-nm-id">{{ $personCode }}</small>
                 @endif
-                {{ $rider->name }}
               </a>
             </div>
             @elseif($personCode !== '')
@@ -82,7 +154,7 @@ $favoriteIds = collect(auth()->user()->favorite_rider_ids ?? [])->map(fn ($id) =
          <td>{{ $rider->fleet_supervisor ?? '-' }}</td>
          <td>
             @if($rider)
-            {{ optional($rider->customer)->name ?? (company_table('customers')->where('id', $rider->customer_id)->first()->name ?? '-') }}
+            {{ optional($rider->customer)->name ?? '-' }}
             @else
             -
             @endif
@@ -119,7 +191,20 @@ $favoriteIds = collect(auth()->user()->favorite_rider_ids ?? [])->map(fn ($id) =
             </div>
          </td>
          <td>
-            <span class="ra-att {{ $attendance }}">{{ $attendance }}</span>
+            @if($dutyClass === 'none')
+              <span class="la-none">{{ $dutyText }}</span>
+            @else
+              <span class="la-blk {{ $dutyClass }}">{{ $dutyText }}</span>
+            @endif
+         </td>
+         <td>
+            <span
+              class="la-blk la-att {{ $attClass }}"
+              title="{{ $attTitle }}"
+              data-present="{{ $isPresent ? '1' : '0' }}"
+              data-duty-min="{{ $dutyMinutes ?? '' }}"
+              data-duty-label="{{ $attText }}"
+              data-mode="{{ $isShift && $hasRoster && ! $isPresent ? 'shift' : 'static' }}">@if($attText !== ''){{ $attText }}@else&nbsp;@endif</span>
          </td>
       </tr>
       @endforeach

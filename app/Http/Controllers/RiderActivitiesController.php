@@ -1277,6 +1277,11 @@ class RiderActivitiesController extends AppBaseController
     }
     public function liveactivities(Request $request)
     {
+        // Default: only Active riders (bike_assignment_status=Active).
+        if (! $request->exists('bike_assignment_status')) {
+            $request->merge(['bike_assignment_status' => 'Active']);
+        }
+
         $paginationParams = $this->getPaginationParams($request, $this->getDefaultPerPage());
 
         $query = liveactivities::query()
@@ -1479,8 +1484,27 @@ class RiderActivitiesController extends AppBaseController
         $topBarData = $this->ridersTopBarViewData($request);
         $filterChips = $this->buildActivityFilterChips($request, $projects, $riders, $insightCards, $topBarData);
 
+        $rosterService = app(\App\Services\Attendance\RiderRosterService::class);
+        $pageItems = collect(method_exists($data, 'items') ? $data->items() : $data);
+        $riderProjectMap = [];
+        foreach ($pageItems as $row) {
+            $rider = $row->rider ?? null;
+            if (! $rider || ! $rider->id) {
+                continue;
+            }
+            $riderProjectMap[(int) $rider->id] = $rider->customer_id ? (int) $rider->customer_id : null;
+        }
+        $rosterDutyByRider = $rosterService->todayDutyByRider($riderProjectMap);
+        $dubaiNow = \Carbon\Carbon::now('Asia/Dubai');
+        $liveImportPageUrl = route('rider.live_activities_import_page');
+
         if ($request->ajax()) {
-            $tableData = view('rider_live_activities.table', ['data' => $data, 'totals' => $totals])->render();
+            $tableData = view('rider_live_activities.table', [
+                'data' => $data,
+                'totals' => $totals,
+                'rosterDutyByRider' => $rosterDutyByRider,
+                'dubaiNow' => $dubaiNow,
+            ])->render();
             $paginationLinks = method_exists($data, 'links')
                 ? $data->links('components.global-pagination')->render()
                 : '';
@@ -1518,7 +1542,10 @@ class RiderActivitiesController extends AppBaseController
             'insightCards',
             'projectTicker',
             'alertsCount',
-            'filterChips'
+            'filterChips',
+            'rosterDutyByRider',
+            'dubaiNow',
+            'liveImportPageUrl'
         ), $topBarData));
     }
     public function liveimportactivities(Request $request, RiderActivityImportMappingService $importMappingService)
@@ -1628,10 +1655,14 @@ class RiderActivitiesController extends AppBaseController
         }
 
         $summary = session('activities_import_summary');
-        $defaultCustomerId = RiderActivityImportMappingService::DEFAULT_CUSTOMER_ID;
+        $defaultCustomerId = (int) $request->query(
+            'customer_id',
+            RiderActivityImportMappingService::DEFAULT_CUSTOMER_ID
+        );
         $importSettingsUrl = null;
         $companySlug = $request->route('company_slug') ?? session('company_slug');
-        if ($companySlug) {
+        // Mappings shortcut is admin/settings-only (gn_settings).
+        if ($companySlug && auth()->user()?->can('gn_settings')) {
             $importSettingsUrl = route('settings-panel.rider-activity-import-settings.index', [
                 'company_slug' => $companySlug,
                 'import_type' => RiderActivityImportMappingService::TYPE_LIVE,

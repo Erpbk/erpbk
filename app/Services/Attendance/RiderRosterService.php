@@ -625,6 +625,103 @@ class RiderRosterService
     }
 
     /**
+     * Today's roster value per rider for Live Activities duty/attendance cells.
+     *
+     * @param  array<int, int|null>  $riderProjectMap  rider_id => project_id
+     * @return array<int, array{value: ?string, has_roster: bool, label: string}>
+     */
+    public function todayDutyByRider(array $riderProjectMap, ?Carbon $today = null): array
+    {
+        $today = ($today ?? Carbon::now('Asia/Dubai'))->copy()->startOfDay();
+        $ymd = $today->format('Y-m-d');
+        $out = [];
+
+        $byProject = [];
+        foreach ($riderProjectMap as $riderId => $projectId) {
+            $riderId = (int) $riderId;
+            $projectId = $projectId !== null ? (int) $projectId : 0;
+            if ($riderId <= 0) {
+                continue;
+            }
+            if ($projectId <= 0) {
+                $out[$riderId] = [
+                    'value' => null,
+                    'has_roster' => false,
+                    'label' => '—',
+                ];
+                continue;
+            }
+            $byProject[$projectId][] = $riderId;
+        }
+
+        foreach ($byProject as $projectId => $riderIds) {
+            $riderIds = array_values(array_unique(array_map('intval', $riderIds)));
+            $hasRoster = $this->projectHasRoster((int) $projectId);
+            if (! $hasRoster) {
+                foreach ($riderIds as $riderId) {
+                    $out[$riderId] = [
+                        'value' => null,
+                        'has_roster' => false,
+                        'label' => '—',
+                    ];
+                }
+                continue;
+            }
+
+            $cells = $this->cellsMap((int) $projectId, $riderIds, $today, $today);
+            foreach ($riderIds as $riderId) {
+                $value = $cells[$riderId][$ymd] ?? null;
+                $value = is_string($value) ? trim($value) : $value;
+                if ($value === '') {
+                    $value = null;
+                }
+                $out[$riderId] = [
+                    'value' => $value,
+                    'has_roster' => true,
+                    'label' => $this->dutyDisplayLabel($value),
+                ];
+            }
+        }
+
+        return $out;
+    }
+
+    public function dutyDisplayLabel(?string $value): string
+    {
+        if ($value === null || trim($value) === '') {
+            return 'Not rostered';
+        }
+
+        $value = trim($value);
+        if (preg_match('/^(\d{1,2}):00\s*(AM|PM)$/i', $value, $m)) {
+            return ((int) $m[1]) . ' ' . strtoupper($m[2]);
+        }
+
+        return $value;
+    }
+
+    /**
+     * Minutes from midnight in Asia/Dubai for a shift label, or null if not a timed shift.
+     */
+    public function dutyStartMinutes(?string $value): ?int
+    {
+        if (! $this->isShift($value)) {
+            return null;
+        }
+
+        try {
+            $dt = Carbon::createFromFormat('g:i A', (string) $value, 'Asia/Dubai');
+            if (! $dt) {
+                return null;
+            }
+
+            return ((int) $dt->format('G')) * 60 + (int) $dt->format('i');
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
      * @return array<int, int> project_id => roster cell count
      */
     public function rosterCountsByProject(array $projectIds): array

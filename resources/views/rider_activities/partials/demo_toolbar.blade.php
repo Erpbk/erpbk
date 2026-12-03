@@ -3,7 +3,7 @@ $demoMode = $demoMode ?? 'activities';
 $alertsCount = $alertsCount ?? 0;
 $filterLabel = 'Filter';
 $alertsLabel = 'WhatsApp';
-$liveClock = now()->format('H:i:s');
+$liveClock = now('Asia/Dubai')->format('g:i:s A');
 $activeActivitiesTab = $activeActivitiesTab
   ?? ($demoMode === 'live' ? 'live' : ($demoMode === 'summary' ? 'summary' : 'activities'));
 $opsItems = [];
@@ -15,13 +15,16 @@ if ($demoMode === 'live') {
   $opsItems = ['alerts', 'import_activities', 'import_errors'];
 }
 $opsCount = count($opsItems);
+$actionsFirst = $demoMode === 'live';
 @endphp
 
 <div class="rl-toolbar">
   <div class="rl-tb-left">
+    @if(!$actionsFirst)
     @include('rider_activities.partials.demo_tabs', [
       'activeActivitiesTab' => $activeActivitiesTab,
     ])
+    @endif
 
     <div class="rl-dd">
       <button type="button" class="rl-btn" id="raOpsBtn" aria-haspopup="true" aria-expanded="false">
@@ -97,14 +100,15 @@ $opsCount = count($opsItems);
       </div>
     </div>
 
+    @if($actionsFirst)
+    @include('rider_activities.partials.demo_tabs', [
+      'activeActivitiesTab' => $activeActivitiesTab,
+    ])
+    @endif
+
     <span id="raFilterChips">@include('rider_activities.partials.filter_chips')</span>
 
-    @if($demoMode === 'live')
-    <span class="rl-chip ra-chip-today">Today</span>
-    <span class="ra-livedot" id="raLiveClock" aria-live="polite">
-      <i></i>Live <time id="raLiveClockTime">{{ $liveClock }}</time>
-    </span>
-    @elseif($demoMode === 'activities')
+    @if($demoMode === 'activities')
     <span class="rl-chip ra-chip-today">Yesterday</span>
     @endif
   </div>

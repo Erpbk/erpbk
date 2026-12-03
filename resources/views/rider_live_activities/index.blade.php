@@ -21,7 +21,90 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
 
 @push('third_party_stylesheets')
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}">
+<link rel="stylesheet" href="{{ asset('css/nb-wave-banner.css') }}?v={{ @filemtime(public_path('css/nb-wave-banner.css')) ?: time() }}">
 @include('rider_activities.partials.demo_shell_styles')
+<style>
+  .ra-demo #raInsightBanner .nb-wave-banner__stat.is-on,
+  .ra-demo #raInsightBanner .nb-wave-banner__stat:first-child {
+    outline: 2px solid #fff;
+    outline-offset: -2px;
+  }
+  .la-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #f5f7fb;
+    border: 1px solid #e5e9f2;
+    border-top: 0;
+    padding: 6px 12px;
+    flex-wrap: wrap;
+  }
+  .la-strip-l { display: flex; align-items: center; gap: 8px; position: relative; }
+  .la-pj { position: relative; }
+  .la-pbtn {
+    display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px;
+    border: 1px solid #e3e8f1; border-radius: 8px; background: #fff; color: #101828;
+    font-weight: 700; font-size: 14px; cursor: pointer;
+  }
+  .la-pbtn-name { color: #1e4fc2; }
+  .la-pmenu {
+    display: none; position: absolute; top: 38px; left: 0; z-index: 40; min-width: 290px;
+    background: #fff; border: 1px solid #e5e9f2; border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(16,24,40,.16); padding: 6px 0;
+  }
+  .la-pmenu.is-open { display: block; }
+  .la-pmenu-hd { padding: 8px 14px; font-size: 13px; font-weight: 700; color: #667085; border-bottom: 1px solid #eef1f6; }
+  .la-prow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 10px 0 0; }
+  .la-prow:hover { background: #f5f8ff; }
+  .la-prow.is-sel { background: #e9f0fd; }
+  .la-pnm { flex: 1; padding: 10px 14px; color: #1e4fc2; font-weight: 600; font-size: 15px; text-decoration: none; }
+  .la-pnm small { color: #667085; font-size: 12px; font-weight: 600; margin-left: 6px; }
+  .la-mimp {
+    display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px;
+    border: 1px solid #cfdaf3; border-radius: 7px; background: #fff; color: #1e4fc2;
+    font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap;
+  }
+  .la-mimp:hover,
+  .la-mimp:hover i,
+  .la-mimp:focus-visible {
+    background: #1e4fc2;
+    border-color: #1e4fc2;
+    color: #fff !important;
+  }
+  .la-legend { display: flex; align-items: center; gap: 14px; color: #475467; font-size: 13px; flex-wrap: wrap; }
+  .la-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .la-legend i { width: 12px; height: 12px; border-radius: 3px; border: 1.6px solid; display: inline-block; background: transparent; }
+  .la-dnav { display: flex; gap: 8px; flex-wrap: wrap; }
+  .la-box {
+    height: 32px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px;
+    border: 1px solid #cfdaf3; border-radius: 8px; background: #fff; color: #1e4fc2;
+    font-weight: 600; font-size: 13px; white-space: nowrap;
+  }
+  .la-box.la-live { border-color: #bbf7d0; color: #15803d; }
+  .la-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.2); }
+  .la-nm { display: flex; flex-direction: column; line-height: 1.25; text-decoration: none; }
+  .la-nm-name { color: #1e4fc2; font-weight: 600; white-space: normal; }
+  .la-nm-id { color: #667085; font-size: 12px; }
+  .la-blk {
+    display: flex; align-items: center; justify-content: flex-start; width: 100%; min-width: 110px;
+    height: 38px; padding: 0 12px; border-radius: 3px; font-weight: 800; font-size: 13px;
+  }
+  .la-blk.ok, .la-blk.sh {
+    color: #fff; border: 1.5px solid #5eead4;
+    background: repeating-linear-gradient(135deg, rgba(255,255,255,.07) 0 6px, transparent 6px 12px), #2f5fd0;
+  }
+  .la-blk.late {
+    color: #7a1414; border: 1.5px solid #b42318;
+    background: repeating-linear-gradient(135deg, #fca5a5 0 8px, #fecaca 8px 16px);
+  }
+  .la-blk.wait { color: #1e4fc2; border: 1.5px dashed #93b4ef; background: #f3f7ff; }
+  .la-blk.off { color: #667085; border: 1px solid #e4e7ec; background: #f2f4f7; font-weight: 600; }
+  .la-blk.extra { color: #92400e; border: 1.5px solid #f59e0b; background: #fffbeb; }
+  .la-none { color: #98a2b3; }
+  .ra-demo #raInsightBannerWrap + .la-strip { margin-top: 0; }
+  .ra-demo .la-strip + .ra-tbox { margin-top: 0; border-top: 0; border-radius: 0 0 12px 12px; }
+</style>
 @endpush
 
 @section('content')
@@ -143,8 +226,8 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
           <div class="form-group col-md-12">
             <label for="bike_assignment_status">Filter by Status</label>
             <select class="form-control" id="bike_assignment_status" name="bike_assignment_status">
-              <option value="" selected>Select</option>
-              <option value="Active" {{ request('bike_assignment_status') == 'Active' ? 'selected' : '' }}>Active</option>
+              <option value="">Select</option>
+              <option value="Active" {{ request('bike_assignment_status', 'Active') == 'Active' ? 'selected' : '' }}>Active</option>
               <option value="Inactive" {{ request('bike_assignment_status') == 'Inactive' ? 'selected' : '' }}>Inactive</option>
             </select>
           </div>
@@ -193,8 +276,19 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
       ])
     </div>
 
+    @include('rider_live_activities.partials.live_strip', [
+      'projects' => $projects ?? collect(),
+      'dubaiNow' => $dubaiNow ?? now('Asia/Dubai'),
+      'liveImportPageUrl' => $liveImportPageUrl ?? route('rider.live_activities_import_page'),
+    ])
+
     <div class="ra-tbox" id="table-data">
-      @include('rider_live_activities.table', ['data' => $data, 'totals' => $totals ?? []])
+      @include('rider_live_activities.table', [
+        'data' => $data,
+        'totals' => $totals ?? [],
+        'rosterDutyByRider' => $rosterDutyByRider ?? [],
+        'dubaiNow' => $dubaiNow ?? now('Asia/Dubai'),
+      ])
     </div>
   </div>
 </div>
@@ -216,8 +310,78 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
 @endsection
 @section('page-script')
 @include('rider_activities.partials.demo_scripts')
+<script src="{{ asset('js/nb-wave-banner.js') }}?v={{ @filemtime(public_path('js/nb-wave-banner.js')) ?: time() }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script type="text/javascript">
+  (function () {
+    const clockEl = document.getElementById('laDubaiClock');
+    const pad = (n) => String(n).padStart(2, '0');
+    const dubaiParts = () => {
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'Asia/Dubai', hour: 'numeric', minute: '2-digit', hour12: true
+        }).formatToParts(new Date());
+        const get = (t) => (parts.find((p) => p.type === t) || {}).value || '';
+        return { h: get('hour'), m: get('minute'), dayPeriod: get('dayPeriod') };
+      } catch (e) {
+        const d = new Date();
+        let h = d.getHours();
+        const dayPeriod = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        return { h: String(h), m: pad(d.getMinutes()), dayPeriod };
+      }
+    };
+    const tickClock = () => {
+      if (!clockEl) return;
+      const p = dubaiParts();
+      clockEl.textContent = p.h + ':' + p.m + ' ' + p.dayPeriod;
+    };
+    const dubaiMinutes = () => {
+      const p = dubaiParts();
+      let h = parseInt(p.h, 10) || 0;
+      if (String(p.dayPeriod).toUpperCase() === 'PM' && h < 12) h += 12;
+      if (String(p.dayPeriod).toUpperCase() === 'AM' && h === 12) h = 0;
+      return h * 60 + (parseInt(p.m, 10) || 0);
+    };
+    const refreshAttendance = () => {
+      const nowMin = dubaiMinutes();
+      document.querySelectorAll('.la-att[data-mode="shift"]').forEach((el) => {
+        if (el.dataset.present === '1') return;
+        const dutyMin = parseInt(el.dataset.dutyMin || '', 10);
+        if (Number.isNaN(dutyMin)) return;
+        const label = el.dataset.dutyLabel || '';
+        if (nowMin < dutyMin) {
+          el.classList.remove('late', 'ok');
+          el.classList.add('wait');
+          el.title = 'Shift not started yet · ' + label;
+        } else {
+          el.classList.remove('wait', 'ok');
+          el.classList.add('late');
+          el.title = 'Shift time passed · not logged in · ' + label;
+        }
+      });
+    };
+    tickClock();
+    refreshAttendance();
+    setInterval(function () { tickClock(); refreshAttendance(); }, 1000);
+
+    const pjBtn = document.getElementById('laPjBtn');
+    const pjMenu = document.getElementById('laPjMenu');
+    pjBtn?.addEventListener('click', function (e) {
+      e.stopPropagation();
+      const open = pjMenu?.classList.toggle('is-open');
+      if (pjMenu) pjMenu.hidden = !open;
+      pjBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('#laPj')) {
+        pjMenu?.classList.remove('is-open');
+        if (pjMenu) pjMenu.hidden = true;
+        pjBtn?.setAttribute('aria-expanded', 'false');
+      }
+    });
+  })();
+
   function confirmDelete(url) {
     Swal.fire({
       title: 'Are you sure?',

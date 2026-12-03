@@ -19,7 +19,7 @@
 </a>
 @endcan
 @can('riders_live_activities_view')
-<a class="rl-btn{{ $activeActivitiesTab === 'live' ? ' is-active' : '' }}" href="{{ route('rider.liveactivities') }}" @if($activeActivitiesTab === 'live') aria-current="page" @endif>
+<a class="rl-btn{{ $activeActivitiesTab === 'live' ? ' is-active' : '' }}" href="{{ route('rider.liveactivities', ['bike_assignment_status' => 'Active']) }}" @if($activeActivitiesTab === 'live') aria-current="page" @endif>
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
   Live Activities
 </a>

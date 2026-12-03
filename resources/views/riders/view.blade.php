@@ -794,32 +794,256 @@
     gap: 0.95rem;
   }
 
-  .entity-view-card #rider-status-cards .rider-status-group-label {
+  /* Confirm status — same shell as riders list rl-ov / rl-modal */
+  #riderTopOptionDateModal.rl-ov {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.35);
+    z-index: 1090;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    font-family: Inter, system-ui, sans-serif;
+  }
+  #riderTopOptionDateModal.rl-ov[hidden] {
+    display: none !important;
+  }
+  #riderTopOptionDateModal .rl-modal {
+    background: #fff;
+    border: 1px solid #bfdbfe;
+    border-radius: 14px;
+    box-shadow: 0 20px 50px rgba(30, 58, 138, 0.25);
+    width: min(400px, 100%);
+    max-height: calc(100vh - 32px);
+    display: flex;
+    flex-direction: column;
+    color: #1e293b;
+    overflow: hidden;
+  }
+  /* Wave header — same as Labor Information / rider card headers */
+  #riderTopOptionDateModal .mh {
+    --nb-navy: #1E4B8E;
+    --nb-blue: #2F5FCF;
+    --nb-blue2: #4A84E8;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border: 0;
+    border-bottom: 0;
+    border-left: 5px solid #F2A900;
+    border-radius: 0;
+    color: #fff;
+    background-color: var(--nb-blue);
+    background-image: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+  }
+  #riderTopOptionDateModal .mh::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 65%;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30 C100 5 200 55 300 30 S500 5 600 30 V60 H0Z' fill='rgba(255,255,255,0.16)'/%3E%3C/svg%3E") 0 100%/600px 100% repeat-x,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 40 C150 20 150 60 300 40 S450 20 600 40 V60 H0Z' fill='rgba(255,255,255,0.13)'/%3E%3C/svg%3E") 0 100%/600px 80% repeat-x;
+    animation: efdWave 5s linear infinite;
+  }
+  #riderTopOptionDateModal .mh > * {
+    position: relative;
+    z-index: 1;
+  }
+  #riderTopOptionDateModal .mh h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff;
+  }
+  #riderTopOptionDateModal .x {
+    all: unset;
+    box-sizing: border-box;
+    cursor: pointer;
+    width: 30px;
+    height: 30px;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    border-radius: 8px;
+    text-align: center;
+    line-height: 28px;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+  }
+  #riderTopOptionDateModal .x:hover {
+    background: rgba(255, 255, 255, 0.22);
+  }
+  #riderTopOptionDateModal .mb {
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  #riderTopOptionDateModal .mf {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 18px;
+    border-top: 1px solid #e0ecff;
+  }
+  #riderTopOptionDateModal .mf .r {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+  }
+  #riderTopOptionDateModal .sect {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #1e3a8a;
+  }
+  #riderTopOptionDateModal .rider-status-confirm-copy {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #475569;
+  }
+  #riderTopOptionDateModal .rider-status-confirm-date {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid #93C5FD;
+    box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
+    padding: 0 12px;
+    font: 13px Inter, system-ui, sans-serif;
+    color: #1e293b;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
+    outline: none;
+  }
+  #riderTopOptionDateModal .rider-status-confirm-date:focus {
+    border-color: #2563EB;
+    box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.45);
+  }
+  #riderTopOptionDateModal .rl-ghost,
+  #riderTopOptionDateModal .rl-btn {
+    height: 34px;
+    min-width: 88px;
+    border-radius: 9px;
+    font: 600 12px Inter, system-ui, sans-serif;
+    padding: 0 12px;
+    cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    font-size: 0.92rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    text-transform: none;
-    color: #1e3a5f;
-    margin-bottom: 0.55rem;
-    padding-left: 0;
+    justify-content: center;
+    appearance: none;
+  }
+  #riderTopOptionDateModal .rl-ghost {
+    border: 1px solid #bfdbfe;
+    background: #fff;
+    color: #1e3a8a;
+  }
+  #riderTopOptionDateModal .rl-ghost:hover {
+    background: #eef4ff;
+    border-color: #93c5fd;
+  }
+  #riderTopOptionDateModal .rl-btn {
+    position: relative;
+    border: 1px solid #2F5FCF;
+    background: linear-gradient(135deg, #1E4B8E 0%, #2F5FCF 55%, #4A84E8 100%);
+    color: #fff;
+    box-shadow: 0 6px 14px rgba(30, 75, 142, 0.28);
+  }
+  #riderTopOptionDateModal .rl-btn:hover {
+    background: linear-gradient(135deg, #1A427C 0%, #274FBA 55%, #3F78DB 100%);
   }
 
-  .entity-view-card #rider-status-cards .rider-status-group-label::before {
-    content: '';
-    width: 3px;
-    height: 0.95rem;
-    border-radius: 999px;
-    background: #3b6fd9;
-    flex: 0 0 auto;
+  /* Status group headers — same wave bar as Labor Information card-header */
+  .entity-view-card #rider-status-cards .rider-status-group-label,
+  .entity-view-card .entity-view-card-section-title.rider-status-wave-head {
+    --nb-navy: #1E4B8E;
+    --nb-blue: #2F5FCF;
+    --nb-blue2: #4A84E8;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    display: block;
+    width: 100%;
+    margin: 0 0 0.55rem;
+    padding: 8px 12px !important;
+    border: 0 !important;
+    border-radius: 12px 12px 0 0 !important;
+    border-left: 5px solid #F2A900 !important;
+    color: #fff !important;
+    background-color: var(--nb-blue) !important;
+    background-image: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
+    background-repeat: no-repeat !important;
+    background-size: 100% 100% !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.01em !important;
+    text-transform: none !important;
+    line-height: 1.25;
+    box-shadow: 0 4px 12px rgba(30, 75, 142, 0.18);
+  }
+
+  .entity-view-card #rider-status-cards .rider-status-group-label::before,
+  .entity-view-card .entity-view-card-section-title.rider-status-wave-head::before {
+    display: none !important;
+    content: none !important;
+  }
+
+  .entity-view-card #rider-status-cards .rider-status-group-label::after,
+  .entity-view-card .entity-view-card-section-title.rider-status-wave-head::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 65%;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30 C100 5 200 55 300 30 S500 5 600 30 V60 H0Z' fill='rgba(255,255,255,0.16)'/%3E%3C/svg%3E") 0 100%/600px 100% repeat-x,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 40 C150 20 150 60 300 40 S450 20 600 40 V60 H0Z' fill='rgba(255,255,255,0.13)'/%3E%3C/svg%3E") 0 100%/600px 80% repeat-x;
+    animation: efdWave 5s linear infinite;
+  }
+
+  .entity-view-card #rider-status-cards .rider-status-group {
+    background: #fff;
+    border: 1px solid #e3ebf5;
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 0;
+    padding: 0 0 0.45rem;
+    box-shadow: 0 2px 8px rgba(16, 24, 40, 0.04);
+  }
+
+  .entity-view-card #rider-status-cards .rider-status-group-label {
+    margin-bottom: 0.45rem;
+    border-radius: 11px 11px 0 0 !important;
+  }
+
+  .entity-view-card .entity-view-card-section-title.rider-status-wave-head {
+    margin-top: 18px !important;
+    margin-bottom: 0.75rem !important;
+    border-radius: 12px !important;
   }
 
   .entity-view-card #rider-status-cards .rider-status-group-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.4rem;
+    padding: 0 0.45rem;
   }
 
   /* Last odd card spans full width (e.g. Travel Ban) */
@@ -1470,7 +1694,7 @@ $riderPrintMeta = [
       <x-entity-profile-info-row icon="ti ti-calendar-due" label="Date of Joining" :value="$cardDoj" />
 
       <x-slot name="footer">
-        <h6 class="entity-view-card-section-title" style="margin-top:18px">Rider Status</h6>
+        <h6 class="entity-view-card-section-title rider-status-wave-head">Rider Status</h6>
         <div id="rider-status-cards">
           @php
           $cardIndex = 0;
@@ -1531,21 +1755,24 @@ $riderPrintMeta = [
           @endforeach
         </div>
 
-        <div class="modal fade" id="riderTopOptionDateModal" tabindex="-1" aria-labelledby="riderTopOptionDateModalLabel" aria-hidden="true">
-          <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-              <div class="modal-header">
-                <h5 class="modal-title" id="riderTopOptionDateModalLabel">Confirm status</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <div class="rl-ov" id="riderTopOptionDateModal" hidden>
+          <div class="rl-modal sm" role="dialog" aria-modal="true" aria-labelledby="riderTopOptionDateModalLabel">
+            <div class="mh">
+              <h3 id="riderTopOptionDateModalLabel">Confirm status</h3>
+              <button type="button" class="x" data-close aria-label="Close">×</button>
+            </div>
+            <div class="mb">
+              <p class="rider-status-confirm-copy">Choose the effective date for <strong id="riderTopOptionModalStatusName">—</strong>. Dates after today are not allowed.</p>
+              <div>
+                <label for="riderTopOptionEffectiveDate" class="sect">Effective date <span class="text-danger">*</span></label>
+                <input type="date" class="rider-status-confirm-date" id="riderTopOptionEffectiveDate" required autocomplete="off">
               </div>
-              <div class="modal-body">
-                <p class="mb-3">Choose the effective date for <strong id="riderTopOptionModalStatusName">—</strong>. Dates after today are not allowed.</p>
-                <label for="riderTopOptionEffectiveDate" class="form-label">Effective date <span class="text-danger">*</span></label>
-                <input type="date" class="form-control" id="riderTopOptionEffectiveDate" required autocomplete="off">
-              </div>
-              <div class="modal-footer">
-                <button type="button" class="btn btn-label-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" id="riderTopOptionDateSave">Save</button>
+            </div>
+            <div class="mf">
+              <span></span>
+              <div class="r">
+                <button type="button" class="rl-ghost" data-close>Cancel</button>
+                <button type="button" class="rl-btn" id="riderTopOptionDateSave">Save</button>
               </div>
             </div>
           </div>
@@ -2025,8 +2252,8 @@ $riderPrintMeta = [
       const statusValueBadge = document.getElementById('rider-status-value-badge');
       const statusDaysEl = document.getElementById('rider-status-days');
       const heroBadge = document.getElementById('rider-hero-status-badge');
-      if (designationBadge && data.column === 'designation' && data.value) {
-        designationBadge.textContent = data.value;
+      if (designationBadge && data.column === 'designation') {
+        designationBadge.textContent = data.value || '—';
       }
       const currentLabel = data.status_label || data.rider_status || data.employment_label || 'Inactive';
       const employmentLabel = data.employment_label || currentLabel;
@@ -2137,9 +2364,6 @@ $riderPrintMeta = [
 
     const statusCardsContainer = document.getElementById('rider-status-cards');
     const riderTopOptionDateModalEl = document.getElementById('riderTopOptionDateModal');
-    const riderTopOptionModal = riderTopOptionDateModalEl && typeof bootstrap !== 'undefined' && bootstrap.Modal ?
-      new bootstrap.Modal(riderTopOptionDateModalEl) :
-      null;
     let pendingRiderTopOptionCheckbox = null;
     let riderTopOptionRequestInFlight = false;
 
@@ -2149,6 +2373,42 @@ $riderPrintMeta = [
       const m = String(t.getMonth() + 1).padStart(2, '0');
       const d = String(t.getDate()).padStart(2, '0');
       return y + '-' + m + '-' + d;
+    }
+
+    function openRiderTopOptionDateModal() {
+      if (!riderTopOptionDateModalEl) {
+        showNotification('Date dialog is unavailable', 'error');
+        pendingRiderTopOptionCheckbox = null;
+        return;
+      }
+      riderTopOptionDateModalEl.hidden = false;
+    }
+
+    function closeRiderTopOptionDateModal() {
+      if (riderTopOptionDateModalEl) riderTopOptionDateModalEl.hidden = true;
+      pendingRiderTopOptionCheckbox = null;
+    }
+
+    if (riderTopOptionDateModalEl) {
+      riderTopOptionDateModalEl.addEventListener('click', function(e) {
+        // Backdrop click, or Cancel / × (data-close)
+        if (e.target === riderTopOptionDateModalEl || e.target.closest('[data-close]')) {
+          e.preventDefault();
+          closeRiderTopOptionDateModal();
+        }
+      });
+      riderTopOptionDateModalEl.querySelectorAll('[data-close]').forEach(function(btn) {
+        btn.addEventListener('click', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeRiderTopOptionDateModal();
+        });
+      });
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && riderTopOptionDateModalEl && !riderTopOptionDateModalEl.hidden) {
+          closeRiderTopOptionDateModal();
+        }
+      });
     }
 
     if (statusCardsContainer) {
@@ -2190,17 +2450,8 @@ $riderPrintMeta = [
           dateInput.max = today;
           dateInput.value = today;
         }
-        riderTopOptionModal ? riderTopOptionModal.show() : (function() {
-          showNotification('Date dialog is unavailable', 'error');
-          pendingRiderTopOptionCheckbox = null;
-        })();
+        openRiderTopOptionDateModal();
       }, true);
-
-      if (riderTopOptionDateModalEl) {
-        riderTopOptionDateModalEl.addEventListener('hidden.bs.modal', function() {
-          pendingRiderTopOptionCheckbox = null;
-        });
-      }
 
       document.getElementById('riderTopOptionDateSave')?.addEventListener('click', function() {
         const checkbox = pendingRiderTopOptionCheckbox;
@@ -2218,9 +2469,7 @@ $riderPrintMeta = [
         }
         const optionId = parseInt(checkbox.getAttribute('data-option-id') || '0', 10);
         submitRiderTopOptionRequest(checkbox, optionId, effectiveDate, false).then((ok) => {
-          if (ok) {
-            riderTopOptionModal ? riderTopOptionModal.hide() : null;
-          }
+          if (ok) closeRiderTopOptionDateModal();
         });
       });
 

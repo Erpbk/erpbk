@@ -31,20 +31,24 @@
   }
 
   /* Space under toolbar buttons; banner sits flush on the table */
-  .ra-demo #raInsightBanner {
+  .ra-demo #raInsightBannerWrap {
     margin: 14px 0 0;
+  }
+  .ra-demo .ra-module-toolbar + #raInsightBannerWrap,
+  .ra-demo .rl-toolbar + #raInsightBannerWrap,
+  .ra-demo .alert + #raInsightBannerWrap {
+    margin-top: 14px;
+  }
+  .ra-demo #raInsightBanner {
+    margin: 0;
     border-radius: 16px 16px 0 0;
     border-bottom: 0;
-  }
-  .ra-demo .ra-module-toolbar + #raInsightBanner,
-  .ra-demo .rl-toolbar + #raInsightBanner,
-  .ra-demo .alert + #raInsightBanner {
-    margin-top: 14px;
   }
   .ra-demo #raInsightBanner .nb-wave-banner__stat {
     text-decoration: none;
     color: #fff;
   }
+  .ra-demo #raInsightBannerWrap + .ra-tbox,
   .ra-demo #raInsightBanner + .ra-tbox {
     margin-top: 0;
     border-top: 0;

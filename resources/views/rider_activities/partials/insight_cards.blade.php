@@ -4,7 +4,7 @@
     ->values()
     ->all();
   $demoMode = $demoMode ?? 'activities';
-  $baseParams = request()->except(['insight_card', 'page']);
+  $baseParams = request()->except(['insight_card', 'insight_ref_date', 'page']);
   $projects = $projects ?? collect();
 
   $bannerTitle = match ($demoMode) {
@@ -22,9 +22,19 @@
   if (request()->filled('customer_id')) {
     $selectedProjectName = optional($projects->firstWhere('id', (int) request('customer_id')))->name;
   }
-  $bannerSub = $selectedProjectName
+  $activeRidersCard = collect($insightCards)->firstWhere('key', 'total');
+  $activeRidersCount = is_numeric($activeRidersCard['count'] ?? null)
+    ? (int) $activeRidersCard['count']
+    : null;
+  $activeRidersLabel = $activeRidersCount !== null
+    ? \App\Helpers\Number::format($activeRidersCount, 0) . ' Active Riders'
+    : null;
+  $projectLabel = $selectedProjectName
     ? (string) $selectedProjectName
     : 'All Projects';
+  $bannerSub = $activeRidersLabel
+    ? ($projectLabel . ' · ' . $activeRidersLabel)
+    : $projectLabel;
 
   $shortLabels = [
     'total' => 'Active Riders',
@@ -83,9 +93,14 @@
         if ($key !== '' && ! in_array($key, $staticKeys, true)) {
           $params = $baseParams;
           if ($active || $key === 'total') {
-            unset($params['insight_card']);
+            unset($params['insight_card'], $params['insight_ref_date']);
           } else {
             $params['insight_card'] = $key;
+            if (! empty($card['reference_date'])) {
+              $params['insight_ref_date'] = $card['reference_date'];
+            } else {
+              unset($params['insight_ref_date']);
+            }
           }
           $href = request()->url() . (count($params) ? '?' . http_build_query($params) : '');
         } else {

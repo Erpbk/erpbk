@@ -134,6 +134,74 @@
     background: var(--ais-blue-50);
   }
 
+  /* Hide Excel columns that are not mapped to a FleetValue field */
+  .ais-map-table tbody tr.ais-col-row:not(.is-mapped) {
+    display: none;
+  }
+
+  .ais-map-table .ais-remove-col {
+    width: 36px;
+    height: 32px;
+    border: 1px solid #fecaca;
+    background: #fff;
+    color: #b91c1c;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .ais-map-table .ais-remove-col:hover {
+    background: #fef2f2;
+  }
+  .ais-map-table .ais-remove-col:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+    border-color: #e5e7eb;
+    color: #94a3b8;
+    background: #f8fafc;
+  }
+
+  .ais-add-field-panel {
+    display: none;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    border: 1px dashed #93c5fd;
+    border-radius: 10px;
+    background: #f8fbff;
+  }
+  .ais-add-field-panel.is-open {
+    display: flex;
+  }
+  .ais-add-field-panel .form-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ais-slate-700);
+    margin-bottom: 4px;
+  }
+  .ais-add-field-panel .form-select {
+    min-width: 180px;
+    height: 34px;
+    font-size: 12.5px;
+  }
+  .ais-map-empty {
+    display: none;
+    text-align: center;
+    padding: 18px 12px;
+    color: var(--ais-slate-500);
+    font-size: 13px;
+    border: 1px dashed var(--ais-line);
+    border-radius: 10px;
+    margin-bottom: 12px;
+    background: #fafbfc;
+  }
+  .ais-map-empty.is-visible {
+    display: block;
+  }
+
   .ais-col-letter {
     display: inline-flex;
     align-items: center;
@@ -493,8 +561,10 @@
   foreach (array_keys($indexToField) as $idx) {
       $maxColIndex = max($maxColIndex, (int) $idx);
   }
-  // Show at least through the highest mapped column, default span of 12 if small.
-  $displayMax = max(11, $maxColIndex);
+  // Only mapped Excel columns are listed; admin can add more fields on demand.
+  $mappedColIndexes = array_keys($indexToField);
+  sort($mappedColIndexes, SORT_NUMERIC);
+  $displayMax = max(0, $maxColIndex);
 @endphp
 
 <div class="ais-page-header d-flex align-items-start justify-content-between flex-wrap gap-3">
@@ -601,10 +671,12 @@
       <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
         <div>
           <h5 class="mb-0" style="font-size:15px;font-weight:700;">Column mapping</h5>
-          <p class="text-muted mb-0" style="font-size:12.5px;">Choose which FleetValue field each Excel column fills. Saved per project.</p>
+          <p class="text-muted mb-0" style="font-size:12.5px;">Only FleetValue fields in use are listed. Remove extras, or add a field when needed.</p>
         </div>
         <p class="ais-mapping-summary mb-0" id="ais-mapping-summary"></p>
       </div>
+
+      <div class="ais-map-empty" id="ais-map-empty">No FleetValue fields mapped yet. Click <strong>Add field</strong> to map one.</div>
 
       <div class="table-responsive mb-3">
         <table class="table table-bordered ais-map-table" id="ais-mapping-table">
@@ -613,16 +685,18 @@
               <th style="width: 72px;">Column</th>
               <th>Excel heading</th>
               <th style="width: 260px;">FleetValue field</th>
+              <th style="width: 56px;"></th>
             </tr>
           </thead>
           <tbody id="ais-mapping-tbody">
-            @for($col = 0; $col <= $displayMax; $col++)
+            @forelse($mappedColIndexes as $col)
               @php
                 $letter = \App\Services\RiderActivities\RiderActivityImportMappingService::columnIndexToLetter($col);
                 $mappedField = $indexToField[$col] ?? '';
                 $headingHint = $mappedField !== '' ? ($fieldLabels[$mappedField] ?? $mappedField) : '';
+                $isLockedField = in_array($mappedField, $lockedFields, true);
               @endphp
-              <tr class="ais-col-row {{ $mappedField !== '' ? 'is-mapped' : '' }}" data-col="{{ $col }}">
+              <tr class="ais-col-row is-mapped" data-col="{{ $col }}">
                 <td>
                   <span class="ais-col-letter">{{ $letter }}</span>
                 </td>
@@ -643,15 +717,41 @@
                     @endforeach
                   </select>
                 </td>
+                <td class="text-center">
+                  <button type="button"
+                          class="ais-remove-col"
+                          data-col="{{ $col }}"
+                          title="{{ $isLockedField ? 'Required field' : 'Remove field' }}"
+                          @disabled($isLockedField)
+                          aria-label="Remove mapping">
+                    <i class="ti ti-x"></i>
+                  </button>
+                </td>
               </tr>
-            @endfor
+            @empty
+            @endforelse
           </tbody>
         </table>
       </div>
 
+      <div class="ais-add-field-panel" id="ais-add-field-panel" aria-hidden="true">
+        <div>
+          <label class="form-label" for="ais-add-field-key">FleetValue field</label>
+          <select class="form-select" id="ais-add-field-key"></select>
+        </div>
+        <div>
+          <label class="form-label" for="ais-add-field-col">Excel column</label>
+          <select class="form-select" id="ais-add-field-col"></select>
+        </div>
+        <button type="button" class="ais-btn-pri" id="ais-confirm-add-field-btn">
+          <i class="ti ti-check"></i> Add
+        </button>
+        <button type="button" class="ais-btn-o" id="ais-cancel-add-field-btn">Cancel</button>
+      </div>
+
       <div class="d-flex justify-content-center gap-2 mb-3">
         <button type="button" class="ais-btn-o" id="ais-add-column-btn">
-          <i class="ti ti-plus"></i> Add Column
+          <i class="ti ti-plus"></i> Add field
         </button>
       </div>
 
@@ -736,7 +836,8 @@
         <ol class="mb-3 ps-3">
           <li class="mb-2">Each project has its own <strong>mapping</strong>: which Excel column (A, B, C…) fills which FleetValue field.</li>
           <li class="mb-2">Choose the <strong>project</strong> first — its mapping loads automatically.</li>
-          <li class="mb-2">The blue <strong>Map</strong> row in the template view shows the field each column goes to. Columns without a field are ignored on import.</li>
+          <li class="mb-2">Only <strong>mapped FleetValue fields</strong> appear in the list. Use <strong>Add field</strong> for extras, or remove a row you do not need (Date and Rider ID stay required).</li>
+          <li class="mb-2">The blue <strong>Map</strong> row in the template view shows the field each column goes to. Unmapped columns are ignored on import.</li>
           <li class="mb-2">Optional: load a real Excel file to fill the Excel heading column from the file.</li>
           <li>Click <strong>Save Import Settings</strong> so imports for this project use these columns.</li>
         </ol>
@@ -877,6 +978,103 @@
       if (heading && !fileHeadings[select.dataset.col]) {
         heading.value = select.value ? (fieldLabels[select.value] || select.value) : '';
       }
+      syncRemoveButton(row);
+    };
+
+    const syncRemoveButton = (row) => {
+      if (!row) return;
+      const select = row.querySelector('.ais-field-select');
+      const btn = row.querySelector('.ais-remove-col');
+      if (!btn || !select) return;
+      const locked = lockedFields.includes(select.value);
+      btn.disabled = !select.value || locked;
+      btn.title = locked ? 'Required field' : (select.value ? 'Remove field' : 'Not mapped');
+    };
+
+    const syncMapEmptyState = () => {
+      const empty = document.getElementById('ais-map-empty');
+      const mappedCount = document.querySelectorAll('.ais-col-row.is-mapped').length;
+      empty?.classList.toggle('is-visible', mappedCount === 0);
+    };
+
+    const fieldOptionsHtml = (selected) => {
+      let options = '<option value="">— not used —</option>';
+      Object.keys(fieldLabels).forEach((key) => {
+        options += '<option value="' + key + '"' + (key === selected ? ' selected' : '') + '>'
+          + escapeHtml(fieldLabels[key]) + '</option>';
+      });
+      return options;
+    };
+
+    const createColumnRow = (col, selectedField) => {
+      const tr = document.createElement('tr');
+      tr.className = 'ais-col-row' + (selectedField ? ' is-mapped' : '');
+      tr.dataset.col = String(col);
+      const locked = lockedFields.includes(selectedField);
+      const heading = fileHeadings[col] || (selectedField ? (fieldLabels[selectedField] || selectedField) : '');
+      tr.innerHTML =
+        '<td><span class="ais-col-letter">' + indexToLetter(col) + '</span></td>' +
+        '<td><input type="text" class="ais-heading-input" data-col="' + col + '" value="' + escapeHtml(heading) +
+        '" placeholder="— from file or template —" autocomplete="off"></td>' +
+        '<td><select class="ais-field-select" data-col="' + col + '">' + fieldOptionsHtml(selectedField || '') + '</select></td>' +
+        '<td class="text-center"><button type="button" class="ais-remove-col" data-col="' + col + '"' +
+        (locked || !selectedField ? ' disabled' : '') +
+        ' title="' + (locked ? 'Required field' : 'Remove field') + '" aria-label="Remove mapping">' +
+        '<i class="ti ti-x"></i></button></td>';
+      return tr;
+    };
+
+    const getOrCreateColumnRow = (col) => {
+      let row = document.querySelector('.ais-col-row[data-col="' + col + '"]');
+      if (row) return row;
+      if (!tbody) return null;
+      const rows = Array.from(document.querySelectorAll('.ais-col-row'));
+      const tr = createColumnRow(col, '');
+      const next = rows.find((r) => parseInt(r.dataset.col, 10) > col);
+      if (next) tbody.insertBefore(tr, next);
+      else tbody.appendChild(tr);
+      bindFieldSelect(tr.querySelector('.ais-field-select'));
+      return tr;
+    };
+
+    const unusedFields = () => {
+      const used = collectMappings();
+      return Object.keys(fieldLabels).filter((key) => !Object.prototype.hasOwnProperty.call(used, key));
+    };
+
+    const nextFreeColumnIndex = () => {
+      const used = new Set(
+        Array.from(document.querySelectorAll('.ais-col-row.is-mapped'))
+          .map((r) => parseInt(r.dataset.col, 10))
+          .filter((n) => !Number.isNaN(n))
+      );
+      let i = 0;
+      while (used.has(i)) i += 1;
+      return i;
+    };
+
+    const populateAddFieldPanel = () => {
+      const fieldSel = document.getElementById('ais-add-field-key');
+      const colSel = document.getElementById('ais-add-field-col');
+      if (!fieldSel || !colSel) return;
+      const unused = unusedFields();
+      fieldSel.innerHTML = unused.length
+        ? unused.map((key) => '<option value="' + key + '">' + escapeHtml(fieldLabels[key]) + '</option>').join('')
+        : '<option value="">All fields are mapped</option>';
+      fieldSel.disabled = unused.length === 0;
+
+      const usedCols = new Set(
+        Array.from(document.querySelectorAll('.ais-col-row.is-mapped'))
+          .map((r) => parseInt(r.dataset.col, 10))
+      );
+      const preferred = nextFreeColumnIndex();
+      let options = '';
+      for (let i = 0; i < 40; i++) {
+        if (usedCols.has(i)) continue;
+        options += '<option value="' + i + '"' + (i === preferred ? ' selected' : '') + '>'
+          + indexToLetter(i) + '</option>';
+      }
+      colSel.innerHTML = options || '<option value="' + preferred + '">' + indexToLetter(preferred) + '</option>';
     };
 
     const rebuildHiddenInputs = () => {
@@ -907,11 +1105,10 @@
       });
 
       const skip = parseInt(headerSkip?.value || '0', 10) || 0;
-      const selectCount = document.querySelectorAll('.ais-field-select').length;
+      const mappedCols = Object.values(mappings).map((v) => parseInt(v, 10) || 0);
       const cols = Math.max(
-        selectCount,
         lastPreviewCols || 0,
-        ...Object.values(mappings).map((v) => v + 1),
+        mappedCols.length ? (Math.max(...mappedCols) + 1) : 0,
         1
       );
 
@@ -968,6 +1165,7 @@
       syncRequiredChips();
       updateSummary();
       rebuildHiddenInputs();
+      syncMapEmptyState();
       renderTemplateGrid();
     };
 
@@ -1027,47 +1225,74 @@
       });
     });
 
+    tbody?.addEventListener('click', function(e) {
+      const btn = e.target.closest('.ais-remove-col');
+      if (!btn || btn.disabled) return;
+      const row = btn.closest('.ais-col-row');
+      const select = row?.querySelector('.ais-field-select');
+      if (!select || lockedFields.includes(select.value)) return;
+      select.value = '';
+      select.dataset.prev = '';
+      syncRowMappedClass(select);
+      refreshAll();
+    });
+
+    const addFieldPanel = document.getElementById('ais-add-field-panel');
+    const closeAddFieldPanel = () => {
+      addFieldPanel?.classList.remove('is-open');
+      addFieldPanel?.setAttribute('aria-hidden', 'true');
+    };
+
     document.getElementById('ais-add-column-btn')?.addEventListener('click', function() {
-      if (!tbody) return;
-      const next = document.querySelectorAll('.ais-col-row').length;
-      const tr = document.createElement('tr');
-      tr.className = 'ais-col-row';
-      tr.dataset.col = String(next);
+      populateAddFieldPanel();
+      const unused = unusedFields();
+      if (!unused.length) {
+        if (window.Swal) {
+          Swal.fire({ icon: 'info', title: 'All fields mapped', text: 'Every FleetValue field is already assigned to a column.' });
+        } else {
+          alert('Every FleetValue field is already assigned to a column.');
+        }
+        return;
+      }
+      addFieldPanel?.classList.add('is-open');
+      addFieldPanel?.setAttribute('aria-hidden', 'false');
+    });
 
-      let options = '<option value="">— not used —</option>';
-      Object.keys(fieldLabels).forEach((key) => {
-        options += '<option value="' + key + '">' + escapeHtml(fieldLabels[key]) + '</option>';
-      });
+    document.getElementById('ais-cancel-add-field-btn')?.addEventListener('click', closeAddFieldPanel);
 
-      tr.innerHTML =
-        '<td><span class="ais-col-letter">' + indexToLetter(next) + '</span></td>' +
-        '<td><input type="text" class="ais-heading-input" data-col="' + next + '" value="" placeholder="— from file or template —" autocomplete="off"></td>' +
-        '<td><select class="ais-field-select" data-col="' + next + '">' + options + '</select></td>';
+    document.getElementById('ais-confirm-add-field-btn')?.addEventListener('click', function() {
+      const fieldSel = document.getElementById('ais-add-field-key');
+      const colSel = document.getElementById('ais-add-field-col');
+      const field = fieldSel?.value || '';
+      const col = parseInt(colSel?.value ?? '', 10);
+      if (!field || Number.isNaN(col)) return;
 
-      tbody.appendChild(tr);
-      bindFieldSelect(tr.querySelector('.ais-field-select'));
+      const existing = Array.from(document.querySelectorAll('.ais-field-select')).find((el) => el.value === field);
+      if (existing) {
+        if (window.Swal) {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Field already mapped',
+            text: (fieldLabels[field] || field) + ' is already assigned to column ' + indexToLetter(existing.dataset.col) + '.'
+          });
+        }
+        return;
+      }
+
+      const row = getOrCreateColumnRow(col);
+      const select = row?.querySelector('.ais-field-select');
+      if (!select) return;
+      select.value = field;
+      select.dataset.prev = field;
+      syncRowMappedClass(select);
+      closeAddFieldPanel();
       refreshAll();
     });
 
     const ensureColumnCount = (needed) => {
       if (!tbody) return;
-      let guard = 0;
-      while (document.querySelectorAll('.ais-col-row').length < needed && guard < 80) {
-        const next = document.querySelectorAll('.ais-col-row').length;
-        const tr = document.createElement('tr');
-        tr.className = 'ais-col-row';
-        tr.dataset.col = String(next);
-        let options = '<option value="">— not used —</option>';
-        Object.keys(fieldLabels).forEach((key) => {
-          options += '<option value="' + key + '">' + escapeHtml(fieldLabels[key]) + '</option>';
-        });
-        tr.innerHTML =
-          '<td><span class="ais-col-letter">' + indexToLetter(next) + '</span></td>' +
-          '<td><input type="text" class="ais-heading-input" data-col="' + next + '" value="" placeholder="— from file or template —" autocomplete="off"></td>' +
-          '<td><select class="ais-field-select" data-col="' + next + '">' + options + '</select></td>';
-        tbody.appendChild(tr);
-        bindFieldSelect(tr.querySelector('.ais-field-select'));
-        guard++;
+      for (let i = 0; i < needed; i++) {
+        getOrCreateColumnRow(i);
       }
     };
 

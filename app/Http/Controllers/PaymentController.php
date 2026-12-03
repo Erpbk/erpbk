@@ -36,8 +36,10 @@ use App\Support\InvoicePdf;
 use App\Support\ResourceLinks;
 use App\Support\EmployeeVoucherPermissions;
 use App\Support\RiderVoucherPermissions;
+use App\Support\SoftNavigation;
 use App\Traits\GlobalPagination;
 use App\Support\PublicStorageDisk;
+use App\Helpers\Currency;
 use Carbon\Carbon;
 use Flash;
 use Illuminate\Http\Request;
@@ -57,36 +59,104 @@ class PaymentController extends Controller
 
     public function index(Request $request)
     {
-        // Use global pagination trait
+        $filter = strtolower((string) $request->input('filter', 'all'));
+        if ($filter !== '' && $filter !== 'all' && ! $request->filled('amount_type') && in_array($filter, ['cash', 'online', 'cheque', 'credit'], true)) {
+            $request->merge(['amount_type' => ucfirst($filter)]);
+        }
+
         $paginationParams = $this->getPaginationParams($request, $this->getDefaultPerPage());
         $query = Payment::query()
             ->with(['payeeAccount', 'voucher', 'bank.account'])
             ->orderBy('date_of_payment', 'desc')
             ->applyListFilters($request);
-        // Apply pagination using the trait
-        $data = $this->applyPagination($query, $paginationParams);
 
+        if ($filter === 'month' || $request->input('period') === 'month') {
+            $monthStart = Carbon::now()->startOfMonth()->toDateString();
+            $monthEnd = Carbon::now()->endOfMonth()->toDateString();
+            $query->whereBetween('date_of_payment', [$monthStart, $monthEnd]);
+        }
+
+        $data = $this->applyPagination($query, $paginationParams);
+        $totals = $this->buildPaymentsListTotals();
+        $banks = Banks::active()->get();
+        $activeFilter = $this->resolvePaymentsListFilter($request, $filter);
+
+        if (SoftNavigation::isListFilterAjax($request)) {
+            $tableData = view('payments.table', [
+                'data' => $data,
+                'listTable' => true,
+                'showPagination' => false,
+            ])->render();
+            $pagination = view('components.list-pagination', [
+                'paginator' => $data,
+                'entityLabel' => 'payments',
+            ])->render();
+
+            return response()->json([
+                'success' => true,
+                'html' => $tableData,
+                'tableData' => $tableData,
+                'pagination' => $pagination,
+                'totals' => $totals,
+                'filter' => $activeFilter,
+                'total' => method_exists($data, 'total') ? $data->total() : null,
+                'per_page' => method_exists($data, 'perPage') ? $data->perPage() : null,
+            ]);
+        }
+
+        return view('payments.index', compact('data', 'totals', 'banks', 'activeFilter'));
+    }
+
+    /**
+     * Summary cards / ticker stats for the payments list.
+     */
+    protected function buildPaymentsListTotals(): array
+    {
         $monthStart = Carbon::now()->startOfMonth()->toDateString();
         $monthEnd = Carbon::now()->endOfMonth()->toDateString();
         $monthQuery = Payment::query()->whereBetween('date_of_payment', [$monthStart, $monthEnd]);
 
-        $totals = [
-            'count' => Payment::count(),
-            'amount' => (float) Payment::sum('amount'),
-            'month_count' => (clone $monthQuery)->count(),
-            'month_amount' => (float) (clone $monthQuery)->sum('amount'),
+        $amount = (float) Payment::sum('amount');
+        $monthAmount = (float) (clone $monthQuery)->sum('amount');
+        $cashCount = (int) Payment::where('amount_type', 'Cash')->count();
+        $onlineCount = (int) Payment::where('amount_type', 'Online')->count();
+        $chequeCount = (int) Payment::where('amount_type', 'Cheque')->count();
+        $creditCount = (int) Payment::where('amount_type', 'Credit')->count();
+
+        return [
+            'count' => (int) Payment::count(),
+            'amount' => $amount,
+            'amount_html' => (string) Currency::format($amount, 2),
+            'amount_plain' => Currency::formatPlain($amount, 2),
+            'month_count' => (int) (clone $monthQuery)->count(),
+            'month_amount' => $monthAmount,
+            'month_amount_html' => (string) Currency::format($monthAmount, 2),
+            'month_amount_plain' => Currency::formatPlain($monthAmount, 2),
+            'cash_count' => $cashCount,
+            'online_count' => $onlineCount,
+            'cheque_count' => $chequeCount,
+            'credit_count' => $creditCount,
+            'cash_amount' => (float) Payment::where('amount_type', 'Cash')->sum('amount'),
+            'online_amount' => (float) Payment::where('amount_type', 'Online')->sum('amount'),
+            'cheque_amount' => (float) Payment::where('amount_type', 'Cheque')->sum('amount'),
+            'credit_amount' => (float) Payment::where('amount_type', 'Credit')->sum('amount'),
         ];
-        $banks = Banks::active()->get();
+    }
 
-        if ($request->ajax()) {
-            $tableData = view('payments.table', compact('data'))->render();
-
-            return response()->json([
-                'tableData' => $tableData,
-            ]);
+    protected function resolvePaymentsListFilter(Request $request, string $filter): string
+    {
+        if ($filter === 'month' || $request->input('period') === 'month') {
+            return 'month';
+        }
+        $amountType = strtolower((string) $request->input('amount_type', ''));
+        if (in_array($amountType, ['cash', 'online', 'cheque', 'credit'], true)) {
+            return $amountType;
+        }
+        if (in_array($filter, ['cash', 'online', 'cheque', 'credit'], true)) {
+            return $filter;
         }
 
-        return view('payments.index', compact('data', 'totals', 'banks'));
+        return 'all';
     }
 
     public function create()

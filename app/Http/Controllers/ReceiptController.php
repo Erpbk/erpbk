@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\Account;
+use App\Helpers\Currency;
 use App\Models\Accounts;
 use App\Models\Banks;
 use App\Models\BikeRentCompany;
@@ -16,9 +17,12 @@ use App\Models\Vouchers;
 use App\Repositories\ReceiptsRepository;
 use App\Traits\GlobalPagination;
 use App\Services\DeleteRequestService;
+use App\Services\Receipt\ReceiptVoucherViewData;
 use App\Support\ChequeClearEditGuard;
+use App\Support\InvoicePdf;
 use App\Support\PublicStorageDisk;
 use App\Support\ResourceLinks;
+use App\Support\SoftNavigation;
 use Carbon\Carbon;
 use Flash;
 use Illuminate\Http\Request;
@@ -38,24 +42,96 @@ class ReceiptController extends Controller
 
     public function index(Request $request)
     {
-        // Use global pagination trait
-        $paginationParams = $this->getPaginationParams($request, $this->getDefaultPerPage());
-        $query = Receipt::query()->with(['payerAccount', 'payeeAccount'])->orderBy('date_of_receipt', 'desc');
-        // Apply pagination using the trait
-        $data = $this->applyPagination($query, $paginationParams);
+        $filter = strtolower((string) $request->input('filter', 'all'));
+        if ($filter !== '' && $filter !== 'all' && ! $request->filled('amount_type') && in_array($filter, ['cash', 'online', 'cheque', 'credit'], true)) {
+            $request->merge(['amount_type' => ucfirst($filter)]);
+        }
 
+        $paginationParams = $this->getPaginationParams($request, $this->getDefaultPerPage());
+        $query = Receipt::query()
+            ->with(['payerAccount', 'payeeAccount', 'voucher', 'bank.account'])
+            ->orderBy('date_of_receipt', 'desc')
+            ->applyListFilters($request);
+
+        if ($filter === 'month' || $request->input('period') === 'month') {
+            $monthStart = Carbon::now()->startOfMonth()->toDateString();
+            $monthEnd = Carbon::now()->endOfMonth()->toDateString();
+            $query->whereBetween('date_of_receipt', [$monthStart, $monthEnd]);
+        }
+
+        $data = $this->applyPagination($query, $paginationParams);
+        $totals = $this->buildReceiptsListTotals();
+        $banks = Banks::active()->get();
+        $activeFilter = $this->resolveReceiptsListFilter($request, $filter);
+
+        if (SoftNavigation::isListFilterAjax($request)) {
+            $tableData = view('receipts.table', [
+                'data' => $data,
+                'listTable' => true,
+                'showPagination' => false,
+            ])->render();
+            $pagination = view('components.list-pagination', [
+                'paginator' => $data,
+                'entityLabel' => 'receipts',
+            ])->render();
+
+            return response()->json([
+                'success' => true,
+                'html' => $tableData,
+                'tableData' => $tableData,
+                'pagination' => $pagination,
+                'totals' => $totals,
+                'filter' => $activeFilter,
+                'total' => method_exists($data, 'total') ? $data->total() : null,
+                'per_page' => method_exists($data, 'perPage') ? $data->perPage() : null,
+            ]);
+        }
+
+        return view('receipts.index', compact('data', 'totals', 'banks', 'activeFilter'));
+    }
+
+    /**
+     * Summary cards / ticker stats for the receipts list.
+     */
+    protected function buildReceiptsListTotals(): array
+    {
         $monthStart = Carbon::now()->startOfMonth()->toDateString();
         $monthEnd = Carbon::now()->endOfMonth()->toDateString();
         $monthQuery = Receipt::query()->whereBetween('date_of_receipt', [$monthStart, $monthEnd]);
 
-        $totals = [
-            'count' => Receipt::count(),
-            'amount' => (float) Receipt::sum('amount'),
-            'month_count' => (clone $monthQuery)->count(),
-            'month_amount' => (float) (clone $monthQuery)->sum('amount'),
-        ];
+        $amount = (float) Receipt::sum('amount');
+        $monthAmount = (float) (clone $monthQuery)->sum('amount');
 
-        return view('receipts.index', compact('data', 'totals'));
+        return [
+            'count' => (int) Receipt::count(),
+            'amount' => $amount,
+            'amount_html' => (string) Currency::format($amount, 2),
+            'amount_plain' => Currency::formatPlain($amount, 2),
+            'month_count' => (int) (clone $monthQuery)->count(),
+            'month_amount' => $monthAmount,
+            'month_amount_html' => (string) Currency::format($monthAmount, 2),
+            'month_amount_plain' => Currency::formatPlain($monthAmount, 2),
+            'cash_count' => (int) Receipt::where('amount_type', 'Cash')->count(),
+            'online_count' => (int) Receipt::where('amount_type', 'Online')->count(),
+            'cheque_count' => (int) Receipt::where('amount_type', 'Cheque')->count(),
+            'credit_count' => (int) Receipt::where('amount_type', 'Credit')->count(),
+        ];
+    }
+
+    protected function resolveReceiptsListFilter(Request $request, string $filter): string
+    {
+        if ($filter === 'month' || $request->input('period') === 'month') {
+            return 'month';
+        }
+        $amountType = strtolower((string) $request->input('amount_type', ''));
+        if (in_array($amountType, ['cash', 'online', 'cheque', 'credit'], true)) {
+            return $amountType;
+        }
+        if (in_array($filter, ['cash', 'online', 'cheque', 'credit'], true)) {
+            return $filter;
+        }
+
+        return 'all';
     }
 
     public function create()
@@ -342,16 +418,55 @@ class ReceiptController extends Controller
         return redirect()->bacK();
     }
 
-    public function show($comapny_slug, $id)
+    public function show(Request $request, $comapny_slug, $id)
     {
-        $receipt = $this->receiptsRepository->find($id);
+        $receipt = Receipt::with([
+            'payerAccount',
+            'payeeAccount',
+            'bank.account',
+            'voucher.transactions.account',
+            'voucher.approvalEvents',
+            'voucher.approvedByUser',
+            'voucher.rejectedByUser',
+        ])->find($id);
+
+        if (empty($receipt)) {
+            if ($request->ajax()) {
+                return response('Receipt not found', 404);
+            }
+            Flash::error('Receipt not found');
+
+            return redirect(route('receipts.index'));
+        }
+
+        $data = app(ReceiptVoucherViewData::class)->build($receipt);
+
+        if ($request->boolean('print')) {
+            return response()->view('receipts.voucher_print', $data);
+        }
+
+        return view('receipts.show', $data);
+    }
+
+    public function pdf($comapny_slug, $id)
+    {
+        $receipt = Receipt::with([
+            'payerAccount',
+            'payeeAccount',
+            'bank.account',
+            'voucher.transactions.account',
+        ])->find($id);
+
         if (empty($receipt)) {
             Flash::error('Receipt not found');
 
             return redirect(route('receipts.index'));
         }
 
-        return view('receipts.show')->with('receipt', $receipt);
+        $data = app(ReceiptVoucherViewData::class)->build($receipt);
+        $filename = 'Receipt-Voucher-' . preg_replace('/[^A-Za-z0-9\-_]/', '', (string) ($data['referenceNo'] ?? $receipt->id)) . '.pdf';
+
+        return InvoicePdf::download('receipts.pdf', $data, $filename);
     }
 
     public function edit(Request $request, $comapny_slug, $id)

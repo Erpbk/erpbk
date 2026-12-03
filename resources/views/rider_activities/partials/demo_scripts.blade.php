@@ -878,5 +878,53 @@
     tip.addEventListener('mouseenter', function () { clearTimeout(hideT); });
     tip.addEventListener('mouseleave', hide);
   })();
+
+  // Projects strip + Dubai clock (shared Live / Rider Activities chrome)
+  (function () {
+    var clockEl = document.getElementById('laDubaiClock');
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    var dubaiParts = function () {
+      try {
+        var parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'Asia/Dubai', hour: 'numeric', minute: '2-digit', hour12: true
+        }).formatToParts(new Date());
+        var get = function (t) {
+          var hit = parts.find(function (p) { return p.type === t; });
+          return (hit && hit.value) || '';
+        };
+        return { h: get('hour'), m: get('minute'), dayPeriod: get('dayPeriod') };
+      } catch (e) {
+        var d = new Date();
+        var h = d.getHours();
+        var dayPeriod = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        return { h: String(h), m: pad(d.getMinutes()), dayPeriod: dayPeriod };
+      }
+    };
+    var tickClock = function () {
+      if (!clockEl) return;
+      var p = dubaiParts();
+      clockEl.textContent = p.h + ':' + p.m + ' ' + p.dayPeriod;
+    };
+    tickClock();
+    if (clockEl) setInterval(tickClock, 15000);
+
+    var pjBtn = document.getElementById('laPjBtn');
+    var pjMenu = document.getElementById('laPjMenu');
+    if (!pjBtn || !pjMenu) return;
+    pjBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = pjMenu.classList.toggle('is-open');
+      pjMenu.hidden = !open;
+      pjBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('#laPj')) {
+        pjMenu.classList.remove('is-open');
+        pjMenu.hidden = true;
+        pjBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  })();
 })();
 </script>

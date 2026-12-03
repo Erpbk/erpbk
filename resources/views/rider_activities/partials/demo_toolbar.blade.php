@@ -15,7 +15,7 @@ if ($demoMode === 'live') {
   $opsItems = ['alerts', 'import_activities', 'import_errors'];
 }
 $opsCount = count($opsItems);
-$actionsFirst = $demoMode === 'live';
+$actionsFirst = true;
 @endphp
 
 <div class="rl-toolbar">
@@ -107,10 +107,6 @@ $actionsFirst = $demoMode === 'live';
     @endif
 
     <span id="raFilterChips">@include('rider_activities.partials.filter_chips')</span>
-
-    @if($demoMode === 'activities')
-    <span class="rl-chip ra-chip-today">Yesterday</span>
-    @endif
   </div>
 
   <div class="rl-tb-right">

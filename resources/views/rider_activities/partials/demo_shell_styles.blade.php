@@ -48,12 +48,79 @@
     text-decoration: none;
     color: #fff;
   }
+  .ra-demo #raInsightBanner .nb-wave-banner__stat.is-on,
+  .ra-demo #raInsightBanner .nb-wave-banner__stat:first-child {
+    outline: 2px solid #fff;
+    outline-offset: -2px;
+  }
   .ra-demo #raInsightBannerWrap + .ra-tbox,
   .ra-demo #raInsightBanner + .ra-tbox {
     margin-top: 0;
     border-top: 0;
     border-radius: 0 0 12px 12px;
   }
+  .ra-demo #raInsightBannerWrap + .la-strip { margin-top: 0; }
+  .ra-demo .la-strip + .ra-tbox {
+    margin-top: 0;
+    border-top: 0;
+    border-radius: 0 0 12px 12px;
+  }
+
+  /* Grey strip under banner (Projects / legend / Dubai clock) */
+  .ra-demo .la-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #f5f7fb;
+    border: 1px solid #e5e9f2;
+    border-top: 0;
+    padding: 6px 12px;
+    flex-wrap: wrap;
+  }
+  .ra-demo .la-strip-l { display: flex; align-items: center; gap: 8px; position: relative; }
+  .ra-demo .la-pj { position: relative; }
+  .ra-demo .la-pbtn {
+    display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px;
+    border: 1px solid #e3e8f1; border-radius: 8px; background: #fff; color: #101828;
+    font-weight: 700; font-size: 14px; cursor: pointer;
+  }
+  .ra-demo .la-pbtn-name { color: #1e4fc2; }
+  .ra-demo .la-pmenu {
+    display: none; position: absolute; top: 38px; left: 0; z-index: 40; min-width: 290px;
+    background: #fff; border: 1px solid #e5e9f2; border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(16,24,40,.16); padding: 6px 0;
+  }
+  .ra-demo .la-pmenu.is-open { display: block; }
+  .ra-demo .la-pmenu-hd { padding: 8px 14px; font-size: 13px; font-weight: 700; color: #667085; border-bottom: 1px solid #eef1f6; }
+  .ra-demo .la-prow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 10px 0 0; }
+  .ra-demo .la-prow:hover { background: #f5f8ff; }
+  .ra-demo .la-prow.is-sel { background: #e9f0fd; }
+  .ra-demo .la-pnm { flex: 1; padding: 10px 14px; color: #1e4fc2; font-weight: 600; font-size: 15px; text-decoration: none; }
+  .ra-demo .la-pnm small { color: #667085; font-size: 12px; font-weight: 600; margin-left: 6px; }
+  .ra-demo .la-mimp {
+    display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px;
+    border: 1px solid #cfdaf3; border-radius: 7px; background: #fff; color: #1e4fc2;
+    font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap;
+  }
+  .ra-demo .la-mimp:hover,
+  .ra-demo .la-mimp:hover i,
+  .ra-demo .la-mimp:focus-visible {
+    background: #1e4fc2;
+    border-color: #1e4fc2;
+    color: #fff !important;
+  }
+  .ra-demo .la-legend { display: flex; align-items: center; gap: 14px; color: #475467; font-size: 13px; flex-wrap: wrap; }
+  .ra-demo .la-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .ra-demo .la-legend i { width: 12px; height: 12px; border-radius: 3px; border: 1.6px solid; display: inline-block; background: transparent; }
+  .ra-demo .la-dnav { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ra-demo .la-box {
+    height: 32px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px;
+    border: 1px solid #cfdaf3; border-radius: 8px; background: #fff; color: #1e4fc2;
+    font-weight: 600; font-size: 13px; white-space: nowrap;
+  }
+  .ra-demo .la-box.la-live { border-color: #bbf7d0; color: #15803d; }
+  .ra-demo .la-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.2); }
 
   /* Active tab: same navy→blue as wave banner */
   .ra-demo .module-list .rl-btn.is-active,

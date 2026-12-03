@@ -96,16 +96,16 @@ $favoriteIds = collect(auth()->user()->favorite_rider_ids ?? [])->map(fn ($id) =
                        onerror="this.remove()">
                 @endif
               </div>
-              <a class="emp-name-link"
+              <a class="emp-name-link la-nm"
                  href="{{ route('rider.activities', $r->rider_id) }}"
                  data-hv-id="{{ $personCode }}"
                  data-hv-name="{{ $rider->name }}"
                  data-hv-photo="{{ $photoUrl ?? '' }}"
                  data-hv-initials="{{ $initials }}">
+                <span class="la-nm-name">{{ $rider->name }}</span>
                 @if($personCode !== '')
-                  <span class="id">{{ $personCode }}</span><span class="id-sep"> - </span>
+                  <small class="la-nm-id">{{ $personCode }}</small>
                 @endif
-                {{ $rider->name }}
               </a>
             </div>
             @elseif($personCode !== '')

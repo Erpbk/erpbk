@@ -20,6 +20,7 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
 
 @push('third_party_stylesheets')
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}">
+<link rel="stylesheet" href="{{ asset('css/nb-wave-banner.css') }}?v={{ @filemtime(public_path('css/nb-wave-banner.css')) ?: time() }}">
 @include('rider_activities.partials.demo_shell_styles')
 @endpush
 
@@ -225,8 +226,8 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
                 <div class="rider-info-field">
                   <label for="bike_assignment_status">Status</label>
                   <select class="form-control form-select" id="bike_assignment_status" name="bike_assignment_status">
-                    <option value="" selected>Select</option>
-                    <option value="Active" {{ request('bike_assignment_status') == 'Active' ? 'selected' : '' }}>Active</option>
+                    <option value="">Select</option>
+                    <option value="Active" {{ request('bike_assignment_status', 'Active') == 'Active' ? 'selected' : '' }}>Active</option>
                     <option value="Inactive" {{ request('bike_assignment_status') == 'Inactive' ? 'selected' : '' }}>Inactive</option>
                   </select>
                 </div>
@@ -297,6 +298,15 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
       ])
     </div>
 
+    @include('rider_activities.partials.activities_strip', [
+      'projects' => $projects ?? collect(),
+      'dubaiNow' => $dubaiNow ?? now('Asia/Dubai'),
+      'listRoute' => 'riderActivities.index',
+      'listRouteParams' => $isAllTab ? ['tab' => 'all'] : [],
+      'importPageUrl' => route('rider.activities_import_page'),
+      'importTitlePrefix' => 'Import Rider Activities',
+    ])
+
     <div class="ra-tbox" id="table-data">
       @include('rider_activities.table', [
         'data' => $data,
@@ -326,6 +336,7 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
 @endsection
 @section('page-script')
 @include('rider_activities.partials.demo_scripts')
+<script src="{{ asset('js/nb-wave-banner.js') }}?v={{ @filemtime(public_path('js/nb-wave-banner.js')) ?: time() }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script type="text/javascript">
   function confirmDelete(url) {

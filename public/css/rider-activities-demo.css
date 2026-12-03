@@ -746,18 +746,34 @@
 }
 
 .ra-demo .ra-nmw a {
-  color: #445ee2;
+  color: #1e4fc2;
   font-weight: 600;
   text-decoration: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   max-width: 260px;
   min-width: 0;
 }
 
 .ra-demo .ra-nmw a:hover {
   text-decoration: underline;
+}
+
+.ra-demo .ra-nmw a.la-nm {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.ra-demo .ra-nmw a .la-nm-name {
+  color: #1e4fc2;
+  font-weight: 600;
+  white-space: normal;
+}
+
+.ra-demo .ra-nmw a .la-nm-id {
+  color: #667085;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .ra-demo .ra-nmw a .id {

@@ -226,6 +226,11 @@ class RiderActivitiesController extends AppBaseController
     {
         $isAllTab = $request->input('tab') === 'all';
 
+        // Default: only Active riders (same as Live Activities).
+        if (! $request->exists('bike_assignment_status')) {
+            $request->merge(['bike_assignment_status' => 'Active']);
+        }
+
         if ($isAllTab) {
             return $this->allRiderActivities($request);
         }
@@ -478,6 +483,8 @@ class RiderActivitiesController extends AppBaseController
             ]);
         }
 
+        $dubaiNow = \Carbon\Carbon::now('Asia/Dubai');
+
         return view('rider_activities.index', array_merge(compact(
             'data',
             'riders',
@@ -491,7 +498,8 @@ class RiderActivitiesController extends AppBaseController
             'insightCards',
             'projectTicker',
             'alertsCount',
-            'filterChips'
+            'filterChips',
+            'dubaiNow'
         ), $topBarData));
     }
 
@@ -500,6 +508,11 @@ class RiderActivitiesController extends AppBaseController
      */
     protected function allRiderActivities(Request $request)
     {
+        // Default Active already merged in index(); keep if called directly.
+        if (! $request->exists('bike_assignment_status')) {
+            $request->merge(['bike_assignment_status' => 'Active']);
+        }
+
         $paginationParams = $this->getPaginationParams($request, $this->getDefaultPerPage());
         $isConsolidated = true;
 
@@ -554,6 +567,21 @@ class RiderActivitiesController extends AppBaseController
         if ($request->filled('customer_id')) {
             $query->whereHas('rider', function ($q) use ($request) {
                 $q->withTrashed()->where('customer_id', $request->customer_id);
+            });
+        }
+
+        if ($request->filled('bike_assignment_status')) {
+            $query->whereHas('rider', function ($q) use ($request) {
+                $q->withTrashed();
+                if ($request->bike_assignment_status === 'Active') {
+                    $q->whereHas('bikes', function ($bq) {
+                        $bq->where('warehouse', 'Active');
+                    });
+                } elseif ($request->bike_assignment_status === 'Inactive') {
+                    $q->whereDoesntHave('bikes', function ($bq) {
+                        $bq->where('warehouse', 'Active');
+                    });
+                }
             });
         }
 
@@ -704,6 +732,8 @@ class RiderActivitiesController extends AppBaseController
             ]);
         }
 
+        $dubaiNow = \Carbon\Carbon::now('Asia/Dubai');
+
         return view('rider_activities.index', array_merge(compact(
             'data',
             'riders',
@@ -717,7 +747,8 @@ class RiderActivitiesController extends AppBaseController
             'insightCards',
             'projectTicker',
             'alertsCount',
-            'filterChips'
+            'filterChips',
+            'dubaiNow'
         ), $topBarData));
     }
 

@@ -353,13 +353,13 @@
       <div class="att-pj" id="attPj">
         <button type="button" class="pjb" id="attPjBtn" aria-haspopup="true" aria-expanded="false">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/></svg>
-          {{ $selectedProjectName ?: 'All projects' }}
+          {{ $selectedProjectName ?: 'Projects' }}
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div class="pjm" id="attPjMenu" hidden>
-          <div class="pjh">Project</div>
+          <div class="pjh">Projects</div>
           <a class="pji{{ empty($projectId) ? ' on' : '' }}" href="{{ route('attendance.summary') }}?{{ $q(['project_id' => null]) }}">
-            All projects <small>clear</small>
+            Projects <small>all</small>
           </a>
           @foreach(($projects ?? collect()) as $project)
           <a class="pji{{ (string) ($projectId ?? '') === (string) $project->id ? ' on' : '' }}"

@@ -802,11 +802,17 @@ class AttendanceController extends Controller
             $rangeEnd = $rangeStart->copy()->addDays(62);
         }
 
-        // Get all users based on type
-        $users = $this->getUsersForSummary($userType, $usersId, $projectId, $fleetSupervisor);
+        // Riders attendance sheet defaults to Active riders only.
+        $users = $this->getUsersForSummary(
+            $userType,
+            $usersId,
+            $projectId,
+            $fleetSupervisor,
+            $userType === 'rider'
+        );
         $filterUsers = $usersId === 'all'
             ? $users
-            : $this->getUsersForSummary($userType, 'all', $projectId, $fleetSupervisor);
+            : $this->getUsersForSummary($userType, 'all', $projectId, $fleetSupervisor, $userType === 'rider');
         ['projects' => $projects, 'fleetSupervisors' => $fleetSupervisors] = $this->riderFilterOptions();
 
         // Get attendance for the visible range (scoped to user type)
@@ -1292,7 +1298,7 @@ class AttendanceController extends Controller
     /**
      * Get users for summary based on type
      */
-    private function getUsersForSummary($userType, $userId, $projectId = null, $fleetSupervisor = null)
+    private function getUsersForSummary($userType, $userId, $projectId = null, $fleetSupervisor = null, bool $activeRidersOnly = false)
     {
         $users = null;
 
@@ -1365,6 +1371,14 @@ class AttendanceController extends Controller
 
         // Sort by name and reset keys
         $users = collect($users)->sortBy('name')->values();
+
+        if ($userType === 'rider' && $activeRidersOnly) {
+            $users = $users->filter(function ($rider) {
+                $label = strtolower(trim((string) (Riders::currentStatusDisplay($rider)['label'] ?? '')));
+
+                return $label === 'active';
+            })->values();
+        }
 
         if ($userType === 'rider') {
             Riders::hydrateEmploymentStatusDays($users);

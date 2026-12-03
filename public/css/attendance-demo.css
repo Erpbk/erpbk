@@ -523,7 +523,13 @@
 .att-demo td.stc .rl-b-inactive,
 .att-demo td.stc .rl-b-cancel { background: #F3F4F7; color: #5B6478; }
 .att-demo td.stc .rl-b-absconded { background: #FEE2E2; color: #B91C1C; }
-.att-demo td.stc .rl-status-days { font-size: 10px; color: #94A3B8; }
+.att-demo td.stc .rl-status-days {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+}
 .att-demo .cell.att-blk {
   width: 100%;
   min-width: 88px;

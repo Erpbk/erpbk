@@ -429,6 +429,24 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
       return null;
     }
 
-    return is_string($value) ? trim($value) : $value;
+    $value = is_string($value) ? trim($value) : $value;
+
+    // Dash placeholders in metric/text cells mean zero (except identity fields).
+    if (! in_array($field, ['date', 'rider_id'], true) && $this->isDashPlaceholder($value)) {
+      return 0;
+    }
+
+    return $value;
+  }
+
+  private function isDashPlaceholder(mixed $value): bool
+  {
+    if (! is_scalar($value)) {
+      return false;
+    }
+
+    $normalized = trim((string) $value);
+
+    return in_array($normalized, ['-', '–', '—', '−', '--', '---'], true);
   }
 }

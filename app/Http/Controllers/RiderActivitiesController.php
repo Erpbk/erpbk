@@ -1586,7 +1586,8 @@ class RiderActivitiesController extends AppBaseController
         $defaultCustomerId = RiderActivityImportMappingService::DEFAULT_CUSTOMER_ID;
         $importSettingsUrl = null;
         $companySlug = $request->route('company_slug') ?? session('company_slug');
-        if ($companySlug) {
+        // Mappings shortcut is admin/settings-only (gn_settings).
+        if ($companySlug && auth()->user()?->can('gn_settings')) {
             $importSettingsUrl = route('settings-panel.rider-activity-import-settings.index', [
                 'company_slug' => $companySlug,
                 'import_type' => RiderActivityImportMappingService::TYPE_RIDER,

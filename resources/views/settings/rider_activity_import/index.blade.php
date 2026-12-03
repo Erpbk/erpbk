@@ -4,6 +4,21 @@
 
 @push('third_party_stylesheets')
 <style>
+  :root {
+    --ais-blue-900: #1e3a8a;
+    --ais-blue-700: #1d4ed8;
+    --ais-blue-600: #2563eb;
+    --ais-blue-100: #dbeafe;
+    --ais-blue-50: #eff6ff;
+    --ais-amber: #f59e0b;
+    --ais-slate-900: #0f172a;
+    --ais-slate-700: #334155;
+    --ais-slate-500: #64748b;
+    --ais-slate-400: #94a3b8;
+    --ais-line: #e5e9f2;
+    --ais-radius: 10px;
+  }
+
   .ais-page-header {
     margin-bottom: 1.25rem;
   }
@@ -50,13 +65,13 @@
   }
 
   .ais-tabs .nav-link.active {
-    color: #2563eb;
+    color: var(--ais-blue-600);
     background: transparent;
-    border-bottom-color: #2563eb;
+    border-bottom-color: var(--ais-blue-600);
   }
 
   .ais-card {
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--ais-line);
     border-radius: 12px;
     box-shadow: 0 8px 24px rgba(15, 23, 42, .06);
   }
@@ -93,20 +108,21 @@
   }
 
   .ais-map-table thead th {
-    background: #1e293b !important;
-    color: #fff !important;
+    background: #f1f5f9 !important;
+    color: var(--ais-slate-700) !important;
     font-weight: 600;
     font-size: .8rem;
     letter-spacing: .02em;
     white-space: nowrap;
-    border-color: #1e293b;
+    border-color: var(--ais-line);
     padding: .7rem .75rem;
+    text-align: left;
   }
 
   .ais-map-table tbody td {
     vertical-align: middle;
-    padding: .65rem .75rem;
-    border-color: #e5e7eb;
+    padding: .55rem .75rem;
+    border-color: var(--ais-line);
     background: #fff;
   }
 
@@ -114,41 +130,104 @@
     background: #f8fafc;
   }
 
-  .ais-drag-handle {
-    cursor: grab;
-    color: #94a3b8;
-    font-size: 1.1rem;
+  .ais-map-table tbody tr.is-mapped td {
+    background: var(--ais-blue-50);
   }
 
-  .ais-drag-handle:active {
-    cursor: grabbing;
-  }
-
-  .ais-required-wrap {
-    display: flex;
+  .ais-col-letter {
+    display: inline-flex;
     align-items: center;
-    gap: .5rem;
-    min-width: 92px;
+    justify-content: center;
+    min-width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--ais-slate-900);
+    color: #fff;
+    font-weight: 700;
+    font-size: .8rem;
   }
 
-  .ais-required-wrap .form-check-input {
-    width: 2.1rem;
-    height: 1.15rem;
+  .ais-heading-input {
+    width: 100%;
+    height: 34px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0 10px;
+    font-size: 12.5px;
+    color: var(--ais-slate-700);
+    background: #fff;
+  }
+
+  .ais-heading-input:focus {
+    outline: none;
+    border-color: var(--ais-blue-600);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+  }
+
+  .ais-field-select {
+    height: 34px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0 8px;
+    font-size: 12.5px;
+    width: 100%;
+  }
+
+  .ais-field-select:focus {
+    border-color: var(--ais-blue-600);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+  }
+
+  .ais-required-panel {
+    border: 1px solid var(--ais-line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    background: #f8fafc;
+  }
+
+  .ais-required-panel h6 {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--ais-slate-700);
+  }
+
+  .ais-req-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--ais-line);
+    background: #fff;
+    margin: 0 6px 6px 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ais-slate-700);
+  }
+
+  .ais-req-chip.is-locked {
+    background: var(--ais-blue-50);
+    border-color: #bfdbfe;
+    color: var(--ais-blue-700);
+  }
+
+  .ais-req-chip.is-yes:not(.is-locked) {
+    border-color: #93c5fd;
+    color: var(--ais-blue-700);
+  }
+
+  .ais-req-chip .form-check-input {
+    width: 2rem;
+    height: 1.1rem;
+    margin: 0;
     cursor: pointer;
   }
 
-  .ais-required-label {
-    font-size: .8rem;
-    font-weight: 600;
-    color: #64748b;
-  }
-
-  .ais-required-wrap.is-yes .ais-required-label {
-    color: #2563eb;
-  }
-
   .ais-info-banner {
-    background: #eff6ff;
+    background: var(--ais-blue-50);
     color: #1e40af;
     border-radius: 8px;
     padding: .7rem .9rem;
@@ -156,7 +235,7 @@
   }
 
   .ais-help-link {
-    color: #2563eb;
+    color: var(--ais-blue-600);
     font-size: .9rem;
     font-weight: 500;
     text-decoration: none;
@@ -169,70 +248,188 @@
     color: #1d4ed8;
   }
 
+  .ais-mapping-summary {
+    font-size: 12.5px;
+    color: var(--ais-slate-500);
+    line-height: 1.5;
+  }
+
+  .ais-mapping-summary b {
+    color: var(--ais-slate-900);
+  }
+
+  .ais-btn-pri {
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 14px;
+    border-radius: var(--ais-radius);
+    border: 1px solid transparent;
+    background: linear-gradient(135deg, #1d4ed8, #2563eb);
+    color: #fff;
+    font-weight: 700;
+    font-size: 12.5px;
+  }
+
+  .ais-btn-pri:hover {
+    color: #fff;
+    filter: brightness(1.05);
+  }
+
+  .ais-btn-warn {
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 14px;
+    border-radius: var(--ais-radius);
+    border: 1px solid #fcd34d;
+    background: #fffbeb;
+    color: #b45309;
+    font-weight: 700;
+    font-size: 12.5px;
+  }
+
+  .ais-btn-warn:hover {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .ais-btn-o {
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 14px;
+    border-radius: var(--ais-radius);
+    border: 1px solid var(--ais-blue-600);
+    background: #fff;
+    color: var(--ais-blue-600);
+    font-weight: 600;
+    font-size: 12.5px;
+  }
+
+  .ais-btn-o:hover {
+    background: var(--ais-blue-50);
+    color: var(--ais-blue-700);
+  }
+
   .ais-preview-card {
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--ais-line);
     border-radius: 12px;
     box-shadow: 0 8px 24px rgba(15, 23, 42, .06);
     background: #fff;
-    min-height: 280px;
+  }
+
+  .ais-preview-card .card-header {
+    background: transparent;
+    border-bottom: 1px solid var(--ais-line);
+    padding: 12px 16px;
   }
 
   .ais-preview-empty {
-    min-height: 220px;
+    min-height: 160px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 6px;
     cursor: pointer;
-    color: #9ca3af;
-    font-size: 1.05rem;
-    font-weight: 500;
+    color: var(--ais-slate-500);
+    border: 2px dashed #93c5fd;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #f8fbff, #eff6ff);
+    margin: 12px 16px 16px;
+    padding: 20px;
   }
 
   .ais-preview-empty:hover {
-    background: #fafbfc;
+    border-color: var(--ais-blue-600);
+    background: var(--ais-blue-100);
+  }
+
+  .ais-preview-empty .dz-ic {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: var(--ais-blue-600);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    box-shadow: 0 6px 14px rgba(37, 99, 235, .28);
+  }
+
+  .ais-preview-empty .dz-t {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ais-slate-900);
+  }
+
+  .ais-preview-empty .dz-s {
+    font-size: 12px;
   }
 
   .excel-preview-wrap {
     overflow: auto;
     max-height: 420px;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
+    border: 1px solid var(--ais-line);
+    border-radius: 10px;
+    margin: 0 16px 16px;
   }
 
   .excel-preview-table {
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
     font-size: 12px;
     min-width: 100%;
+    width: max-content;
     margin: 0;
   }
 
   .excel-preview-table th,
   .excel-preview-table td {
-    border: 1px solid #d1d5db;
-    padding: 6px 10px;
+    border-right: 1px solid #e5e7eb;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 3px 12px;
     white-space: nowrap;
     max-width: 180px;
     overflow: hidden;
     text-overflow: ellipsis;
+    text-align: center;
+    line-height: 1.3;
   }
 
-  .excel-preview-table thead th {
+  .excel-preview-table thead tr.letters th {
     background: #1e293b !important;
     color: #fff !important;
     position: sticky;
     top: 0;
-    z-index: 2;
+    z-index: 3;
+    font-weight: 700;
+    padding: 5px 12px;
+  }
+
+  .excel-preview-table thead tr.map-row th {
+    background: var(--ais-blue-100) !important;
+    color: #1e40af !important;
+    position: sticky;
+    top: var(--lh, 26px);
+    z-index: 3;
     font-weight: 600;
   }
 
-  .excel-preview-table .map-row th {
-    background: #dbeafe;
-    color: #1e40af;
+  .excel-preview-table thead th:first-child,
+  .excel-preview-table tbody td:first-child {
     position: sticky;
-    top: 31px;
-    z-index: 1;
-    font-weight: 600;
+    left: 0;
+    z-index: 4;
+  }
+
+  .excel-preview-table tbody td:first-child {
+    z-index: 2;
   }
 
   .excel-preview-table .skipped-row td {
@@ -241,7 +438,12 @@
   }
 
   .excel-preview-table .mapped-col {
-    background: #eff6ff;
+    background: #f5f9ff;
+  }
+
+  .excel-preview-table .sample-row td {
+    color: var(--ais-slate-500);
+    font-style: italic;
   }
 
   .excel-preview-table .row-num {
@@ -250,14 +452,15 @@
     font-weight: 600;
     text-align: center;
     min-width: 36px;
-    pointer-events: none;
-    cursor: default;
     user-select: none;
-    opacity: .75;
   }
 
-  .ais-sortable-ghost {
-    opacity: .45;
+  .excel-preview-table thead tr.letters th.row-num {
+    background: #0f172a !important;
+  }
+
+  .excel-preview-table thead tr.map-row th.row-num {
+    background: #bfdbfe !important;
   }
 </style>
 @endpush
@@ -265,15 +468,33 @@
 @section('content')
 @include('flash::message')
 @php
-$companySlug = request()->route('company_slug') ?? session('company_slug');
-$importType = $importType ?? \App\Services\RiderActivities\RiderActivityImportMappingService::TYPE_RIDER;
-$importTypeLabels = $importTypeLabels ?? \App\Services\RiderActivities\RiderActivityImportMappingService::importTypeLabels();
-$excelColumnChoices = $excelColumnChoices ?? \App\Services\RiderActivities\RiderActivityImportMappingService::excelColumnChoices();
-$indexUrl = route('settings-panel.rider-activity-import-settings.index', ['company_slug' => $companySlug]);
-$storeUrl = route('settings-panel.rider-activity-import-settings.store', ['company_slug' => $companySlug]);
-$previewUrl = route('settings-panel.rider-activity-import-settings.preview', ['company_slug' => $companySlug]);
-$exportUrl = route('settings-panel.rider-activity-import-settings.export-template', ['company_slug' => $companySlug]);
-$backUrl = route('settings-panel.index', ['company_slug' => $companySlug]);
+  $companySlug = request()->route('company_slug') ?? session('company_slug');
+  $importType = $importType ?? \App\Services\RiderActivities\RiderActivityImportMappingService::TYPE_RIDER;
+  $importTypeLabels = $importTypeLabels ?? \App\Services\RiderActivities\RiderActivityImportMappingService::importTypeLabels();
+  $excelColumnChoices = $excelColumnChoices ?? \App\Services\RiderActivities\RiderActivityImportMappingService::excelColumnChoices();
+  $fieldLabels = $fieldLabels ?? \App\Services\RiderActivities\RiderActivityImportMappingService::fieldLabels();
+  $columnMappings = $columnMappings ?? [];
+  $defaultMappings = $defaultMappings ?? \App\Services\RiderActivities\RiderActivityImportMappingService::defaultColumnMappings($importType);
+  $requiredFields = $requiredFields ?? \App\Services\RiderActivities\RiderActivityImportMappingService::requiredFields();
+  $lockedFields = \App\Services\RiderActivities\RiderActivityImportMappingService::alwaysRequiredFieldKeys();
+  $indexUrl = route('settings-panel.rider-activity-import-settings.index', ['company_slug' => $companySlug]);
+  $storeUrl = route('settings-panel.rider-activity-import-settings.store', ['company_slug' => $companySlug]);
+  $previewUrl = route('settings-panel.rider-activity-import-settings.preview', ['company_slug' => $companySlug]);
+  $exportUrl = route('settings-panel.rider-activity-import-settings.export-template', ['company_slug' => $companySlug]);
+  $backUrl = route('settings-panel.index', ['company_slug' => $companySlug]);
+
+  $indexToField = [];
+  foreach ($columnMappings as $fieldKey => $colIndex) {
+      if (is_string($fieldKey) && $fieldKey !== \App\Services\RiderActivities\RiderActivityImportMappingService::ORDER_META_KEY) {
+          $indexToField[(int) $colIndex] = $fieldKey;
+      }
+  }
+  $maxColIndex = max(array_keys($excelColumnChoices) ?: [25]);
+  foreach (array_keys($indexToField) as $idx) {
+      $maxColIndex = max($maxColIndex, (int) $idx);
+  }
+  // Show at least through the highest mapped column, default span of 12 if small.
+  $displayMax = max(11, $maxColIndex);
 @endphp
 
 <div class="ais-page-header d-flex align-items-start justify-content-between flex-wrap gap-3">
@@ -284,17 +505,17 @@ $backUrl = route('settings-panel.index', ['company_slug' => $companySlug]);
     <div>
       <h4 class="ais-title">
         Activity Import Settings
-        <i class="ti ti-info-circle text-muted" style="font-size: 1rem;" data-bs-toggle="tooltip" title="Map each system field to an Excel column for the selected project."></i>
+        <i class="ti ti-info-circle text-muted" style="font-size: 1rem;" data-bs-toggle="tooltip" title="Map each Excel column to a FleetValue field for the selected project."></i>
       </h4>
       <p class="ais-subtitle">Configure Excel column mappings for rider activities and live activities.</p>
     </div>
   </div>
-  <div class="d-flex align-items-center gap-2">
-    <button type="button" class="btn btn-outline-primary" id="ais-import-preview-btn">
-      <i class="ti ti-eye me-1"></i> Import Preview
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    <button type="button" class="ais-btn-o" id="ais-import-preview-btn">
+      <i class="ti ti-eye"></i> Import Preview
     </button>
-    <button type="button" class="btn btn-outline-secondary" id="ais-export-template-btn">
-      <i class="ti ti-download me-1"></i> Export Template
+    <button type="button" class="ais-btn-o" id="ais-export-template-btn">
+      <i class="ti ti-download"></i> Export Template
     </button>
     <div class="dropdown">
       <button class="btn btn-outline-secondary btn-icon" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="More">
@@ -357,14 +578,15 @@ $backUrl = route('settings-panel.index', ['company_slug' => $companySlug]);
       @csrf
       <input type="hidden" name="customer_id" value="{{ $selectedCustomerId }}">
       <input type="hidden" name="import_type" value="{{ $importType }}">
+      <div id="ais-hidden-mappings"></div>
 
       <div class="row g-3 mb-4">
         <div class="col-md-4">
           <label class="form-label" for="header_rows_to_skip">Header rows to skip</label>
           <select class="form-select" id="header_rows_to_skip" name="header_rows_to_skip" required>
             @for($i = 0; $i <= 10; $i++)
-              <option value="{{ $i }}" @selected((int) old('header_rows_to_skip', $headerRowsToSkip)===$i)>{{ $i }}</option>
-              @endfor
+              <option value="{{ $i }}" @selected((int) old('header_rows_to_skip', $headerRowsToSkip) === $i)>{{ $i }}</option>
+            @endfor
           </select>
           <small class="text-muted">Number of top rows to ignore before data (Noon default: 2).</small>
         </div>
@@ -376,152 +598,149 @@ $backUrl = route('settings-panel.index', ['company_slug' => $companySlug]);
         </div>
       </div>
 
-      <div class="table-responsive">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+        <div>
+          <h5 class="mb-0" style="font-size:15px;font-weight:700;">Column mapping</h5>
+          <p class="text-muted mb-0" style="font-size:12.5px;">Choose which FleetValue field each Excel column fills. Saved per project.</p>
+        </div>
+        <p class="ais-mapping-summary mb-0" id="ais-mapping-summary"></p>
+      </div>
+
+      <div class="table-responsive mb-3">
         <table class="table table-bordered ais-map-table" id="ais-mapping-table">
           <thead>
             <tr>
-              <th style="width: 42px;"></th>
-              <th style="width: 120px;">Required</th>
-              <th>System Field</th>
-              <th style="width: 180px;">Excel Column</th>
-              <th style="width: 120px;">Column Index</th>
-              <th style="width: 110px;" class="text-center">Actions</th>
+              <th style="width: 72px;">Column</th>
+              <th>Excel heading</th>
+              <th style="width: 260px;">FleetValue field</th>
             </tr>
           </thead>
           <tbody id="ais-mapping-tbody">
-            @php
-              $orderedFieldKeys = $orderedFieldKeys ?? array_keys($fieldLabels);
-            @endphp
-            @foreach($orderedFieldKeys as $fieldKey)
-            @php
-            $fieldLabel = $fieldLabels[$fieldKey] ?? $fieldKey;
-            $currentValue = (int) old('column_mappings.' . $fieldKey, $columnMappings[$fieldKey] ?? $defaultMappings[$fieldKey] ?? 0);
-            $isRequired = !empty($requiredFields[$fieldKey]);
-            $isLocked = in_array($fieldKey, ['date', 'rider_id'], true);
-            $noonDefault = $defaultMappings[$fieldKey] ?? null;
-            @endphp
-            <tr class="ais-map-row" data-field="{{ $fieldKey }}" data-label="{{ $fieldLabel }}" data-locked="{{ $isLocked ? '1' : '0' }}">
-              <td class="text-center">
-                <span class="ais-drag-handle" title="Drag to reorder"><i class="ti ti-grip-vertical"></i></span>
-                <input type="hidden" name="field_order[]" class="ais-field-order-input" value="{{ $fieldKey }}">
-              </td>
-              <td>
-                <div class="ais-required-wrap {{ $isRequired ? 'is-yes' : '' }}">
-                  <div class="form-check form-switch mb-0">
-                    <input
-                      class="form-check-input ais-required-toggle"
-                      type="checkbox"
-                      role="switch"
-                      name="required_fields[]"
-                      value="{{ $fieldKey }}"
-                      @checked($isRequired)
-                      @disabled($isLocked)
-                      data-field="{{ $fieldKey }}">
-                  </div>
-                  <span class="ais-required-label">{{ $isRequired ? 'Yes' : 'No' }}</span>
-                </div>
-              </td>
-              <td>
-                <span class="fw-medium">{{ $fieldLabel }}</span>
-                <i class="ti ti-info-circle text-muted ms-1" data-bs-toggle="tooltip" title="Maps this system field to an Excel column in the uploaded file. Noon default: {{ $noonDefault !== null ? \App\Services\RiderActivities\RiderActivityImportMappingService::columnIndexToLetter((int) $noonDefault) . ' (' . $noonDefault . ')' : '—' }}."></i>
-              </td>
-              <td>
-                <select
-                  name="column_mappings[{{ $fieldKey }}]"
-                  class="form-select form-select-sm excel-column-select"
-                  data-field="{{ $fieldKey }}"
-                  @if($isLocked) required @endif>
-                  @foreach($excelColumnChoices as $colIndex => $colLetter)
-                  <option value="{{ $colIndex }}" @selected($currentValue === (int) $colIndex)>{{ $colLetter }}</option>
-                  @endforeach
-                </select>
-              </td>
-              <td>
-                <span class="ais-current-index text-muted" data-field="{{ $fieldKey }}">{{ $currentValue }}</span>
-              </td>
-              <td class="text-center">
-                <button type="button" class="btn btn-sm btn-icon text-primary ais-edit-row" title="Edit mapping">
-                  <i class="ti ti-pencil"></i>
-                </button>
-                <button type="button" class="btn btn-sm btn-icon text-danger ais-delete-row" title="Remove field" @disabled($isLocked)>
-                  <i class="ti ti-trash"></i>
-                </button>
-              </td>
-            </tr>
-            @endforeach
+            @for($col = 0; $col <= $displayMax; $col++)
+              @php
+                $letter = \App\Services\RiderActivities\RiderActivityImportMappingService::columnIndexToLetter($col);
+                $mappedField = $indexToField[$col] ?? '';
+                $headingHint = $mappedField !== '' ? ($fieldLabels[$mappedField] ?? $mappedField) : '';
+              @endphp
+              <tr class="ais-col-row {{ $mappedField !== '' ? 'is-mapped' : '' }}" data-col="{{ $col }}">
+                <td>
+                  <span class="ais-col-letter">{{ $letter }}</span>
+                </td>
+                <td>
+                  <input
+                    type="text"
+                    class="ais-heading-input"
+                    data-col="{{ $col }}"
+                    value="{{ $headingHint }}"
+                    placeholder="— from file or template —"
+                    autocomplete="off">
+                </td>
+                <td>
+                  <select class="ais-field-select" data-col="{{ $col }}">
+                    <option value="">— not used —</option>
+                    @foreach($fieldLabels as $fieldKey => $fieldLabel)
+                      <option value="{{ $fieldKey }}" @selected($mappedField === $fieldKey)>{{ $fieldLabel }}</option>
+                    @endforeach
+                  </select>
+                </td>
+              </tr>
+            @endfor
           </tbody>
         </table>
       </div>
 
-      <div class="d-flex justify-content-center gap-2 mt-3 mb-3">
-        <button type="button" class="btn btn-outline-primary" id="ais-add-row-btn">
-          <i class="ti ti-plus me-1"></i> Add Row (System Field)
+      <div class="d-flex justify-content-center gap-2 mb-3">
+        <button type="button" class="ais-btn-o" id="ais-add-column-btn">
+          <i class="ti ti-plus"></i> Add Column
         </button>
-        <button type="button" class="btn btn-outline-success" id="ais-add-column-btn">
-          <i class="ti ti-plus me-1"></i> Add Column (Excel Column)
-        </button>
+      </div>
+
+      <div class="ais-required-panel mb-4">
+        <h6>Required when mapped</h6>
+        <div id="ais-required-chips">
+          @foreach($fieldLabels as $fieldKey => $fieldLabel)
+            @php
+              $isLocked = in_array($fieldKey, $lockedFields, true);
+              $isRequired = !empty($requiredFields[$fieldKey]);
+              $isMapped = array_key_exists($fieldKey, $columnMappings);
+            @endphp
+            <label class="ais-req-chip {{ $isLocked ? 'is-locked' : '' }} {{ $isRequired ? 'is-yes' : '' }} {{ $isMapped || $isLocked ? '' : 'd-none' }}" data-field="{{ $fieldKey }}">
+              @if($isLocked)
+                <i class="ti ti-lock" style="font-size:14px;"></i>
+                <input type="hidden" name="required_fields[]" value="{{ $fieldKey }}" class="ais-required-hidden" data-field="{{ $fieldKey }}">
+              @else
+                <input
+                  class="form-check-input ais-required-toggle"
+                  type="checkbox"
+                  role="switch"
+                  name="required_fields[]"
+                  value="{{ $fieldKey }}"
+                  @checked($isRequired)
+                  data-field="{{ $fieldKey }}">
+              @endif
+              <span>{{ $fieldLabel }}</span>
+              <span class="ais-req-state text-muted" style="font-weight:500;font-size:11px;">{{ $isLocked || $isRequired ? 'Yes' : 'No' }}</span>
+            </label>
+          @endforeach
+        </div>
+        <small class="text-muted">Date and Rider ID are always required. Toggle other fields only when they are mapped.</small>
       </div>
 
       <div class="ais-info-banner mb-4">
         <i class="ti ti-info-circle me-1"></i>
-        Drag rows to reorder, change Excel columns, or remove optional fields — then click <strong>Save Import Settings</strong> so this project keeps those changes.
+        Map columns to FleetValue fields, review the template view below, then click <strong>Save Import Settings</strong>.
       </div>
 
-      <div class="d-flex gap-2">
-        <button type="submit" class="btn btn-primary">
-          <i class="ti ti-device-floppy me-1"></i> Save Import Settings
+      <div class="d-flex gap-2 flex-wrap">
+        <button type="submit" class="ais-btn-pri">
+          <i class="ti ti-device-floppy"></i> Save Import Settings
         </button>
-        <button type="button" class="btn btn-outline-secondary" id="reset-defaults-btn">
-          <i class="ti ti-refresh me-1"></i> Reset to Noon Defaults
+        <button type="button" class="ais-btn-warn" id="reset-defaults-btn">
+          <i class="ti ti-refresh"></i> Reset to Noon Defaults
         </button>
       </div>
     </form>
   </div>
 </div>
 
-<div class="modal fade" id="aisMappingHelpModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">How does column mapping work?</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <p class="mb-2">Each <strong>system field</strong> is mapped to an Excel column letter (A, B, C, …).</p>
-        <ul class="mb-2">
-          <li><strong>Header rows to skip</strong> ignores title rows at the top of the file before data starts. Noon files skip 2 rows.</li>
-          <li>Change the <strong>Excel Column</strong> dropdown for this project, then save.</li>
-          <li>Drag rows to reorder fields for this project, then save.</li>
-          <li>Remove optional fields with the trash icon — they will not appear again for this project until you add them back.</li>
-          <li>Date and Rider ID cannot be removed.</li>
-        </ul>
-        <p class="mb-0 text-muted small">Column A = index 0, B = 1, C = 2, and so on. Import uses only the saved mappings for the selected project.</p>
-      </div>
+<div class="card ais-preview-card mb-4" id="ais-file-preview-card">
+  <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <div>
+      <h5 class="mb-0" style="font-size:15px;font-weight:700;">Template view</h5>
+      <small class="text-muted" id="ais-preview-meta">Live preview of mapped columns for this project</small>
+    </div>
+    <div class="d-flex gap-2">
+      <button type="button" class="ais-btn-o" id="ais-choose-file-btn">
+        <i class="ti ti-upload"></i> Load file headings
+      </button>
+      <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="ais-clear-preview-btn">Clear file</button>
     </div>
   </div>
+  <input type="file" id="ais-preview-file" accept=".xlsx,.xls,.csv" hidden>
+  <div class="ais-preview-empty" id="ais-preview-empty">
+    <div class="dz-ic"><i class="ti ti-table"></i></div>
+    <div class="dz-t">Mapped columns template</div>
+    <div class="dz-s">Showing sample row from current mappings — or click to load Excel headings from a file</div>
+  </div>
+  <div id="ais-preview-grid"></div>
 </div>
 
-<div class="modal fade" id="aisEditRowModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
+<div class="modal fade" id="aisMappingHelpModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
     <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Edit mapping</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      <div class="modal-header" style="background:linear-gradient(100deg,#1e3a8a,#2f6be0);border-left:6px solid #f59e0b;color:#fff;">
+        <h5 class="modal-title">How does column mapping work?</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        <input type="hidden" id="ais-edit-field">
-        <div class="mb-3">
-          <label class="form-label">System Field</label>
-          <input type="text" class="form-control" id="ais-edit-label" readonly>
-        </div>
-        <div class="mb-0">
-          <label class="form-label" for="ais-edit-column">Excel Column</label>
-          <select class="form-select" id="ais-edit-column"></select>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-primary" id="ais-edit-save-btn">Save</button>
+        <ol class="mb-3 ps-3">
+          <li class="mb-2">Each project has its own <strong>mapping</strong>: which Excel column (A, B, C…) fills which FleetValue field.</li>
+          <li class="mb-2">Choose the <strong>project</strong> first — its mapping loads automatically.</li>
+          <li class="mb-2">The blue <strong>Map</strong> row in the template view shows the field each column goes to. Columns without a field are ignored on import.</li>
+          <li class="mb-2">Optional: load a real Excel file to fill the Excel heading column from the file.</li>
+          <li>Click <strong>Save Import Settings</strong> so imports for this project use these columns.</li>
+        </ol>
+        <p class="mb-0 ais-mapping-summary" id="ais-help-mapping-summary"></p>
       </div>
     </div>
   </div>
@@ -529,7 +748,6 @@ $backUrl = route('settings-panel.index', ['company_slug' => $companySlug]);
 @endsection
 
 @push('third_party_scripts')
-<script src="{{ asset('assets/vendor/libs/sortablejs/sortable.js') }}"></script>
 <script>
   document.addEventListener('DOMContentLoaded', function() {
     const defaultMappings = @json($defaultMappings);
@@ -540,6 +758,17 @@ $backUrl = route('settings-panel.index', ['company_slug' => $companySlug]);
     const previewUrl = @json($previewUrl);
     const exportUrl = @json($exportUrl);
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    const sampleValues = {
+      date: @json(date('Y-m-d')),
+      rider_id: 'RIDER001',
+      payout_type: 'Daily',
+      delivery_rating: '5',
+      login_hr: '8',
+      delivered_orders: '20',
+      cancelled_orders: '1',
+      rejected_orders: '0',
+      ontime_orders_percentage: '95'
+    };
 
     const tbody = document.getElementById('ais-mapping-tbody');
     const headerSkip = document.getElementById('header_rows_to_skip');
@@ -547,14 +776,18 @@ $backUrl = route('settings-panel.index', ['company_slug' => $companySlug]);
     const previewEmpty = document.getElementById('ais-preview-empty');
     const previewGrid = document.getElementById('ais-preview-grid');
     const previewMeta = document.getElementById('ais-preview-meta');
-    const editModalEl = document.getElementById('aisEditRowModal');
-    const editModal = editModalEl && window.bootstrap ? new bootstrap.Modal(editModalEl) : null;
+    const hiddenMappings = document.getElementById('ais-hidden-mappings');
+    const form = document.getElementById('ais-settings-form');
+    const summaryEl = document.getElementById('ais-mapping-summary');
+    const helpSummaryEl = document.getElementById('ais-help-mapping-summary');
+
+    let lastPreviewRows = null;
+    let lastPreviewCols = 0;
+    let fileHeadings = {};
 
     const indexToLetter = (index) => {
       let n = parseInt(index, 10);
-      if (Number.isNaN(n) || n < 0) {
-        return '';
-      }
+      if (Number.isNaN(n) || n < 0) return '';
       let letter = '';
       n += 1;
       while (n > 0) {
@@ -565,348 +798,125 @@ $backUrl = route('settings-panel.index', ['company_slug' => $companySlug]);
       return letter;
     };
 
-    const currentMaxIndex = () => {
-      const firstSelect = document.querySelector('.excel-column-select');
-      if (!firstSelect) {
-        return 25;
-      }
-      const last = firstSelect.options[firstSelect.options.length - 1];
-      return last ? parseInt(last.value, 10) : 25;
-    };
-
-    const syncIndexLabel = (select) => {
-      const field = select.dataset.field;
-      const label = document.querySelector('.ais-current-index[data-field="' + field + '"]');
-      if (label) {
-        label.textContent = String(select.value);
-      }
-    };
-
-    const rebuildColumnSelects = (maxIndex) => {
-      document.querySelectorAll('.excel-column-select').forEach((select) => {
-        const current = select.value;
-        select.innerHTML = '';
-        for (let i = 0; i <= maxIndex; i++) {
-          const option = document.createElement('option');
-          option.value = String(i);
-          option.textContent = indexToLetter(i);
-          if (String(i) === String(current)) {
-            option.selected = true;
-          }
-          select.appendChild(option);
-        }
-        syncIndexLabel(select);
-      });
-    };
-
-    const syncFieldOrderInputs = () => {
-      if (!tbody) {
-        return;
-      }
-      tbody.querySelectorAll('.ais-map-row').forEach((row) => {
-        let orderInput = row.querySelector('.ais-field-order-input');
-        if (!orderInput) {
-          orderInput = document.createElement('input');
-          orderInput.type = 'hidden';
-          orderInput.name = 'field_order[]';
-          orderInput.className = 'ais-field-order-input';
-          const handleCell = row.querySelector('td');
-          if (handleCell) {
-            handleCell.appendChild(orderInput);
-          } else {
-            row.appendChild(orderInput);
-          }
-        }
-        orderInput.value = row.dataset.field || '';
-      });
-    };
-
-    const usedFieldKeys = () => Array.from(document.querySelectorAll('.ais-map-row'))
-      .map((row) => row.dataset.field)
-      .filter(Boolean);
-
-    const bindRequiredToggle = (toggle) => {
-      toggle.addEventListener('change', function() {
-        const wrap = this.closest('.ais-required-wrap');
-        const label = wrap?.querySelector('.ais-required-label');
-        if (this.checked) {
-          wrap?.classList.add('is-yes');
-          if (label) label.textContent = 'Yes';
-        } else {
-          wrap?.classList.remove('is-yes');
-          if (label) label.textContent = 'No';
-        }
-      });
-    };
-
-    const bindColumnSelect = (select) => {
-      select.addEventListener('change', function() {
-        syncIndexLabel(this);
-        refreshPreviewMappingRow();
-      });
-      syncIndexLabel(select);
-    };
-
-    document.querySelectorAll('.excel-column-select').forEach(bindColumnSelect);
-    document.querySelectorAll('.ais-required-toggle').forEach(bindRequiredToggle);
-
-    if (tbody && typeof Sortable !== 'undefined') {
-      const makeSortable = typeof Sortable.create === 'function'
-        ? (el, opts) => Sortable.create(el, opts)
-        : (el, opts) => new Sortable(el, opts);
-      makeSortable(tbody, {
-        handle: '.ais-drag-handle',
-        animation: 150,
-        ghostClass: 'ais-sortable-ghost',
-        onEnd: function() {
-          syncFieldOrderInputs();
-        }
-      });
-    }
-
-    const buildColumnOptionsHtml = (selectedValue) => {
-      const maxIndex = currentMaxIndex();
-      let html = '';
-      for (let i = 0; i <= maxIndex; i++) {
-        html += '<option value="' + i + '"' + (String(i) === String(selectedValue) ? ' selected' : '') + '>' +
-          indexToLetter(i) + '</option>';
-      }
-      return html;
-    };
-
-    const createMappingRow = (fieldKey) => {
-      const isLocked = lockedFields.includes(fieldKey);
-      const fieldLabel = fieldLabels[fieldKey] || fieldKey;
-      const defaultIndex = defaultMappings[fieldKey] ?? 0;
-      const isRequired = !!staticRequiredFields[fieldKey];
-      const tr = document.createElement('tr');
-      tr.className = 'ais-map-row';
-      tr.dataset.field = fieldKey;
-      tr.dataset.label = fieldLabel;
-      tr.dataset.locked = isLocked ? '1' : '0';
-      tr.innerHTML =
-        '<td class="text-center">' +
-          '<span class="ais-drag-handle" title="Drag to reorder"><i class="ti ti-grip-vertical"></i></span>' +
-          '<input type="hidden" name="field_order[]" class="ais-field-order-input" value="' + fieldKey + '">' +
-        '</td>' +
-        '<td>' +
-          '<div class="ais-required-wrap ' + (isRequired ? 'is-yes' : '') + '">' +
-            '<div class="form-check form-switch mb-0">' +
-              '<input class="form-check-input ais-required-toggle" type="checkbox" role="switch" name="required_fields[]" value="' + fieldKey + '"' +
-                (isRequired ? ' checked' : '') + (isLocked ? ' disabled' : '') + ' data-field="' + fieldKey + '">' +
-            '</div>' +
-            '<span class="ais-required-label">' + (isRequired ? 'Yes' : 'No') + '</span>' +
-          '</div>' +
-        '</td>' +
-        '<td><span class="fw-medium">' + fieldLabel + '</span></td>' +
-        '<td>' +
-          '<select name="column_mappings[' + fieldKey + ']" class="form-select form-select-sm excel-column-select" data-field="' + fieldKey + '"' +
-            (isLocked ? ' required' : '') + '>' + buildColumnOptionsHtml(defaultIndex) + '</select>' +
-        '</td>' +
-        '<td><span class="ais-current-index text-muted" data-field="' + fieldKey + '">' + defaultIndex + '</span></td>' +
-        '<td class="text-center">' +
-          '<button type="button" class="btn btn-sm btn-icon text-primary ais-edit-row" title="Edit mapping"><i class="ti ti-pencil"></i></button>' +
-          '<button type="button" class="btn btn-sm btn-icon text-danger ais-delete-row" title="Remove field"' +
-            (isLocked ? ' disabled' : '') + '><i class="ti ti-trash"></i></button>' +
-        '</td>';
-
-      const select = tr.querySelector('.excel-column-select');
-      const toggle = tr.querySelector('.ais-required-toggle');
-      if (select) bindColumnSelect(select);
-      if (toggle) bindRequiredToggle(toggle);
-      return tr;
-    };
-
-    document.getElementById('reset-defaults-btn')?.addEventListener('click', function() {
-      headerSkip.value = String(defaultHeaderRows);
-      if (!tbody) {
-        return;
-      }
-      tbody.innerHTML = '';
-      Object.keys(defaultMappings).forEach((field) => {
-        tbody.appendChild(createMappingRow(field));
-      });
-      syncFieldOrderInputs();
-      refreshPreviewMappingRow();
-    });
-
-    document.getElementById('ais-add-column-btn')?.addEventListener('click', function() {
-      rebuildColumnSelects(currentMaxIndex() + 1);
-    });
-
-    document.getElementById('ais-add-row-btn')?.addEventListener('click', function() {
-      const used = new Set(usedFieldKeys());
-      const available = Object.keys(fieldLabels).filter((key) => !used.has(key));
-      if (!available.length) {
-        if (window.Swal) {
-          Swal.fire({
-            icon: 'info',
-            title: 'All system fields are listed',
-            text: 'Every import field is already in the table. Remove an optional field first if you want to add it again.'
-          });
-        }
-        return;
-      }
-
-      if (available.length === 1) {
-        tbody.appendChild(createMappingRow(available[0]));
-        syncFieldOrderInputs();
-        return;
-      }
-
-      if (window.Swal) {
-        const inputOptions = {};
-        available.forEach((key) => {
-          inputOptions[key] = fieldLabels[key] || key;
-        });
-        Swal.fire({
-          title: 'Add system field',
-          input: 'select',
-          inputOptions,
-          inputPlaceholder: 'Select a field',
-          showCancelButton: true,
-          confirmButtonText: 'Add'
-        }).then((result) => {
-          if (result.isConfirmed && result.value) {
-            tbody.appendChild(createMappingRow(result.value));
-            syncFieldOrderInputs();
-          }
-        });
-      } else {
-        tbody.appendChild(createMappingRow(available[0]));
-        syncFieldOrderInputs();
-      }
-    });
-
-    tbody?.addEventListener('click', function(event) {
-      const deleteBtn = event.target.closest('.ais-delete-row');
-      if (deleteBtn) {
-        const row = deleteBtn.closest('.ais-map-row');
-        if (!row || row.dataset.locked === '1') {
-          return;
-        }
-        row.remove();
-        syncFieldOrderInputs();
-        refreshPreviewMappingRow();
-        return;
-      }
-
-      const editBtn = event.target.closest('.ais-edit-row');
-      if (editBtn) {
-        const row = editBtn.closest('.ais-map-row');
-        if (!row) {
-          return;
-        }
-        const field = row.dataset.field;
-        const select = row.querySelector('.excel-column-select');
-        document.getElementById('ais-edit-field').value = field;
-        document.getElementById('ais-edit-label').value = row.dataset.label || fieldLabels[field] || field;
-        const editSelect = document.getElementById('ais-edit-column');
-        editSelect.innerHTML = select ? select.innerHTML : '';
-        editSelect.value = select ? select.value : '0';
-        editModal?.show();
-      }
-    });
-
-    document.getElementById('ais-edit-save-btn')?.addEventListener('click', function() {
-      const field = document.getElementById('ais-edit-field').value;
-      const value = document.getElementById('ais-edit-column').value;
-      const select = document.querySelector('.excel-column-select[data-field="' + field + '"]');
-      if (select) {
-        select.value = value;
-        syncIndexLabel(select);
-      }
-      editModal?.hide();
-      refreshPreviewMappingRow();
-    });
-
-    const collectMappings = () => {
-      const mappings = {};
-      document.querySelectorAll('.ais-map-row').forEach((row) => {
-        const field = row.dataset.field;
-        const select = row.querySelector('.excel-column-select');
-        if (field && select) {
-          mappings[field] = parseInt(select.value, 10);
-        }
-      });
-      return mappings;
-    };
-
-    document.getElementById('ais-export-template-btn')?.addEventListener('click', function() {
-      const form = document.createElement('form');
-      form.method = 'POST';
-      form.action = exportUrl;
-      form.style.display = 'none';
-
-      const csrf = document.createElement('input');
-      csrf.type = 'hidden';
-      csrf.name = '_token';
-      csrf.value = csrfToken;
-      form.appendChild(csrf);
-
-      const addHidden = (name, value) => {
-        const input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = name;
-        input.value = value;
-        form.appendChild(input);
-      };
-
-      addHidden('customer_id', document.querySelector('#ais-settings-form [name="customer_id"]').value);
-      addHidden('import_type', document.querySelector('#ais-settings-form [name="import_type"]').value);
-      addHidden('header_rows_to_skip', headerSkip.value);
-
-      const mappings = collectMappings();
-      Object.keys(mappings).forEach((field) => {
-        addHidden('column_mappings[' + field + ']', mappings[field]);
-        addHidden('field_order[]', field);
-      });
-
-      document.body.appendChild(form);
-      form.submit();
-      form.remove();
-    });
-
-    const openFilePicker = () => previewFileInput?.click();
-
-    document.getElementById('ais-import-preview-btn')?.addEventListener('click', function() {
-      document.getElementById('ais-file-preview-card')?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start'
-      });
-      openFilePicker();
-    });
-    document.getElementById('ais-choose-file-btn')?.addEventListener('click', openFilePicker);
-    previewEmpty?.addEventListener('click', openFilePicker);
-
-    document.getElementById('ais-clear-preview-btn')?.addEventListener('click', function() {
-      previewFileInput.value = '';
-      previewGrid.classList.add('d-none');
-      previewGrid.innerHTML = '';
-      previewEmpty.classList.remove('d-none');
-      previewMeta.textContent = '';
-      this.classList.add('d-none');
-    });
-
-    let lastPreviewRows = null;
-    let lastPreviewCols = 0;
-
     const escapeHtml = (value) => String(value ?? '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
 
-    const renderPreviewGrid = (rows, columnCount) => {
+    const collectColumnFieldMap = () => {
+      const map = {};
+      document.querySelectorAll('.ais-field-select').forEach((select) => {
+        const col = parseInt(select.dataset.col, 10);
+        const field = select.value;
+        if (field) {
+          map[col] = field;
+        }
+      });
+      return map;
+    };
+
+    const collectMappings = () => {
+      const mappings = {};
+      const colMap = collectColumnFieldMap();
+      Object.keys(colMap).forEach((col) => {
+        mappings[colMap[col]] = parseInt(col, 10);
+      });
+      return mappings;
+    };
+
+    const fieldOrderFromColumns = () => {
+      const order = [];
+      const colMap = collectColumnFieldMap();
+      Object.keys(colMap)
+        .map((c) => parseInt(c, 10))
+        .sort((a, b) => a - b)
+        .forEach((col) => {
+          order.push(colMap[col]);
+        });
+      return order;
+    };
+
+    const syncRequiredChips = () => {
+      const mappings = collectMappings();
+      document.querySelectorAll('.ais-req-chip').forEach((chip) => {
+        const field = chip.dataset.field;
+        const locked = lockedFields.includes(field);
+        const mapped = locked || Object.prototype.hasOwnProperty.call(mappings, field);
+        chip.classList.toggle('d-none', !mapped);
+        if (!mapped && !locked) {
+          const toggle = chip.querySelector('.ais-required-toggle');
+          if (toggle) {
+            toggle.checked = !!staticRequiredFields[field];
+            chip.classList.toggle('is-yes', toggle.checked);
+            const state = chip.querySelector('.ais-req-state');
+            if (state) state.textContent = toggle.checked ? 'Yes' : 'No';
+          }
+        }
+      });
+    };
+
+    const updateSummary = () => {
+      const colMap = collectColumnFieldMap();
+      const parts = Object.keys(colMap)
+        .map((c) => parseInt(c, 10))
+        .sort((a, b) => a - b)
+        .map((col) => '<b>' + indexToLetter(col) + '</b> → ' + escapeHtml(fieldLabels[colMap[col]] || colMap[col]));
+      const text = parts.length
+        ? 'Mapping: ' + parts.join(' · ')
+        : 'No columns mapped yet.';
+      if (summaryEl) summaryEl.innerHTML = text;
+      if (helpSummaryEl) helpSummaryEl.innerHTML = text;
+    };
+
+    const syncRowMappedClass = (select) => {
+      const row = select.closest('.ais-col-row');
+      if (!row) return;
+      row.classList.toggle('is-mapped', !!select.value);
+      const heading = row.querySelector('.ais-heading-input');
+      if (heading && !fileHeadings[select.dataset.col]) {
+        heading.value = select.value ? (fieldLabels[select.value] || select.value) : '';
+      }
+    };
+
+    const rebuildHiddenInputs = () => {
+      if (!hiddenMappings) return;
+      const mappings = collectMappings();
+      const order = fieldOrderFromColumns();
+      let html = '';
+      order.forEach((field) => {
+        html += '<input type="hidden" name="column_mappings[' + field + ']" value="' + mappings[field] + '">';
+        html += '<input type="hidden" name="field_order[]" value="' + field + '">';
+      });
+      // Ensure locked fields always present even if somehow cleared (guarded in UI).
+      lockedFields.forEach((field) => {
+        if (!Object.prototype.hasOwnProperty.call(mappings, field)) {
+          const fallback = defaultMappings[field] ?? 0;
+          html += '<input type="hidden" name="column_mappings[' + field + ']" value="' + fallback + '">';
+          html += '<input type="hidden" name="field_order[]" value="' + field + '">';
+        }
+      });
+      hiddenMappings.innerHTML = html;
+    };
+
+    const renderTemplateGrid = () => {
       const mappings = collectMappings();
       const indexToField = {};
       Object.keys(mappings).forEach((field) => {
         indexToField[mappings[field]] = field;
       });
 
-      const skip = parseInt(headerSkip.value, 10) || 0;
-      const cols = Math.max(columnCount, 1);
-      let html = '<div class="excel-preview-wrap"><table class="excel-preview-table"><thead><tr><th class="row-num"></th>';
+      const skip = parseInt(headerSkip?.value || '0', 10) || 0;
+      const selectCount = document.querySelectorAll('.ais-field-select').length;
+      const cols = Math.max(
+        selectCount,
+        lastPreviewCols || 0,
+        ...Object.values(mappings).map((v) => v + 1),
+        1
+      );
+
+      let html = '<div class="excel-preview-wrap"><table class="excel-preview-table" id="ais-template-table"><thead>';
+      html += '<tr class="letters"><th class="row-num"></th>';
       for (let c = 0; c < cols; c++) {
         html += '<th>' + escapeHtml(indexToLetter(c)) + '</th>';
       }
@@ -917,50 +927,300 @@ $backUrl = route('settings-panel.index', ['company_slug' => $companySlug]);
       }
       html += '</tr></thead><tbody>';
 
-      (rows || []).forEach((row, rowIndex) => {
-        const isSkipped = rowIndex < skip;
-        html += '<tr class="' + (isSkipped ? 'skipped-row' : '') + '"><td class="row-num">' + (rowIndex + 1) + '</td>';
+      if (lastPreviewRows && lastPreviewRows.length) {
+        lastPreviewRows.forEach((row, rowIndex) => {
+          const isSkipped = rowIndex < skip;
+          html += '<tr class="' + (isSkipped ? 'skipped-row' : '') + '"><td class="row-num">' + (rowIndex + 1) + '</td>';
+          for (let c = 0; c < cols; c++) {
+            const mapped = !!indexToField[c];
+            html += '<td class="' + (mapped && !isSkipped ? 'mapped-col' : '') + '">' + escapeHtml(row[c] ?? '') + '</td>';
+          }
+          html += '</tr>';
+        });
+      } else {
+        // Sample template row from current mappings
+        html += '<tr class="sample-row"><td class="row-num">1</td>';
         for (let c = 0; c < cols; c++) {
-          const mapped = !!indexToField[c];
-          html += '<td class="' + (mapped && !isSkipped ? 'mapped-col' : '') + '">' + escapeHtml(row[c] ?? '') + '</td>';
+          const field = indexToField[c];
+          const val = field ? (sampleValues[field] ?? '') : '';
+          html += '<td class="' + (field ? 'mapped-col' : '') + '">' + escapeHtml(val) + '</td>';
         }
         html += '</tr>';
-      });
+      }
 
       html += '</tbody></table></div>';
       previewGrid.innerHTML = html;
+
+      const table = document.getElementById('ais-template-table');
+      if (table && table.tHead && table.tHead.rows[0]) {
+        const lh = table.tHead.rows[0].getBoundingClientRect().height;
+        table.style.setProperty('--lh', lh + 'px');
+      }
+
+      // Grid is always visible (sample or file). Drop zone is only a fallback if empty.
+      if (previewEmpty) {
+        previewEmpty.classList.add('d-none');
+      }
     };
 
-    function refreshPreviewMappingRow() {
-      if (lastPreviewRows) {
-        renderPreviewGrid(lastPreviewRows, lastPreviewCols);
+    const refreshAll = () => {
+      document.querySelectorAll('.ais-field-select').forEach(syncRowMappedClass);
+      syncRequiredChips();
+      updateSummary();
+      rebuildHiddenInputs();
+      renderTemplateGrid();
+    };
+
+    const guardDuplicateField = (select, previousValue) => {
+      const field = select.value;
+      if (!field) return true;
+      const dup = Array.from(document.querySelectorAll('.ais-field-select')).find(
+        (el) => el !== select && el.value === field
+      );
+      if (dup) {
+        select.value = previousValue || '';
+        if (window.Swal) {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Field already mapped',
+            text: (fieldLabels[field] || field) + ' is already assigned to column ' + indexToLetter(dup.dataset.col) + '.'
+          });
+        } else {
+          alert((fieldLabels[field] || field) + ' is already mapped to another column.');
+        }
+        return false;
       }
-    }
+      return true;
+    };
 
-    headerSkip?.addEventListener('change', refreshPreviewMappingRow);
+    const ensureLockedFieldsMapped = () => {
+      const mappings = collectMappings();
+      let ok = true;
+      lockedFields.forEach((field) => {
+        if (!Object.prototype.hasOwnProperty.call(mappings, field)) {
+          ok = false;
+        }
+      });
+      return ok;
+    };
 
-    previewFileInput?.addEventListener('change', function() {
-      const file = this.files && this.files[0];
-      if (!file) {
+    const bindFieldSelect = (select) => {
+      select.dataset.prev = select.value;
+      select.addEventListener('change', function() {
+        const prev = this.dataset.prev || '';
+        if (!guardDuplicateField(this, prev)) {
+          return;
+        }
+        this.dataset.prev = this.value;
+        refreshAll();
+      });
+    };
+
+    document.querySelectorAll('.ais-field-select').forEach(bindFieldSelect);
+
+    document.querySelectorAll('.ais-required-toggle').forEach((toggle) => {
+      toggle.addEventListener('change', function() {
+        const chip = this.closest('.ais-req-chip');
+        chip?.classList.toggle('is-yes', this.checked);
+        const state = chip?.querySelector('.ais-req-state');
+        if (state) state.textContent = this.checked ? 'Yes' : 'No';
+      });
+    });
+
+    document.getElementById('ais-add-column-btn')?.addEventListener('click', function() {
+      if (!tbody) return;
+      const next = document.querySelectorAll('.ais-col-row').length;
+      const tr = document.createElement('tr');
+      tr.className = 'ais-col-row';
+      tr.dataset.col = String(next);
+
+      let options = '<option value="">— not used —</option>';
+      Object.keys(fieldLabels).forEach((key) => {
+        options += '<option value="' + key + '">' + escapeHtml(fieldLabels[key]) + '</option>';
+      });
+
+      tr.innerHTML =
+        '<td><span class="ais-col-letter">' + indexToLetter(next) + '</span></td>' +
+        '<td><input type="text" class="ais-heading-input" data-col="' + next + '" value="" placeholder="— from file or template —" autocomplete="off"></td>' +
+        '<td><select class="ais-field-select" data-col="' + next + '">' + options + '</select></td>';
+
+      tbody.appendChild(tr);
+      bindFieldSelect(tr.querySelector('.ais-field-select'));
+      refreshAll();
+    });
+
+    const ensureColumnCount = (needed) => {
+      if (!tbody) return;
+      let guard = 0;
+      while (document.querySelectorAll('.ais-col-row').length < needed && guard < 80) {
+        const next = document.querySelectorAll('.ais-col-row').length;
+        const tr = document.createElement('tr');
+        tr.className = 'ais-col-row';
+        tr.dataset.col = String(next);
+        let options = '<option value="">— not used —</option>';
+        Object.keys(fieldLabels).forEach((key) => {
+          options += '<option value="' + key + '">' + escapeHtml(fieldLabels[key]) + '</option>';
+        });
+        tr.innerHTML =
+          '<td><span class="ais-col-letter">' + indexToLetter(next) + '</span></td>' +
+          '<td><input type="text" class="ais-heading-input" data-col="' + next + '" value="" placeholder="— from file or template —" autocomplete="off"></td>' +
+          '<td><select class="ais-field-select" data-col="' + next + '">' + options + '</select></td>';
+        tbody.appendChild(tr);
+        bindFieldSelect(tr.querySelector('.ais-field-select'));
+        guard++;
+      }
+    };
+
+    document.getElementById('reset-defaults-btn')?.addEventListener('click', function() {
+      if (headerSkip) headerSkip.value = String(defaultHeaderRows);
+      fileHeadings = {};
+      lastPreviewRows = null;
+      lastPreviewCols = 0;
+      document.getElementById('ais-clear-preview-btn')?.classList.add('d-none');
+      if (previewMeta) previewMeta.textContent = 'Live preview of mapped columns for this project';
+      if (previewFileInput) previewFileInput.value = '';
+
+      // Clear all selects then apply defaults
+      document.querySelectorAll('.ais-field-select').forEach((select) => {
+        select.value = '';
+        select.dataset.prev = '';
+      });
+
+      const maxDefaultCol = Math.max(0, ...Object.values(defaultMappings).map((v) => parseInt(v, 10) || 0));
+      ensureColumnCount(maxDefaultCol + 1);
+
+      Object.keys(defaultMappings).forEach((field) => {
+        const col = defaultMappings[field];
+        const select = document.querySelector('.ais-field-select[data-col="' + col + '"]');
+        if (select) {
+          select.value = field;
+          select.dataset.prev = field;
+        }
+      });
+
+      // Reset required toggles to static defaults
+      document.querySelectorAll('.ais-required-toggle').forEach((toggle) => {
+        const field = toggle.dataset.field;
+        toggle.checked = !!staticRequiredFields[field];
+        const chip = toggle.closest('.ais-req-chip');
+        chip?.classList.toggle('is-yes', toggle.checked);
+        const state = chip?.querySelector('.ais-req-state');
+        if (state) state.textContent = toggle.checked ? 'Yes' : 'No';
+      });
+
+      refreshAll();
+    });
+
+    form?.addEventListener('submit', function(event) {
+      rebuildHiddenInputs();
+      if (!ensureLockedFieldsMapped()) {
+        event.preventDefault();
+        if (window.Swal) {
+          Swal.fire({
+            icon: 'error',
+            title: 'Required fields missing',
+            text: 'Date and Rider ID must each be mapped to an Excel column before saving.'
+          });
+        } else {
+          alert('Date and Rider ID must each be mapped to an Excel column before saving.');
+        }
+      }
+    });
+
+    document.getElementById('ais-export-template-btn')?.addEventListener('click', function() {
+      rebuildHiddenInputs();
+      if (!ensureLockedFieldsMapped()) {
+        if (window.Swal) {
+          Swal.fire({
+            icon: 'error',
+            title: 'Required fields missing',
+            text: 'Map Date and Rider ID before exporting a template.'
+          });
+        }
         return;
       }
 
+      const exportForm = document.createElement('form');
+      exportForm.method = 'POST';
+      exportForm.action = exportUrl;
+      exportForm.style.display = 'none';
+
+      const csrf = document.createElement('input');
+      csrf.type = 'hidden';
+      csrf.name = '_token';
+      csrf.value = csrfToken;
+      exportForm.appendChild(csrf);
+
+      const addHidden = (name, value) => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = name;
+        input.value = value;
+        exportForm.appendChild(input);
+      };
+
+      addHidden('customer_id', form.querySelector('[name="customer_id"]').value);
+      addHidden('import_type', form.querySelector('[name="import_type"]').value);
+      addHidden('header_rows_to_skip', headerSkip.value);
+
+      const mappings = collectMappings();
+      fieldOrderFromColumns().forEach((field) => {
+        addHidden('column_mappings[' + field + ']', mappings[field]);
+        addHidden('field_order[]', field);
+      });
+
+      document.body.appendChild(exportForm);
+      exportForm.submit();
+      exportForm.remove();
+    });
+
+    const openFilePicker = () => previewFileInput?.click();
+
+    document.getElementById('ais-import-preview-btn')?.addEventListener('click', function() {
+      document.getElementById('ais-file-preview-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      openFilePicker();
+    });
+    document.getElementById('ais-choose-file-btn')?.addEventListener('click', openFilePicker);
+    previewEmpty?.addEventListener('click', openFilePicker);
+
+    document.getElementById('ais-clear-preview-btn')?.addEventListener('click', function() {
+      if (previewFileInput) previewFileInput.value = '';
+      lastPreviewRows = null;
+      lastPreviewCols = 0;
+      fileHeadings = {};
+      this.classList.add('d-none');
+      if (previewMeta) previewMeta.textContent = 'Live preview of mapped columns for this project';
+      // Restore heading hints from mapped field labels
+      document.querySelectorAll('.ais-col-row').forEach((row) => {
+        const select = row.querySelector('.ais-field-select');
+        const heading = row.querySelector('.ais-heading-input');
+        if (heading && select) {
+          heading.value = select.value ? (fieldLabels[select.value] || select.value) : '';
+        }
+      });
+      refreshAll();
+    });
+
+    headerSkip?.addEventListener('change', renderTemplateGrid);
+
+    previewFileInput?.addEventListener('change', function() {
+      const file = this.files && this.files[0];
+      if (!file) return;
+
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('header_rows_to_skip', headerSkip.value);
+      formData.append('header_rows_to_skip', headerSkip?.value || '0');
 
-      previewEmpty.classList.remove('d-none');
-      previewEmpty.textContent = 'Loading preview…';
-      previewGrid.classList.add('d-none');
+      if (previewMeta) previewMeta.textContent = 'Loading preview…';
 
       fetch(previewUrl, {
-          method: 'POST',
-          headers: {
-            'X-CSRF-TOKEN': csrfToken,
-            'Accept': 'application/json'
-          },
-          body: formData
-        })
+        method: 'POST',
+        headers: {
+          'X-CSRF-TOKEN': csrfToken,
+          'Accept': 'application/json'
+        },
+        body: formData
+      })
         .then(async (response) => {
           const data = await response.json().catch(() => ({}));
           if (!response.ok) {
@@ -971,35 +1231,50 @@ $backUrl = route('settings-panel.index', ['company_slug' => $companySlug]);
         .then((data) => {
           lastPreviewRows = data.rows || [];
           lastPreviewCols = data.column_count || (lastPreviewRows[0] ? lastPreviewRows[0].length : 0);
-          previewEmpty.classList.add('d-none');
-          previewEmpty.textContent = 'Select a File to Preview';
-          previewGrid.classList.remove('d-none');
-          previewMeta.textContent = (data.file_name || file.name) + (data.sheet_name ? ' · ' + data.sheet_name : '') + ' · showing ' + (data.preview_row_count || lastPreviewRows.length) + ' of ' + (data.row_count || lastPreviewRows.length) + ' rows';
+
+          // Expand columns if file has more
+          ensureColumnCount(lastPreviewCols);
+
+          // Fill headings from the last skipped header row (or first row)
+          const skip = parseInt(headerSkip?.value || '0', 10) || 0;
+          const headingRowIndex = skip > 0 ? Math.min(skip - 1, lastPreviewRows.length - 1) : 0;
+          const headingRow = lastPreviewRows[headingRowIndex] || [];
+          fileHeadings = {};
+          for (let c = 0; c < lastPreviewCols; c++) {
+            const text = String(headingRow[c] ?? '').trim();
+            fileHeadings[c] = text;
+            const input = document.querySelector('.ais-heading-input[data-col="' + c + '"]');
+            if (input) input.value = text;
+          }
+
+          if (previewMeta) {
+            previewMeta.textContent = (data.file_name || file.name)
+              + (data.sheet_name ? ' · ' + data.sheet_name : '')
+              + ' · showing ' + (data.preview_row_count || lastPreviewRows.length)
+              + ' of ' + (data.row_count || lastPreviewRows.length) + ' rows';
+          }
           document.getElementById('ais-clear-preview-btn')?.classList.remove('d-none');
-          renderPreviewGrid(lastPreviewRows, lastPreviewCols);
+          refreshAll();
         })
         .catch((error) => {
-          previewEmpty.textContent = 'Select a File to Preview';
+          if (previewMeta) previewMeta.textContent = 'Live preview of mapped columns for this project';
           lastPreviewRows = null;
+          refreshAll();
           if (window.Swal) {
-            Swal.fire({
-              icon: 'error',
-              title: 'Preview failed',
-              text: error.message
-            });
+            Swal.fire({ icon: 'error', title: 'Preview failed', text: error.message });
           } else {
             alert(error.message);
           }
         });
     });
 
-    syncFieldOrderInputs();
-
     if (window.bootstrap) {
       document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((el) => {
         new bootstrap.Tooltip(el);
       });
     }
+
+    refreshAll();
   });
 </script>
 @endpush

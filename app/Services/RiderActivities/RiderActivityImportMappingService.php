@@ -397,7 +397,7 @@ class RiderActivityImportMappingService
     /**
      * @return array{file_name: string, sheet_name: string, rows: list<list<string>>, column_count: int, row_count: int, preview_row_count: int}
      */
-    public function previewUploadedFile(UploadedFile $file, int $maxRows = 40, int $maxCols = 40): array
+    public function previewUploadedFile(UploadedFile $file, int $maxRows = 5000, int $maxCols = 60): array
     {
         $extension = strtolower((string) $file->getClientOriginalExtension());
         if (!in_array($extension, ['xlsx', 'xls', 'csv'], true)) {

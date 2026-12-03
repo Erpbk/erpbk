@@ -3,11 +3,17 @@
   @param string $formId
   @param string $errorsRoute
   @param bool $reloadOnSuccess  when true, reload/redirect after success (standalone pages)
+  @param bool $confirmWrongRows when true, confirm before import if preview marked wrong rows
+  @param string|null $previewPrefix used with confirmWrongRows to read validation state
+  @param string|null $successRedirect optional URL after successful import
 --}}
 @php
   $formId = $formId ?? 'rider-activities-import-form';
   $errorsRoute = $errorsRoute ?? '';
   $reloadOnSuccess = $reloadOnSuccess ?? true;
+  $confirmWrongRows = $confirmWrongRows ?? false;
+  $previewPrefix = $previewPrefix ?? null;
+  $successRedirect = $successRedirect ?? null;
 @endphp
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
@@ -20,6 +26,9 @@
 
   const errorsRoute = @json($errorsRoute);
   const reloadOnSuccess = @json((bool) $reloadOnSuccess);
+  const confirmWrongRows = @json((bool) $confirmWrongRows);
+  const previewPrefix = @json($previewPrefix);
+  const successRedirect = @json($successRedirect);
 
   const escapeHtml = (value) => {
     if (value === null || value === undefined) return '';
@@ -91,20 +100,7 @@
     });
   };
 
-  form.addEventListener('submit', function(event) {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-
-    const fileInput = form.querySelector('input[type="file"]');
-    if (!fileInput || !fileInput.files || !fileInput.files.length) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'File required',
-        text: 'Please select a file to upload.'
-      });
-      return;
-    }
-
+  const runImport = () => {
     const submitBtn = form.querySelector('button[type="submit"]');
     if (submitBtn) {
       submitBtn.disabled = true;
@@ -112,10 +108,27 @@
 
     Swal.fire({
       title: 'Importing…',
-      html: 'Please wait while we process your file using this project’s import settings.',
+      html: 'Please wait while we process your file using this project’s import settings.'
+        + '<div style="height:10px;background:#e2e8f0;border-radius:10px;overflow:hidden;margin:14px 0 6px"><div id="ira-import-prog" style="height:100%;width:18%;background:linear-gradient(90deg,#1d4ed8,#3b82f6);transition:width .2s"></div></div>'
+        + '<div id="ira-import-prog-t" style="font-size:12px;color:#64748b">Working…</div>',
       allowOutsideClick: false,
       allowEscapeKey: false,
-      didOpen: () => Swal.showLoading()
+      showConfirmButton: false,
+      didOpen: () => {
+        let w = 18;
+        const bar = document.getElementById('ira-import-prog');
+        const label = document.getElementById('ira-import-prog-t');
+        const timer = setInterval(() => {
+          w = Math.min(92, w + Math.max(1, Math.round((92 - w) / 8)));
+          if (bar) bar.style.width = w + '%';
+          if (label) label.textContent = w + '%';
+        }, 180);
+        Swal.getPopup().dataset.progTimer = String(timer);
+      },
+      willClose: () => {
+        const timer = Swal.getPopup()?.dataset.progTimer;
+        if (timer) clearInterval(Number(timer));
+      }
     });
 
     const formData = new FormData(form);
@@ -149,19 +162,44 @@
         return data;
       })
       .then((data) => {
+        const summary = data.summary || {};
+        const imported = summary.imported ?? summary.success ?? summary.success_count ?? null;
+        const skipped = summary.skipped ?? summary.failed_count ?? summary.error_count ?? null;
+        const total = summary.total ?? summary.rows_in_file
+          ?? ((imported !== null || skipped !== null) ? (Number(imported || 0) + Number(skipped || 0)) : null);
         const text = data.message || 'Import completed successfully.';
+        const goUrl = successRedirect || data.redirect || null;
+
+        let html = '<p style="margin:0 0 10px">' + escapeHtml(text) + '</p>';
+        if (total !== null || imported !== null || skipped !== null) {
+          html = '<div style="display:flex;gap:8px;margin-top:4px">'
+            + '<div style="flex:1;border-radius:12px;padding:10px;text-align:center;font-weight:700;font-size:11px;text-transform:uppercase;background:#eff6ff;color:#1e40af"><b style="display:block;font-size:22px">' + escapeHtml(total ?? '—') + '</b>Rows in file</div>'
+            + '<div style="flex:1;border-radius:12px;padding:10px;text-align:center;font-weight:700;font-size:11px;text-transform:uppercase;background:#dcfce7;color:#166534"><b style="display:block;font-size:22px">' + escapeHtml(imported ?? '—') + '</b>Imported</div>'
+            + '<div style="flex:1;border-radius:12px;padding:10px;text-align:center;font-weight:700;font-size:11px;text-transform:uppercase;background:#fee2e2;color:#b91c1c"><b style="display:block;font-size:22px">' + escapeHtml(skipped ?? '—') + '</b>Skipped</div>'
+            + '</div>'
+            + (Number(skipped) > 0 ? '<p style="margin:10px 0 0;color:#64748b;font-size:13px">Skipped rows are listed in <b>Last Import Errors</b>.</p>' : '');
+        }
 
         Swal.fire({
           icon: 'success',
-          title: 'Import Successful',
-          text: text,
-          confirmButtonColor: '#28a745'
-        }).then(() => {
+          title: 'Import finished',
+          html,
+          width: 560,
+          showCancelButton: !!(errorsRoute && Number(skipped) > 0),
+          confirmButtonText: goUrl ? 'Go to Rider Activities' : 'OK',
+          cancelButtonText: 'View errors',
+          confirmButtonColor: '#2563eb',
+          cancelButtonColor: '#b45309'
+        }).then((result) => {
+          if (result.dismiss === Swal.DismissReason.cancel && errorsRoute) {
+            window.open(errorsRoute, '_blank');
+            return;
+          }
           if (!reloadOnSuccess) {
             return;
           }
-          if (data.redirect) {
-            window.location.href = data.redirect;
+          if (goUrl) {
+            window.location.href = goUrl;
           } else {
             window.location.reload();
           }
@@ -175,6 +213,47 @@
           submitBtn.disabled = false;
         }
       });
+  };
+
+  form.addEventListener('submit', function(event) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const fileInput = form.querySelector('input[type="file"]');
+    if (!fileInput || !fileInput.files || !fileInput.files.length) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'File required',
+        text: 'Please select a file to upload.'
+      });
+      return;
+    }
+
+    const validation = (previewPrefix && window['__iraValidation_' + previewPrefix])
+      || window.__iraPreviewValidation
+      || null;
+
+    if (confirmWrongRows && validation && Number(validation.bad) > 0) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Some rows are wrong',
+        html: '<p style="margin:0;text-align:left"><b>' + validation.bad + '</b> of ' + validation.total
+          + ' rows have problems (shown in red). They will be <b>skipped</b> and listed in Last Import Errors. Import the other <b>'
+          + validation.ok + '</b> rows?</p>',
+        showCancelButton: true,
+        confirmButtonText: 'Import ' + validation.ok + ' rows',
+        cancelButtonText: 'Go back and fix',
+        confirmButtonColor: '#2563eb',
+        cancelButtonColor: '#b45309'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          runImport();
+        }
+      });
+      return;
+    }
+
+    runImport();
   }, true);
 })();
 </script>

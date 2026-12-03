@@ -449,7 +449,7 @@
 
     html += '<div class="az-grid"><table style="min-width:' + (452 + days.length * (view === 'm' ? 118 : 120)) + 'px">' +
       '<colgroup><col class="c0"><col class="cst">' + days.map(function () { return '<col>'; }).join('') + '</colgroup>' +
-      '<thead><tr><th class="c0">Rider ID</th><th class="cst">Status</th>';
+      '<thead><tr><th class="c0">Rider</th><th class="cst">Status</th>';
     days.forEach(function (i) {
       var d = dateOf(i), w = d.getDay();
       var isToday = i === ti;
@@ -469,11 +469,16 @@
     rs.sort(function (x, y) { return (y.favourite ? 1 : 0) - (x.favourite ? 1 : 0); });
 
     rs.forEach(function (r) {
+      var initials = esc(ini(r.name) || 'R');
+      var avInner = '<span class="az-av-ini">' + initials + '</span>' +
+        (r.photo
+          ? '<img src="' + esc(r.photo) + '" alt="" loading="lazy" data-rider-photo="' + r.id + '">'
+          : '');
       html += '<tr data-id="' + r.id + '"><td class="c0"><div class="az-who">' +
         '<button class="az-star' + (r.favourite ? ' on' : '') + '" type="button" title="Favourite">★</button>' +
         (r.profile_url
-          ? '<a class="az-av' + (r.photo ? ' has-img' : '') + '" href="' + esc(r.profile_url) + '">' + (r.photo ? '<img src="' + esc(r.photo) + '" alt="">' : esc(ini(r.name))) + '</a>'
-          : '<span class="az-av">' + esc(ini(r.name)) + '</span>') +
+          ? '<a class="az-av" href="' + esc(r.profile_url) + '" data-ini="' + initials + '">' + avInner + '</a>'
+          : '<span class="az-av" data-ini="' + initials + '">' + avInner + '</span>') +
         '<div class="az-inf"><div class="az-nm">' +
         (r.profile_url ? '<a href="' + esc(r.profile_url) + '" class="hn">' + esc(r.name) + '</a>' : '<span class="n hn">' + esc(r.name) + '</span>') +
         '</div><div class="az-id">' + esc(r.rider_id) + '</div>' +
@@ -515,7 +520,30 @@
     if (window.NbWaveBanner && typeof window.NbWaveBanner.refresh === 'function') {
       window.NbWaveBanner.refresh(panel);
     }
+    bindAvatarFallbacks(panel);
     updateFilterBadge();
+  }
+
+  function clearRiderPhoto(riderId) {
+    var r = riderById(riderId);
+    if (r) r.photo = null;
+  }
+  function bindAvatarFallbacks(root) {
+    if (!root) return;
+    root.querySelectorAll('.az-av img[data-rider-photo]').forEach(function (img) {
+      var apply = function () {
+        var av = img.closest('.az-av');
+        clearRiderPhoto(img.getAttribute('data-rider-photo'));
+        if (av) av.classList.remove('has-img');
+        img.remove();
+      };
+      img.addEventListener('error', apply, { once: true });
+      img.addEventListener('load', function () {
+        var av = img.closest('.az-av');
+        if (av) av.classList.add('has-img');
+      }, { once: true });
+      if (img.complete && img.naturalWidth === 0) apply();
+    });
   }
 
   function openPop(el, r, i) {
@@ -752,35 +780,83 @@
   })();
 
   var cur = null, tm = null;
+  function hideHoverCard() {
+    clearTimeout(tm);
+    cur = null;
+    hc.classList.remove('show');
+  }
+  function placeHoverCard(tr) {
+    var r = riderById(tr.getAttribute('data-id'));
+    if (!r) return;
+    var nameEl = hc.querySelector('.n');
+    var idEl = hc.querySelector('.id');
+    var ph = hc.querySelector('.ph');
+    if (nameEl) nameEl.textContent = r.name || '';
+    if (idEl) idEl.textContent = r.rider_id || '—';
+    var initials = esc(ini(r.name) || 'R');
+    ph.innerHTML = '<div class="in">' + initials + '</div>' +
+      (r.photo ? '<img src="' + esc(r.photo) + '" alt="' + esc(r.name || '') + '">' : '');
+    ph.classList.toggle('has-img', !!r.photo);
+    var img = ph.querySelector('img');
+    if (img) {
+      var fail = function () {
+        clearRiderPhoto(r.id);
+        img.remove();
+        ph.classList.remove('has-img');
+        var rowImg = tr.querySelector('.az-av img[data-rider-photo]');
+        if (rowImg) {
+          var av = rowImg.closest('.az-av');
+          if (av) av.classList.remove('has-img');
+          rowImg.remove();
+        }
+      };
+      img.addEventListener('error', fail, { once: true });
+      img.addEventListener('load', function () { ph.classList.add('has-img'); }, { once: true });
+      if (img.complete && img.naturalWidth === 0) fail();
+    }
+    // Anchor over the rider name (not off to the side of the row).
+    var anchor = tr.querySelector('.az-nm, .hn, .az-av, .az-who') || tr;
+    var bb = anchor.getBoundingClientRect();
+    var cardW = 240;
+    var cardH = 280;
+    var left = Math.min(Math.max(8, bb.left), Math.max(8, innerWidth - cardW - 8));
+    var top = bb.bottom + 6;
+    if (top + cardH > innerHeight - 8) {
+      top = Math.max(8, bb.top - cardH - 6);
+    }
+    hc.style.left = left + 'px';
+    hc.style.top = top + 'px';
+    hc.classList.add('show');
+  }
   panel.addEventListener('mouseover', function (e) {
-    var t = e.target.closest('.az-av, .hn');
-    if (!t) return;
-    var tr = t.closest('tr');
-    if (cur === tr) return;
+    var who = e.target.closest('.az-who');
+    if (!who || !panel.contains(who)) return;
+    var tr = who.closest('tr');
+    if (!tr || cur === tr) return;
     cur = tr;
     clearTimeout(tm);
-    tm = setTimeout(function () {
-      var r = riderById(tr.getAttribute('data-id'));
-      if (!r) return;
-      hc.querySelector('.n').textContent = r.name;
-      hc.querySelector('.id').textContent = r.rider_id || '';
-      hc.querySelector('.ph').innerHTML = r.photo
-        ? '<img src="' + esc(r.photo) + '" alt="">'
-        : '<div class="in">' + esc(ini(r.name)) + '</div>';
-      var bb = tr.querySelector('.az-who').getBoundingClientRect();
-      var top = bb.bottom + 6;
-      if (top + 320 > innerHeight) top = Math.max(8, bb.top - 326);
-      hc.style.left = Math.min(bb.left + 40, innerWidth - 275) + 'px';
-      hc.style.top = top + 'px';
-      hc.classList.add('show');
-    }, 180);
+    tm = setTimeout(function () { placeHoverCard(tr); }, 160);
   });
   panel.addEventListener('mouseout', function (e) {
-    var t = e.target.closest('.az-av, .hn');
-    if (!t || (e.relatedTarget && t.contains(e.relatedTarget))) return;
-    clearTimeout(tm); cur = null; hc.classList.remove('show');
+    var who = e.target.closest('.az-who');
+    if (!who || !panel.contains(who)) return;
+    var to = e.relatedTarget;
+    if (to && (who.contains(to) || hc.contains(to))) return;
+    hideHoverCard();
   });
-  panel.addEventListener('scroll', function () { pop.classList.remove('show'); }, true);
+  hc.addEventListener('mouseleave', hideHoverCard);
+  document.addEventListener('scroll', function (e) {
+    var t = e.target;
+    if (t === document || t === document.documentElement || t === document.body) {
+      hideHoverCard();
+      pop.classList.remove('show');
+      return;
+    }
+    if (t && t.closest && t.closest('.az-grid')) {
+      hideHoverCard();
+      pop.classList.remove('show');
+    }
+  }, true);
 
   // Import modal
   var impBtn = document.getElementById('roImpBtn');

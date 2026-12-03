@@ -2,6 +2,7 @@
    $bankColumns = array_values(array_filter(
       \App\Support\BankFormLayout::userFacingFieldKeys(),
       static fn ($col) => field_visible('bank', (string) $col)
+         && ! in_array((string) $col, ['notes', 'branch_id'], true)
    ));
    $colspan = max(1, count($bankColumns) + 1);
    $listTable = $listTable ?? false;

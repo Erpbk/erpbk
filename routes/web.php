@@ -779,6 +779,7 @@ Route::prefix('app/{company_slug}')->middleware(['web', 'tenant', 'company.route
     Route::get('payments/{id}/pdf', [PaymentController::class, 'pdf'])->name('payments.pdf');
     Route::resource('payments', PaymentController::class);
     Route::get('receipts/{id}/clone', [ReceiptController::class, 'clone'])->name('receipts.clone');
+    Route::get('receipts/{id}/pdf', [ReceiptController::class, 'pdf'])->name('receipts.pdf');
     Route::resource('receipts', ReceiptController::class);
 
     Route::get('riders/file-manager', function () {

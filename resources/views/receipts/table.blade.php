@@ -1,4 +1,7 @@
-<table class="table dataTable no-footer" id="dataTableBuilder">
+@php
+  $listTable = $listTable ?? false;
+@endphp
+<table class="table{{ $listTable ? '' : ' dataTable' }}{{ $listTable ? '' : ' no-footer' }}" id="dataTableBuilder">
     <thead>
         <tr id="rlHead">
             <th title="Reference" class="sorting" tabindex="0">Reference<span class="ar">⇅</span></th>
@@ -31,8 +34,12 @@
             <td>{{ $receipt->payeeAccount->account_code . '-' . $receipt->payeeAccount->name }}</td>
             <td>{{ \App\Helpers\Currency::format($receipt->amount) }}</td>
             <td>
-                <a href="javascript:void(0);" data-action="{{ route('vouchers.show', $voucherShowParams($receipt->voucher_id)) }}" class="text-primary show-voucher-panel" data-title="Receipt Voucher" data-collapse-sidebar="1">
-                    {{ $receipt->voucher->voucher_type . '-' . $receipt->voucher_id }}
+                <a href="javascript:void(0);"
+                    data-action="{{ route('receipts.show', array_filter(['receipt' => $receipt->id, 'company_slug' => $__companySlug])) }}"
+                    class="text-primary show-voucher-panel"
+                    data-title="Receipt Voucher {{ optional($receipt->voucher)->voucher_type ?? 'RV' }}-{{ $receipt->voucher_id }}"
+                    data-collapse-sidebar="1">
+                    {{ (optional($receipt->voucher)->voucher_type ?? 'RV') . '-' . $receipt->voucher_id }}
                 </a>
             </td>
             <td>
@@ -51,6 +58,13 @@
                 <div class="dropdown">
                     <button class="rl-dots" type="button" id="actiondropdown_{{ $receipt->id }}" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Row actions">⋯</button>
                     <div class="dropdown-menu dropdown-menu-end" aria-labelledby="actiondropdown_{{ $receipt->id }}">
+                        <a href="javascript:void(0);"
+                            class="dropdown-item waves-effect show-voucher-panel"
+                            data-action="{{ route('receipts.show', array_filter(['receipt' => $receipt->id, 'company_slug' => $__companySlug])) }}"
+                            data-title="Receipt Voucher {{ (optional($receipt->voucher)->voucher_type ?? 'RV') . '-' . $receipt->voucher_id }}"
+                            data-collapse-sidebar="1">
+                            <i class="fa fa-eye my-1"></i> View
+                        </a>
                         @canany([
                             'cash_&_banks_receipts_create',
                             'customers_payments_create',
@@ -100,8 +114,8 @@
         @endforelse
     </tbody>
 </table>
-@if(($showPagination ?? true) && method_exists($data, 'links'))
-{!! $data->links('components.global-pagination') !!}
+@if(!$listTable && ($showPagination ?? true) && method_exists($data, 'links'))
+{!! $data->links('components.list-pagination', ['paginator' => $data, 'entityLabel' => $paginationItemLabel ?? 'receipts']) !!}
 @endif
 
 @push('page-scripts')

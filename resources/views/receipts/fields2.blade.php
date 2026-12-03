@@ -1,271 +1,247 @@
-<div class="card-body px-2">
-    <!-- Basic Receipt Information -->
-    <div class="row">
-        <!-- reference Field -->
-        <div class="form-group col-md-3">
-            {!! Form::label('reference', 'Reference:') !!}
-            {!! Form::text('reference', null, ['class' => 'form-control', 'maxlength' => 255, 'placeholder' => 'Enter reference number', 'id' => 'reference']) !!}
-        </div>
+@php
+  $banks = $banks ?? \App\Models\Banks::active()->get();
+  $currencyCode = \App\Helpers\Currency::code();
+@endphp
+<div class="uvf-form rider-payment-form px-1"
+     data-modal-title="Record Receipt"
+     data-modal-subtitle="Capture incoming funds and allocate to invoices">
 
-        <!-- Payment Type Field -->
-        <div class="form-group col-md-3">
-            {!! Form::label('amount_type', 'Payment Mode:') !!}
-            {!! Form::select('amount_type', 
-                ['' => 'Select Payment Mode', 'Cash' => 'Cash', 'Online' => 'Online', 'Credit' => 'Credit'], 
-                old('amount_type', isset($receipt) ? $receipt->amount_type : ''), 
-                ['class' => 'form-control select2']
-            ) !!}
-        </div>
-
-        <!-- Date of Receipt Field -->
-        <div class="form-group col-md-3">
-            {!! Form::label('date_of_receipt', 'Receipt Date:') !!}
-            {!! Form::date('date_of_receipt', null, ['class' => 'form-control']) !!}
-        </div>
-
-        <!-- Billing Month Field -->
-        <div class="form-group col-md-3">
-            {!! Form::label('billing_month', 'Billing Month:') !!}
-            {!! Form::month('billing_month', null, ['class' => 'form-control']) !!}
-        </div>
+    <div class="rpf-header" data-rpf-inline-header>
+        <h4 class="rpf-title">Record Receipt</h4>
+        <p class="rpf-subtitle">Capture incoming funds and allocate to invoices</p>
     </div>
 
-    <!-- Receiving Account Section (Single) -->
-    <div class="row mt-3">
-        <div class="col-md-12">
-            <h6 class="bg-light p-2 mb-3">Transaction Details</h6>
-        </div>
-        @if(isset($bank))
-            <div class="form-group col-md-3">
-                {!! Form::label('bank', 'Receiving Account:') !!}
-                {!! Form::hidden('bank_id', $bank->id ?? $receipt->bank_id ?? '')!!}
-                {!! Form::text('bank-name', $bank->account->account_code.'-'.$bank->account->name, ['class' => 'form-control bg-light', 'readonly' =>true]) !!}
-            </div>
-        @else
-            <div class="form-group col-md-3">
-                {!! Form::label('bank', 'Receiving Account:') !!}
-                <select name="bank_id" class="form-control select2" required>
-                    <option value="">-- Select --</option>
-                    @foreach ($banks as $bank)
-                        <option value="{{ $bank->id }}" {{ old('bank_id', isset($receipt) ? $receipt->bank_id : '') == $bank->id ? 'selected' : '' }}>{{ $bank->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-        @endif
-        
-        @if(isset($leasingCompany))
-            <div class="form-group col-md-3">
-                {!! Form::label('leasing_company', 'Sending Account:') !!}
-                {!! Form::hidden('payer_account_id', $leasingCompany->account_id ?? $receipt->payer_account_id ?? '')!!}
-                {!! Form::text('leasing-company-name', $leasingCompany->name ?? '-', ['class' => 'form-control bg-light', 'readonly' => true]) !!}
-            </div>
-        @else
-            @php
-                $selectedPayerId = old('payer_account_id', isset($receipt) ? $receipt->payer_account_id : '');
-                if (isset($payerAccounts)) {
-                    $payersForSelect = $payerAccounts;
-                } elseif (!empty($customerIds)) {
-                    $payersForSelect = \App\Models\Accounts::whereIn('id', $customerIds)->where('status', 1)->orderBy('name')->get();
-                    if ($selectedPayerId && !$payersForSelect->contains('id', (int) $selectedPayerId)) {
-                        $currentPayer = \App\Models\Accounts::withoutGlobalScope('branch')->find($selectedPayerId);
-                        if ($currentPayer) {
-                            $payersForSelect = $payersForSelect->prepend($currentPayer);
-                        }
-                    }
-                } else {
-                    $payersForSelect = \App\Models\Accounts::where('status', 1)->orderBy('name')->get();
-                    if ($selectedPayerId && !$payersForSelect->contains('id', (int) $selectedPayerId)) {
-                        $currentPayer = \App\Models\Accounts::withoutGlobalScope('branch')->find($selectedPayerId);
-                        if ($currentPayer) {
-                            $payersForSelect = $payersForSelect->prepend($currentPayer);
-                        }
-                    }
-                }
-            @endphp
-            <div class="form-group col-md-3">
-                {!! Form::label('payer_account_id', 'Sending Account:') !!}
-                <select name="payer_account_id" id="payer_account_id" class="form-control select2" required>
-                    <option value="">-- Select --</option>
-                    @foreach($payersForSelect as $payer)
-                        <option data-customerId="{{ $payer->ref_id }}"
-                                data-customerName="{{ $payer->name }}"
-                                value="{{ $payer->id }}"
-                                {{ (string) $selectedPayerId === (string) $payer->id ? 'selected' : '' }}>
-                            {{ $payer->account_code }} - {{ $payer->name }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-        @endif
-
-
-        <!-- Amount Field -->
-        <div class="form-group col-md-3">
-            {!! Form::label('amount', 'Receipt Amount:') !!}
-            <div class="input-group">
-                <div class="input-group-prepend">
-                    <span class="input-group-text">{{ \App\Helpers\Currency::code() }}</span>
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="row g-3">
+                <div class="form-group col-md-6">
+                    <label class="rpf-label" for="date_of_receipt">Receipt Date <span class="text-danger">*</span></label>
+                    {!! Form::date('date_of_receipt', null, ['class' => 'form-control rpf-input', 'id' => 'date_of_receipt']) !!}
                 </div>
-                {!! Form::number('amount', null, ['class' => 'form-control', 'step' => 'any', 'placeholder' => 'Enter amount', 'id' => 'receipt_amount']) !!}
+
+                <div class="form-group col-md-6">
+                    <label class="rpf-label" for="reference">Reference</label>
+                    {!! Form::text('reference', null, ['class' => 'form-control rpf-input', 'maxlength' => 255, 'placeholder' => 'Enter reference number', 'id' => 'reference']) !!}
+                </div>
+
+                <div class="form-group col-md-6">
+                    <label class="rpf-label" for="amount_type">Receipt Mode <span class="text-danger">*</span></label>
+                    {!! Form::select('amount_type',
+                        ['' => 'Select Receipt Mode', 'Cash' => 'Cash', 'Online' => 'Online', 'Cheque' => 'Cheque', 'Credit' => 'Credit'],
+                        old('amount_type', isset($receipt) ? $receipt->amount_type : ''),
+                        ['class' => 'form-control select2 rpf-input', 'id' => 'amount_type']
+                    ) !!}
+                </div>
+
+                <div class="form-group col-md-6">
+                    <label class="rpf-label" for="billing_month">Billing Month</label>
+                    {!! Form::month('billing_month', null, ['class' => 'form-control rpf-input', 'id' => 'billing_month']) !!}
+                </div>
+
+                <div class="form-group col-md-6">
+                    <label class="rpf-label" for="bank_id">Receiving Account <span class="text-danger">*</span></label>
+                    @if(isset($bank) && $bank)
+                        {!! Form::hidden('bank_id', $bank->id ?? $receipt->bank_id ?? '') !!}
+                        {!! Form::text('bank-name', optional($bank->account)->account_code.'-'.(optional($bank->account)->name ?? $bank->name), ['class' => 'form-control rpf-input bg-light', 'readonly' => true]) !!}
+                    @else
+                        <select name="bank_id" id="bank_id" class="form-control select2 rpf-input" required>
+                            <option value="">-- Select Receiving Account --</option>
+                            @foreach ($banks as $bankOption)
+                                <option value="{{ $bankOption->id }}" {{ old('bank_id', isset($receipt) ? $receipt->bank_id : '') == $bankOption->id ? 'selected' : '' }}>{{ $bankOption->name }}</option>
+                            @endforeach
+                        </select>
+                    @endif
+                </div>
+
+                <div class="form-group col-md-6">
+                    <label class="rpf-label" for="payer_account_id">Sending Account <span class="text-danger">*</span></label>
+                    @if(isset($leasingCompany))
+                        {!! Form::hidden('payer_account_id', $leasingCompany->account_id ?? $receipt->payer_account_id ?? '', [
+                            'data-customer-id' => $leasingCompany->id ?? '',
+                            'data-customer-name' => $leasingCompany->name ?? '',
+                        ]) !!}
+                        <div class="rpf-payee-box">
+                            <div class="rpf-payee-name">{{ $leasingCompany->name ?? '-' }}</div>
+                        </div>
+                    @else
+                        @php
+                            $selectedPayerId = old('payer_account_id', isset($receipt) ? $receipt->payer_account_id : '');
+                            if (isset($payerAccounts)) {
+                                $payersForSelect = $payerAccounts;
+                            } elseif (!empty($customerIds)) {
+                                $payersForSelect = \App\Models\Accounts::whereIn('id', $customerIds)->where('status', 1)->orderBy('name')->get();
+                                if ($selectedPayerId && !$payersForSelect->contains('id', (int) $selectedPayerId)) {
+                                    $currentPayer = \App\Models\Accounts::withoutGlobalScope('branch')->find($selectedPayerId);
+                                    if ($currentPayer) {
+                                        $payersForSelect = $payersForSelect->prepend($currentPayer);
+                                    }
+                                }
+                            } else {
+                                $payersForSelect = \App\Models\Accounts::where('status', 1)->orderBy('name')->get();
+                                if ($selectedPayerId && !$payersForSelect->contains('id', (int) $selectedPayerId)) {
+                                    $currentPayer = \App\Models\Accounts::withoutGlobalScope('branch')->find($selectedPayerId);
+                                    if ($currentPayer) {
+                                        $payersForSelect = $payersForSelect->prepend($currentPayer);
+                                    }
+                                }
+                            }
+                        @endphp
+                        <select name="payer_account_id" id="payer_account_id" class="form-control select2 rpf-input" required>
+                            <option value="">-- Select Sending Account --</option>
+                            @foreach($payersForSelect as $payer)
+                                <option data-customerId="{{ $payer->ref_id }}"
+                                        data-customerName="{{ $payer->name }}"
+                                        value="{{ $payer->id }}"
+                                        {{ (string) $selectedPayerId === (string) $payer->id ? 'selected' : '' }}>
+                                    {{ $payer->account_code }} - {{ $payer->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    @endif
+                </div>
+
+                <div class="form-group col-md-6">
+                    <label class="rpf-label" for="receipt_amount">Receipt Amount <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text">{{ $currencyCode }}</span>
+                        {!! Form::number('amount', null, ['class' => 'form-control rpf-input', 'step' => 'any', 'placeholder' => 'Enter amount', 'id' => 'receipt_amount']) !!}
+                    </div>
+                </div>
             </div>
-        </div>
 
-        <!-- Voucher Attachment Field -->
-        <div class="form-group col-md-3">
-            @include('partials.universal_document_upload', [
-              'name' => 'attachment',
-              'label' => 'Attachment:',
-              'required' => false,
-              'inputClass' => 'form-control',
-              'showHint' => true,
-            ])
-        </div>
-    </div>
-
-    <!-- Invoice Selection Section -->
-    @if((isset($invoices) && $invoices->count() > 0) || (isset($existingInvoices) && $existingInvoices->count() > 0))
-    <input type="hidden" value="{{ $invoiceType }}" name="invoice_type">
-    <div class="row mt-4">
-        <div class="col-md-12">
-            <h6 class="bg-light p-2 mb-3">Select Invoices for Payment</h6>
-            <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
-                <table class="table table-bordered table-hover" id="invoices-table">
-                    <thead>
-                        <tr style="color: black !important;">
-                            <th width="50px">
-                                <input type="checkbox" id="select-all-invoices">
-                            </th>
-                            <th>Invoice #</th>
-                            @if($invoiceType == 'customer')<th>Customer</th>@else<th>Leasing Company</th>@endif
-                            <th>Billing Month</th>
-                            <th>Total Amount</th>
-                            <th>Paid Amount</th>
-                            <th>Balance Due</th>
-                            <th>Payment Amount</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if(isset($existingInvoices) && $existingInvoices->count() > 0)
-                            @foreach($existingInvoices as $invoice)
+            @if((isset($invoices) && $invoices->count() > 0) || (isset($existingInvoices) && $existingInvoices->count() > 0))
+            <input type="hidden" value="{{ $invoiceType }}" name="invoice_type">
+            <div class="rpf-section mt-3">
+                <div class="rpf-section-title">Select Invoices</div>
+                <div class="table-responsive rpf-invoice-scroll">
+                    <table class="table table-bordered table-hover rpf-invoice-table" id="invoices-table">
+                        <thead>
+                            <tr>
+                                <th width="50px">
+                                    <input type="checkbox" id="select-all-invoices">
+                                </th>
+                                <th>Invoice #</th>
+                                @if(($invoiceType ?? '') == 'customer')<th>Customer</th>@else<th>Leasing Company</th>@endif
+                                <th>Billing Month</th>
+                                <th>Total Amount</th>
+                                <th>Paid Amount</th>
+                                <th>Balance Due</th>
+                                <th>Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if(isset($existingInvoices) && $existingInvoices->count() > 0)
+                                @foreach($existingInvoices as $invoice)
+                                <tr data-invoice-id="{{ $invoice->id }}"
+                                    data-balance="{{ $invoice->balance + $invoice->partial_paid_amount[$receipt->id] }}"
+                                    data-reference="{{ $invoice->invoice_number }}"
+                                    data-old-payment="{{ $invoice->partial_paid_amount[$receipt->id] ?? 0 }}"
+                                    data-customer-id="{{ $invoice->customer->id ?? $invoice->leasingCompany->id }}"
+                                    data-customer-name="{{ $invoice->customer->name ?? $invoice->leasingCompany->name }}">
+                                    <td class="text-center">
+                                        <input type="checkbox" name="invoice_ids[]" value="{{ $invoice->id }}" class="invoice-checkbox" checked>
+                                    </td>
+                                    <td>{{ $invoice->invoice_number }}</td>
+                                    <td>{{ $invoice->customer->name ?? $invoice->leasingCompany->name ?? '-' }}</td>
+                                    <td>{{ $invoice->billing_month ? date('M-Y', strtotime($invoice->billing_month)) : '-' }}</td>
+                                    <td class="text-right">{{ number_format($invoice->total ?? $invoice->total_amount, 2) }}</td>
+                                    <td class="text-right">{{ number_format($invoice->paid_amount - $invoice->partial_paid_amount[$receipt->id], 2) }}</td>
+                                    <td class="text-right text-danger">{{ number_format($invoice->balance + $invoice->partial_paid_amount[$receipt->id], 2) }}</td>
+                                    <td>
+                                        <input type="number" name="payment_amounts[{{ $invoice->id }}]"
+                                            class="form-control payment-amount rpf-input"
+                                            step="any"
+                                            placeholder="Amount"
+                                            data-max="{{ $invoice->total ?? $invoice->total_amount }}"
+                                            value="{{ $invoice->partial_paid_amount[$receipt->id] ?? 0 }}">
+                                    </td>
+                                </tr>
+                                @endforeach
+                            @endif
+                            @foreach(($invoices ?? collect()) as $invoice)
                             <tr data-invoice-id="{{ $invoice->id }}"
-                                data-balance="{{ $invoice->balance + $invoice->partial_paid_amount[$receipt->id] }}" 
-                                data-reference="{{ $invoice->invoice_number }}" 
-                                data-old-payment="{{ $invoice->partial_paid_amount[$receipt->id] ?? 0 }}"
+                                data-balance="{{ $invoice->balance }}"
+                                data-reference="{{ $invoice->invoice_number }}"
                                 data-customer-id="{{ $invoice->customer->id ?? $invoice->leasingCompany->id }}"
                                 data-customer-name="{{ $invoice->customer->name ?? $invoice->leasingCompany->name }}">
                                 <td class="text-center">
-                                    <input type="checkbox" name="invoice_ids[]" value="{{ $invoice->id }}" class="invoice-checkbox" checked>
+                                    <input type="checkbox" name="invoice_ids[]" value="{{ $invoice->id }}" class="invoice-checkbox">
                                 </td>
-                                <td>{{ $invoice->invoice_number }}</td>
+                                <td>{{ $invoice->invoice_number ?? $invoice->id }}</td>
                                 <td>{{ $invoice->customer->name ?? $invoice->leasingCompany->name ?? '-' }}</td>
                                 <td>{{ $invoice->billing_month ? date('M-Y', strtotime($invoice->billing_month)) : '-' }}</td>
                                 <td class="text-right">{{ number_format($invoice->total ?? $invoice->total_amount, 2) }}</td>
-                                <td class="text-right">{{ number_format($invoice->paid_amount - $invoice->partial_paid_amount[$receipt->id], 2) }}</td>
-                                <td class="text-right text-danger">{{ number_format($invoice->balance + $invoice->partial_paid_amount[$receipt->id], 2) }}</td>
+                                <td class="text-right">{{ number_format($invoice->paid_amount ?? 0, 2) }}</td>
+                                <td class="text-right text-danger">{{ number_format($invoice->balance, 2) }}</td>
                                 <td>
-                                    <input type="number" name="payment_amounts[{{ $invoice->id }}]" 
-                                        class="form-control payment-amount" 
-                                        step="any" 
-                                        placeholder="Amount"
-                                        data-max="{{ $invoice->total ?? $invoice->total_amount }}"
-                                        value="{{ $invoice->partial_paid_amount[$receipt->id] ?? 0 }}">
-                                </td> 
+                                    <input type="number" name="payment_amounts[{{ $invoice->id }}]"
+                                           class="form-control payment-amount rpf-input"
+                                           step="any"
+                                           placeholder="Amount"
+                                           data-max="{{ $invoice->balance }}"
+                                           disabled>
+                                </td>
                             </tr>
                             @endforeach
-                        @endif
-                        @foreach($invoices as $invoice)
-                        <tr data-invoice-id="{{ $invoice->id }}" 
-                            data-balance="{{ $invoice->balance }}" 
-                            data-reference="{{ $invoice->invoice_number }}"
-                            data-customer-id="{{ $invoice->customer->id ?? $invoice->leasingCompany->id }}"
-                            data-customer-name="{{ $invoice->customer->name ?? $invoice->leasingCompany->name }}">
-                            <td class="text-center">
-                                <input type="checkbox" name="invoice_ids[]" value="{{ $invoice->id }}" class="invoice-checkbox">
-                            </td>
-                            <td>{{ $invoice->invoice_number ?? $invoice->id }}</td>
-                            <td>{{ $invoice->customer->name ?? $invoice->leasingCompany->name ?? '-' }}</td>
-                            <td>{{ $invoice->billing_month ? date('M-Y', strtotime($invoice->billing_month)) : '-' }}</td>
-                            <td class="text-right">{{ number_format($invoice->total ?? $invoice->total_amount, 2) }}</td>
-                            <td class="text-right">{{ number_format($invoice->paid_amount ?? 0, 2) }}</td>
-                            <td class="text-right text-danger">{{ number_format($invoice->balance, 2) }}</td>
-                            <td>
-                                <input type="number" name="payment_amounts[{{ $invoice->id }}]" 
-                                       class="form-control payment-amount" 
-                                       step="any" 
-                                       placeholder="Amount"
-                                       data-max="{{ $invoice->balance }}"
-                                       disabled>
-                            </td>
-                        </tr>
-                        @endforeach
-                    </tbody>
-                    <tfoot class="bg-light">
-                        <tr>
-                            <th colspan="6" class="text-right">Total Selected Payment:</th>
-                            <th class="text-right" id="total-selected-payment">0.00</th>
-                            <th></th>
-                        </tr>
-                    </tfoot>
-                </table>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th colspan="6" class="text-right">Total Selected:</th>
+                                <th class="text-right" id="total-selected-payment">0.00</th>
+                                <th></th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            @endif
+
+            <div class="rpf-section mt-3">
+                <div class="rpf-section-title">Narration</div>
+                {!! Form::textarea('description', null, [
+                    'class' => 'form-control rpf-input',
+                    'rows' => 3,
+                    'placeholder' => 'Enter description or notes about this receipt...',
+                    'id' => 'description',
+                ]) !!}
+            </div>
+
+            <div class="rpf-summary mt-3">
+                <div class="rpf-summary-row">
+                    <span>Receipt Amount</span>
+                    <strong>{{ $currencyCode }} <span id="display_amount">0.00</span></strong>
+                </div>
+                @if(isset($invoices) && $invoices->count() > 0)
+                <div class="rpf-summary-row">
+                    <span>Total Invoice Allocation</span>
+                    <strong>{{ $currencyCode }} <span id="total_invoice_payment">0.00</span></strong>
+                </div>
+                <div class="rpf-summary-row">
+                    <span>Difference</span>
+                    <strong><span id="payment_difference" class="text-success">{{ $currencyCode }} 0.00</span></strong>
+                </div>
+                @endif
+                <div class="rpf-summary-row">
+                    <span>Amount in Words</span>
+                    <small class="text-muted" id="amount_in_words">Zero only</small>
+                </div>
             </div>
         </div>
-    </div>
-    @endif
 
-    <!-- Sending Account Section (Single) -->
-    <div class="row mt-4">
-        <!-- Narration Field -->
-        <div class="form-group col-md-7">
-            {!! Form::label('description', 'Narration / Description:') !!}
-            {!! Form::textarea('description', null, [
-                'class' => 'form-control', 
-                'rows' => 3, 
-                'placeholder' => 'Enter description or notes about this receipt...'
-            ]) !!}
-        </div>
-    </div>
-
-    <!-- Summary Section -->
-    <div class="row mt-4">
-        <div class="col-md-8 offset-md-4">
-            <div class="card bg-light">
-                <div class="card-body p-3">
-                    <div class="row">
-                        <div class="col-md-6">
-                            <strong>Receipt Amount:</strong>
-                        </div>
-                        <div class="col-md-6 text-right">
-                            {{ \App\Helpers\Currency::code() }} <span id="display_amount">0.00</span>
-                        </div>
-                    </div>
-                    @if(isset($invoices) && $invoices->count() > 0)
-                    <div class="row mt-2">
-                        <div class="col-md-6">
-                            <strong>Total Invoice Payment:</strong>
-                        </div>
-                        <div class="col-md-6 text-right">
-                            {{ \App\Helpers\Currency::code() }} <span id="total_invoice_payment">0.00</span>
-                        </div>
-                    </div>
-                    <div class="row mt-2">
-                        <div class="col-md-6">
-                            <strong>Difference:</strong>
-                        </div>
-                        <div class="col-md-6 text-right">
-                            <span id="payment_difference" class="text-success">{{ \App\Helpers\Currency::code() }} 0.00</span>
-                        </div>
-                    </div>
-                    @endif
-                    <hr class="my-2">
-                    <div class="row">
-                        <div class="col-md-6">
-                            <strong>Amount in Words:</strong>
-                        </div>
-                        <div class="col-md-6 text-right text-muted small" id="amount_in_words">
-                            Zero only
-                        </div>
-                    </div>
-                </div>
+        <div class="col-lg-4">
+            <div class="rpf-attach-box">
+                @include('partials.universal_document_upload', [
+                  'name' => 'attachment',
+                  'label' => null,
+                  'required' => false,
+                  'inputClass' => 'form-control rpf-input',
+                  'showHint' => true,
+                  'variant' => 'dropzone',
+                  'uploadLabel' => 'Upload File',
+                  'existingUrl' => !empty($receipt?->attachment) ? url('storage/vouchers/' . ltrim($receipt->attachment, '/')) : null,
+                  'existingName' => !empty($receipt?->attachment) ? basename($receipt->attachment) : null,
+                ])
+                <div class="rpf-attach-hint">Multiple pages combined into one PDF.</div>
             </div>
         </div>
     </div>
@@ -275,8 +251,11 @@
 $(document).ready(function() {
     // Initialize Select2
     $('.select2').select2({
-        dropdownParent: $('#formajax'),
-        allowClear: true
+        dropdownParent: $('#formajax').closest('.modal-content').length
+            ? $('#formajax').closest('.modal-content')
+            : $('#formajax'),
+        allowClear: true,
+        placeholder: 'Select'
     });
 
     // Initialize custom file input
@@ -649,83 +628,11 @@ function numberToWords(num) {
 </script>
 
 <style>
-#invoices-table thead th {
-    background-color: #f1f1f1;
-    color: black !important;
-    font-weight: 600;
-}
-#invoices-table tfoot th {
-    background-color: #f1f1f1;
-    color: black !important;
-    font-weight: 600;
-}
-#invoices-table thead{
-    position: sticky;
-    top: 0;
-    z-index: 10;
-}
-#invoices-table tfoot{
-    position: sticky;
-    bottom: 0;
-    z-index: 10;
-}
-.form-group label {
-    font-weight: 500;
-    color: #495057;
-    margin-bottom: 5px;
-}
-
-.form-control:focus, .select2-container--default .select2-selection--single:focus {
-    border-color: #80bdff;
-    box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25);
-}
-
-.bg-light {
-    background-color: #f8f9fa !important;
-}
-
-.input-group-text {
-    background-color: #e9ecef;
-    border-right: none;
-}
-
-hr {
-    border-top: 1px solid rgba(0,0,0,0.1);
-}
-
-#amount_in_words {
-    font-style: italic;
-    word-break: break-word;
-}
-
-/* Invoice table styles */
-#invoices-table th, #invoices-table td {
-    vertical-align: middle;
-}
-
-#invoices-table tfoot th {
-    font-weight: bold;
-}
-
-.payment-amount {
-    width: 120px;
-    margin: 0 auto;
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-    .col-md-8.offset-md-4 {
-        margin-left: 0;
-        margin-right: 0;
-    }
-    
-    #invoices-table {
-        font-size: 12px;
-    }
-    
-    .payment-amount {
-        width: 100%;
-        min-width: 80px;
-    }
-}
+.uvf-form #invoices-table thead { position: sticky; top: 0; z-index: 10; }
+.uvf-form #invoices-table tfoot { position: sticky; bottom: 0; z-index: 10; }
+.uvf-form #invoices-table th,
+.uvf-form #invoices-table td { vertical-align: middle; }
+.uvf-form .payment-amount { width: 120px; margin: 0 auto; }
+.uvf-form .rpf-invoice-scroll { max-height: 400px; overflow-y: auto; }
+.uvf-form #amount_in_words { font-style: italic; word-break: break-word; }
 </style>

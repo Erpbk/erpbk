@@ -1,4 +1,7 @@
-<table class="table dataTable no-footer" id="dataTableBuilder">
+@php
+  $listTable = $listTable ?? false;
+@endphp
+<table class="table{{ $listTable ? '' : ' dataTable' }}{{ $listTable ? '' : ' no-footer' }}" id="dataTableBuilder">
     <thead>
         <tr id="rlHead">
             <th title="Date of Payment" class="sorting" tabindex="0">Date of Payment<span class="ar">⇅</span></th>
@@ -207,7 +210,7 @@
         @endforelse
     </tbody>
 </table>
-@if(($showPagination ?? true) && method_exists($data, 'links'))
+@if(!$listTable && ($showPagination ?? true) && method_exists($data, 'links'))
 {!! $data->links('pagination', ['itemLabel' => $paginationItemLabel ?? 'payments']) !!}
 @endif
 

@@ -55,10 +55,13 @@ class UpcomingDutyEvaluator implements ScheduledEvaluator
         $company = Company::query()->find($companyId);
         $tz = (string) config('app.timezone', 'UTC');
         $now = Carbon::now($tz);
-        $today = $now->toDateString();
+        $windowEnd = $now->copy()->addHours($hoursBefore);
+        $fromDate = $now->toDateString();
+        $toDate = $windowEnd->toDateString();
 
         $query = Roster::query()
-            ->whereDate('date', $today)
+            ->whereDate('date', '>=', $fromDate)
+            ->whereDate('date', '<=', $toDate)
             ->whereIn('value', RiderRosterService::SHIFTS)
             ->whereHas('rider', function ($q) use ($companyId) {
                 $q->where('company_id', $companyId);
@@ -103,7 +106,10 @@ class UpcomingDutyEvaluator implements ScheduledEvaluator
                 continue;
             }
 
-            $duty = $this->parseDutyDateTime($today, (string) $row->value, $tz);
+            $rosterDate = $row->date instanceof Carbon
+                ? $row->date->toDateString()
+                : (string) $row->date;
+            $duty = $this->parseDutyDateTime($rosterDate, (string) $row->value, $tz);
             if ($duty === null) {
                 continue;
             }
@@ -177,7 +183,7 @@ class UpcomingDutyEvaluator implements ScheduledEvaluator
             $dedupe = implode('|', [
                 'riders.upcoming_duty',
                 (string) $riderId,
-                $today,
+                $duty->toDateString(),
                 (string) $projectId,
             ]);
 

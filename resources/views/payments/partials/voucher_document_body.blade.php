@@ -544,6 +544,12 @@
 }
 </style>
 @php
+    $partyCardTitle = $partyCardTitle ?? 'Paid To';
+    $detailCardTitle = $detailCardTitle ?? 'Payment Detail';
+    $modeLabel = $modeLabel ?? 'Payment Mode';
+    $typeLabel = $typeLabel ?? 'Payment Type';
+    $paidByLabel = $paidByLabel ?? 'Paid By';
+    $totalPaidLabel = $totalPaidLabel ?? 'Total Paid Amount';
     [$printLayout, $plHeader, $plPos] = app(\App\Services\Voucher\VoucherSignatureResolver::class)
         ->layoutPartsFor((string) ($payment->voucher->voucher_type ?? ($voucherTypeCode ?? 'PV')));
 @endphp
@@ -590,7 +596,7 @@
                     <div class="rpv-card">
                         <table class="rpv-kv" cellpadding="0" cellspacing="0">
                             <tr class="rpv-kv-head">
-                                <td colspan="2" class="rpv-kv-head-title"><strong>Paid To</strong></td>
+                                <td colspan="2" class="rpv-kv-head-title"><strong>{{ $partyCardTitle }}</strong></td>
                             </tr>
                             <tr>
                                 <td class="k">Name</td>
@@ -615,14 +621,14 @@
                     <div class="rpv-card">
                         <table class="rpv-kv" cellpadding="0" cellspacing="0">
                             <tr class="rpv-kv-head">
-                                <td colspan="2" class="rpv-kv-head-title"><strong>Payment Detail</strong></td>
+                                <td colspan="2" class="rpv-kv-head-title"><strong>{{ $detailCardTitle }}</strong></td>
                             </tr>
                             <tr>
-                                <td class="k">Payment Mode</td>
+                                <td class="k">{{ $modeLabel }}</td>
                                 <td class="v">{{ $paymentMode }}</td>
                             </tr>
                             <tr>
-                                <td class="k">Payment Type</td>
+                                <td class="k">{{ $typeLabel }}</td>
                                 <td class="v">{{ $paymentType }}</td>
                             </tr>
                             <tr>
@@ -630,7 +636,7 @@
                                 <td class="v">{{ $billingMonth }}</td>
                             </tr>
                             <tr>
-                                <td class="k">Paid By</td>
+                                <td class="k">{{ $paidByLabel }}</td>
                                 <td class="v">{{ $paidBy ?? '—' }}</td>
                             </tr>
                             @if((float) ($bankCharges ?? 0) > 0)
@@ -678,7 +684,7 @@
         </div>
 
         <div class="rpv-total-paid">
-            <span class="rpv-total-paid-label">Total Paid Amount</span>
+            <span class="rpv-total-paid-label">{{ $totalPaidLabel }}</span>
             <span class="rpv-total-paid-val">{{ $money($allocatedTotal) }}</span>
         </div>
 

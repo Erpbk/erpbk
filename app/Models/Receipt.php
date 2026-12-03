@@ -7,8 +7,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\Request;
 use App\Traits\LogsActivity;
 use App\Traits\BranchScope;
-
 use App\Traits\TracksUserAttribution;
+use Carbon\Carbon;
 
 class Receipt extends BaseModel
 {
@@ -86,6 +86,44 @@ class Receipt extends BaseModel
 
     public function scopeApplyListFilters(Builder $query, Request $request): Builder
     {
+        if ($request->filled('date_of_receipt')) {
+            $query->whereDate('date_of_receipt', $request->input('date_of_receipt'));
+        }
+
+        if ($request->filled('billing_month')) {
+            try {
+                $rawMonth = (string) $request->input('billing_month');
+                $billingMonth = Carbon::parse(strlen($rawMonth) === 7 ? $rawMonth . '-01' : $rawMonth);
+                $query->whereYear('billing_month', $billingMonth->year)
+                    ->whereMonth('billing_month', $billingMonth->month);
+            } catch (\Throwable $e) {
+                // ignore invalid month
+            }
+        }
+
+        if ($request->filled('amount_type')) {
+            $query->where('amount_type', $request->input('amount_type'));
+        }
+
+        if ($request->filled('bank_id')) {
+            $query->where('bank_id', $request->input('bank_id'));
+        }
+
+        if ($request->filled('reference')) {
+            $query->where('reference', 'like', '%' . $request->input('reference') . '%');
+        }
+
+        if ($request->filled('voucher_id')) {
+            $voucherId = trim((string) $request->input('voucher_id'));
+            $numericId = preg_replace('/\D+/', '', $voucherId);
+            $query->where(function ($q) use ($voucherId, $numericId) {
+                $q->where('voucher_id', 'like', '%' . $voucherId . '%');
+                if ($numericId !== '') {
+                    $q->orWhere('voucher_id', $numericId);
+                }
+            });
+        }
+
         if ($request->filled('quick_search')) {
             $search = trim((string) $request->input('quick_search'));
             $query->where(function ($q) use ($search) {
@@ -99,6 +137,10 @@ class Receipt extends BaseModel
                             ->orWhere('account_code', 'like', "%{$search}%");
                     })
                     ->orWhereHas('payeeAccount', function ($aq) use ($search) {
+                        $aq->where('name', 'like', "%{$search}%")
+                            ->orWhere('account_code', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('bank.account', function ($aq) use ($search) {
                         $aq->where('name', 'like', "%{$search}%")
                             ->orWhere('account_code', 'like', "%{$search}%");
                     });

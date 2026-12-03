@@ -34,6 +34,22 @@
   var projOpen = false;
   var busy = false;
   var popState = null;
+
+  function placeProjMenu(pj) {
+    var btn = pj && pj.querySelector('.pjb');
+    var menu = pj && pj.querySelector('.pjm');
+    if (!btn || !menu) return;
+    var r = btn.getBoundingClientRect();
+    var w = Math.max(220, r.width);
+    var left = Math.min(r.left, Math.max(8, window.innerWidth - w - 8));
+    var top = r.bottom + 4;
+    if (top + 200 > window.innerHeight - 8) {
+      top = Math.max(8, r.top - Math.min(280, menu.scrollHeight || 200) - 4);
+    }
+    menu.style.top = top + 'px';
+    menu.style.left = left + 'px';
+    menu.style.minWidth = w + 'px';
+  }
   var filters = {
     fleet: '',
     favourite: false,
@@ -522,6 +538,10 @@
     }
     bindAvatarFallbacks(panel);
     updateFilterBadge();
+    if (projOpen) {
+      var pjOpenEl = panel.querySelector('.ro-pj.open');
+      if (pjOpenEl) placeProjMenu(pjOpenEl);
+    }
   }
 
   function clearRiderPhoto(riderId) {
@@ -653,14 +673,22 @@
       return;
     }
     if (t.closest('.ro-pj .pjb')) {
+      e.preventDefault();
+      e.stopPropagation();
       projOpen = !projOpen;
       var pj = panel.querySelector('.ro-pj');
-      if (pj) pj.classList.toggle('open', projOpen);
+      if (pj) {
+        pj.classList.toggle('open', projOpen);
+        if (projOpen) placeProjMenu(pj);
+      }
       return;
     }
     var pi = t.closest('.ro-pj .pji');
     if (pi) {
+      e.preventDefault();
+      e.stopPropagation();
       var url = RO.urls.page + '?project_id=' + encodeURIComponent(pi.dataset.p);
+      if (RO.date) url += (url.indexOf('?') > -1 ? '&' : '?') + 'date=' + encodeURIComponent(RO.date);
       location.href = url;
       return;
     }
@@ -729,6 +757,16 @@
       if (pj) pj.classList.remove('open');
     }
   });
+  window.addEventListener('resize', function () {
+    if (!projOpen) return;
+    var pj = panel.querySelector('.ro-pj.open');
+    if (pj) placeProjMenu(pj);
+  });
+  window.addEventListener('scroll', function () {
+    if (!projOpen) return;
+    var pj = panel.querySelector('.ro-pj.open');
+    if (pj) placeProjMenu(pj);
+  }, true);
   dlg.addEventListener('click', function (e) {
     if (e.target === dlg || e.target.closest('button')) dlg.classList.remove('show');
   });

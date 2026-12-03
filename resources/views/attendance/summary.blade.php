@@ -453,7 +453,7 @@
             @endphp
             <tr data-name="{{ strtolower($user->name) }}" data-code="{{ strtolower($personCode) }}">
               <td class="stick">
-                <div class="emp">
+                <div class="emp az-who">
                   @if($userType === 'rider')
                   <button type="button"
                           class="rl-star{{ $isFav ? ' on' : '' }}"
@@ -468,17 +468,17 @@
                            onerror="this.remove()">
                     @endif
                   </a>
-                  <a class="nm emp-name-link"
-                     href="{{ $profileUrl }}"
-                     data-hv-id="{{ $personCode }}"
-                     data-hv-name="{{ $user->name }}"
-                     data-hv-photo="{{ $photoUrl ?? '' }}"
-                     data-hv-initials="{{ $initials }}">
+                  <div class="emp-inf">
+                    <a class="nm emp-name-link"
+                       href="{{ $profileUrl }}"
+                       data-hv-id="{{ $personCode }}"
+                       data-hv-name="{{ $user->name }}"
+                       data-hv-photo="{{ $photoUrl ?? '' }}"
+                       data-hv-initials="{{ $initials }}">{{ $user->name }}</a>
                     @if($personCode !== '')
-                      <span class="id">{{ $personCode }}</span><span class="id-sep"> - </span>
+                      <div class="emp-id">{{ $personCode }}</div>
                     @endif
-                    {{ $user->name }}
-                  </a>
+                  </div>
                 </div>
               </td>
               <td class="stc">
@@ -545,11 +545,10 @@
                       @if($userType === 'rider' && $totalOrders !== '' && $totalOrders !== null)
                         <span class="att-ord">📦 {{ (int) $totalOrders }} orders</span>
                       @endif
+                    @elseif($userType === 'rider' && $totalOrders !== '' && $totalOrders !== null)
+                      <span class="att-ord e">📦 {{ (int) $totalOrders }} orders</span>
                     @else
                       <span class="att-blank">+</span>
-                      @if($userType === 'rider' && $totalOrders !== '' && $totalOrders !== null)
-                        <span class="att-ord e">📦 {{ (int) $totalOrders }} orders</span>
-                      @endif
                     @endif
                   </button>
                 </td>
@@ -902,26 +901,46 @@
     });
   });
 
-  // Project dropdown (roster-style)
+  // Project dropdown (roster-style, fixed so parents can't clip it)
   (function () {
     const wrap = document.getElementById('attPj');
     const btn = document.getElementById('attPjBtn');
     const menu = document.getElementById('attPjMenu');
     if (!wrap || !btn || !menu) return;
+    const place = () => {
+      const r = btn.getBoundingClientRect();
+      const w = Math.max(220, r.width);
+      const left = Math.min(r.left, Math.max(8, window.innerWidth - w - 8));
+      let top = r.bottom + 4;
+      if (top + 200 > window.innerHeight - 8) {
+        top = Math.max(8, r.top - Math.min(280, menu.scrollHeight || 200) - 4);
+      }
+      menu.style.top = top + 'px';
+      menu.style.left = left + 'px';
+      menu.style.minWidth = w + 'px';
+    };
     const close = () => {
       wrap.classList.remove('open');
       menu.hidden = true;
       btn.setAttribute('aria-expanded', 'false');
     };
     btn.addEventListener('click', (e) => {
+      e.preventDefault();
       e.stopPropagation();
       const open = wrap.classList.toggle('open');
       menu.hidden = !open;
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) place();
     });
     document.addEventListener('click', (e) => {
       if (!e.target.closest('#attPj')) close();
     });
+    window.addEventListener('resize', () => {
+      if (wrap.classList.contains('open')) place();
+    });
+    window.addEventListener('scroll', () => {
+      if (wrap.classList.contains('open')) place();
+    }, true);
   })();
 
   // Filter sidebar + Select2

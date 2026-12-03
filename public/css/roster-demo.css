@@ -1,6 +1,22 @@
 /* Rider Roster — multi-project (Attendance companion) */
 .ro-page { font-family: "Public Sans", system-ui, sans-serif; }
 .ro-page .rl-wrap { gap: 12px; }
+.ro-page.module-list a.rl-btn.is-active,
+.ro-page.module-list a.rl-btn.is-active:link,
+.ro-page.module-list a.rl-btn.is-active:visited {
+  background: linear-gradient(90deg, #1E4B8E 0%, #2F5FCF 55%, #4A84E8 100%) !important;
+  border-color: #1E4B8E !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px rgba(30, 75, 142, 0.28);
+}
+.ro-page.module-list a.rl-btn.is-active svg {
+  color: #fff !important;
+}
+.ro-page.module-list a.rl-btn.is-active::after {
+  border-bottom-color: #F2A900;
+  border-left-color: #1E4B8E;
+  border-right-color: #1E4B8E;
+}
 .ro-page .rl-ticker {
   margin: 0 0 2px;
   border-radius: 14px;

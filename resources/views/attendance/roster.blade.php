@@ -91,14 +91,14 @@
           </div>
         </div>
 
-        <a class="rl-btn" href="{{ route('attendance.summary', ['user_type' => 'rider']) }}">
+        <a class="rl-btn" href="{{ route('attendance.summary', array_filter(['user_type' => 'rider', 'project_id' => $projectId])) }}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="4" width="18" height="18" rx="2" />
             <path d="M16 2v4M8 2v4M3 10h18" />
           </svg>
           Attendance
         </a>
-        <a class="rl-btn" href="{{ route('attendance.index', ['ref_type' => 'rider']) }}">
+        <a class="rl-btn" href="{{ route('attendance.index', array_filter(['ref_type' => 'rider', 'project_id' => $projectId])) }}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M3 3v18h18" />
             <path d="M7 15l4-4 3 3 5-6" />

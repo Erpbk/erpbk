@@ -79,11 +79,21 @@
 <style>
   .att-demo.module-list .rl-wrap { gap: 12px; }
   .att-demo #attStatsBanner .nb-wave-banner__stat { text-decoration: none; color: #fff; }
-  .att-demo .rl-btn.is-active {
-    background: #fff;
-    border-color: #3b71ca;
-    color: #1f4fbf;
-    box-shadow: inset 0 0 0 1px #3b71ca;
+  .att-demo.module-list a.rl-btn.is-active,
+  .att-demo.module-list a.rl-btn.is-active:link,
+  .att-demo.module-list a.rl-btn.is-active:visited {
+    background: linear-gradient(90deg, #1E4B8E 0%, #2F5FCF 55%, #4A84E8 100%) !important;
+    border-color: #1E4B8E !important;
+    color: #fff !important;
+    box-shadow: 0 4px 12px rgba(30, 75, 142, 0.28);
+  }
+  .att-demo.module-list a.rl-btn.is-active svg {
+    color: #fff !important;
+  }
+  .att-demo.module-list a.rl-btn.is-active::after {
+    border-bottom-color: #F2A900;
+    border-left-color: #1E4B8E;
+    border-right-color: #1E4B8E;
   }
   .att-demo .rl-btn .cnt {
     display: inline-flex;
@@ -253,14 +263,14 @@
             <div class="rl-menu-ft">Attendance · {{ $attActCount }} actions</div>
           </div>
         </div>
-        <a class="rl-btn is-active" href="{{ route('attendance.summary', ['user_type' => $userType]) }}" aria-current="page">
+        <a class="rl-btn is-active" href="{{ route('attendance.summary', array_filter(['user_type' => $userType, 'project_id' => $projectId ?? null])) }}" aria-current="page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="4" width="18" height="18" rx="2" />
             <path d="M16 2v4M8 2v4M3 10h18" />
           </svg>
           Attendance
         </a>
-        <a class="rl-btn" href="{{ route('attendance.index', ['ref_type' => $userType]) }}">
+        <a class="rl-btn" href="{{ route('attendance.index', array_filter(['ref_type' => $userType, 'project_id' => $projectId ?? null])) }}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M3 3v18h18" />
             <path d="M7 15l4-4 3 3 5-6" />
@@ -268,7 +278,7 @@
           Attendance Report
         </a>
         @if(($userType ?? 'employee') === 'rider')
-        <a class="rl-btn" href="{{ route('attendance.roster', array_filter(['project_id' => $projectId ?? null])) }}">
+        <a class="rl-btn" href="{{ route('attendance.roster', array_filter(['project_id' => $projectId ?? null])) }}#roster">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <rect x="3" y="5" width="18" height="16" rx="2" />
             <path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6" />
@@ -339,6 +349,28 @@
     @endif
 
     <div class="viewbar">
+      @if(($userType ?? 'employee') === 'rider' && ($projects ?? collect())->isNotEmpty())
+      <div class="att-pj" id="attPj">
+        <button type="button" class="pjb" id="attPjBtn" aria-haspopup="true" aria-expanded="false">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/></svg>
+          {{ $selectedProjectName ?: 'All projects' }}
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="pjm" id="attPjMenu" hidden>
+          <div class="pjh">Project</div>
+          <a class="pji{{ empty($projectId) ? ' on' : '' }}" href="{{ route('attendance.summary') }}?{{ $q(['project_id' => null]) }}">
+            All projects <small>clear</small>
+          </a>
+          @foreach(($projects ?? collect()) as $project)
+          <a class="pji{{ (string) ($projectId ?? '') === (string) $project->id ? ' on' : '' }}"
+             href="{{ route('attendance.summary') }}?{{ $q(['project_id' => $project->id]) }}">
+            {{ $project->name }}
+            <small>{{ (string) ($projectId ?? '') === (string) $project->id ? 'selected' : 'project' }}</small>
+          </a>
+          @endforeach
+        </div>
+      </div>
+      @endif
       <div class="seg" role="tablist" aria-label="Date window">
         <a class="{{ $viewMode === 'week' ? 'on' : '' }}" href="{{ route('attendance.summary') }}?{{ $qWindow('week') }}">1 Week</a>
         <a class="{{ $viewMode === 'ten_days' ? 'on' : '' }}" href="{{ route('attendance.summary') }}?{{ $qWindow('ten_days') }}">10 Days</a>
@@ -468,24 +500,35 @@
                 @php
                   $att = $user->attendance_data[$day['date']] ?? null;
                   $exists = $att && !empty($att['exists']);
-                  $letter = $exists ? $statusLetter($att['status'] ?? null) : '';
-                  $label = $exists ? $statusLabel($att['status'] ?? null) : 'Not marked';
-                  $in = $exists ? ($att['check_in'] ?? null) : null;
-                  $out = $exists ? ($att['check_out'] ?? null) : null;
+                  $rawStatus = $exists ? (string) ($att['status'] ?? '') : '';
                   $totalOrders = $exists ? ($att['total_orders'] ?? '') : '';
                   $workingHours = $exists ? ($att['working_hours'] ?? '') : '';
+                  // Rider with 0 orders and 0 hours is treated as Absent.
+                  if (
+                      $userType === 'rider'
+                      && $exists
+                      && in_array($rawStatus, ['present', 'late', 'half day'], true)
+                      && (int) ($totalOrders === '' || $totalOrders === null ? -1 : $totalOrders) === 0
+                      && (float) ($workingHours === '' || $workingHours === null ? -1 : $workingHours) === 0.0
+                  ) {
+                      $rawStatus = 'absent';
+                  }
+                  $letter = $exists ? $statusLetter($rawStatus) : '';
+                  $label = $exists ? $statusLabel($rawStatus) : 'Not marked';
+                  $in = $exists ? ($att['check_in'] ?? null) : null;
+                  $out = $exists ? ($att['check_out'] ?? null) : null;
                   $cancelledOrders = $exists ? ($att['cancelled_orders'] ?? 0) : 0;
                   $rejectedOrders = $exists ? ($att['rejected_orders'] ?? 0) : 0;
                   $ontimePct = $exists ? ($att['ontime_orders_percentage'] ?? '') : '';
                 @endphp
                 <td class="{{ !empty($day['is_today']) ? 'today' : '' }}">
                   <button type="button"
-                    class="cell {{ $letter }}"
+                    class="cell att-blk {{ $letter !== '' ? $letter : 'blank' }}"
                     data-ref-id="{{ $user->id }}"
                     data-ref-type="{{ $userType }}"
                     data-date="{{ $day['date'] }}"
                     data-name="{{ $user->name }}"
-                    data-status="{{ $exists ? ($att['status'] ?? '') : '' }}"
+                    data-status="{{ $exists ? $rawStatus : '' }}"
                     data-check-in="{{ $in ? \Carbon\Carbon::parse($day['date'].' '.$in)->format('H:i') : '' }}"
                     data-check-out="{{ $out ? \Carbon\Carbon::parse($day['date'].' '.$out)->format('H:i') : '' }}"
                     data-total-orders="{{ $totalOrders }}"
@@ -493,14 +536,20 @@
                     data-cancelled-orders="{{ $cancelledOrders }}"
                     data-rejected-orders="{{ $rejectedOrders }}"
                     data-ontime-pct="{{ $ontimePct }}"
-                    title="{{ $label }}{{ $in ? ' · In '.$in : '' }}{{ $out ? ' · Out '.$out : '' }}">
+                    title="{{ $label }}{{ $in ? ' · In '.$in : '' }}{{ $out ? ' · Out '.$out : '' }}{{ ($userType === 'rider' && $totalOrders !== '' && $totalOrders !== null) ? ' · '.(int) $totalOrders.' orders' : '' }}">
                     @if($letter)
-                      <span>{{ $letter }}</span>
+                      <b>{{ $label }}</b>
                       @if($in || $out)
                         <small>{{ $in ? \Carbon\Carbon::parse($day['date'].' '.$in)->format('H:i') : '' }}{{ $in && $out ? '–' : '' }}{{ $out ? \Carbon\Carbon::parse($day['date'].' '.$out)->format('H:i') : '' }}</small>
                       @endif
+                      @if($userType === 'rider' && $totalOrders !== '' && $totalOrders !== null)
+                        <span class="att-ord">📦 {{ (int) $totalOrders }} orders</span>
+                      @endif
                     @else
-                      +
+                      <span class="att-blank">+</span>
+                      @if($userType === 'rider' && $totalOrders !== '' && $totalOrders !== null)
+                        <span class="att-ord e">📦 {{ (int) $totalOrders }} orders</span>
+                      @endif
                     @endif
                   </button>
                 </td>
@@ -853,6 +902,28 @@
     });
   });
 
+  // Project dropdown (roster-style)
+  (function () {
+    const wrap = document.getElementById('attPj');
+    const btn = document.getElementById('attPjBtn');
+    const menu = document.getElementById('attPjMenu');
+    if (!wrap || !btn || !menu) return;
+    const close = () => {
+      wrap.classList.remove('open');
+      menu.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+    };
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = wrap.classList.toggle('open');
+      menu.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#attPj')) close();
+    });
+  })();
+
   // Filter sidebar + Select2
   const ov = document.getElementById('attFilterOv');
   const drawer = document.getElementById('attFilterSidebar');
@@ -1065,12 +1136,16 @@
   const letterFor = (status) => ({
     present: 'P', late: 'L', absent: 'A', 'on leave': 'V', 'half day': 'H', weekend: 'W'
   })[status] || '';
+  const labelFor = (status) => ({
+    present: 'Present', late: 'Late in', absent: 'Absent', 'on leave': 'Leave', 'half day': 'Half day', weekend: 'Weekend'
+  })[status] || 'Not marked';
 
   const paintCell = (btn, attendance) => {
     const status = attendance?.status || '';
     const checkIn = attendance?.check_in || '';
     const checkOut = attendance?.check_out || '';
     const letter = letterFor(status);
+    const label = labelFor(status);
     btn.dataset.status = status;
     btn.dataset.checkIn = checkIn;
     btn.dataset.checkOut = checkOut;
@@ -1088,31 +1163,51 @@
       btn.dataset.rejectedOrders = '0';
       btn.dataset.ontimePct = '';
     }
-    btn.className = 'cell' + (letter ? ' ' + letter : '');
+    btn.className = 'cell att-blk ' + (letter || 'blank');
+    const ordersVal = btn.dataset.totalOrders;
+    const ordersN = ordersVal !== '' && ordersVal != null ? (parseInt(ordersVal, 10) || 0) : null;
+    const showOrders = btn.dataset.refType === 'rider' && ordersN !== null;
+    btn.title = label
+      + (checkIn ? ' · In ' + checkIn : '')
+      + (checkOut ? ' · Out ' + checkOut : '')
+      + (showOrders ? (' · ' + ordersN + ' orders') : '');
     if (!status) {
-      btn.innerHTML = '+';
+      btn.innerHTML = '<span class="att-blank">+</span>'
+        + (showOrders ? ('<span class="att-ord e">📦 ' + ordersN + ' orders</span>') : '');
       return;
     }
-    let html = '<span>' + letter + '</span>';
+    let html = '<b>' + label + '</b>';
     if (checkIn || checkOut) {
       html += '<small>' + (checkIn || '') + (checkIn && checkOut ? '–' : '') + (checkOut || '') + '</small>';
+    }
+    if (showOrders) {
+      html += '<span class="att-ord">📦 ' + ordersN + ' orders</span>';
     }
     btn.innerHTML = html;
   };
 
   document.getElementById('markSave')?.addEventListener('click', async () => {
     if (!cur) return;
+    let status = cur.status || 'present';
     const body = {
       ref_type: cur.refType,
       ref_id: cur.refId,
       date: cur.date,
-      status: cur.status || 'present',
+      status,
       check_in: markIn?.value || null,
       check_out: markOut?.value || null,
     };
     try {
       if (isRiderMark(cur.refType)) {
-        Object.assign(body, readRiderMetrics());
+        const metrics = readRiderMetrics();
+        Object.assign(body, metrics);
+        const orders = parseInt(metrics.total_orders ?? 0, 10) || 0;
+        const hours = parseFloat(metrics.working_hours ?? 0) || 0;
+        if (orders <= 0 && hours <= 0 && ['present', 'late', 'half day'].includes(String(status))) {
+          status = 'absent';
+          body.status = 'absent';
+          cur.status = 'absent';
+        }
       }
       const res = await fetch(upsertUrl, {
         method: 'POST',

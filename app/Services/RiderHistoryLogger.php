@@ -161,6 +161,38 @@ class RiderHistoryLogger
         ], $effectiveDate, $branchId, self::contextFromBikeAndRider($rider, $bike, null, $newCustomerId));
     }
 
+    public static function profileFieldChange(
+        Riders $rider,
+        string $column,
+        $previousValue,
+        $newValue,
+        ?string $categoryName = null,
+        ?string $effectiveDate = null
+    ): void {
+        $fieldLabel = $categoryName ?: $column;
+        $prevText = $previousValue !== null && $previousValue !== '' ? (string) $previousValue : '—';
+        $newText = $newValue !== null && $newValue !== '' ? (string) $newValue : '—';
+        $cleared = $newValue === null || $newValue === '';
+
+        $snapshot = self::structuredHistorySnapshot($rider);
+        $snapshot['meta']['column'] = $column;
+        $snapshot['meta']['category'] = $categoryName;
+        $snapshot['meta']['previous_value'] = $previousValue;
+        $snapshot['meta']['new_value'] = $newValue;
+        $snapshot['meta']['source'] = 'view_card';
+
+        self::record(
+            (int) $rider->id,
+            $cleared ? 'field_cleared' : 'field_change',
+            $cleared ? ($fieldLabel . ' cleared') : ($fieldLabel . ': ' . $newText),
+            $prevText . ' → ' . $newText,
+            $snapshot['meta'],
+            $effectiveDate ?: now()->toDateString(),
+            self::resolveBranchId($rider),
+            $snapshot['context']
+        );
+    }
+
     public static function fleetSupervisorChange(
         Riders $rider,
         ?string $oldSupervisor,

@@ -2950,6 +2950,7 @@ class RidersController extends AppBaseController
 
     $rules = [
       'option_id' => 'nullable|integer|exists:rider_top_options,id',
+      'clear_option_id' => 'nullable|integer|exists:rider_top_options,id',
     ];
     if ($request->filled('option_id')) {
       $rules['effective_date'] = ['required', 'date', 'before_or_equal:' . now()->toDateString()];
@@ -2959,84 +2960,121 @@ class RidersController extends AppBaseController
     $validated = $request->validate($rules);
 
     $optionId = $validated['option_id'] ?? null;
+    $clearOptionId = $validated['clear_option_id'] ?? null;
     $effectiveDate = $validated['effective_date'] ?? now()->toDateString();
+    $isClear = empty($optionId) && ! empty($clearOptionId);
+    $lookupOptionId = $optionId ?: $clearOptionId;
 
-    $option = null;
-    if (! empty($optionId)) {
-      $optionQuery = CompanyQuery::table('rider_top_options as o')
-        ->join('rider_top_categories as c', 'c.id', '=', 'o.category_id')
-        ->where('o.id', $optionId)
-        ->where('c.show_in_view_cards', 1);
-      if (CompanyContext::shouldApplyScope() && ($companyId = CompanyContext::id())) {
-        $optionQuery->where('c.company_id', $companyId);
-      }
-      $option = $optionQuery
-        ->select('o.id', 'o.name', 'o.category_id', 'c.rider_column')
-        ->first();
-      if (! $option) {
-        return response()->json(['success' => false, 'message' => 'Invalid Rider Top option for view cards.'], 422);
-      }
-
-      $category = RiderTopCategory::query()->find((int) ($option->category_id ?? 0));
-      if ($category && ! TopBarPermissionSync::canAccessCategory('riders', $category)) {
-        return response()->json(['success' => false, 'message' => 'You do not have permission for this Top Bar.'], 403);
-      }
-
-      $column = trim((string) ($option->rider_column ?? ''));
-      if ($column === 'rider_status') {
-        if ($denied = $this->denyUnlessCanSetRiderStatus((string) ($option->name ?? ''))) {
-          return $denied;
-        }
-      } elseif (! TopBarOptionPermissionSync::canAccess('riders', (int) $option->id)) {
-        return response()->json(['success' => false, 'message' => 'You do not have permission for this Top Bar value.'], 403);
-      }
-    } elseif ($denied = $this->denyUnlessCanSetRiderStatus('')) {
-      // Clearing the selected card clears rider_status.
-      return $denied;
+    if (empty($lookupOptionId)) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Select an option to assign, or clear_option_id to clear.',
+      ], 422);
     }
 
-    $prevOptionId = $rider->rider_top_option_id;
-    $prevRiderStatus = $rider->rider_status;
-    $prevEmployment = $rider->status;
+    $optionQuery = CompanyQuery::table('rider_top_options as o')
+      ->join('rider_top_categories as c', 'c.id', '=', 'o.category_id')
+      ->where('o.id', $lookupOptionId)
+      ->where('c.show_in_view_cards', 1);
+    if (CompanyContext::shouldApplyScope() && ($companyId = CompanyContext::id())) {
+      $optionQuery->where('c.company_id', $companyId);
+    }
+    $option = $optionQuery
+      ->select('o.id', 'o.name', 'o.category_id', 'c.name as category_name', 'c.rider_column')
+      ->first();
+    if (! $option) {
+      return response()->json(['success' => false, 'message' => 'Invalid Rider Top option for view cards.'], 422);
+    }
 
-    $rider->rider_top_option_id = $option?->id;
-    $rider->rider_status = $option ? (string) $option->name : null;
-    if ($rider->rider_status !== null) {
-      $inactiveStatuses = ['Absconder', 'Vacation', 'Cancel'];
-      $rider->status = in_array($rider->rider_status, $inactiveStatuses, true) ? 3 : 1;
+    $category = RiderTopCategory::query()->find((int) ($option->category_id ?? 0));
+    if ($category && ! TopBarPermissionSync::canAccessCategory('riders', $category)) {
+      return response()->json(['success' => false, 'message' => 'You do not have permission for this Top Bar.'], 403);
+    }
+
+    $column = trim((string) ($option->rider_column ?? ''));
+    if ($column === '' || ! Schema::hasColumn('riders', $column)) {
+      return response()->json(['success' => false, 'message' => 'Category source column is invalid.'], 422);
+    }
+
+    $newValue = $isClear ? null : (string) ($option->name ?? '');
+    if (! $isClear && $newValue === '') {
+      return response()->json(['success' => false, 'message' => 'Option name is empty.'], 422);
+    }
+
+    if ($column === 'rider_status') {
+      if ($denied = $this->denyUnlessCanSetRiderStatus($isClear ? '' : $newValue)) {
+        return $denied;
+      }
+    } else {
+      if (! TopBarOptionPermissionSync::canAccess('riders', (int) $option->id)) {
+        return response()->json(['success' => false, 'message' => 'You do not have permission for this Top Bar value.'], 403);
+      }
+      if (! \App\Support\RoleFieldAccess::canEdit('rider', $column)) {
+        return response()->json(['success' => false, 'message' => 'You do not have permission to edit this field.'], 403);
+      }
+    }
+
+    $previousValue = $rider->{$column};
+    $prevOptionId = $rider->rider_top_option_id;
+    $prevEmployment = $rider->status;
+    $categoryName = trim((string) ($option->category_name ?? ($category->name ?? $column)));
+
+    $rider->{$column} = $newValue;
+    if ($column === 'rider_status') {
+      $rider->rider_top_option_id = $isClear ? null : (int) $option->id;
+      if (! $isClear) {
+        $inactiveStatuses = ['Absconder', 'Vacation', 'Cancel'];
+        $rider->status = in_array($newValue, $inactiveStatuses, true) ? 3 : 1;
+      }
     }
     $rider->save();
 
-    RiderHistoryLogger::record(
-      (int) $rider->id,
-      'status_change',
-      $option ? ('View card: ' . $option->name) : 'View card cleared',
-      null,
-      [
-        'previous_rider_status' => $prevRiderStatus,
-        'new_rider_status' => $rider->rider_status,
-        'previous_option_id' => $prevOptionId,
-        'new_option_id' => $rider->rider_top_option_id,
-        'previous_employment_status' => $prevEmployment,
-        'new_employment_status' => $rider->status,
-      ],
-      $effectiveDate,
-      RiderHistoryLogger::resolveBranchId($rider)
-    );
+    if ($column === 'rider_status') {
+      RiderHistoryLogger::record(
+        (int) $rider->id,
+        'status_change',
+        $isClear ? 'View card cleared' : ('View card: ' . $newValue),
+        null,
+        [
+          'column' => $column,
+          'category' => $categoryName,
+          'previous_rider_status' => $previousValue,
+          'new_rider_status' => $rider->rider_status,
+          'previous_option_id' => $prevOptionId,
+          'new_option_id' => $rider->rider_top_option_id,
+          'previous_employment_status' => $prevEmployment,
+          'new_employment_status' => $rider->status,
+        ],
+        $effectiveDate,
+        RiderHistoryLogger::resolveBranchId($rider)
+      );
+      Riders::syncDisplayStatus($rider->fresh());
+    } else {
+      RiderHistoryLogger::profileFieldChange(
+        $rider->fresh(),
+        $column,
+        $previousValue,
+        $newValue,
+        $categoryName !== '' ? $categoryName : null,
+        $effectiveDate
+      );
+    }
 
-    Riders::syncDisplayStatus($rider->fresh());
-
+    $rider->refresh();
     $employment = Riders::employmentStatusDisplay($rider->status);
     $currentStatus = Riders::currentStatusDisplay($rider->status, $rider->rider_status);
     $statusDays = Riders::resolveEmploymentStatusDays($rider);
 
     return response()->json([
       'success' => true,
-      'message' => 'Rider view card option and status updated successfully.',
-      'option_id' => $option?->id,
-      'option_label' => $option?->name,
+      'message' => $isClear
+        ? 'Rider view card option cleared successfully.'
+        : 'Rider view card option updated successfully.',
+      'option_id' => $isClear ? null : (int) $option->id,
+      'option_label' => $isClear ? null : $option->name,
       'rider_status' => $rider->rider_status,
-      'column' => 'rider_status',
+      'column' => $column,
+      'value' => $rider->{$column},
       'status_label' => $currentStatus['label'],
       'status_badge' => $currentStatus['badge'],
       'employment_label' => $employment['label'],

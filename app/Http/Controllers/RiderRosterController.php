@@ -67,8 +67,8 @@ class RiderRosterController extends Controller
             ? $this->roster->projectRiders($projectId)
             : collect();
 
-        $activeRiders = $allRiders->filter(fn (Riders $r) => $this->roster->isRiderActive($r))->values();
-        $riderIds = $activeRiders->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $activeRiders = $allRiders->filter(fn(Riders $r) => $this->roster->isRiderActive($r))->values();
+        $riderIds = $activeRiders->pluck('id')->map(fn($id) => (int) $id)->all();
 
         $settings = $projectId
             ? $this->roster->settingsMap($projectId, $riderIds)
@@ -82,7 +82,7 @@ class RiderRosterController extends Controller
             : [];
 
         $rosterCounts = $this->roster->rosterCountsByProject(
-            $projects->pluck('id')->map(fn ($id) => (int) $id)->all()
+            $projects->pluck('id')->map(fn($id) => (int) $id)->all()
         );
 
         $projectName = $projectId
@@ -96,7 +96,7 @@ class RiderRosterController extends Controller
             $status = Riders::currentStatusDisplay($r);
             $imageName = trim((string) ($r->image_name ?? ''));
             $photoUrl = ($imageName !== '' && ! in_array(strtolower($imageName), ['default.png', 'default.jpg'], true))
-                ? (storage_url('profile/'.$imageName) ?: null)
+                ? (storage_url('profile/' . $imageName) ?: null)
                 : null;
 
             return [
@@ -107,7 +107,7 @@ class RiderRosterController extends Controller
                 'status_label' => $status['label'] ?? 'Active',
                 'fleet_supervisor' => trim((string) ($r->fleet_supervisor ?? '')),
                 'photo' => $photoUrl,
-                'profile_url' => safe_route('riders.show', ['rider' => $r->id], 'riders/'.$r->id),
+                'profile_url' => safe_route('riders.show', ['rider' => $r->id], 'riders/' . $r->id),
                 'week_off_day' => $settings[(int) $r->id]['week_off_day'] ?? null,
                 'break_time' => $settings[(int) $r->id]['break_time'] ?? null,
                 'cells' => $cells[(int) $r->id] ?? [],
@@ -125,7 +125,7 @@ class RiderRosterController extends Controller
 
         $projectsPayload = $projects->map(function ($p) use ($rosterCounts, $allRiders, $projectId) {
             $countRiders = $projectId && (int) $p->id === (int) $projectId
-                ? $allRiders->filter(fn (Riders $r) => $this->roster->isRiderActive($r))->count()
+                ? $allRiders->filter(fn(Riders $r) => $this->roster->isRiderActive($r))->count()
                 : null;
 
             return [
@@ -177,6 +177,8 @@ class RiderRosterController extends Controller
                 'report' => route('attendance.index', ['ref_type' => 'rider']),
             ],
             'csrf' => csrf_token(),
+            'can_import' => auth()->user()
+                && (auth()->user()->can('riders_attendance_create') || auth()->user()->can('riders_attendance_edit')),
         ];
 
         return view('attendance.roster', [
@@ -220,15 +222,15 @@ class RiderRosterController extends Controller
         $monthEnd = $date->copy()->endOfMonth();
 
         $riders = $this->roster->projectRiders($projectId)
-            ->filter(fn (Riders $r) => $this->roster->isRiderActive($r))
+            ->filter(fn(Riders $r) => $this->roster->isRiderActive($r))
             ->values();
-        $riderIds = $riders->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $riderIds = $riders->pluck('id')->map(fn($id) => (int) $id)->all();
         $settings = $this->roster->settingsMap($projectId, $riderIds);
         $cells = $this->roster->cellsMap($projectId, $riderIds, $monthStart, $monthEnd);
 
         $projectName = (string) (company_table('customers')->where('id', $projectId)->value('name') ?: 'project');
         $safeName = preg_replace('/[^A-Za-z0-9_-]+/', '-', strtolower($projectName)) ?: 'project';
-        $filename = 'roster-'.$safeName.'-'.$date->format('Y-m').'.csv';
+        $filename = 'roster-' . $safeName . '-' . $date->format('Y-m') . '.csv';
         $phpDateFormat = CompanyGlobalPreferences::phpDateFormat();
 
         return response()->streamDownload(function () use ($riders, $settings, $cells, $monthStart, $monthEnd, $phpDateFormat) {
@@ -286,7 +288,7 @@ class RiderRosterController extends Controller
         $projectNames = $projects->keyBy('id');
 
         return $cardRiders
-            ->groupBy(fn ($rider) => (int) ($rider->customer_id ?: 0))
+            ->groupBy(fn($rider) => (int) ($rider->customer_id ?: 0))
             ->map(function ($group, $customerId) use ($todayAttByRider, $projectNames, $projectId) {
                 $customerId = (int) $customerId;
                 if ($customerId <= 0 || ! $projectNames->has($customerId)) {
@@ -438,7 +440,7 @@ class RiderRosterController extends Controller
             return back()->with('error', 'Import file is empty.');
         }
 
-        $header = array_map(fn ($h) => strtolower(trim((string) $h)), array_shift($rows) ?: []);
+        $header = array_map(fn($h) => strtolower(trim((string) $h)), array_shift($rows) ?: []);
         $col = function (array $aliases) use ($header): ?int {
             foreach ($aliases as $alias) {
                 $i = array_search($alias, $header, true);
@@ -467,7 +469,7 @@ class RiderRosterController extends Controller
         $skipped = 0;
 
         foreach ($rows as $row) {
-            if (! is_array($row) || count(array_filter($row, fn ($v) => trim((string) $v) !== '')) === 0) {
+            if (! is_array($row) || count(array_filter($row, fn($v) => trim((string) $v) !== '')) === 0) {
                 continue;
             }
 
@@ -588,11 +590,11 @@ class RiderRosterController extends Controller
             $csv .= collect($line)->map(function ($v) {
                 $v = (string) $v;
                 if (str_contains($v, ',') || str_contains($v, '"')) {
-                    return '"'.str_replace('"', '""', $v).'"';
+                    return '"' . str_replace('"', '""', $v) . '"';
                 }
 
                 return $v;
-            })->implode(',')."\n";
+            })->implode(',') . "\n";
         }
 
         return response($csv, 200, [

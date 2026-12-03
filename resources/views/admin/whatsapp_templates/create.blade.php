@@ -18,7 +18,7 @@
         <div class="card-body">
             <form method="POST" action="{{ route('admin.whatsapp-templates.store') }}">
                 @csrf
-                @include('admin.whatsapp_templates._form', ['injectionHints' => $injectionHints])
+                @include('admin.whatsapp_templates._form', ['injectKeys' => $injectKeys ?? []])
                 <div class="mt-4">
                     <button type="submit" class="btn btn-primary">{{ __('Save') }}</button>
                     <a href="{{ route('admin.whatsapp-templates.index') }}" class="btn btn-outline-secondary">{{ __('Cancel') }}</a>

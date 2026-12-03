@@ -2,6 +2,8 @@
 
 namespace App\Services\Notifications;
 
+use App\Models\Settings;
+
 class NotificationTypeRegistry
 {
     /** @return array<string, array<string, mixed>> */
@@ -52,9 +54,9 @@ class NotificationTypeRegistry
 
     public function moduleLabel(string $moduleKey): string
     {
-        $labels = config('menu_labels.defaults', []);
-        if (isset($labels[$moduleKey])) {
-            return (string) $labels[$moduleKey];
+        $label = trim(Settings::getMenuLabel($moduleKey));
+        if ($label !== '') {
+            return $label;
         }
 
         return ucwords(str_replace('_', ' ', $moduleKey));

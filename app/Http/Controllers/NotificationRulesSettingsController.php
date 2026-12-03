@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Customers;
 use App\Models\EmailAccount;
 use App\Models\NotificationRule;
 use App\Models\User;
@@ -12,6 +13,7 @@ use App\Services\Notifications\NotificationTypeRegistry;
 use App\Services\Notifications\RecipientBuckets;
 use App\Services\WhatsApp\WhatsAppTemplateBindingService;
 use App\Support\CompanyContext;
+use App\Support\CompanyQuery;
 use App\Support\RoleFieldAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -90,6 +92,16 @@ class NotificationRulesSettingsController extends Controller
         $defaultFromEmail = (string) config('mail.from.address');
         $defaultFromName = (string) config('mail.from.name');
 
+        $activeProjects = Customers::query()
+            ->active()
+            ->whereIn('id', CompanyQuery::table('riders')
+                ->whereNotNull('customer_id')
+                ->where('customer_id', '!=', '')
+                ->distinct()
+                ->pluck('customer_id'))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
         return view('settings.notification_rules.index', compact(
             'typesByModule',
             'registry',
@@ -104,7 +116,8 @@ class NotificationRulesSettingsController extends Controller
             'whatsappConnections',
             'whatsappBindingsByTrigger',
             'defaultFromEmail',
-            'defaultFromName'
+            'defaultFromName',
+            'activeProjects'
         ));
     }
 
@@ -168,14 +181,26 @@ class NotificationRulesSettingsController extends Controller
 
         $enabled = $request->boolean('enabled');
         $displayBanner = $request->boolean('display_banner');
+        $riderDirect = ! empty($typeDef['rider_direct']) || ! empty($typeDef['rider_direct_whatsapp']);
 
         $remindOptionKeys = array_keys($typeDef['remind_options'] ?? []);
+
+        $activeProjectIds = Customers::query()
+            ->active()
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
 
         $validated = $request->validate([
             'enabled' => 'nullable|boolean',
             'display_banner' => 'nullable|boolean',
+            'channel_email' => 'nullable|boolean',
+            'channel_whatsapp' => 'nullable|boolean',
             'days_before' => 'nullable|array',
             'days_before.*' => 'integer|min:0|max:365',
+            'hours_before' => 'nullable|integer|min:1|max:48',
+            'project_ids' => 'nullable|array',
+            'project_ids.*' => ['integer', Rule::in($activeProjectIds)],
             'remind_intervals' => 'nullable|array',
             'remind_intervals.*' => ['string', Rule::in($remindOptionKeys)],
             'in_app_user_ids' => 'nullable|array',
@@ -194,39 +219,121 @@ class NotificationRulesSettingsController extends Controller
             'statuses.*' => ['string', Rule::in($typeDef['status_options'] ?? [])],
         ]);
 
-        $existingBuckets = RecipientBuckets::normalize(
-            is_array($notificationRule->recipient_config) ? $notificationRule->recipient_config : []
-        );
-        $whatsappUserIds = ! $whatsappEntitled
-            ? []
-            : ($waTemplateBound
-                ? ($validated['whatsapp_user_ids'] ?? [])
-                // Card is disabled — keep previously saved WhatsApp recipients.
-                : ($validated['whatsapp_user_ids'] ?? $existingBuckets['whatsapp_user_ids']));
-
-        $buckets = RecipientBuckets::normalize([
-            'in_app_user_ids' => $inAppEntitled ? ($validated['in_app_user_ids'] ?? []) : [],
-            'email_user_ids' => $emailEntitled ? ($validated['email_user_ids'] ?? []) : [],
-            'whatsapp_user_ids' => $whatsappUserIds,
-            'emails' => $emailEntitled ? ($validated['emails'] ?? []) : [],
-        ]);
-
-        // Parse free-text emails field (may arrive as a single textarea string).
-        if ($emailEntitled && $request->filled('emails_text')) {
-            $raw = preg_split('/\s+/', (string) $request->input('emails_text'), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-            $buckets = RecipientBuckets::normalize(array_merge($buckets, [
-                'emails' => array_merge($buckets['emails'], $raw),
-            ]));
-        }
-
-        if ($enabled && ! RecipientBuckets::hasAnyRecipient($buckets)) {
-            throw ValidationException::withMessages([
-                'in_app_user_ids' => __('Select at least one recipient before enabling this rule.'),
-            ]);
-        }
-
         $config = is_array($notificationRule->config) ? $notificationRule->config : ($typeDef['default_config'] ?? []);
-        if (($typeDef['trigger'] ?? null) === 'scheduled' && array_key_exists('days_before', $validated)) {
+        $configUi = (string) ($typeDef['config_ui'] ?? '');
+        $channels = [];
+        $buckets = RecipientBuckets::normalize([]);
+
+        if ($riderDirect) {
+            $wantEmail = $emailEntitled && $request->boolean('channel_email');
+            $wantWhatsapp = $whatsappEntitled && $request->boolean('channel_whatsapp');
+            if ($wantEmail) {
+                $channels[] = 'email';
+            }
+            if ($wantWhatsapp) {
+                $channels[] = 'whatsapp';
+            }
+
+            if ($enabled && $channels === []) {
+                throw ValidationException::withMessages([
+                    'channel_whatsapp' => __('Enable Email and/or WhatsApp before enabling this rule.'),
+                ]);
+            }
+
+            if ($wantWhatsapp) {
+                if ($whatsappConnectionIds === []) {
+                    throw ValidationException::withMessages([
+                        'whatsapp_connection_id' => __('No WhatsApp numbers are available for this company.'),
+                    ]);
+                }
+                if (! $waTemplateBound) {
+                    throw ValidationException::withMessages([
+                        'channel_whatsapp' => __('Bind the upcoming duty WhatsApp template before enabling WhatsApp.'),
+                    ]);
+                }
+                $connectionId = isset($validated['whatsapp_connection_id']) && $validated['whatsapp_connection_id'] !== ''
+                    ? (int) $validated['whatsapp_connection_id']
+                    : 0;
+                if ($connectionId <= 0) {
+                    throw ValidationException::withMessages([
+                        'whatsapp_connection_id' => __('Select a WhatsApp number to send from.'),
+                    ]);
+                }
+                $config['whatsapp_connection_id'] = $connectionId;
+            } else {
+                unset($config['whatsapp_connection_id']);
+            }
+
+            if ($wantEmail) {
+                if (! array_key_exists('email_account_id', $validated) || $validated['email_account_id'] === null || $validated['email_account_id'] === '') {
+                    throw ValidationException::withMessages([
+                        'email_account_id' => __('Select a sender email for Email notifications.'),
+                    ]);
+                }
+                $config['email_account_id'] = (int) $validated['email_account_id'];
+            } else {
+                unset($config['email_account_id']);
+            }
+
+            unset($config['display_banner'], $config['whatsapp_template_id'], $config['template_name'], $config['template_language']);
+            // Mark that channel toggles were set by the user (never auto-on from defaults).
+            $config['channels_configured'] = true;
+        } else {
+            $existingBuckets = RecipientBuckets::normalize(
+                is_array($notificationRule->recipient_config) ? $notificationRule->recipient_config : []
+            );
+            $whatsappUserIds = ! $whatsappEntitled
+                ? []
+                : ($waTemplateBound
+                    ? ($validated['whatsapp_user_ids'] ?? [])
+                    : ($validated['whatsapp_user_ids'] ?? $existingBuckets['whatsapp_user_ids']));
+
+            $buckets = RecipientBuckets::normalize([
+                'in_app_user_ids' => $inAppEntitled ? ($validated['in_app_user_ids'] ?? []) : [],
+                'email_user_ids' => $emailEntitled ? ($validated['email_user_ids'] ?? []) : [],
+                'whatsapp_user_ids' => $whatsappUserIds,
+                'emails' => $emailEntitled ? ($validated['emails'] ?? []) : [],
+            ]);
+
+            if ($emailEntitled && $request->filled('emails_text')) {
+                $raw = preg_split('/\s+/', (string) $request->input('emails_text'), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                $buckets = RecipientBuckets::normalize(array_merge($buckets, [
+                    'emails' => array_merge($buckets['emails'], $raw),
+                ]));
+            }
+
+            if ($enabled && ! RecipientBuckets::hasAnyRecipient($buckets)) {
+                throw ValidationException::withMessages([
+                    'in_app_user_ids' => __('Select at least one recipient before enabling this rule.'),
+                ]);
+            }
+
+            if ($emailEntitled) {
+                if (! array_key_exists('email_account_id', $validated) || $validated['email_account_id'] === null || $validated['email_account_id'] === '') {
+                    unset($config['email_account_id']);
+                } else {
+                    $config['email_account_id'] = (int) $validated['email_account_id'];
+                }
+            }
+
+            if ($whatsappEntitled) {
+                if (! array_key_exists('whatsapp_connection_id', $validated) || $validated['whatsapp_connection_id'] === null || $validated['whatsapp_connection_id'] === '') {
+                    unset($config['whatsapp_connection_id']);
+                } else {
+                    $config['whatsapp_connection_id'] = (int) $validated['whatsapp_connection_id'];
+                }
+                unset($config['whatsapp_template_id'], $config['template_name'], $config['template_language']);
+            }
+
+            $config['display_banner'] = $displayBanner;
+        }
+
+        if ($configUi === 'hours_before_projects') {
+            $config['hours_before'] = max(1, (int) ($validated['hours_before'] ?? ($typeDef['default_config']['hours_before'] ?? 2)));
+            $projects = array_values(array_unique(array_map('intval', $validated['project_ids'] ?? [])));
+            $projects = array_values(array_intersect($projects, $activeProjectIds));
+            $config['project_ids'] = $projects;
+        } elseif (($typeDef['trigger'] ?? null) === 'scheduled' && array_key_exists('days_before', $validated)) {
             $days = array_values(array_unique(array_map('intval', $validated['days_before'] ?? [])));
             sort($days);
             $config['days_before'] = $days !== [] ? $days : [3];
@@ -249,33 +356,16 @@ class NotificationRulesSettingsController extends Controller
                 : ($typeDef['default_config']['statuses'] ?? ['Issued']);
         }
 
-        if ($emailEntitled) {
-            if (! array_key_exists('email_account_id', $validated) || $validated['email_account_id'] === null || $validated['email_account_id'] === '') {
-                unset($config['email_account_id']);
-            } else {
-                $config['email_account_id'] = (int) $validated['email_account_id'];
-            }
-        }
-
-        if ($whatsappEntitled) {
-            if (! array_key_exists('whatsapp_connection_id', $validated) || $validated['whatsapp_connection_id'] === null || $validated['whatsapp_connection_id'] === '') {
-                unset($config['whatsapp_connection_id']);
-            } else {
-                $config['whatsapp_connection_id'] = (int) $validated['whatsapp_connection_id'];
-            }
-
-            // Template selection is owned by Admin → WhatsApp Templates bindings
-            // (trigger notification:{type_key}). Strip legacy free-text / catalog picks.
-            unset($config['whatsapp_template_id'], $config['template_name'], $config['template_language']);
-        }
-
-        $config['display_banner'] = $displayBanner;
-
-        $ruleService->updateRule($notificationRule, [
+        $updatePayload = [
             'enabled' => $enabled,
             'config' => $config,
             'recipient_config' => $buckets,
-        ]);
+        ];
+        if ($riderDirect) {
+            $updatePayload['channels'] = $channels;
+        }
+
+        $ruleService->updateRule($notificationRule, $updatePayload);
 
         $returnModule = trim((string) $request->input('return_module', ''));
         $returnModule = preg_replace('/[^a-zA-Z0-9_-]/', '', $returnModule) ?: null;

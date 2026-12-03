@@ -24,8 +24,7 @@
                 @method('PUT')
                 @include('admin.whatsapp_templates._form', [
                     'template' => $template,
-                    'injection' => $injection,
-                    'injectionHints' => $injectionHints,
+                    'injectKeys' => $injectKeys ?? [],
                 ])
                 <div class="mt-4">
                     <button type="submit" class="btn btn-primary">{{ __('Update') }}</button>

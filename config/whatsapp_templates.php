@@ -4,66 +4,10 @@ use App\Services\WhatsApp\Context\NotificationContextBuilder;
 use App\Services\WhatsApp\Context\RiderActivityAlertContextBuilder;
 
 /**
- * Meta WhatsApp template injections (source of truth for variable values).
- * When adding a new Meta template, add an injections[] entry here.
- *
- * inject keys must exist in inject_keys and be populated by the trigger's context builder.
+ * WhatsApp inject contracts (typed context keys, builders, trigger labels).
+ * Per-template Meta parameter → inject mappings live in whatsapp_template_variables (admin / Meta sync).
  */
 return [
-    'injections' => [
-        'notify_absent' => [
-            'language' => 'en',
-            'param_style' => 'named',
-            'trigger_keys' => ['rider_activity:abs', 'rider_activity:labs'],
-            'variables' => [
-                ['component' => 'body', 'parameter_name' => 'name', 'inject' => 'rider_name'],
-                ['component' => 'body', 'parameter_name' => 'id', 'inject' => 'rider_code'],
-                ['component' => 'body', 'parameter_name' => 'reference_date', 'inject' => 'alert_date'],
-                ['component' => 'body', 'parameter_name' => 'supervisor', 'inject' => 'fleet_supervisor'],
-                ['component' => 'body', 'parameter_name' => 'company_name', 'inject' => 'company_name'],
-            ],
-        ],
-        'notify_multiple_absents' => [
-            'language' => 'en',
-            'param_style' => 'named',
-            'trigger_keys' => ['rider_activity:off'],
-            'variables' => [
-                ['component' => 'body', 'parameter_name' => 'name', 'inject' => 'rider_name'],
-                ['component' => 'body', 'parameter_name' => 'id', 'inject' => 'rider_code'],
-                ['component' => 'body', 'parameter_name' => 'absent_days', 'inject' => 'days_absent'],
-                ['component' => 'body', 'parameter_name' => 'last_date', 'inject' => 'last_worked_date'],
-                ['component' => 'body', 'parameter_name' => 'supervisor', 'inject' => 'fleet_supervisor'],
-                ['component' => 'body', 'parameter_name' => 'company_name', 'inject' => 'company_name'],
-            ],
-        ],
-        'hours_not_completed' => [
-            'language' => 'en',
-            'param_style' => 'named',
-            'trigger_keys' => ['rider_activity:hrs', 'rider_activity:lhrs'],
-            'variables' => [
-                ['component' => 'body', 'parameter_name' => 'name', 'inject' => 'rider_name'],
-                ['component' => 'body', 'parameter_name' => 'id', 'inject' => 'rider_code'],
-                ['component' => 'body', 'parameter_name' => 'hours', 'inject' => 'hours'],
-                ['component' => 'body', 'parameter_name' => 'reference_date', 'inject' => 'alert_date'],
-                ['component' => 'body', 'parameter_name' => 'supervisor', 'inject' => 'fleet_supervisor'],
-                ['component' => 'body', 'parameter_name' => 'company_name', 'inject' => 'company_name'],
-            ],
-        ],
-        'orders_not_completed' => [
-            'language' => 'en',
-            'param_style' => 'named',
-            'trigger_keys' => ['rider_activity:ord', 'rider_activity:lord'],
-            'variables' => [
-                ['component' => 'body', 'parameter_name' => 'name', 'inject' => 'rider_name'],
-                ['component' => 'body', 'parameter_name' => 'id', 'inject' => 'rider_code'],
-                ['component' => 'body', 'parameter_name' => 'orders', 'inject' => 'orders'],
-                ['component' => 'body', 'parameter_name' => 'reference_date', 'inject' => 'alert_date'],
-                ['component' => 'body', 'parameter_name' => 'supervisor', 'inject' => 'fleet_supervisor'],
-                ['component' => 'body', 'parameter_name' => 'company_name', 'inject' => 'company_name'],
-            ],
-        ],
-    ],
-
     /**
      * Whitelist of inject keys (labels for admin/docs).
      *
@@ -78,10 +22,12 @@ return [
         'fleet_supervisor' => 'Fleet supervisor',
         'company_name' => 'Company name',
         'project_name' => 'Project / customer name',
-        'hours' => 'Duty hours worked (filter date)',
+        'hours' => 'Hours (duty remaining or worked)',
         'orders' => 'Delivered orders (filter date)',
         'target' => 'Hours or orders target from filter',
         'alert_date' => 'Filter / reference date (formatted)',
+        'duty_date' => 'Duty date (formatted)',
+        'duty_time' => 'Duty start time',
         'notification_title' => 'Notification title',
         'notification_body' => 'Notification body',
         'cheque_number' => 'Cheque number',
@@ -117,5 +63,6 @@ return [
         'notification:cheques.due_soon' => 'Notification — Cheque due soon',
         'notification:cheques.overdue' => 'Notification — Cheque overdue',
         'notification:delete_request_pending' => 'Notification — Delete request pending',
+        'notification:riders.upcoming_duty' => 'Notification — Upcoming duty reminder',
     ],
 ];

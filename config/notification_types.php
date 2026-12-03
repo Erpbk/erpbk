@@ -62,5 +62,22 @@ return [
             ],
             'default_channels' => ['in_app', 'email'],
         ],
+        'riders.upcoming_duty' => [
+            'label' => 'Upcoming duty reminder',
+            'module' => 'riders',
+            'trigger' => 'scheduled',
+            'severity' => 'info',
+            'evaluator' => \App\Services\Notifications\Types\Riders\UpcomingDutyEvaluator::class,
+            'config_ui' => 'hours_before_projects',
+            'rider_direct' => true,
+            'default_config' => [
+                'hours_before' => 2,
+                'project_ids' => [],
+            ],
+            'default_recipient_config' => [
+                'strategies' => [],
+            ],
+            'default_channels' => [],
+        ],
     ],
 ];

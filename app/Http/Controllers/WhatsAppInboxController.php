@@ -262,7 +262,11 @@ class WhatsAppInboxController extends Controller
             ->whereKey($messageId)
             ->where('company_id', $companyId)
             ->firstOrFail();
-        abort_unless((int) $message->user_id === (int) $user->id, 403);
+        // Own messages, or shared unowned (null user_id) visible to all inbox users.
+        abort_unless(
+            $message->user_id === null || (int) $message->user_id === (int) $user->id,
+            403
+        );
 
         $message->loadMissing('connection');
         $result = $media->ensureCached($message);

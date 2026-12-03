@@ -15,7 +15,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('fixed-assets:post-depreciation')->dailyAt('00:30');
 
         $schedule->command('notifications:evaluate-scheduled')
-            ->dailyAt('07:00')
+            ->everyFiveMinutes()
             ->withoutOverlapping()
             ->name('notifications-evaluate-scheduled');
 

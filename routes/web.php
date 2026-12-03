@@ -178,6 +178,7 @@ Route::prefix('admin')->middleware(['web', 'admin.guard', 'admin.auth'])->name('
     Route::get('whatsapp-templates', [AdminWhatsAppTemplatesController::class, 'index'])->name('whatsapp-templates.index');
     Route::get('whatsapp-templates/create', [AdminWhatsAppTemplatesController::class, 'create'])->name('whatsapp-templates.create');
     Route::post('whatsapp-templates', [AdminWhatsAppTemplatesController::class, 'store'])->name('whatsapp-templates.store');
+    Route::post('whatsapp-templates/sync-meta', [AdminWhatsAppTemplatesController::class, 'syncFromMeta'])->name('whatsapp-templates.sync-meta');
     Route::put('whatsapp-templates/bindings', [AdminWhatsAppTemplatesController::class, 'updateBindings'])->name('whatsapp-templates.bindings.update');
     Route::get('whatsapp-templates/{whatsapp_template}/edit', [AdminWhatsAppTemplatesController::class, 'edit'])->name('whatsapp-templates.edit');
     Route::put('whatsapp-templates/{whatsapp_template}', [AdminWhatsAppTemplatesController::class, 'update'])->name('whatsapp-templates.update');

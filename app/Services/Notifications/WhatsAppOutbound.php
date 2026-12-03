@@ -44,7 +44,9 @@ class WhatsAppOutbound
         string $toPhone,
         WhatsAppSendContext $context,
         ?string $dedupeFingerprint = null,
-        ?Model $participant = null
+        ?Model $participant = null,
+        ?int $connectionId = null,
+        ?NotificationRule $rule = null
     ): void {
         $resolved = $this->bindings->resolve($triggerKey);
         if (! ($resolved['ready'] ?? false) || ! ($resolved['template'] instanceof WhatsAppTemplate)) {
@@ -60,6 +62,10 @@ class WhatsAppOutbound
 
         /** @var WhatsAppTemplate $template */
         $template = $resolved['template'];
+        $resolvedConnectionId = $connectionId;
+        if ($resolvedConnectionId === null || $resolvedConnectionId <= 0) {
+            $resolvedConnectionId = isset($resolved['connection_id']) ? (int) $resolved['connection_id'] : null;
+        }
         $this->send(
             companyId: $companyId,
             toPhone: $toPhone,
@@ -68,8 +74,8 @@ class WhatsAppOutbound
             templateName: $template->name,
             language: $template->language ?: 'en',
             bodyParams: [],
-            connectionId: $resolved['connection_id'] ?? null,
-            rule: null,
+            connectionId: $resolvedConnectionId,
+            rule: $rule,
             dedupeFingerprint: $dedupeFingerprint,
             catalogTemplate: $template,
             sendContext: $context,
@@ -221,19 +227,16 @@ class WhatsAppOutbound
             $dedupeFingerprint ?: (($templateName ?: $body).'|'.now()->toDateString()),
         ]));
 
-        $alreadySent = NotificationDelivery::query()
-            ->where('company_id', $companyId)
-            ->whereNull('user_notification_id')
-            ->where('to_phone', $to)
-            ->where('channel', CompanyNotificationChannels::CHANNEL_WHATSAPP)
-            ->where('status', NotificationDelivery::STATUS_SENT)
-            ->where('provider_response->dedupe_key', $dedupeKey)
-            ->exists();
-
-        if ($alreadySent) {
+        $skipReason = NotificationDelivery::outboundSkipReason(
+            $companyId,
+            CompanyNotificationChannels::CHANNEL_WHATSAPP,
+            $dedupeKey,
+            toPhone: $to
+        );
+        if ($skipReason !== null) {
             Log::info('notification.whatsapp_outbound_skipped', [
                 'company_id' => $companyId,
-                'reason' => 'duplicate',
+                'reason' => $skipReason,
                 'to' => $to,
             ]);
 

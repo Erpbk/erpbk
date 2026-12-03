@@ -22,13 +22,19 @@ class NotificationRuleService
         }
 
         $def = $this->registry->get($typeKey) ?? [];
+        $riderDirect = ! empty($def['rider_direct']);
         $entitled = CompanyNotificationChannels::enabledFor($companyId);
-        $defaultChannels = array_values(array_intersect(
-            $def['default_channels'] ?? ['in_app', 'email'],
-            $entitled
-        ));
-        if ($defaultChannels === []) {
-            $defaultChannels = $entitled !== [] ? $entitled : ['in_app'];
+        if ($riderDirect) {
+            // Rider-direct rules stay channel-off until the user opts in via toggles.
+            $defaultChannels = [];
+        } else {
+            $defaultChannels = array_values(array_intersect(
+                $def['default_channels'] ?? ['in_app', 'email'],
+                $entitled
+            ));
+            if ($defaultChannels === []) {
+                $defaultChannels = $entitled !== [] ? $entitled : ['in_app'];
+            }
         }
 
         return NotificationRule::query()->create([
@@ -78,11 +84,31 @@ class NotificationRuleService
             && array_key_exists('emails', $config)
             && ($strategies === ['explicit_users'] || $strategies === []);
 
+        $riderDirect = ! empty(($this->registry->get((string) $rule->type_key) ?? [])['rider_direct']);
+
         if ($alreadyNormalized) {
             $hasRecipients = RecipientBuckets::hasAnyRecipient($buckets);
-            if (! $hasRecipients && $rule->enabled) {
+            if (! $riderDirect && ! $hasRecipients && $rule->enabled) {
                 $rule->enabled = false;
                 $rule->save();
+            }
+
+            if ($riderDirect) {
+                $config = is_array($rule->config) ? $rule->config : [];
+                if (empty($config['channels_configured'])) {
+                    $dirty = false;
+                    if ((is_array($rule->channels) ? $rule->channels : []) !== []) {
+                        $rule->channels = [];
+                        $dirty = true;
+                    }
+                    if ($rule->enabled) {
+                        $rule->enabled = false;
+                        $dirty = true;
+                    }
+                    if ($dirty) {
+                        $rule->save();
+                    }
+                }
             }
 
             return $rule;
@@ -94,20 +120,22 @@ class NotificationRuleService
             $dirty = true;
         }
 
-        $implied = RecipientBuckets::impliedChannels($buckets);
-        $entitled = CompanyNotificationChannels::enabledFor((int) $rule->company_id);
-        $channels = array_values(array_intersect(
-            $implied !== [] ? $implied : (is_array($rule->channels) ? $rule->channels : []),
-            $entitled
-        ));
-        if ($channels !== [] && $rule->channels != $channels) {
-            $rule->channels = $channels;
-            $dirty = true;
-        }
+        if (! $riderDirect) {
+            $implied = RecipientBuckets::impliedChannels($buckets);
+            $entitled = CompanyNotificationChannels::enabledFor((int) $rule->company_id);
+            $channels = array_values(array_intersect(
+                $implied !== [] ? $implied : (is_array($rule->channels) ? $rule->channels : []),
+                $entitled
+            ));
+            if ($channels !== [] && $rule->channels != $channels) {
+                $rule->channels = $channels;
+                $dirty = true;
+            }
 
-        if (! RecipientBuckets::hasAnyRecipient($buckets) && $rule->enabled) {
-            $rule->enabled = false;
-            $dirty = true;
+            if (! RecipientBuckets::hasAnyRecipient($buckets) && $rule->enabled) {
+                $rule->enabled = false;
+                $dirty = true;
+            }
         }
 
         if ($dirty) {
@@ -144,15 +172,21 @@ class NotificationRuleService
     {
         $entitled = CompanyNotificationChannels::enabledFor((int) $rule->company_id);
 
+        $riderDirect = ! empty(($this->registry->get((string) $rule->type_key) ?? [])['rider_direct']);
+
         if (array_key_exists('recipient_config', $data) && is_array($data['recipient_config'])) {
             $buckets = RecipientBuckets::normalize($data['recipient_config']);
             $data['recipient_config'] = array_merge($buckets, [
                 'strategies' => ['explicit_users'],
             ]);
-            // Channels are derived from which panels have recipients.
-            $implied = RecipientBuckets::impliedChannels($buckets);
-            $data['channels'] = array_values(array_intersect($implied, $entitled));
-        } elseif (array_key_exists('channels', $data)) {
+            if (! $riderDirect) {
+                // Channels are derived from which panels have recipients.
+                $implied = RecipientBuckets::impliedChannels($buckets);
+                $data['channels'] = array_values(array_intersect($implied, $entitled));
+            }
+        }
+
+        if (array_key_exists('channels', $data)) {
             $data['channels'] = array_values(array_intersect($entitled, $data['channels'] ?? []));
         }
 

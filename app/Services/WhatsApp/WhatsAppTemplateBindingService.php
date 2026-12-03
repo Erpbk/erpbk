@@ -58,7 +58,7 @@ class WhatsAppTemplateBindingService
         }
 
         $bindings = WhatsAppTemplateBinding::query()
-            ->with(['template'])
+            ->with(['template.variables'])
             ->whereIn('trigger_key', $keys)
             ->get()
             ->keyBy('trigger_key');
@@ -81,11 +81,10 @@ class WhatsAppTemplateBindingService
                 continue;
             }
 
-            $injection = $injector->injectionFor($template->name, $template->language ?: 'en');
-            if ($injection === null) {
+            if (! $injector->hasMappedVariables($template)) {
                 $out[$key] = [
                     'ready' => false,
-                    'message' => "No injection config for bound template [{$template->name}].",
+                    'message' => "No inject mappings for bound template [{$template->name}]. Map variables in Admin → WhatsApp Templates.",
                     'binding' => $binding,
                     'template' => $template,
                 ];

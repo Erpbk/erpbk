@@ -7,7 +7,7 @@
         <div class="col-12">
             <div class="bg-gradient-primary p-4 rounded-3 shadow-sm">
                 <h3 class="text-white mb-0 fw-bold">{{ __('WhatsApp Templates') }}</h3>
-                <p class="text-white-50 mb-0">{{ __('Register Meta templates and bind them to notification / auto-send triggers. Variable injections live in config.') }}</p>
+                <p class="text-white-50 mb-0">{{ __('Register Meta templates, map inject keys, and bind them to notification / auto-send triggers.') }}</p>
             </div>
         </div>
     </div>
@@ -26,7 +26,21 @@
                     <a href="{{ route('admin.whatsapp-templates.index') }}" class="btn btn-{{ !request('status') ? 'primary' : 'outline-primary' }} btn-sm">{{ __('All') }}</a>
                     <a href="{{ route('admin.whatsapp-templates.index', ['status' => 'active']) }}" class="btn btn-{{ request('status') === 'active' ? 'success' : 'outline-success' }} btn-sm">{{ __('Active') }}</a>
                 </div>
-                <a href="{{ route('admin.whatsapp-templates.create') }}" class="btn btn-primary btn-sm">{{ __('Add Template') }}</a>
+                <div class="d-flex gap-2 flex-wrap align-items-center">
+                    @if(($syncConnections ?? collect())->isNotEmpty())
+                        <form method="POST" action="{{ route('admin.whatsapp-templates.sync-meta') }}" class="d-flex gap-2 align-items-center">
+                            @csrf
+                            <select name="connection_id" class="form-select form-select-sm no-select2" data-no-select2 required>
+                                <option value="">{{ __('Sync from Meta via…') }}</option>
+                                @foreach($syncConnections as $conn)
+                                    <option value="{{ $conn->id }}">{{ $conn->displayLabel() }}</option>
+                                @endforeach
+                            </select>
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">{{ __('Sync') }}</button>
+                        </form>
+                    @endif
+                    <a href="{{ route('admin.whatsapp-templates.create') }}" class="btn btn-primary btn-sm">{{ __('Add Template') }}</a>
+                </div>
             </div>
 
             <div class="table-responsive">
@@ -37,6 +51,7 @@
                             <th>{{ __('Meta name') }}</th>
                             <th>{{ __('Language') }}</th>
                             <th>{{ __('Params') }}</th>
+                            <th>{{ __('Variables') }}</th>
                             <th>{{ __('Status') }}</th>
                             <th>{{ __('Actions') }}</th>
                         </tr>
@@ -48,6 +63,7 @@
                                 <td><code>{{ $template->name }}</code></td>
                                 <td>{{ $template->language }}</td>
                                 <td>{{ $template->param_style === 'named' ? __('Named') : __('Positional') }}</td>
+                                <td>{{ (int) ($template->variables_count ?? 0) }}</td>
                                 <td>
                                     @if($template->isActive())
                                         <span class="badge bg-success">{{ __('Active') }}</span>
@@ -67,7 +83,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="text-center text-muted py-4">{{ __('No WhatsApp templates yet.') }}</td>
+                                <td colspan="7" class="text-center text-muted py-4">{{ __('No WhatsApp templates yet.') }}</td>
                             </tr>
                         @endforelse
                     </tbody>

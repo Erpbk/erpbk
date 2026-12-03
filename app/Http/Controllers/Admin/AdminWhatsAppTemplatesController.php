@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\WhatsAppConnection;
 use App\Models\WhatsAppTemplate;
+use App\Models\WhatsAppTemplateVariable;
 use App\Services\WhatsApp\WhatsAppTemplateBindingService;
+use App\Services\WhatsApp\WhatsAppTemplateCatalogSyncService;
 use App\Services\WhatsApp\WhatsAppTemplateInjector;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +23,7 @@ class AdminWhatsAppTemplatesController extends Controller
 
     public function index(Request $request)
     {
-        $query = WhatsAppTemplate::query()->orderBy('name')->orderBy('language');
+        $query = WhatsAppTemplate::query()->withCount('variables')->orderBy('name')->orderBy('language');
 
         if ($request->filled('status')) {
             $query->where('status', $request->input('status'));
@@ -29,14 +31,20 @@ class AdminWhatsAppTemplatesController extends Controller
 
         $templates = $query->paginate(20)->withQueryString();
         $bindingRows = $this->bindings->listingForAdmin();
+        $syncConnections = WhatsAppConnection::query()
+            ->active()
+            ->whereNotNull('waba_id')
+            ->where('waba_id', '!=', '')
+            ->orderBy('label')
+            ->get();
 
-        return view('admin.whatsapp_templates.index', compact('templates', 'bindingRows'));
+        return view('admin.whatsapp_templates.index', compact('templates', 'bindingRows', 'syncConnections'));
     }
 
     public function create()
     {
         return view('admin.whatsapp_templates.create', [
-            'injectionHints' => $this->injectionHints(),
+            'injectKeys' => config('whatsapp_templates.inject_keys', []),
         ]);
     }
 
@@ -60,20 +68,16 @@ class AdminWhatsAppTemplatesController extends Controller
 
         return redirect()
             ->route('admin.whatsapp-templates.index')
-            ->with('success', __('WhatsApp template created. Add injection mapping in config/whatsapp_templates.php if needed.'));
+            ->with('success', __('WhatsApp template created. Map inject keys on the edit screen.'));
     }
 
     public function edit(WhatsAppTemplate $whatsapp_template)
     {
-        $injection = $this->injector->injectionFor(
-            $whatsapp_template->name,
-            $whatsapp_template->language ?: 'en'
-        );
+        $whatsapp_template->load('variables');
 
         return view('admin.whatsapp_templates.edit', [
             'template' => $whatsapp_template,
-            'injection' => $injection,
-            'injectionHints' => $this->injectionHints(),
+            'injectKeys' => config('whatsapp_templates.inject_keys', []),
             'bindingRows' => $this->bindings->listingForAdmin(),
             'numbers' => WhatsAppConnection::query()->active()->orderBy('label')->get(),
         ]);
@@ -82,23 +86,71 @@ class AdminWhatsAppTemplatesController extends Controller
     public function update(Request $request, WhatsAppTemplate $whatsapp_template)
     {
         $validated = $this->validateTemplate($request, $whatsapp_template);
+        $injectKeys = array_keys(config('whatsapp_templates.inject_keys', []));
+        $variables = $request->validate([
+            'variables' => 'nullable|array',
+            'variables.*.id' => ['nullable', 'integer'],
+            'variables.*.component' => ['required_with:variables', 'in:body,header,button'],
+            'variables.*.position' => ['required_with:variables', 'integer', 'min:1', 'max:20'],
+            'variables.*.parameter_name' => ['nullable', 'string', 'max:64'],
+            'variables.*.placeholder_key' => ['nullable', 'string', Rule::in(array_merge([''], $injectKeys))],
+        ])['variables'] ?? [];
 
         try {
-            $whatsapp_template->update([
-                'label' => $validated['label'] ?? null,
-                'name' => trim($validated['name']),
-                'language' => $validated['language'] ?: 'en',
-                'category' => $validated['category'] ?? null,
-                'param_style' => $validated['param_style'],
-                'status' => $validated['status'],
-                'body_preview' => $validated['body_preview'] ?? null,
-            ]);
+            DB::transaction(function () use ($whatsapp_template, $validated, $variables) {
+                $whatsapp_template->update([
+                    'label' => $validated['label'] ?? null,
+                    'name' => trim($validated['name']),
+                    'language' => $validated['language'] ?: 'en',
+                    'category' => $validated['category'] ?? null,
+                    'param_style' => $validated['param_style'],
+                    'status' => $validated['status'],
+                    'body_preview' => $validated['body_preview'] ?? null,
+                ]);
+
+                $keepIds = [];
+                foreach ($variables as $row) {
+                    if (! is_array($row)) {
+                        continue;
+                    }
+                    $id = isset($row['id']) ? (int) $row['id'] : 0;
+                    $payload = [
+                        'component' => (string) $row['component'],
+                        'position' => (int) $row['position'],
+                        'parameter_name' => trim((string) ($row['parameter_name'] ?? '')) ?: null,
+                        'placeholder_key' => trim((string) ($row['placeholder_key'] ?? '')) ?: null,
+                        'label' => trim((string) ($row['parameter_name'] ?? '')) ?: null,
+                        'is_required' => true,
+                    ];
+
+                    if ($id > 0) {
+                        $variable = WhatsAppTemplateVariable::query()
+                            ->where('whatsapp_template_id', $whatsapp_template->id)
+                            ->whereKey($id)
+                            ->first();
+                        if ($variable) {
+                            $variable->update($payload);
+                            $keepIds[] = $variable->id;
+                            continue;
+                        }
+                    }
+
+                    $created = $whatsapp_template->variables()->create($payload);
+                    $keepIds[] = $created->id;
+                }
+
+                $deleteQuery = $whatsapp_template->variables();
+                if ($keepIds !== []) {
+                    $deleteQuery->whereNotIn('id', $keepIds);
+                }
+                $deleteQuery->delete();
+            });
         } catch (\Throwable $e) {
             return back()->withInput()->with('error', 'Error: '.$e->getMessage());
         }
 
         return redirect()
-            ->route('admin.whatsapp-templates.index')
+            ->route('admin.whatsapp-templates.edit', $whatsapp_template)
             ->with('success', __('WhatsApp template updated successfully.'));
     }
 
@@ -150,6 +202,27 @@ class AdminWhatsAppTemplatesController extends Controller
             ->with('success', __('Template bindings saved.'));
     }
 
+    public function syncFromMeta(Request $request, WhatsAppTemplateCatalogSyncService $sync)
+    {
+        $validated = $request->validate([
+            'connection_id' => ['required', 'integer', Rule::exists('whatsapp_connections', 'id')],
+        ]);
+
+        $connection = WhatsAppConnection::query()->findOrFail((int) $validated['connection_id']);
+        $result = $sync->syncFromConnection($connection);
+        if (! ($result['ok'] ?? false)) {
+            return back()->with('error', $result['error'] ?? __('Meta template sync failed.'));
+        }
+
+        return back()->with(
+            'success',
+            __('Synced :count templates from Meta (:skipped skipped).', [
+                'count' => (int) ($result['synced'] ?? 0),
+                'skipped' => (int) ($result['skipped'] ?? 0),
+            ])
+        );
+    }
+
     private function validateTemplate(Request $request, ?WhatsAppTemplate $existing = null): array
     {
         $uniqueName = Rule::unique('whatsapp_templates', 'name')
@@ -169,25 +242,5 @@ class AdminWhatsAppTemplatesController extends Controller
         ], [
             'name.regex' => 'Template name must be lowercase letters, numbers, and underscores (Meta format).',
         ]);
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function injectionHints(): array
-    {
-        $out = [];
-        foreach (config('whatsapp_templates.injections', []) as $name => $row) {
-            if (! is_array($row)) {
-                continue;
-            }
-            $vars = collect($row['variables'] ?? [])
-                ->map(fn ($v) => is_array($v) ? (($v['parameter_name'] ?? '').'→'.($v['inject'] ?? '')) : '')
-                ->filter()
-                ->implode(', ');
-            $out[$name] = $vars;
-        }
-
-        return $out;
     }
 }

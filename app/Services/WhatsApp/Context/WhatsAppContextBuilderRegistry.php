@@ -65,40 +65,13 @@ class WhatsAppContextBuilderRegistry
             }
         }
 
-        foreach (config('whatsapp_templates.injections', []) as $templateName => $row) {
-            if (! is_array($row)) {
-                $errors[] = "injections.{$templateName} must be an array.";
+        foreach (config('whatsapp_templates.triggers', []) as $trigger => $_label) {
+            $trigger = trim((string) $trigger);
+            if ($trigger === '') {
                 continue;
             }
-            foreach (($row['variables'] ?? []) as $i => $var) {
-                if (! is_array($var)) {
-                    continue;
-                }
-                $inject = trim((string) ($var['inject'] ?? ''));
-                if ($inject === '' || ! in_array($inject, $injectKeys, true)) {
-                    $errors[] = "injections.{$templateName}.variables[{$i}] inject [{$inject}] is not in inject_keys.";
-                }
-            }
-            foreach (($row['trigger_keys'] ?? []) as $trigger) {
-                $trigger = trim((string) $trigger);
-                if ($trigger === '') {
-                    continue;
-                }
-                if ($this->forTrigger($trigger) === null) {
-                    $errors[] = "No context builder registered for trigger [{$trigger}] (template {$templateName}).";
-                } else {
-                    $builder = $this->forTrigger($trigger);
-                    $provides = $builder?->provides() ?? [];
-                    foreach (($row['variables'] ?? []) as $var) {
-                        if (! is_array($var)) {
-                            continue;
-                        }
-                        $inject = trim((string) ($var['inject'] ?? ''));
-                        if ($inject !== '' && ! in_array($inject, $provides, true)) {
-                            $errors[] = "Builder for [{$trigger}] does not provide inject [{$inject}] required by {$templateName}.";
-                        }
-                    }
-                }
+            if ($this->forTrigger($trigger) === null) {
+                $errors[] = "No context builder registered for trigger [{$trigger}].";
             }
         }
 

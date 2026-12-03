@@ -51,7 +51,13 @@
     transition: border-color .15s ease, opacity .15s ease;
   }
   .nr-rule:hover { border-color: rgba(105, 108, 255, 0.35); }
-  .nr-rule.is-disabled { opacity: 0.72; background: rgba(67, 89, 113, 0.03); }
+  /* Mute only the closed-card chrome — never haze the open form/fields/buttons. */
+  .nr-rule.is-disabled:not(.is-open) .nr-rule-head { opacity: 0.72; }
+  .nr-rule.is-disabled { background: rgba(67, 89, 113, 0.03); }
+  .nr-rule.is-open,
+  .nr-rule.is-open .nr-rule-body,
+  .nr-rule.is-open .nr-rule-actions,
+  .nr-rule.is-open .nr-footer { opacity: 1; }
   .nr-rule-head {
     display: flex;
     flex-wrap: wrap;
@@ -96,8 +102,17 @@
     font-weight: 600;
     letter-spacing: .04em;
     text-transform: uppercase;
-    color: #697a8d;
+    color: #384551;
     margin-bottom: 0.65rem;
+  }
+  .nr-rule-actions .form-check-label,
+  .nr-rule-body .form-check-label {
+    color: #212529;
+  }
+  .nr-rule-actions .form-check-input:disabled ~ .form-check-label,
+  .nr-rule-body .form-check-input:disabled ~ .form-check-label {
+    color: #212529;
+    opacity: 1;
   }
   .nr-chip-group { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .nr-chip { position: relative; margin: 0; }
@@ -295,11 +310,16 @@
                                 if (!$rule) { continue; }
                                 $config = is_array($rule->config) ? $rule->config : ($typeDef['default_config'] ?? []);
                                 $daysBefore = $config['days_before'] ?? [3];
+                                $configUi = (string) ($typeDef['config_ui'] ?? '');
+                                $hoursBefore = (int) ($config['hours_before'] ?? ($typeDef['default_config']['hours_before'] ?? 2));
+                                $ruleProjectIds = array_values(array_map('intval', $config['project_ids'] ?? []));
+                                $activeProjects = $activeProjects ?? collect();
                                 $remindOptions = is_array($typeDef['remind_options'] ?? null) ? $typeDef['remind_options'] : [];
                                 $remindIntervals = array_values(array_map('strval', $config['remind_intervals'] ?? ($typeDef['default_config']['remind_intervals'] ?? ['once'])));
                                 $displayBanner = !empty($config['display_banner']);
                                 $ruleStatuses = array_values(array_map('strval', $config['statuses'] ?? ($typeDef['default_config']['statuses'] ?? [])));
                                 $statusOptions = array_values(array_map('strval', $typeDef['status_options'] ?? []));
+                                $riderDirect = ! empty($typeDef['rider_direct']) || ! empty($typeDef['rider_direct_whatsapp']);
                                 $recipientConfig = \App\Services\Notifications\RecipientBuckets::normalize(
                                     is_array($rule->recipient_config) ? $rule->recipient_config : []
                                 );
@@ -323,6 +343,13 @@
                                 $waTriggerKey = 'notification:'.(string) $rule->type_key;
                                 $waBinding = $whatsappEntitled ? ($whatsappBindingsByTrigger[$waTriggerKey] ?? null) : null;
                                 $waTemplateBound = $whatsappEntitled && ! empty($waBinding['bound']);
+                                $ruleChannels = array_values(array_map('strval', is_array($rule->channels) ? $rule->channels : []));
+                                $whatsappChannelUsable = $whatsappEntitled && $waTemplateBound && $whatsappConnections->isNotEmpty();
+                                // Never on by default — only after the user has saved channel choices.
+                                $channelsConfigured = ! empty($config['channels_configured']);
+                                $channelEmailOn = $channelsConfigured && $emailEntitled && in_array('email', $ruleChannels, true);
+                                $channelWhatsappOn = $channelsConfigured && $whatsappChannelUsable && in_array('whatsapp', $ruleChannels, true);
+                                $riderDirectCanEnable = $emailEntitled || $whatsappEntitled;
                                 $trigger = $typeDef['trigger'] ?? 'event';
                                 $fromSummary = __('Not set');
                                 if ($emailEntitled) {
@@ -364,14 +391,27 @@
                                                     <span class="badge {{ $rule->enabled ? 'bg-label-success' : 'bg-label-secondary' }}" data-enabled-badge>
                                                         {{ $rule->enabled ? __('On') : __('Off') }}
                                                     </span>
-                                                    @if($displayBanner)
+                                                    @if(! $riderDirect && $displayBanner)
                                                         <span class="badge bg-label-info">
                                                             <i class="ti ti-marquee-2 me-1"></i>{{ __('Banner') }}
                                                         </span>
                                                     @endif
                                                 </div>
                                                 <div class="nr-summary">
-                                                    @if(($typeDef['trigger'] ?? '') === 'scheduled' && !empty($daysBefore))
+                                                    @if($configUi === 'hours_before_projects')
+                                                        <span class="badge bg-label-secondary">
+                                                            <i class="ti ti-clock me-1"></i>
+                                                            {{ __('Hours') }}: ≤ {{ $hoursBefore }}
+                                                        </span>
+                                                        <span class="badge bg-label-secondary">
+                                                            <i class="ti ti-building me-1"></i>
+                                                            @if($ruleProjectIds === [])
+                                                                {{ __('All projects') }}
+                                                            @else
+                                                                {{ count($ruleProjectIds) }} {{ __('projects') }}
+                                                            @endif
+                                                        </span>
+                                                    @elseif(($typeDef['trigger'] ?? '') === 'scheduled' && !empty($daysBefore))
                                                         <span class="badge bg-label-secondary">
                                                             <i class="ti ti-calendar-event me-1"></i>
                                                             {{ __('Days') }}:
@@ -391,51 +431,87 @@
                                                             <i class="ti ti-flag me-1"></i>{{ implode(', ', $ruleStatuses) }}
                                                         </span>
                                                     @endif
-                                                    @if($inAppCount)
-                                                        <span class="badge bg-label-info">
-                                                            <i class="ti ti-bell me-1"></i>{{ $inAppCount }}
-                                                        </span>
-                                                    @endif
-                                                    @if($emailCount)
-                                                        <span class="badge bg-label-warning">
-                                                            <i class="ti ti-mail me-1"></i>{{ $emailCount }}
-                                                        </span>
-                                                    @endif
-                                                    @if($whatsappCount)
-                                                        <span class="badge bg-label-success">
-                                                            <i class="ti ti-brand-whatsapp me-1"></i>{{ $whatsappCount }}
-                                                        </span>
-                                                    @endif
-                                                    @if($emailEntitled)
-                                                        <span class="badge bg-label-secondary text-truncate" style="max-width: 16rem;" title="{{ $fromSummary }}">
-                                                            <i class="ti ti-send me-1"></i>{{ $fromSummary }}
-                                                        </span>
+                                                    @if($riderDirect)
+                                                        @if($emailEntitled && $channelEmailOn)
+                                                            <span class="badge bg-label-warning"><i class="ti ti-mail me-1"></i>{{ __('Email') }}</span>
+                                                        @endif
+                                                        @if($whatsappEntitled && $channelWhatsappOn)
+                                                            <span class="badge bg-label-success"><i class="ti ti-brand-whatsapp me-1"></i>{{ __('WhatsApp') }}</span>
+                                                        @endif
+                                                    @else
+                                                        @if($inAppCount)
+                                                            <span class="badge bg-label-info">
+                                                                <i class="ti ti-bell me-1"></i>{{ $inAppCount }}
+                                                            </span>
+                                                        @endif
+                                                        @if($emailCount)
+                                                            <span class="badge bg-label-warning">
+                                                                <i class="ti ti-mail me-1"></i>{{ $emailCount }}
+                                                            </span>
+                                                        @endif
+                                                        @if($whatsappCount)
+                                                            <span class="badge bg-label-success">
+                                                                <i class="ti ti-brand-whatsapp me-1"></i>{{ $whatsappCount }}
+                                                            </span>
+                                                        @endif
+                                                        @if($emailEntitled)
+                                                            <span class="badge bg-label-secondary text-truncate" style="max-width: 16rem;" title="{{ $fromSummary }}">
+                                                                <i class="ti ti-send me-1"></i>{{ $fromSummary }}
+                                                            </span>
+                                                        @endif
                                                     @endif
                                                 </div>
                                             </div>
                                             <i class="ti ti-chevron-down ti-md nr-chevron"></i>
                                         </button>
                                         <div class="nr-rule-actions">
-                                            <div class="form-check form-switch mb-0">
-                                                <input class="form-check-input" type="checkbox" role="switch"
-                                                       id="banner_{{ $rule->id }}" name="display_banner" value="1"
-                                                       @checked($displayBanner)>
-                                                <label class="form-check-label" for="banner_{{ $rule->id }}">{{ __('Display Banner') }}</label>
-                                            </div>
+                                            @unless($riderDirect)
+                                                <div class="form-check form-switch mb-0">
+                                                    <input class="form-check-input" type="checkbox" role="switch"
+                                                           id="banner_{{ $rule->id }}" name="display_banner" value="1"
+                                                           @checked($displayBanner)>
+                                                    <label class="form-check-label" for="banner_{{ $rule->id }}">{{ __('Display Banner') }}</label>
+                                                </div>
+                                            @endunless
                                             <div class="form-check form-switch mb-0">
                                                 <input class="form-check-input" type="checkbox" role="switch"
                                                        id="enabled_{{ $rule->id }}" name="enabled" value="1"
-                                                       @checked($rule->enabled)
+                                                       @checked($rule->enabled && (! $riderDirect || $riderDirectCanEnable))
+                                                       @disabled($riderDirect && ! $riderDirectCanEnable)
                                                        data-rule-enable="{{ $rule->id }}">
                                                 <label class="form-check-label" for="enabled_{{ $rule->id }}">{{ __('Enabled') }}</label>
                                             </div>
                                         </div>
                                     </div>
+                                    @if($riderDirect && ! $riderDirectCanEnable)
+                                        <div class="px-3 pb-2">
+                                            <div class="nr-hint text-warning mb-0">{{ __('No Email or WhatsApp channel is available for this company, so this rule cannot be enabled.') }}</div>
+                                        </div>
+                                    @endif
 
                                     <div id="{{ $ruleCollapseId }}" class="collapse" data-rule-collapse>
                                     <div class="nr-rule-body">
                                         <div class="row g-4">
-                                            @if(($typeDef['trigger'] ?? '') === 'scheduled')
+                                            @if($configUi === 'hours_before_projects')
+                                                <div class="col-12 col-md-4">
+                                                    <div class="nr-section-title">{{ __('Notify when hours remaining ≤') }}</div>
+                                                    <input type="number" min="1" max="48" step="1" class="form-control"
+                                                           name="hours_before" id="hours_before_{{ $rule->id }}"
+                                                           value="{{ old('hours_before', $hoursBefore) }}">
+                                                    <div class="nr-hint">{{ __('Uses today’s first roster shift. Template hours = duty start minus now.') }}</div>
+                                                </div>
+                                                <div class="col-12 col-md-8">
+                                                    <div class="nr-section-title">{{ __('Projects') }}</div>
+                                                    <select class="form-select" name="project_ids[]" id="project_ids_{{ $rule->id }}" multiple size="6">
+                                                        @foreach($activeProjects as $project)
+                                                            <option value="{{ $project->id }}" @selected(in_array((int) $project->id, $ruleProjectIds, true))>
+                                                                {{ $project->name }}
+                                                            </option>
+                                                        @endforeach
+                                                    </select>
+                                                    <div class="nr-hint">{{ __('Leave empty to include all active projects that have riders.') }}</div>
+                                                </div>
+                                            @elseif(($typeDef['trigger'] ?? '') === 'scheduled')
                                                 <div class="col-12">
                                                     <div class="nr-section-title">{{ __('Remind before due') }}</div>
                                                     <div class="nr-chip-group">
@@ -491,132 +567,214 @@
                                                 </div>
                                             @endif
 
-                                            @if($emailEntitled)
-                                                <div class="col-12 col-lg-6">
-                                                    <div class="nr-section-title">{{ __('Send email from') }}</div>
-                                                    <select class="form-select" name="email_account_id" id="email_account_{{ $rule->id }}">
-                                                        <option value="" @selected($selectedAccountId === null)>
-                                                            {{ __('Select sender email…') }}
-                                                        </option>
-                                                        <option value="0" @selected($selectedAccountId === 0)>
-                                                            {{ __('System default') }}@if($defaultFromEmail) ({{ $defaultFromEmail }})@endif
-                                                        </option>
-                                                        @foreach($emailAccounts as $account)
-                                                            @php
-                                                                $accountName = trim((string) ($account->display_name ?? ''));
-                                                                $accountEmail = trim((string) ($account->email ?? ''));
-                                                                $accountLabel = $accountName !== ''
-                                                                    ? $accountName.' ('.$accountEmail.')'
-                                                                    : $accountEmail;
-                                                            @endphp
-                                                            <option value="{{ $account->id }}" @selected($selectedAccountId !== null && $selectedAccountId === (int) $account->id)>
-                                                                {{ $accountLabel }}
-                                                            </option>
-                                                        @endforeach
-                                                    </select>
-                                                    <div class="nr-hint">
-                                                        {{ __('Used for Email recipients. System default uses MAIL_FROM_ADDRESS.') }}
-                                                    </div>
-                                                </div>
-                                            @endif
-
-                                            @if($whatsappEntitled)
-                                                <div class="col-12 col-lg-6">
-                                                    <div class="nr-section-title">{{ __('WhatsApp number') }}</div>
-                                                    <select class="form-select" name="whatsapp_connection_id" id="whatsapp_connection_{{ $rule->id }}">
-                                                        <option value="" @selected($selectedWhatsAppConnectionId === null || $selectedWhatsAppConnectionId === 0)>
-                                                            {{ __('None — do not send WhatsApp') }}
-                                                        </option>
-                                                        @forelse($whatsappConnections as $waConnection)
-                                                            <option value="{{ $waConnection->id }}" @selected($selectedWhatsAppConnectionId !== null && $selectedWhatsAppConnectionId === (int) $waConnection->id)>
-                                                                {{ $waConnection->displayLabel() }}
-                                                            </option>
-                                                        @empty
-                                                            <option value="" disabled>{{ __('No WhatsApp numbers available') }}</option>
-                                                        @endforelse
-                                                    </select>
-                                                    <div class="nr-hint mt-1">
-                                                        {{ __('WhatsApp is sent only when a number is selected here.') }}
-                                                    </div>
-                                                </div>
-                                            @endif
-
-                                            <div class="col-12">
-                                                <div class="nr-section-title">{{ __('Recipients') }}</div>
-                                                <div class="nr-hint mb-2">
-                                                    {{ __('Pick users per channel. The same user can be selected on more than one card. At least one recipient is required to enable this rule.') }}
-                                                </div>
-                                                @php
-                                                    $recipientCol = collect([$inAppEntitled, $emailEntitled, $whatsappEntitled])->filter()->count() >= 3
-                                                        ? 'col-md-4'
-                                                        : 'col-md-6';
-                                                @endphp
-                                                <div class="row g-3" data-recipient-panels>
-                                                    @if($inAppEntitled)
-                                                        <div class="{{ $recipientCol }}">
-                                                            <div class="nr-panel">
-                                                                <div class="nr-panel-title"><i class="ti ti-bell"></i> {{ __('In-app') }}</div>
-                                                                <div class="nr-panel-desc">{{ __('Inbox alert') }}</div>
-                                                                @include('settings.notification_rules._user_picker', [
-                                                                    'ruleId' => $rule->id,
-                                                                    'panel' => 'in_app',
-                                                                    'inputName' => 'in_app_user_ids[]',
-                                                                    'moduleUsers' => $moduleUsers,
-                                                                    'selectedIds' => $inAppIds,
-                                                                ])
+                                            @if($riderDirect)
+                                                <div class="col-12">
+                                                    <div class="nr-section-title">{{ __('Delivery channels') }}</div>
+                                                    <div class="nr-hint mb-2">{{ __('Sent to each rider from roster data: WhatsApp uses company contact then personal contact; Email uses the rider email.') }}</div>
+                                                    <div class="d-flex flex-wrap gap-4 mb-3">
+                                                        @if($emailEntitled)
+                                                            <div class="form-check form-switch mb-0">
+                                                                <input class="form-check-input" type="checkbox" role="switch"
+                                                                       id="channel_email_{{ $rule->id }}" name="channel_email" value="1"
+                                                                       data-rider-channel-toggle="email"
+                                                                       data-rider-channel-target="email_fields_{{ $rule->id }}"
+                                                                       @checked($channelEmailOn)>
+                                                                <label class="form-check-label" for="channel_email_{{ $rule->id }}">{{ __('Enable Email') }}</label>
                                                             </div>
-                                                        </div>
-                                                    @endif
-
-                                                    @if($emailEntitled)
-                                                        <div class="{{ $recipientCol }}">
-                                                            <div class="nr-panel">
-                                                                <div class="nr-panel-title"><i class="ti ti-mail"></i> {{ __('Email') }}</div>
-                                                                <div class="nr-panel-desc">{{ __('Users and external addresses') }}</div>
-                                                                @include('settings.notification_rules._user_picker', [
-                                                                    'ruleId' => $rule->id,
-                                                                    'panel' => 'email',
-                                                                    'inputName' => 'email_user_ids[]',
-                                                                    'moduleUsers' => $moduleUsers,
-                                                                    'selectedIds' => $emailIds,
-                                                                ])
-                                                                <label class="form-label small mt-2 mb-1" for="emails_text_{{ $rule->id }}">{{ __('Extra emails') }}</label>
-                                                                <textarea class="form-control form-control-sm"
-                                                                          name="emails_text"
-                                                                          id="emails_text_{{ $rule->id }}"
-                                                                          rows="2"
-                                                                          placeholder="{{ __('one@example.com two@example.com') }}">{{ implode(' ', $externalEmails) }}</textarea>
-                                                                <div class="nr-hint">{{ __('Separate addresses with spaces only.') }}</div>
+                                                        @endif
+                                                        @if($whatsappEntitled)
+                                                            <div class="form-check form-switch mb-0">
+                                                                <input class="form-check-input" type="checkbox" role="switch"
+                                                                       id="channel_whatsapp_{{ $rule->id }}" name="channel_whatsapp" value="1"
+                                                                       data-rider-channel-toggle="whatsapp"
+                                                                       data-rider-channel-target="whatsapp_fields_{{ $rule->id }}"
+                                                                       @checked($channelWhatsappOn)
+                                                                       @disabled(! $whatsappChannelUsable)>
+                                                                <label class="form-check-label" for="channel_whatsapp_{{ $rule->id }}">{{ __('Enable WhatsApp') }}</label>
                                                             </div>
-                                                        </div>
+                                                        @endif
+                                                    </div>
+                                                    @if($whatsappEntitled && ! $waTemplateBound)
+                                                        <div class="nr-hint text-warning mb-2">{{ __('No WhatsApp template bound for this notification. Bind it under Admin → WhatsApp Templates.') }}</div>
                                                     @endif
+                                                    @if($whatsappEntitled && $whatsappConnections->isEmpty())
+                                                        <div class="nr-hint text-warning mb-2">{{ __('No WhatsApp numbers are available for this company.') }}</div>
+                                                    @endif
+                                                </div>
 
-                                                    @if($whatsappEntitled)
-                                                        <div class="{{ $recipientCol }}">
-                                                            <div class="nr-panel{{ $waTemplateBound ? '' : ' is-disabled' }}">
-                                                                <div class="nr-panel-title"><i class="ti ti-brand-whatsapp"></i> {{ __('WhatsApp') }}</div>
-                                                                @if($waTemplateBound)
-                                                                    <div class="nr-panel-desc">{{ __('Users with a phone number') }}</div>
+                                                @if($emailEntitled)
+                                                    <div class="col-12 col-lg-6" id="email_fields_{{ $rule->id }}" @style([ 'display: none' => ! $channelEmailOn ])>
+                                                        <div class="nr-section-title">{{ __('Send email from') }}</div>
+                                                        <select class="form-select" name="email_account_id" id="email_account_{{ $rule->id }}">
+                                                            <option value="" @selected($selectedAccountId === null)>
+                                                                {{ __('Select sender email…') }}
+                                                            </option>
+                                                            <option value="0" @selected($selectedAccountId === 0)>
+                                                                {{ __('System default') }}@if($defaultFromEmail) ({{ $defaultFromEmail }})@endif
+                                                            </option>
+                                                            @foreach($emailAccounts as $account)
+                                                                @php
+                                                                    $accountName = trim((string) ($account->display_name ?? ''));
+                                                                    $accountEmail = trim((string) ($account->email ?? ''));
+                                                                    $accountLabel = $accountName !== ''
+                                                                        ? $accountName.' ('.$accountEmail.')'
+                                                                        : $accountEmail;
+                                                                @endphp
+                                                                <option value="{{ $account->id }}" @selected($selectedAccountId !== null && $selectedAccountId === (int) $account->id)>
+                                                                    {{ $accountLabel }}
+                                                                </option>
+                                                            @endforeach
+                                                        </select>
+                                                    </div>
+                                                @endif
+
+                                                @if($whatsappEntitled)
+                                                    <div class="col-12 col-lg-6" id="whatsapp_fields_{{ $rule->id }}" @style([ 'display: none' => ! $channelWhatsappOn ])>
+                                                        <div class="nr-section-title">{{ __('WhatsApp number') }}</div>
+                                                        <select class="form-select" name="whatsapp_connection_id" id="whatsapp_connection_{{ $rule->id }}"
+                                                                @disabled($whatsappConnections->isEmpty() || ! $waTemplateBound)>
+                                                            <option value="" @selected($selectedWhatsAppConnectionId === null || $selectedWhatsAppConnectionId === 0)>
+                                                                {{ __('Select WhatsApp number…') }}
+                                                            </option>
+                                                            @forelse($whatsappConnections as $waConnection)
+                                                                <option value="{{ $waConnection->id }}" @selected($selectedWhatsAppConnectionId !== null && $selectedWhatsAppConnectionId === (int) $waConnection->id)>
+                                                                    {{ $waConnection->displayLabel() }}
+                                                                </option>
+                                                            @empty
+                                                                <option value="" disabled>{{ __('No WhatsApp numbers available') }}</option>
+                                                            @endforelse
+                                                        </select>
+                                                    </div>
+                                                @endif
+                                            @else
+                                                @if($emailEntitled)
+                                                    <div class="col-12 col-lg-6">
+                                                        <div class="nr-section-title">{{ __('Send email from') }}</div>
+                                                        <select class="form-select" name="email_account_id" id="email_account_{{ $rule->id }}">
+                                                            <option value="" @selected($selectedAccountId === null)>
+                                                                {{ __('Select sender email…') }}
+                                                            </option>
+                                                            <option value="0" @selected($selectedAccountId === 0)>
+                                                                {{ __('System default') }}@if($defaultFromEmail) ({{ $defaultFromEmail }})@endif
+                                                            </option>
+                                                            @foreach($emailAccounts as $account)
+                                                                @php
+                                                                    $accountName = trim((string) ($account->display_name ?? ''));
+                                                                    $accountEmail = trim((string) ($account->email ?? ''));
+                                                                    $accountLabel = $accountName !== ''
+                                                                        ? $accountName.' ('.$accountEmail.')'
+                                                                        : $accountEmail;
+                                                                @endphp
+                                                                <option value="{{ $account->id }}" @selected($selectedAccountId !== null && $selectedAccountId === (int) $account->id)>
+                                                                    {{ $accountLabel }}
+                                                                </option>
+                                                            @endforeach
+                                                        </select>
+                                                        <div class="nr-hint">
+                                                            {{ __('Used for Email recipients. System default uses MAIL_FROM_ADDRESS.') }}
+                                                        </div>
+                                                    </div>
+                                                @endif
+
+                                                @if($whatsappEntitled)
+                                                    <div class="col-12 col-lg-6">
+                                                        <div class="nr-section-title">{{ __('WhatsApp number') }}</div>
+                                                        <select class="form-select" name="whatsapp_connection_id" id="whatsapp_connection_{{ $rule->id }}"
+                                                                @disabled($whatsappConnections->isEmpty())>
+                                                            <option value="" @selected($selectedWhatsAppConnectionId === null || $selectedWhatsAppConnectionId === 0)>
+                                                                {{ __('None — do not send WhatsApp') }}
+                                                            </option>
+                                                            @forelse($whatsappConnections as $waConnection)
+                                                                <option value="{{ $waConnection->id }}" @selected($selectedWhatsAppConnectionId !== null && $selectedWhatsAppConnectionId === (int) $waConnection->id)>
+                                                                    {{ $waConnection->displayLabel() }}
+                                                                </option>
+                                                            @empty
+                                                                <option value="" disabled>{{ __('No WhatsApp numbers available') }}</option>
+                                                            @endforelse
+                                                        </select>
+                                                        <div class="nr-hint mt-1">
+                                                            {{ __('WhatsApp is sent only when a number is selected here.') }}
+                                                        </div>
+                                                    </div>
+                                                @endif
+
+                                                <div class="col-12">
+                                                    <div class="nr-section-title">{{ __('Recipients') }}</div>
+                                                    <div class="nr-hint mb-2">
+                                                        {{ __('Pick users per channel. The same user can be selected on more than one card. At least one recipient is required to enable this rule.') }}
+                                                    </div>
+                                                    @php
+                                                        $recipientCol = collect([$inAppEntitled, $emailEntitled, $whatsappEntitled])->filter()->count() >= 3
+                                                            ? 'col-md-4'
+                                                            : 'col-md-6';
+                                                    @endphp
+                                                    <div class="row g-3" data-recipient-panels>
+                                                        @if($inAppEntitled)
+                                                            <div class="{{ $recipientCol }}">
+                                                                <div class="nr-panel">
+                                                                    <div class="nr-panel-title"><i class="ti ti-bell"></i> {{ __('In-app') }}</div>
+                                                                    <div class="nr-panel-desc">{{ __('Inbox alert') }}</div>
                                                                     @include('settings.notification_rules._user_picker', [
                                                                         'ruleId' => $rule->id,
-                                                                        'panel' => 'whatsapp',
-                                                                        'inputName' => 'whatsapp_user_ids[]',
+                                                                        'panel' => 'in_app',
+                                                                        'inputName' => 'in_app_user_ids[]',
                                                                         'moduleUsers' => $moduleUsers,
-                                                                        'selectedIds' => $whatsappIds,
+                                                                        'selectedIds' => $inAppIds,
                                                                     ])
-                                                                @else
-                                                                    <div class="nr-panel-blocked">
-                                                                        {{ __('No Whatsapp message set for this notification. Contact FleetValu Support') }}
-                                                                    </div>
-                                                                    @foreach($whatsappIds as $preservedWaUserId)
-                                                                        <input type="hidden" name="whatsapp_user_ids[]" value="{{ (int) $preservedWaUserId }}">
-                                                                    @endforeach
-                                                                @endif
+                                                                </div>
                                                             </div>
-                                                        </div>
-                                                    @endif
+                                                        @endif
+
+                                                        @if($emailEntitled)
+                                                            <div class="{{ $recipientCol }}">
+                                                                <div class="nr-panel">
+                                                                    <div class="nr-panel-title"><i class="ti ti-mail"></i> {{ __('Email') }}</div>
+                                                                    <div class="nr-panel-desc">{{ __('Users and external addresses') }}</div>
+                                                                    @include('settings.notification_rules._user_picker', [
+                                                                        'ruleId' => $rule->id,
+                                                                        'panel' => 'email',
+                                                                        'inputName' => 'email_user_ids[]',
+                                                                        'moduleUsers' => $moduleUsers,
+                                                                        'selectedIds' => $emailIds,
+                                                                    ])
+                                                                    <label class="form-label small mt-2 mb-1" for="emails_text_{{ $rule->id }}">{{ __('Extra emails') }}</label>
+                                                                    <textarea class="form-control form-control-sm"
+                                                                              name="emails_text"
+                                                                              id="emails_text_{{ $rule->id }}"
+                                                                              rows="2"
+                                                                              placeholder="{{ __('one@example.com two@example.com') }}">{{ implode(' ', $externalEmails) }}</textarea>
+                                                                    <div class="nr-hint">{{ __('Separate addresses with spaces only.') }}</div>
+                                                                </div>
+                                                            </div>
+                                                        @endif
+
+                                                        @if($whatsappEntitled)
+                                                            <div class="{{ $recipientCol }}">
+                                                                <div class="nr-panel{{ $waTemplateBound ? '' : ' is-disabled' }}">
+                                                                    <div class="nr-panel-title"><i class="ti ti-brand-whatsapp"></i> {{ __('WhatsApp') }}</div>
+                                                                    @if($waTemplateBound)
+                                                                        <div class="nr-panel-desc">{{ __('Users with a phone number') }}</div>
+                                                                        @include('settings.notification_rules._user_picker', [
+                                                                            'ruleId' => $rule->id,
+                                                                            'panel' => 'whatsapp',
+                                                                            'inputName' => 'whatsapp_user_ids[]',
+                                                                            'moduleUsers' => $moduleUsers,
+                                                                            'selectedIds' => $whatsappIds,
+                                                                        ])
+                                                                    @else
+                                                                        <div class="nr-panel-blocked">
+                                                                            {{ __('No Whatsapp message set for this notification. Contact FleetValu Support') }}
+                                                                        </div>
+                                                                        @foreach($whatsappIds as $preservedWaUserId)
+                                                                            <input type="hidden" name="whatsapp_user_ids[]" value="{{ (int) $preservedWaUserId }}">
+                                                                        @endforeach
+                                                                    @endif
+                                                                </div>
+                                                            </div>
+                                                        @endif
+                                                    </div>
                                                 </div>
-                                            </div>
+                                            @endif
                                         </div>
 
                                         <div class="nr-footer">
@@ -669,6 +827,22 @@
     });
   }
 
+  function initRiderChannelToggles(root) {
+    root.querySelectorAll('[data-rider-channel-toggle]').forEach(function (toggle) {
+      var targetId = toggle.getAttribute('data-rider-channel-target');
+      var panel = targetId ? document.getElementById(targetId) : null;
+      var sync = function () {
+        if (!panel) return;
+        panel.style.display = toggle.checked ? '' : 'none';
+        if (toggle.checked) {
+          refreshSelect2(panel);
+        }
+      };
+      toggle.addEventListener('change', sync);
+      sync();
+    });
+  }
+
   function refreshSelect2(scope) {
     if (typeof window.initSettingsSelect2 === 'function') {
       window.initSettingsSelect2(scope || document, true);
@@ -711,6 +885,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     initUserSearch(document);
     initEnableToggles(document);
+    initRiderChannelToggles(document);
     initRuleCollapse(document);
     initModuleTabs(document);
     // Open rule panels (and the active module tab) need a healthy Select2 pass.

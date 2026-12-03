@@ -304,8 +304,9 @@ class WhatsAppInboxService
 
         $messagesQuery = WhatsAppMessage::query()
             ->where('company_id', $companyId)
-            ->where('peer_phone', $peerPhone)
-            ->where('user_id', $user->id)
+            ->where('peer_phone', $peerPhone);
+        $this->applyInboxOwnerScope($messagesQuery, $user);
+        $messagesQuery
             // Incremental polls only need owner names for gap lines; skip morph/connection.
             ->with($afterId
                 ? ['user:id,name']
@@ -474,7 +475,7 @@ class WhatsAppInboxService
         $this->applyParticipantScope($query, $participantType, $participantId);
 
         if ($companyId !== null) {
-            $query->where('user_id', $user->id);
+            $this->applyInboxOwnerScope($query, $user);
         }
 
         return $query->update([
@@ -596,14 +597,10 @@ class WhatsAppInboxService
         foreach ($messages as $message) {
             $ownerId = $message->user_id ? (int) $message->user_id : null;
 
-            if ($ownerId === $viewerId) {
+            // Own messages + shared unowned (null user_id) are visible as bubbles.
+            if ($ownerId === $viewerId || $ownerId === null) {
                 $flushGap();
                 $items[] = $this->serializeBubble($message, false, $replyParents);
-                continue;
-            }
-
-            // Other user's messages → collapse into gap line (skip null/admin-only).
-            if ($ownerId === null) {
                 continue;
             }
 
@@ -771,9 +768,20 @@ class WhatsAppInboxService
 
     private function visiblePeersQuery(User $user, int $companyId): Builder
     {
-        return WhatsAppMessage::query()
-            ->where('company_id', $companyId)
-            ->where('user_id', $user->id);
+        $query = WhatsAppMessage::query()->where('company_id', $companyId);
+        $this->applyInboxOwnerScope($query, $user);
+
+        return $query;
+    }
+
+    /**
+     * Company inbox: own messages plus shared rows with no owner (null user_id).
+     */
+    private function applyInboxOwnerScope(Builder $query, User $user): Builder
+    {
+        return $query->where(function ($q) use ($user) {
+            $q->where('user_id', $user->id)->orWhereNull('user_id');
+        });
     }
 
     /**

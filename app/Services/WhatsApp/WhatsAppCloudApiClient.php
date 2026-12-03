@@ -462,6 +462,89 @@ class WhatsAppCloudApiClient
     }
 
     /**
+     * List message templates for a WABA.
+     *
+     * @return array{ok: bool, templates?: list<array<string, mixed>>, error?: string, status?: int, response?: array<string, mixed>}
+     */
+    public function listMessageTemplates(WhatsAppConnection $connection, ?string $wabaId = null): array
+    {
+        $auth = $this->authContext($connection);
+        if (! ($auth['ok'] ?? false)) {
+            return ['ok' => false, 'error' => (string) ($auth['error'] ?? 'Auth failed.')];
+        }
+
+        $wabaId = trim((string) ($wabaId ?: $connection->waba_id));
+        if ($wabaId === '') {
+            return ['ok' => false, 'error' => 'WhatsApp Business Account ID (waba_id) is missing on the connection.'];
+        }
+
+        $version = trim((string) config('whatsapp.graph_version', 'v21.0'));
+        $url = sprintf('https://graph.facebook.com/%s/%s/message_templates', $version, $wabaId);
+        $templates = [];
+        $after = null;
+
+        try {
+            do {
+                $query = [
+                    'fields' => 'name,language,status,category,components',
+                    'limit' => 100,
+                ];
+                if (is_string($after) && $after !== '') {
+                    $query['after'] = $after;
+                }
+
+                $response = Http::timeout(30)
+                    ->withToken($auth['token'])
+                    ->acceptJson()
+                    ->get($url, $query);
+
+                $json = $response->json();
+                if (! is_array($json)) {
+                    $json = ['raw' => $response->body()];
+                }
+
+                if (! $response->successful()) {
+                    $error = data_get($json, 'error.message')
+                        ?? data_get($json, 'error.error_user_msg')
+                        ?? ('Meta API error HTTP '.$response->status());
+
+                    return [
+                        'ok' => false,
+                        'error' => (string) $error,
+                        'status' => $response->status(),
+                        'response' => $json,
+                    ];
+                }
+
+                $data = is_array($json['data'] ?? null) ? $json['data'] : [];
+                foreach ($data as $row) {
+                    if (is_array($row)) {
+                        $templates[] = $row;
+                    }
+                }
+
+                $after = data_get($json, 'paging.cursors.after');
+                $after = is_string($after) ? $after : null;
+            } while ($after);
+
+            return [
+                'ok' => true,
+                'templates' => $templates,
+            ];
+        } catch (\Throwable $e) {
+            Log::error('whatsapp.list_templates_exception', [
+                'connection_id' => $connection->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return [
+                'ok' => false,
+                'error' => $e->getMessage(),
+            ];
+        }
+    }
+
+    /**
      * @throws RuntimeException
      */
     public function assertOk(array $result): array

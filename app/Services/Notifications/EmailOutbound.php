@@ -54,19 +54,16 @@ class EmailOutbound
             $dedupeFingerprint ?: ($title.'|'.now()->toDateString()),
         ]));
 
-        $alreadySent = NotificationDelivery::query()
-            ->where('company_id', $companyId)
-            ->whereNull('user_notification_id')
-            ->where('to_email', $toEmail)
-            ->where('channel', 'email')
-            ->where('status', NotificationDelivery::STATUS_SENT)
-            ->where('provider_response->dedupe_key', $dedupeKey)
-            ->exists();
-
-        if ($alreadySent) {
+        $skipReason = NotificationDelivery::outboundSkipReason(
+            $companyId,
+            'email',
+            $dedupeKey,
+            toEmail: $toEmail
+        );
+        if ($skipReason !== null) {
             Log::info('notification.email_outbound_skipped', [
                 'company_id' => $companyId,
-                'reason' => 'duplicate',
+                'reason' => $skipReason,
                 'to' => $toEmail,
             ]);
 

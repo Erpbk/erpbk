@@ -35,6 +35,29 @@ class WhatsAppMessageStore
             }
         }
 
+        $participant = $attributes['participant'] ?? null;
+        $participantType = null;
+        $participantId = null;
+        if ($participant instanceof Model) {
+            $participantType = $participant->getMorphClass();
+            $participantId = (int) $participant->getKey();
+        } elseif (! empty($attributes['participant_type']) && ! empty($attributes['participant_id'])) {
+            $participantType = (string) $attributes['participant_type'];
+            $participantId = (int) $attributes['participant_id'];
+        }
+
+        $userId = isset($attributes['user_id']) ? (int) $attributes['user_id'] : 0;
+        if ($userId <= 0 && isset($attributes['sent_by_user_id'])) {
+            $userId = (int) $attributes['sent_by_user_id'];
+        }
+        if ($userId <= 0) {
+            $userId = (int) ($this->latestOwnerUserIdForParticipant(
+                isset($attributes['company_id']) ? (int) $attributes['company_id'] : null,
+                $participantType,
+                $participantId
+            ) ?? 0);
+        }
+
         $message = new WhatsAppMessage();
         $message->forceFill([
             'company_id' => $attributes['company_id'] ?? null,
@@ -61,18 +84,17 @@ class WhatsAppMessageStore
             'source' => $attributes['source'] ?? null,
             'is_system' => (bool) ($attributes['is_system'] ?? false),
             'trigger_key' => $attributes['trigger_key'] ?? null,
-            'user_id' => $attributes['user_id'] ?? $attributes['sent_by_user_id'] ?? null,
+            'user_id' => $userId > 0 ? $userId : null,
             'participant_conflict' => $attributes['participant_conflict'] ?? null,
             'payload' => $attributes['payload'] ?? null,
             'occurred_at' => $now,
         ]);
 
-        $participant = $attributes['participant'] ?? null;
         if ($participant instanceof Model) {
             $message->participant()->associate($participant);
-        } elseif (! empty($attributes['participant_type']) && ! empty($attributes['participant_id'])) {
-            $message->participant_type = $attributes['participant_type'];
-            $message->participant_id = $attributes['participant_id'];
+        } elseif ($participantType && $participantId) {
+            $message->participant_type = $participantType;
+            $message->participant_id = $participantId;
         }
         // Do not inherit "latest on this phone" — same number can belong to
         // different participants over time (separate chat threads).
@@ -80,6 +102,33 @@ class WhatsAppMessageStore
         $message->save();
 
         return $message;
+    }
+
+    /**
+     * Latest non-null inbox owner for this participant thread (e.g. rider), if any.
+     */
+    public function latestOwnerUserIdForParticipant(
+        ?int $companyId,
+        ?string $participantType,
+        ?int $participantId
+    ): ?int {
+        $participantType = $participantType ? trim($participantType) : '';
+        $participantId = $participantId ? (int) $participantId : 0;
+        if ($participantType === '' || $participantId <= 0) {
+            return null;
+        }
+
+        $ownerId = WhatsAppMessage::withoutGlobalScope('company')
+            ->when($companyId && $companyId > 0, fn ($q) => $q->where('company_id', $companyId))
+            ->when(! $companyId || $companyId <= 0, fn ($q) => $q->whereNull('company_id'))
+            ->where('participant_type', $participantType)
+            ->where('participant_id', $participantId)
+            ->whereNotNull('user_id')
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('id')
+            ->value('user_id');
+
+        return $ownerId ? (int) $ownerId : null;
     }
 
     /**

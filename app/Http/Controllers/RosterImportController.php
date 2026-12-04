@@ -165,31 +165,74 @@ class RosterImportController extends Controller
             $base->where('error_type', $type);
         }
 
-        $rawTotal = (clone $base)->count();
+        $rawRows = (clone $base)->orderBy('row_number')->get([
+            'row_number',
+            'rider_id_raw',
+            'date_raw',
+            'error_type',
+            'message',
+        ]);
+        $rawTotal = $rawRows->count();
 
-        // One row per rider_id (+ error type): merge duplicate sheet rows.
-        // Alias must not collide with the real column (ONLY_FULL_GROUP_BY + ORDER BY).
-        $grouped = (clone $base)
-            ->selectRaw("
-                COALESCE(NULLIF(TRIM(rider_id_raw), ''), '(blank)') as rider_key,
-                error_type,
-                MIN(message) as message,
-                COUNT(*) as occurrences,
-                MIN(row_number) as first_row,
-                MAX(row_number) as last_row,
-                COUNT(DISTINCT NULLIF(TRIM(date_raw), '')) as date_count,
-                MIN(date_raw) as date_min,
-                MAX(date_raw) as date_max
-            ")
-            ->groupByRaw("COALESCE(NULLIF(TRIM(rider_id_raw), ''), '(blank)'), error_type")
-            ->get()
-            ->sortBy(fn ($row) => ((string) $row->rider_key).'|'.((string) $row->error_type))
-            ->values()
-            ->map(function ($row) {
-                $row->rider_id_raw = $row->rider_key;
+        // One row per rider_id (+ error type): merge duplicate sheet rows in PHP
+        // (avoids MariaDB quote / ONLY_FULL_GROUP_BY issues with selectRaw).
+        $groupedMap = [];
+        foreach ($rawRows as $row) {
+            $riderKey = trim((string) ($row->rider_id_raw ?? ''));
+            if ($riderKey === '') {
+                $riderKey = '(blank)';
+            }
+            $typeKey = (string) ($row->error_type ?? '');
+            $key = $riderKey."\0".$typeKey;
+            if (! isset($groupedMap[$key])) {
+                $groupedMap[$key] = (object) [
+                    'rider_id_raw' => $riderKey,
+                    'error_type' => $typeKey,
+                    'message' => (string) ($row->message ?? ''),
+                    'occurrences' => 0,
+                    'first_row' => $row->row_number,
+                    'last_row' => $row->row_number,
+                    'date_count' => 0,
+                    'date_min' => null,
+                    'date_max' => null,
+                    '_dates' => [],
+                ];
+            }
+            $g = $groupedMap[$key];
+            $g->occurrences++;
+            $rn = $row->row_number;
+            if ($rn !== null) {
+                if ($g->first_row === null || $rn < $g->first_row) {
+                    $g->first_row = $rn;
+                }
+                if ($g->last_row === null || $rn > $g->last_row) {
+                    $g->last_row = $rn;
+                }
+            }
+            $date = trim((string) ($row->date_raw ?? ''));
+            if ($date !== '') {
+                $g->_dates[$date] = true;
+                if ($g->date_min === null || $date < $g->date_min) {
+                    $g->date_min = $date;
+                }
+                if ($g->date_max === null || $date > $g->date_max) {
+                    $g->date_max = $date;
+                }
+            }
+            if ($g->message === '' && $row->message) {
+                $g->message = (string) $row->message;
+            }
+        }
 
-                return $row;
-            });
+        $grouped = collect($groupedMap)
+            ->map(function ($g) {
+                $g->date_count = count($g->_dates);
+                unset($g->_dates);
+
+                return $g;
+            })
+            ->sortBy(fn ($row) => ((string) $row->rider_id_raw).'|'.((string) $row->error_type))
+            ->values();
 
         $uniqueRiders = $grouped->pluck('rider_id_raw')->unique()->count();
         $page = max(1, (int) $request->get('page', 1));
@@ -228,20 +271,66 @@ class RosterImportController extends Controller
             $q->where('error_type', $type);
         }
 
-        $rows = $q
-            ->selectRaw("
-                COALESCE(NULLIF(TRIM(rider_id_raw), ''), '(blank)') as rider_key,
-                error_type,
-                MIN(message) as message,
-                COUNT(*) as occurrences,
-                MIN(row_number) as first_row,
-                MAX(row_number) as last_row,
-                COUNT(DISTINCT NULLIF(TRIM(date_raw), '')) as date_count,
-                MIN(date_raw) as date_min,
-                MAX(date_raw) as date_max
-            ")
-            ->groupByRaw("COALESCE(NULLIF(TRIM(rider_id_raw), ''), '(blank)'), error_type")
-            ->get()
+        $rawRows = $q->orderBy('row_number')->get([
+            'row_number',
+            'rider_id_raw',
+            'date_raw',
+            'error_type',
+            'message',
+        ]);
+
+        $groupedMap = [];
+        foreach ($rawRows as $row) {
+            $riderKey = trim((string) ($row->rider_id_raw ?? ''));
+            if ($riderKey === '') {
+                $riderKey = '(blank)';
+            }
+            $typeKey = (string) ($row->error_type ?? '');
+            $key = $riderKey."\0".$typeKey;
+            if (! isset($groupedMap[$key])) {
+                $groupedMap[$key] = (object) [
+                    'rider_key' => $riderKey,
+                    'error_type' => $typeKey,
+                    'message' => (string) ($row->message ?? ''),
+                    'occurrences' => 0,
+                    'first_row' => $row->row_number,
+                    'last_row' => $row->row_number,
+                    'date_count' => 0,
+                    'date_min' => null,
+                    'date_max' => null,
+                    '_dates' => [],
+                ];
+            }
+            $g = $groupedMap[$key];
+            $g->occurrences++;
+            $rn = $row->row_number;
+            if ($rn !== null) {
+                if ($g->first_row === null || $rn < $g->first_row) {
+                    $g->first_row = $rn;
+                }
+                if ($g->last_row === null || $rn > $g->last_row) {
+                    $g->last_row = $rn;
+                }
+            }
+            $date = trim((string) ($row->date_raw ?? ''));
+            if ($date !== '') {
+                $g->_dates[$date] = true;
+                if ($g->date_min === null || $date < $g->date_min) {
+                    $g->date_min = $date;
+                }
+                if ($g->date_max === null || $date > $g->date_max) {
+                    $g->date_max = $date;
+                }
+            }
+        }
+
+        $rows = collect($groupedMap)
+            ->map(function ($g) {
+                $g->date_count = count($g->_dates);
+                unset($g->_dates);
+
+                return $g;
+            })
             ->sortBy(fn ($row) => ((string) $row->rider_key).'|'.((string) $row->error_type))
             ->values();
 

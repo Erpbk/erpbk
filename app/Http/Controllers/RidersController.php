@@ -403,7 +403,7 @@ class RidersController extends AppBaseController
         'customer_id' => 'Project',
         'personal_contact' => 'Personal Contact',
         'company_contact' => 'Company Contact',
-        'designation' => 'Designation',
+        'designation' => 'Job',
         'recruiter_id' => 'Recruiter',
       ];
 
@@ -3083,7 +3083,7 @@ class RidersController extends AppBaseController
       if (empty($validated['designation']) || empty($validated['customer_id'])) {
         return response()->json([
           'success' => false,
-          'message' => 'Designation and project are required to activate the rider.',
+          'message' => 'Job and project are required to activate the rider.',
         ], 422);
       }
     }

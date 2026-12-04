@@ -1862,9 +1862,9 @@ $riderPrintMeta = [
           <button type="button" class="x" data-close-active-status aria-label="Close">×</button>
         </div>
         <div class="mb">
-          <p class="rider-status-confirm-copy">Select designation and project to set the rider Active.</p>
+          <p class="rider-status-confirm-copy">Select job and project to set the rider Active.</p>
           <div>
-            <label for="riderActiveDesignation" class="sect">Designation <span class="text-danger">*</span></label>
+            <label for="riderActiveDesignation" class="sect">Job <span class="text-danger">*</span></label>
             <select id="riderActiveDesignation" class="rider-status-confirm-select">
               <option value="">Select</option>
               @foreach(\App\Services\Rider\RiderEmploymentStatusService::ACTIVE_DESIGNATIONS as $desig)
@@ -2488,7 +2488,7 @@ $riderPrintMeta = [
         const designation = (document.getElementById('riderActiveDesignation') || {}).value || '';
         const customerId = (document.getElementById('riderActiveCustomerId') || {}).value || '';
         if (!designation || !customerId) {
-          showNotification('Please select designation and project', 'error');
+          showNotification('Please select job and project', 'error');
           return;
         }
         if (profileStatusRequestInFlight) return;

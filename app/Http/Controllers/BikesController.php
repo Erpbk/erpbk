@@ -655,26 +655,17 @@ class BikesController extends AppBaseController
             if ($rider) {
                 $prevRiderCustomerId = $rider->customer_id;
                 $customer_id = $request->customer_id;
-                // Determine new designation (copy from assignrider logic)
-                $designation = $rider->designation;
+                $designation = $this->resolveDesignationForBikeAssign($bikes, $request->input('designation'));
                 // Bike form field name is `emirates` (not `emirate_hub`)
                 $emirate_hub = $request->input('emirates');
-                if ($bikes->vehicle_type) {
-                    $vehicleModel = CompanyQuery::table('vehicle_models')->where('id', $bikes->vehicle_type)->first();
-                    $vehicleTypeName = $vehicleModel ? strtolower($vehicleModel->name) : '';
-                    if (strpos($vehicleTypeName, 'bike') !== false) {
-                        $designation = 'Rider';
-                    } elseif (strpos($vehicleTypeName, 'car') !== false || strpos($vehicleTypeName, 'van') !== false) {
-                        $designation = 'Driver';
-                    } elseif (strpos($vehicleTypeName, 'cyclist') !== false) {
-                        $designation = 'Cyclist';
-                    }
-                }
-                $rider->update([
+                $riderUpdate = [
                     'customer_id' => $customer_id,
-                    'designation' => $designation,
                     'emirate_hub' => $emirate_hub,
-                ]);
+                ];
+                if ($designation !== null && $designation !== '') {
+                    $riderUpdate['designation'] = $designation;
+                }
+                $rider->update($riderUpdate);
                 if ((string) $prevRiderCustomerId !== (string) $customer_id) {
                     RiderHistoryLogger::projectChange(
                         (int) $rider->id,
@@ -1150,6 +1141,21 @@ class BikesController extends AppBaseController
         return $data;
     }
 
+    /**
+     * Resolve rider job/designation for bike assign: prefer vehicle type mapping, then request value.
+     */
+    private function resolveDesignationForBikeAssign(Bikes $bike, mixed $requestDesignation = null): ?string
+    {
+        $fromVehicle = Riders::designationFromVehicleType($bike->vehicle_type ?? null);
+        if ($fromVehicle !== null && $fromVehicle !== '') {
+            return $fromVehicle;
+        }
+
+        $fromRequest = trim((string) ($requestDesignation ?? ''));
+
+        return $fromRequest !== '' ? $fromRequest : null;
+    }
+
     // assign bike to rider or company
     public function assign_rider(Request $request, $company_slug, $id)
     {
@@ -1311,7 +1317,7 @@ class BikesController extends AppBaseController
 
                 if ($assignType === 'rider') {
                     $rider = Riders::findOrFail($request->rider_id);
-                    $designation = $request->designation;
+                    $designation = $this->resolveDesignationForBikeAssign($bike, $request->input('designation'));
                     $riderBeforeAssign = RiderHistoryLogger::riderSnapshot($rider);
                     $prevRiderCustomerId = $rider->customer_id;
                     $historyMessage .= "*ID:* {$rider->rider_id}\n";
@@ -1333,7 +1339,9 @@ class BikesController extends AppBaseController
 
                 if ($assignType === 'rider') {
                     RiderEmploymentStatusService::applyFields($rider, RiderEmploymentStatusService::fieldsForBikeAssign());
-                    $rider->designation = $designation;
+                    if ($designation !== null && $designation !== '') {
+                        $rider->designation = $designation;
+                    }
                     $rider->customer_id = $customer_id;
                     $rider->emirate_hub = $bike->emirates;
                     $rider->save();

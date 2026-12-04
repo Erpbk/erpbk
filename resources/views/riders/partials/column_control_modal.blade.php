@@ -34,15 +34,19 @@ if ($resolvedModuleKey && class_exists(\App\Models\ModuleFieldCategoryAssignment
                 if ($resolvedModuleKey === 'riders_list' && in_array($columnKey, ['status', 'customer_id', 'company_contact', 'designation'], true)) {
                     $effectiveLabel = trim((string) ($assignment->display_label ?: $assignment->field_label ?: ''));
                     if ($effectiveLabel !== '') {
-                        $column['title'] = $columnKey === 'customer_id' && strcasecmp($effectiveLabel, 'Customer') === 0
-                            ? 'Project'
-                            : $effectiveLabel;
+                        if ($columnKey === 'customer_id' && strcasecmp($effectiveLabel, 'Customer') === 0) {
+                            $column['title'] = 'Project';
+                        } elseif ($columnKey === 'designation' && strcasecmp($effectiveLabel, 'Designation') === 0) {
+                            $column['title'] = 'Job';
+                        } else {
+                            $column['title'] = $effectiveLabel;
+                        }
                     } elseif ($columnKey === 'customer_id') {
                         $column['title'] = 'Project';
                     } elseif ($columnKey === 'company_contact') {
                         $column['title'] = 'Company Contact';
                     } elseif ($columnKey === 'designation') {
-                        $column['title'] = 'Designation';
+                        $column['title'] = 'Job';
                     }
                     return $column;
                 }
@@ -51,9 +55,15 @@ if ($resolvedModuleKey && class_exists(\App\Models\ModuleFieldCategoryAssignment
 
             $effectiveLabel = trim((string) ($assignment->display_label ?: $assignment->field_label ?: ''));
             if ($effectiveLabel !== '') {
-                $column['title'] = ($resolvedModuleKey === 'riders_list' && $columnKey === 'customer_id' && strcasecmp($effectiveLabel, 'Customer') === 0)
-                    ? 'Project'
-                    : $effectiveLabel;
+                if ($resolvedModuleKey === 'riders_list' && $columnKey === 'customer_id' && strcasecmp($effectiveLabel, 'Customer') === 0) {
+                    $column['title'] = 'Project';
+                } elseif ($resolvedModuleKey === 'riders_list' && $columnKey === 'designation' && strcasecmp($effectiveLabel, 'Designation') === 0) {
+                    $column['title'] = 'Job';
+                } else {
+                    $column['title'] = $effectiveLabel;
+                }
+            } elseif ($resolvedModuleKey === 'riders_list' && $columnKey === 'designation') {
+                $column['title'] = 'Job';
             }
 
             return $column;

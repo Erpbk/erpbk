@@ -122,8 +122,10 @@ $ajaxFragment = $ajaxFragment ?? false;
          @case('status')
          <td class="text-center">
             @include('riders._status_badges', [
-            'employmentStatus' => data_get($r, 'status'),
-            'optionText' => data_get($r, 'display_status'),
+            'current' => \App\Models\Riders::currentStatusDisplay(
+              data_get($r, 'status'),
+              data_get($r, 'display_status')
+            ),
             'rider' => $r,
             'statusDays' => data_get($r, 'employment_status_days'),
             'statusChangedAt' => data_get($r, 'last_employment_status_change_date'),

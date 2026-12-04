@@ -6,6 +6,7 @@ use App\Models\Customers;
 use App\Models\RiderActivities;
 use App\Models\Riders;
 use App\Models\liveactivities;
+use App\Services\Attendance\RiderRosterService;
 use App\Services\Module\TopBarListingService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -400,31 +401,50 @@ class RiderActivityInsightCardsService
         $referenceDate = $this->resolveLiveReferenceDate($request);
 
         $activeRiders = $this->activeRidersScoped($projectId, $supervisor !== '' ? $supervisor : null, $request);
+        $riderIds = $activeRiders->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+        $refYmd = $referenceDate->toDateString();
+        $dubaiNow = Carbon::now('Asia/Dubai');
+        $rowIsToday = $refYmd === $dubaiNow->toDateString();
+
         $liveRows = liveactivities::query()
-            ->whereDate('date', $referenceDate->toDateString())
-            ->whereIn('rider_id', $activeRiders->pluck('id'))
-            ->get(['rider_id', 'login_hr', 'delivered_orders', 'rejected_orders']);
+            ->whereDate('date', $refYmd)
+            ->whereIn('rider_id', $riderIds)
+            ->get();
 
-        $byRider = $liveRows->groupBy('rider_id')->map(function (Collection $rows) {
-            return (object) [
-                'rider_id' => (int) $rows->first()->rider_id,
-                'login_hr' => (float) $rows->sum('login_hr'),
-                'delivered_orders' => (int) $rows->sum('delivered_orders'),
-                'rejected_orders' => (int) $rows->sum('rejected_orders'),
-            ];
-        });
-
-        $present = $byRider->filter(fn ($row) => $row->login_hr > 0)->values();
-        $presentIds = $present->pluck('rider_id')->map(fn ($id) => (int) $id)->all();
-        $inLive = $byRider->keys()->map(fn ($id) => (int) $id)->all();
+        $liveByRider = $liveRows->keyBy(fn ($row) => (int) $row->rider_id);
+        $inLive = $liveByRider->keys()->map(fn ($id) => (int) $id)->all();
         $notInLive = $activeRiders->filter(fn ($r) => ! in_array((int) $r->id, $inLive, true));
-        // Absent = active riders with no hours today (zero-hour live rows + not in live data).
-        $absentIds = $activeRiders
-            ->pluck('id')
-            ->map(fn ($id) => (int) $id)
-            ->reject(fn ($id) => in_array($id, $presentIds, true))
-            ->values()
-            ->all();
+
+        $manual = app(LiveManualUpdateService::class);
+        $rosterService = app(RiderRosterService::class);
+        $riderProjectMap = [];
+        foreach ($activeRiders as $rider) {
+            $riderProjectMap[(int) $rider->id] = $rider->customer_id ? (int) $rider->customer_id : null;
+        }
+        $dutyByRider = $rosterService->todayDutyByRider($riderProjectMap, $referenceDate->copy()->startOfDay());
+        $rosterShiftsByRider = $manual->rosterShiftsForRiders(
+            $riderIds,
+            $riderProjectMap,
+            $referenceDate->copy()->startOfDay()
+        );
+
+        $presentIds = [];
+        $absentIds = [];
+        foreach ($activeRiders as $rider) {
+            $rid = (int) $rider->id;
+            $resolved = $manual->resolve(
+                $liveByRider->get($rid),
+                $dutyByRider[$rid] ?? ['value' => null, 'has_roster' => false, 'label' => '—'],
+                $rosterShiftsByRider[$rid] ?? [],
+                $dubaiNow,
+                $rowIsToday
+            );
+            if (! empty($resolved['counts_present'])) {
+                $presentIds[] = $rid;
+            } elseif (! empty($resolved['counts_absent'])) {
+                $absentIds[] = $rid;
+            }
+        }
 
         $cards = [
             $this->card(self::KEY_TOTAL, [
@@ -434,7 +454,7 @@ class RiderActivityInsightCardsService
                 'count' => $activeRiders->count(),
                 'criteria' => 'Active',
                 'meta' => $notInLive->count() . ' not in live data · ' . $scopeLabel,
-                'rider_ids' => $activeRiders->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
+                'rider_ids' => $riderIds,
                 'active' => $activeKey === self::KEY_TOTAL,
                 'action_label' => 'Show all active riders',
                 'demo_variant' => 'blue',
@@ -443,13 +463,13 @@ class RiderActivityInsightCardsService
                 'title' => 'Present today',
                 'icon' => 'ti ti-user-check',
                 'color' => 'green',
-                'count' => $present->count(),
-                'criteria' => 'Hours > 0',
+                'count' => count($presentIds),
+                'criteria' => 'Present / Online / Idle / Late',
                 'meta' => 'Project: ' . $scopeLabel,
                 'rider_ids' => $presentIds,
                 'active' => $activeKey === self::KEY_PRESENT,
                 'action_label' => 'Show present riders',
-                'reference_date' => $referenceDate->toDateString(),
+                'reference_date' => $refYmd,
                 'demo_variant' => 'green',
             ]),
             $this->card(self::KEY_LIVE_ABSENT, [
@@ -457,12 +477,12 @@ class RiderActivityInsightCardsService
                 'icon' => 'ti ti-user-off',
                 'color' => 'rose',
                 'count' => count($absentIds),
-                'criteria' => 'Hours = 0',
+                'criteria' => 'Absent / Offline incomplete',
                 'meta' => 'Project: ' . $scopeLabel,
                 'rider_ids' => $absentIds,
                 'active' => $activeKey === self::KEY_LIVE_ABSENT,
                 'action_label' => 'Show absent riders',
-                'reference_date' => $referenceDate->toDateString(),
+                'reference_date' => $refYmd,
                 'demo_variant' => 'rose',
             ]),
         ];

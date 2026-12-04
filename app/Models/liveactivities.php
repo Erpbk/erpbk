@@ -2,12 +2,28 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use App\Traits\LogsActivity;
 
 class liveactivities extends BaseModel
 {
     use LogsActivity;
+
+    public const MANUAL_COLUMNS = [
+        'shifts',
+        'shift_attendance',
+        'live_status',
+        'online_minutes',
+        'online_saved_at',
+        'went_offline_at',
+        'login_at',
+        'orders_manual',
+        'status_manual',
+        'area',
+        'alerts',
+        'note',
+        'manual_updated_by',
+        'manual_updated_at',
+    ];
 
     public $table = 'liveactivities';
 
@@ -22,8 +38,25 @@ class liveactivities extends BaseModel
         'rejected_orders',
         'rejected_orders_percentage',
         'login_hr',
+        'first_login_at',
+        'logout_at',
+        'sessions_json',
         'date',
-        'delivery_rating'
+        'delivery_rating',
+        'shifts',
+        'shift_attendance',
+        'live_status',
+        'online_minutes',
+        'online_saved_at',
+        'went_offline_at',
+        'login_at',
+        'orders_manual',
+        'status_manual',
+        'area',
+        'alerts',
+        'note',
+        'manual_updated_by',
+        'manual_updated_at',
     ];
 
     protected $casts = [
@@ -32,6 +65,16 @@ class liveactivities extends BaseModel
         'avg_time' => 'decimal:2',
         'rejected_orders_percentage' => 'decimal:2',
         'login_hr' => 'decimal:2',
+        'sessions_json' => 'array',
+        'shifts' => 'array',
+        'shift_attendance' => 'array',
+        'alerts' => 'array',
+        'online_minutes' => 'integer',
+        'orders_manual' => 'integer',
+        'online_saved_at' => 'datetime',
+        'login_at' => 'datetime',
+        'manual_updated_at' => 'datetime',
+        'manual_updated_by' => 'integer',
     ];
 
     public static array $rules = [
@@ -45,13 +88,30 @@ class liveactivities extends BaseModel
         'rejected_orders' => 'nullable',
         'rejected_orders_percentage' => 'nullable|numeric',
         'login_hr' => 'nullable|numeric',
+        'first_login_at' => 'nullable',
+        'logout_at' => 'nullable',
+        'sessions_json' => 'nullable',
         'date' => 'nullable',
         'created_at' => 'nullable',
-        'updated_at' => 'nullable'
+        'updated_at' => 'nullable',
     ];
 
     public function rider()
     {
         return $this->hasOne(Riders::class, 'id', 'rider_id');
+    }
+
+    public function hasManualUpdate(): bool
+    {
+        return $this->manual_updated_at !== null
+            || $this->live_status !== null
+            || $this->online_minutes !== null
+            || $this->orders_manual !== null
+            || $this->status_manual !== null
+            || $this->shifts !== null
+            || $this->shift_attendance !== null
+            || ($this->area !== null && $this->area !== '')
+            || (! empty($this->alerts))
+            || ($this->note !== null && $this->note !== '');
     }
 }

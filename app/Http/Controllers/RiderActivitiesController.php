@@ -9,8 +9,11 @@ use App\Imports\ImportRiderActivities;
 use App\Imports\ImportLiveActivities;
 use App\Models\Customers;
 use App\Models\RiderActivities;
+use App\Models\RiderShiftChange;
 use App\Models\liveactivities;
 use App\Models\Riders;
+use App\Services\RiderActivities\LiveAttendanceResolver;
+use App\Services\RiderActivities\LiveManualUpdateService;
 use Illuminate\Pagination\LengthAwarePaginator;
 use App\Services\RiderActivities\RiderActivityImportMappingService;
 use App\Services\RiderActivities\RiderActivityInsightCardsService;
@@ -37,8 +40,23 @@ class RiderActivitiesController extends AppBaseController
         $this->middleware('permission:riders_activities_edit')->only('edit', 'update');
         $this->middleware('permission:riders_activities_edit|riders_activities_create')->only('import', 'importErrors', 'importPage');
         $this->middleware('permission:riders_activities_delete')->only('destroy');
-        $this->middleware('permission:riders_live_activities_view')->only('liveactivities', 'liveimportactivities', 'liveImportPage', 'whatsappFilter', 'whatsappSend');
-        $this->middleware('permission:riders_live_activities_create')->only('liveimportactivities', 'liveimportErrors', 'liveImportPage');
+        $this->middleware('permission:riders_live_activities_view')->only(
+            'liveactivities',
+            'liveimportactivities',
+            'liveImportPage',
+            'whatsappFilter',
+            'whatsappSend',
+            'liveManualToday'
+        );
+        $this->middleware('permission:riders_live_activities_create')->only(
+            'liveimportactivities',
+            'liveimportErrors',
+            'liveImportPage',
+            'saveLiveShiftChange',
+            'resetLiveShiftChange',
+            'saveLiveManual',
+            'resetLiveManual'
+        );
         $this->middleware('permission:riders_activities_edit|riders_activities_create|riders_live_activities_create')->only('previewImport');
     }
 
@@ -1308,7 +1326,7 @@ class RiderActivitiesController extends AppBaseController
     }
     public function liveactivities(Request $request)
     {
-        // Default: only Active riders (bike_assignment_status=Active).
+        // Default: only Active bike assignment + employment-Active riders.
         if (! $request->exists('bike_assignment_status')) {
             $request->merge(['bike_assignment_status' => 'Active']);
         }
@@ -1321,7 +1339,10 @@ class RiderActivitiesController extends AppBaseController
             }])
             ->orderByDesc('date')
             ->orderByDesc('id');
-        $query->whereHas('rider');
+        // Match insight cards: hide employment Inactive / other non-Active statuses.
+        $query->whereHas('rider', function ($q) {
+            Riders::applyCurrentStatusFilter($q, 'Active');
+        });
         if ($request->filled('id')) {
             $rider = Riders::where('rider_id', trim((string) $request->id))->first();
             if ($rider) {
@@ -1516,6 +1537,7 @@ class RiderActivitiesController extends AppBaseController
         $filterChips = $this->buildActivityFilterChips($request, $projects, $riders, $insightCards, $topBarData);
 
         $rosterService = app(\App\Services\Attendance\RiderRosterService::class);
+        $manualService = app(LiveManualUpdateService::class);
         $pageItems = collect(method_exists($data, 'items') ? $data->items() : $data);
         $riderProjectMap = [];
         foreach ($pageItems as $row) {
@@ -1527,13 +1549,23 @@ class RiderActivitiesController extends AppBaseController
         }
         $rosterDutyByRider = $rosterService->todayDutyByRider($riderProjectMap);
         $dubaiNow = \Carbon\Carbon::now('Asia/Dubai');
+        $rosterShiftsByRider = $manualService->rosterShiftsForRiders(
+            array_keys($riderProjectMap),
+            $riderProjectMap,
+            $dubaiNow->copy()->startOfDay()
+        );
+        $canEditManual = auth()->user()?->can('riders_live_activities_create') ?? false;
         $liveImportPageUrl = route('rider.live_activities_import_page');
+        $liveManualService = $manualService;
 
         if ($request->ajax()) {
             $tableData = view('rider_live_activities.table', [
                 'data' => $data,
                 'totals' => $totals,
                 'rosterDutyByRider' => $rosterDutyByRider,
+                'rosterShiftsByRider' => $rosterShiftsByRider,
+                'liveManualService' => $liveManualService,
+                'canEditManual' => $canEditManual,
                 'dubaiNow' => $dubaiNow,
             ])->render();
             $paginationLinks = method_exists($data, 'links')
@@ -1575,10 +1607,310 @@ class RiderActivitiesController extends AppBaseController
             'alertsCount',
             'filterChips',
             'rosterDutyByRider',
+            'rosterShiftsByRider',
+            'liveManualService',
+            'canEditManual',
             'dubaiNow',
             'liveImportPageUrl'
         ), $topBarData));
     }
+
+    /**
+     * Resolve Live Activities manual-update rider from route {rider} (db id or person code).
+     * Always read route('rider') — do not trust positional args (company_slug comes first).
+     */
+    private function resolveLiveManualRider(Request $request): ?Riders
+    {
+        $raw = trim((string) $request->route('rider'));
+        if ($raw === '' || $raw === '__RIDER__') {
+            return null;
+        }
+
+        if (ctype_digit($raw)) {
+            $found = Riders::query()->find((int) $raw);
+            if ($found) {
+                return $found;
+            }
+        }
+
+        return Riders::query()->where('rider_id', $raw)->first();
+    }
+
+    /**
+     * GET rider + today Live Activities row + Roster shifts (read-only).
+     */
+    public function liveManualToday(Request $request, string $company_slug, LiveManualUpdateService $manual, $rider)
+    {
+        $riderModel = $this->resolveLiveManualRider($request);
+        if (! $riderModel) {
+            return response()->json(['message' => 'Rider not found.'], 404);
+        }
+
+        // Skip insight banner rebuild on open — that work is only needed after save/reset.
+        return response()->json($this->liveManualPayload($riderModel, $manual, $request, false));
+    }
+
+    /**
+     * Save manual Live Activities update. Never writes to roster.
+     */
+    public function saveLiveManual(Request $request, string $company_slug, LiveManualUpdateService $manual, $rider)
+    {
+        $riderModel = $this->resolveLiveManualRider($request);
+        if (! $riderModel) {
+            return response()->json(['message' => 'Rider not found.'], 404);
+        }
+
+        $validated = $request->validate([
+            'date' => 'required|date_format:Y-m-d',
+            'live_status' => 'nullable|in:online,offline',
+            'online_minutes' => 'nullable|integer|min:0|max:1440',
+            'online_time' => 'nullable|string|max:16',
+            'went_offline_at' => 'nullable|string|max:8',
+            'orders_manual' => 'nullable|integer|min:0',
+            'shifts' => 'nullable|array|max:4',
+            'shifts.*.start' => 'required_with:shifts|string',
+            'shifts.*.end' => 'required_with:shifts|string',
+            'shifts.*.zone' => 'nullable|string|max:191',
+            'shifts.*.attendance' => 'nullable|in:auto,yes,part,no',
+            'status_manual' => 'nullable|string|max:32',
+            'area' => 'nullable|string|max:191',
+            'alerts' => 'nullable|array',
+            'alerts.*' => 'string|max:255',
+            'note' => 'nullable|string|max:2000',
+        ]);
+
+        if (! array_key_exists('online_minutes', $validated) || $validated['online_minutes'] === null) {
+            $parsed = $manual->parseOnlineInput($validated['online_time'] ?? null);
+            if ($parsed !== null) {
+                $validated['online_minutes'] = $parsed;
+            }
+        }
+
+        try {
+            $manual->save($riderModel, $validated['date'], $validated, auth()->id());
+        } catch (\Illuminate\Validation\ValidationException $ve) {
+            return response()->json([
+                'message' => collect($ve->errors())->flatten()->first() ?: 'Validation failed.',
+                'errors' => $ve->errors(),
+            ], 422);
+        }
+
+        return response()->json($this->liveManualPayload($riderModel, $manual, $request));
+    }
+
+    /**
+     * Clear manual columns; keep imported + roster. Never writes to roster.
+     */
+    public function resetLiveManual(Request $request, string $company_slug, LiveManualUpdateService $manual, $rider)
+    {
+        $riderModel = $this->resolveLiveManualRider($request);
+        if (! $riderModel) {
+            return response()->json(['message' => 'Rider not found.'], 404);
+        }
+
+        $date = (string) $request->input('date', Carbon::now('Asia/Dubai')->toDateString());
+        $manual->reset($riderModel, $date);
+
+        return response()->json($this->liveManualPayload($riderModel, $manual, $request));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function liveManualPayload(Riders $rider, LiveManualUpdateService $manual, Request $request, bool $includeCounts = true): array
+    {
+        $dubaiNow = Carbon::now('Asia/Dubai');
+        $today = $dubaiNow->toDateString();
+        $rosterService = app(\App\Services\Attendance\RiderRosterService::class);
+        $projectMap = [(int) $rider->id => $rider->customer_id ? (int) $rider->customer_id : null];
+        $dutyMeta = $rosterService->todayDutyByRider($projectMap)[(int) $rider->id]
+            ?? ['value' => null, 'has_roster' => false, 'label' => '—'];
+        $rosterShifts = $manual->rosterShiftsForRiders([(int) $rider->id], $projectMap, $dubaiNow->copy()->startOfDay())[(int) $rider->id] ?? [];
+
+        $liveRow = liveactivities::query()
+            ->where('rider_id', (int) $rider->id)
+            ->whereDate('date', $today)
+            ->first();
+
+        $resolved = $manual->resolve($liveRow, $dutyMeta, $rosterShifts, $dubaiNow, true);
+
+        $payload = [
+            'rider_id' => (int) $rider->id,
+            'name' => $rider->name,
+            'date' => $today,
+            'resolved' => $resolved,
+            'duty_html' => $manual->dutyHtml($resolved),
+            'card_html' => $manual->cardHtml($resolved),
+            'counts' => null,
+        ];
+
+        if (! $includeCounts) {
+            return $payload;
+        }
+
+        $insightService = app(RiderActivityInsightCardsService::class);
+        // Bust request cache so counts refresh after save.
+        $request->attributes->remove('rider_live_insight_cards');
+        $insightCards = $insightService->liveCards($request);
+        $present = 0;
+        $absent = 0;
+        foreach ($insightCards as $card) {
+            if (($card['key'] ?? null) === RiderActivityInsightCardsService::KEY_PRESENT) {
+                $present = (int) ($card['count'] ?? 0);
+            }
+            if (($card['key'] ?? null) === RiderActivityInsightCardsService::KEY_LIVE_ABSENT) {
+                $absent = (int) ($card['count'] ?? 0);
+            }
+        }
+
+        $payload['counts'] = [
+            'present' => $present,
+            'absent' => $absent,
+            'insightBannerHtml' => view('rider_activities.partials.insight_cards', [
+                'insightCards' => $insightCards,
+                'demoMode' => 'live',
+                'projects' => collect(),
+            ])->render(),
+        ];
+
+        return $payload;
+    }
+
+    /**
+     * Save a today-only shift change for Live Activities. Never writes to roster.
+     */
+    public function saveLiveShiftChange(Request $request, LiveAttendanceResolver $resolver)
+    {
+        $validated = $request->validate([
+            'rider_id' => 'required|integer',
+            'date' => 'required|date_format:Y-m-d',
+            'roster_time' => 'nullable|string|max:32',
+            'status' => 'nullable|string|in:late,off,absent,accident,suspended,changed',
+            'new_time' => 'nullable|string|max:32',
+            'note' => 'nullable|string|max:2000',
+        ]);
+
+        $today = Carbon::now('Asia/Dubai')->toDateString();
+        if ($validated['date'] !== $today) {
+            return response()->json(['message' => 'Shift changes are only allowed for today.'], 422);
+        }
+
+        $rider = Riders::query()->find((int) $validated['rider_id']);
+        if (! $rider) {
+            return response()->json(['message' => 'Rider not found.'], 404);
+        }
+
+        $status = $validated['status'] ?: RiderShiftChange::STATUS_CHANGED;
+        $isBlock = in_array($status, RiderShiftChange::BLOCK_STATUSES, true);
+        $newTime = $isBlock ? null : ($validated['new_time'] ?? null);
+        if (! $isBlock && $newTime) {
+            $newTime = $resolver->normalizeDisplayTime($newTime);
+        }
+
+        $change = RiderShiftChange::query()->updateOrCreate(
+            [
+                'rider_id' => (int) $rider->id,
+                'date' => $today,
+            ],
+            [
+                'roster_time' => $validated['roster_time'] ?? null,
+                'new_time' => $newTime,
+                'status' => $status,
+                'note' => $validated['note'] ?? null,
+                'created_by' => auth()->id(),
+            ]
+        );
+
+        return response()->json($this->liveShiftChangePayload($rider, $change, $resolver, $request));
+    }
+
+    /**
+     * Reset today's shift change back to roster (delete override row). Never writes to roster.
+     */
+    public function resetLiveShiftChange(Request $request, LiveAttendanceResolver $resolver, int $rider, string $date)
+    {
+        $today = Carbon::now('Asia/Dubai')->toDateString();
+        if ($date !== $today) {
+            return response()->json(['message' => 'Shift changes are only allowed for today.'], 422);
+        }
+
+        $riderModel = Riders::query()->find($rider);
+        if (! $riderModel) {
+            return response()->json(['message' => 'Rider not found.'], 404);
+        }
+
+        RiderShiftChange::query()
+            ->where('rider_id', (int) $riderModel->id)
+            ->whereDate('date', $today)
+            ->delete();
+
+        return response()->json($this->liveShiftChangePayload($riderModel, null, $resolver, $request));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function liveShiftChangePayload(
+        Riders $rider,
+        ?RiderShiftChange $change,
+        LiveAttendanceResolver $resolver,
+        Request $request
+    ): array {
+        $dubaiNow = Carbon::now('Asia/Dubai');
+        $today = $dubaiNow->toDateString();
+        $rosterService = app(\App\Services\Attendance\RiderRosterService::class);
+        $dutyMap = $rosterService->todayDutyByRider([
+            (int) $rider->id => $rider->customer_id ? (int) $rider->customer_id : null,
+        ]);
+        $dutyMeta = $dutyMap[(int) $rider->id] ?? ['value' => null, 'has_roster' => false, 'label' => '—'];
+
+        $liveRow = liveactivities::query()
+            ->where('rider_id', (int) $rider->id)
+            ->whereDate('date', $today)
+            ->first();
+
+        $resolved = $resolver->resolve($liveRow, $dutyMeta, $change, $dubaiNow, true);
+
+        $insightService = app(RiderActivityInsightCardsService::class);
+        $insightCards = $insightService->liveCards($request);
+        $present = 0;
+        $absent = 0;
+        foreach ($insightCards as $card) {
+            if (($card['key'] ?? null) === RiderActivityInsightCardsService::KEY_PRESENT) {
+                $present = (int) ($card['count'] ?? 0);
+            }
+            if (($card['key'] ?? null) === RiderActivityInsightCardsService::KEY_LIVE_ABSENT) {
+                $absent = (int) ($card['count'] ?? 0);
+            }
+        }
+
+        $insightBannerHtml = view('rider_activities.partials.insight_cards', [
+            'insightCards' => $insightCards,
+            'demoMode' => 'live',
+            'projects' => collect(),
+        ])->render();
+
+        return [
+            'duty_html' => $resolver->dutyHtml($resolved),
+            'badge_html' => $resolver->badgeHtml($resolved),
+            'row' => [
+                'has_change' => $change ? '1' : '0',
+                'shift_status' => $change?->status ?? '',
+                'shift_note' => $change?->note ?? '',
+                'shift_time' => $change?->new_time ?? '',
+                'roster_label' => $resolved['roster_label'],
+                'login' => $resolved['login_display'],
+            ],
+            'counts' => [
+                'present' => $present,
+                'absent' => $absent,
+                'insightBannerHtml' => $insightBannerHtml,
+            ],
+            'present' => $present,
+            'absent' => $absent,
+        ];
+    }
+
     public function liveimportactivities(Request $request, RiderActivityImportMappingService $importMappingService)
     {
         $customers = Customers::query()
@@ -1752,11 +2084,14 @@ class RiderActivitiesController extends AppBaseController
             : 'Import is not configured for the selected project. Configure column mappings in Rider Activity Import Settings first.';
 
         try {
+            // Prefer extensions over mimes: Windows/XAMPP often reports .xlsx as
+            // application/zip or octet-stream, which fails Laravel's mimes rule.
             $request->validate([
-                'file' => 'required|file|mimes:csv,xlsx,xls|max:51200',
+                'file' => 'required|file|extensions:csv,xlsx,xls,xlsm|max:51200',
                 'customer_id' => 'required|integer|exists:customers,id',
             ], [
                 'file.required' => 'Please select a file to upload.',
+                'file.extensions' => 'The file must be a CSV or Excel document.',
                 'file.mimes' => 'The file must be a CSV or Excel document.',
                 'customer_id.required' => 'Please select a project for this import.',
             ]);
@@ -1831,9 +2166,16 @@ class RiderActivitiesController extends AppBaseController
             return $this->activityImportFailureResponse($request, $redirectRoute, $errorMessage, $summary);
         }
 
-        $message = "{$label} imported successfully. {$successCount} record(s) saved.";
-        if ($isLive && ! empty($missingRecords)) {
-            $message .= ' ' . count($missingRecords) . ' record(s) skipped due to missing riders. Check Missing Records list for details.';
+        if ($isLive) {
+            $updated = (int) ($summary['updated'] ?? 0);
+            $added = (int) ($summary['added'] ?? 0);
+            $removed = (int) ($summary['removed'] ?? 0);
+            $message = "Live Activities updated · {$updated} updated · {$added} added · {$removed} removed";
+            if (! empty($missingRecords)) {
+                $message .= '. ' . count($missingRecords) . ' record(s) skipped due to missing riders.';
+            }
+        } else {
+            $message = "{$label} imported successfully. {$successCount} record(s) saved.";
         }
 
         $redirectParams = [];

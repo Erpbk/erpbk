@@ -82,8 +82,15 @@
                          <li class="list-group-item">
                             <b>Date of Joining</b> <a class="float-right">@isset($result){{App\Helpers\CommonHelper::DateFormat($result['doj'])??'not-set'}}@endisset</a>
                          </li>
-                         <li class="list-group-item @if(@$result['status'] == 1) text-success @else text-danger @endif" >
-                            <b>Status</b> <a class="float-right">@isset($result){{App\Helpers\CommonHelper::RiderStatus($result['status'])??'not-set'}}@endisset</a>
+                         @php
+                         $formStatus = isset($result)
+                           ? \App\Models\Riders::currentStatusDisplay($result['status'] ?? null, $result['display_status'] ?? null)
+                           : ['label' => 'not-set'];
+                         $formStatusLower = strtolower((string) ($formStatus['label'] ?? ''));
+                         $formStatusActive = str_contains($formStatusLower, 'active') && ! str_contains($formStatusLower, 'inactive');
+                         @endphp
+                         <li class="list-group-item {{ $formStatusActive ? 'text-success' : 'text-danger' }}" >
+                            <b>Status</b> <a class="float-right">{{ $formStatus['label'] ?? 'not-set' }}</a>
                          </li>
 
                          <li class="list-group-item @if(@$result['job_status'] == 1) text-success @else text-danger @endif" >

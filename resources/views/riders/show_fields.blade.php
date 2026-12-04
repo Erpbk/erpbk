@@ -626,8 +626,7 @@
 <div class="col-md-4 border-right border-bottom" style="min-height: 45px;">
     <b>Status</b><br />
     @include('riders._status_badges', [
-        'employmentStatus' => $rider->status ?? null,
-        'optionText' => $rider->rider_status ?? null,
+        'current' => \App\Models\Riders::currentStatusDisplay($rider ?? null),
         'rider' => $rider ?? null,
         'wrapperClass' => 'align-items-start',
     ])

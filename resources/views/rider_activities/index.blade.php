@@ -57,7 +57,7 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
                     <option value="">Select</option>
                     @foreach($riders as $rider)
                     @php
-                    $riderStatusLabel = \App\Models\Riders::employmentStatusDisplay($rider->status ?? null)['label'] ?? 'Active';
+                    $riderStatusLabel = \App\Models\Riders::currentStatusDisplay($rider)['label'] ?? 'Active';
                     $isInactiveRider = (int) ($rider->status ?? 1) !== 1;
                     @endphp
                     <option value="{{ $rider->id }}" {{ (string) request('rider_id') === (string) $rider->id ? 'selected' : '' }}>
@@ -154,7 +154,7 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
                     <option value="" selected>Select</option>
                     @foreach($riders as $rider)
                     @php
-                    $riderStatusLabel = \App\Models\Riders::employmentStatusDisplay($rider->status ?? null)['label'] ?? 'Active';
+                    $riderStatusLabel = \App\Models\Riders::currentStatusDisplay($rider)['label'] ?? 'Active';
                     $isInactiveRider = (int) ($rider->status ?? 1) !== 1;
                     @endphp
                     <option value="{{ $rider->id }}" {{ request('rider_id') == $rider->id ? 'selected' : '' }}>

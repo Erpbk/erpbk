@@ -50,7 +50,7 @@
                     <span class="detail-value">{{ $rider->name }}</span>
                     <span class="detail-label">Rider Status:</span>
                     <span class="detail-value" @if(isset($rider->status) && in_array((int) $rider->status, [3,4,5], true)) style="color:red;" @endif>
-                        {{ isset($rider->status) ? \App\Helpers\General::RiderStatus($rider->status) : '—' }}
+                        {{ isset($rider) ? (\App\Models\Riders::currentStatusDisplay($rider)['label'] ?? '—') : '—' }}
                     </span>
                     <span class="detail-label">Mobile:</span>
                     <span class="detail-value">{{ $rider->personal_contact ?? $rider->company_contact ?? (@$rider->sim->number) ?? '—' }}</span>

@@ -2488,7 +2488,7 @@ $riderPrintMeta = [
         const designation = (document.getElementById('riderActiveDesignation') || {}).value || '';
         const customerId = (document.getElementById('riderActiveCustomerId') || {}).value || '';
         if (!designation || !customerId) {
-          showNotification('Please select job and project', 'error');
+          showNotification('Please select designation and project', 'error');
           return;
         }
         if (profileStatusRequestInFlight) return;

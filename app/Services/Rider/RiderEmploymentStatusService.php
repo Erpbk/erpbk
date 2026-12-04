@@ -110,8 +110,9 @@ class RiderEmploymentStatusService
 
     /**
      * Map bike-return warehouse action to status + display_status (+ clear card id).
+     * Does not clear customer_id or designation when setting inactive (status 3).
      *
-     * @return array{status: int, display_status: string, rider_status_option: null|string, clear_customer?: bool, clear_designation?: bool}
+     * @return array{status: int, display_status: string, rider_status_option: null|string}
      */
     public static function fieldsForBikeReturnWarehouse(string $warehouse): array
     {
@@ -124,8 +125,6 @@ class RiderEmploymentStatusService
                 'status' => self::STATUS_INACTIVE,
                 'display_status' => self::DISPLAY_VACATION,
                 'rider_status_option' => self::CARD_VACATION,
-                'clear_customer' => true,
-                'clear_designation' => true,
             ],
             'Absconded' => $base + [
                 'status' => self::STATUS_ABSCONDED,
@@ -135,14 +134,10 @@ class RiderEmploymentStatusService
                 'status' => self::STATUS_INACTIVE,
                 'display_status' => self::DISPLAY_ACCIDENT,
                 'rider_status_option' => self::CARD_ACCIDENT,
-                'clear_customer' => true,
-                'clear_designation' => true,
             ],
             'Return' => $base + [
                 'status' => self::STATUS_INACTIVE,
                 'display_status' => self::DISPLAY_INACTIVE,
-                'clear_customer' => true,
-                'clear_designation' => true,
             ],
             'Theft', 'Total Loss', 'Impound' => $base + [
                 'status' => self::STATUS_INACTIVE,
@@ -171,8 +166,6 @@ class RiderEmploymentStatusService
                     'status' => self::STATUS_INACTIVE,
                     'display_status' => self::DISPLAY_RETURN,
                     'rider_status_option' => null,
-                    'clear_customer' => true,
-                    'clear_designation' => true,
                 ],
                 'recovery' => true,
                 'previous_warehouse' => 'Absconded',
@@ -229,7 +222,9 @@ class RiderEmploymentStatusService
     }
 
     /**
-     * @return array{status: int, display_status: string, rider_status_option: string|null, clear_customer: bool, clear_designation: bool}|array{status: int, display_status: string, rider_status_option: string, customer_id: mixed, designation: string}
+     * Profile card status maps. Inactive paths (status 3) keep customer_id and designation.
+     *
+     * @return array{status: int, display_status: string, rider_status_option: string|null}|array{status: int, display_status: string, rider_status_option: string, customer_id: mixed, designation: string}
      */
     public static function fieldsForProfileCard(string $cardId, bool $turningOn, ?string $designation = null, mixed $customerId = null): array
     {
@@ -242,8 +237,6 @@ class RiderEmploymentStatusService
                 'status' => self::STATUS_INACTIVE,
                 'display_status' => self::DISPLAY_INACTIVE,
                 'rider_status_option' => null,
-                'clear_customer' => true,
-                'clear_designation' => true,
             ];
         }
 
@@ -252,36 +245,26 @@ class RiderEmploymentStatusService
                 'status' => self::STATUS_INACTIVE,
                 'display_status' => self::DISPLAY_VISA_CANCELED,
                 'rider_status_option' => self::CARD_CANCEL,
-                'clear_customer' => true,
-                'clear_designation' => true,
             ],
             self::CARD_LEARNER_LICENSE => [
                 'status' => self::STATUS_INACTIVE,
                 'display_status' => self::DISPLAY_LEARNER_LICENSE,
                 'rider_status_option' => self::CARD_LEARNER_LICENSE,
-                'clear_customer' => true,
-                'clear_designation' => true,
             ],
             self::CARD_TRAVEL_BAN => [
                 'status' => self::STATUS_INACTIVE,
                 'display_status' => self::DISPLAY_TRAVEL_BAN,
                 'rider_status_option' => self::CARD_TRAVEL_BAN,
-                'clear_customer' => true,
-                'clear_designation' => true,
             ],
             self::CARD_VACATION => [
                 'status' => self::STATUS_INACTIVE,
                 'display_status' => self::DISPLAY_VACATION,
                 'rider_status_option' => self::CARD_VACATION,
-                'clear_customer' => true,
-                'clear_designation' => true,
             ],
             self::CARD_ACCIDENT => [
                 'status' => self::STATUS_INACTIVE,
                 'display_status' => self::DISPLAY_ACCIDENT,
                 'rider_status_option' => self::CARD_ACCIDENT,
-                'clear_customer' => true,
-                'clear_designation' => true,
             ],
             self::CARD_ACTIVE => [
                 'status' => self::STATUS_ACTIVE,

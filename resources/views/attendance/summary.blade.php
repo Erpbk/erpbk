@@ -32,7 +32,7 @@
       if ($userType === 'rider') {
           return \App\Models\Riders::currentStatusDisplay(
               $user->status ?? null,
-              $user->rider_status ?? null
+              $user->display_status ?? null
           );
       }
       $st = strtolower(trim((string) ($user->status ?? 'active')));
@@ -471,8 +471,11 @@
               <td class="stc">
                 @if($userType === 'rider')
                   @include('riders._status_badges', [
-                    'employmentStatus' => data_get($user, 'status'),
-                    'optionText' => data_get($user, 'rider_status'),
+                    'current' => \App\Models\Riders::currentStatusDisplay(
+                      data_get($user, 'status'),
+                      data_get($user, 'display_status')
+                    ),
+                    'rider' => $user,
                     'statusDays' => data_get($user, 'employment_status_days'),
                     'statusChangedAt' => data_get($user, 'last_employment_status_change_date'),
                     'wrapperClass' => 'rl-status-wrap',

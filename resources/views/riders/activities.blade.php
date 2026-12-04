@@ -270,34 +270,12 @@
             <td> <a href="{{route('rider.activities',$r->rider_id)}}">{{ $rider->name }}</a> </td>
             <td>{{ $rider->fleet_supervisor }}</td>
             <td>{{ company_table('customers')->where('id', $rider->customer_id)->first()->name ?? '-' }}</td>
-            @php
-            $hasActiveBike = company_table('bikes')->where('rider_id', $rider->id)->where('warehouse', 'Active')->exists();
-            $isWalker = $rider->designation === 'Walker';
-            $employmentStatus = \App\Models\Riders::employmentStatusDisplay($rider->status ?? null);
-            $isEmploymentInactive = (int) ($rider->status ?? 1) !== 1;
-
-            if ($isEmploymentInactive) {
-            $statusText = $employmentStatus['label'];
-            $badgeClass = $employmentStatus['badge'];
-            } elseif ($isWalker) {
-            $statusText = 'Active';
-            $badgeClass = 'bg-label-success';
-            } else {
-            $statusText = $hasActiveBike ? 'Active' : 'Inactive';
-            $badgeClass = $hasActiveBike ? 'bg-label-success' : 'bg-label-danger';
-            }
-            $statusDaysInfo = \App\Models\Riders::resolveEmploymentStatusDays($rider);
-            $statusDaysTitle = !empty($statusDaysInfo['changed_at'])
-            ? 'Status changed on ' . \Carbon\Carbon::parse($statusDaysInfo['changed_at'])->format('d M Y')
-            : 'Days in current status';
-            @endphp
             <td class="text-center">
-              <div class="status-cell">
-                <span class="badge {{ $badgeClass }}">{{ $statusText }}</span>
-                @if($statusDaysInfo['days'] !== null)
-                <small class="text-muted" title="{{ $statusDaysTitle }}">{{ (int) $statusDaysInfo['days'] }} {{ (int) $statusDaysInfo['days'] === 1 ? 'day' : 'days' }}</small>
-                @endif
-              </div>
+              @include('riders._status_badges', [
+                'current' => \App\Models\Riders::currentStatusDisplay($rider->status ?? null, $rider->display_status ?? null),
+                'rider' => $rider,
+                'wrapperClass' => 'status-cell align-items-center',
+              ])
             </td>
             <td>{{ $r->delivered_orders }}</td>
             <td>{{ $r->login_hr }}</td>

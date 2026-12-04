@@ -51,7 +51,7 @@ class RiderInvoiceExport extends DefaultValueBinder implements FromCollection, W
             $billingMonth,
             $rider?->person_code ?? '',
             $riderLabel,
-            RiderInvoiceViewDataBuilder::riderStatusLabel($rider?->status),
+            RiderInvoiceViewDataBuilder::riderStatusLabel($rider),
             (string) ($invoice->descriptions ?? ''),
             $invoice->customer?->name ?? $rider?->customer?->name ?? '',
             number_format((float) $invoice->total_amount, 2, '.', ''),

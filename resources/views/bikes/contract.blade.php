@@ -48,7 +48,7 @@
       <table style="border-collapse:collapse;width:100%;" >
         <tr>
             <th style="padding:5px;">Rider Status:</th>
-            <td style="padding:5px;">{{App\Helpers\General::RiderStatus(@$contract->rider->status)}}</td>
+            <td style="padding:5px;">{{ isset($contract->rider) ? (\App\Models\Riders::currentStatusDisplay($contract->rider)['label'] ?? '—') : '—' }}</td>
             <th style="padding:5px 5px 5px 50px;">Supervisor:</th>
             <td style="padding:5px;">{{@$contract->rider->fleet_supervisor}}</td>
             <th style="padding:5px 5px 5px 150px;">Date:</th>

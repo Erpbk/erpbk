@@ -160,20 +160,10 @@ $nowMinutes = ((int) $dubaiNow->format('G')) * 60 + (int) $dubaiNow->format('i')
             @endif
          </td>
          @php
-         $hasActiveBike = $rider ? company_table('bikes')->where('rider_id', $rider->id)->where('warehouse', 'Active')->exists() : false;
-         $isWalker = $rider && $rider->designation === 'Walker';
-         $employmentStatus = $rider
-            ? \App\Models\Riders::employmentStatusDisplay($rider->status ?? null)
+         $statusDisplay = $rider
+            ? \App\Models\Riders::currentStatusDisplay($rider)
             : ['label' => 'Inactive', 'badge' => 'bg-label-secondary'];
-         $isEmploymentInactive = $rider && (int) ($rider->status ?? 1) !== 1;
-
-         if ($isEmploymentInactive) {
-           $statusText = $employmentStatus['label'];
-         } elseif ($isWalker) {
-           $statusText = 'Active';
-         } else {
-           $statusText = $hasActiveBike ? 'Active' : 'Inactive';
-         }
+         $statusText = $statusDisplay['label'] ?? 'Inactive';
          $statusClass = preg_replace('/\s+/', '', $statusText) ?: 'Inactive';
          $statusDaysInfo = $rider
             ? \App\Models\Riders::resolveEmploymentStatusDays($rider)

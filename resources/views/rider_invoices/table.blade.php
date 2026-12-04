@@ -25,7 +25,7 @@
       @php
          $rider = $r->rider;
          $riderStatus = $rider
-            ? \App\Models\Riders::employmentStatusDisplay($rider->status ?? null)
+            ? \App\Models\Riders::currentStatusDisplay($rider)
             : ['label' => '—', 'badge' => 'bg-label-secondary'];
          $paidAmount = (float) $r->paid_amount;
          $balance = (float) $r->balance;

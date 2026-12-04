@@ -269,7 +269,7 @@ text/x-generic show.blade.php ( HTML document, ASCII text, with very long lines 
                 <td style="border: 1px solid #000; padding: 4px 6px; font-weight: bold; background-color: #f0f0f0; width: 20%;">Rider No:</td>
                 <td style="border: 1px solid #000; padding: 4px 6px; width: 30%;">{{$riderInvoice->rider->id}}</td>
                 <td style="border: 1px solid #000; padding: 4px 6px; font-weight: bold; background-color: #f0f0f0; width: 20%;">Rider Status:</td>
-                <td style="border: 1px solid #000; padding: 4px 6px; width: 30%;" @if(in_array((int) ($riderInvoice->rider->status ?? 0), [3, 4, 5], true)) style="border: 1px solid #000; padding: 4px 6px; color:red;" @endif>{{ \App\Services\RiderInvoice\RiderInvoiceViewDataBuilder::riderStatusLabel($riderInvoice->rider->status ?? null) }}</td>
+                <td style="border: 1px solid #000; padding: 4px 6px; width: 30%;" @if(in_array((int) ($riderInvoice->rider->status ?? 0), [3, 4, 5], true)) style="border: 1px solid #000; padding: 4px 6px; color:red;" @endif>{{ \App\Services\RiderInvoice\RiderInvoiceViewDataBuilder::riderStatusLabel($riderInvoice->rider ?? null) }}</td>
             </tr>
             <tr>
                 <td style="border: 1px solid #000; padding: 4px 6px; font-weight: bold; background-color: #f0f0f0;">Rider ID:</td>

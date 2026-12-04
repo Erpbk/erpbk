@@ -63,7 +63,7 @@
                 @if($attendance->ref_type === 'rider')
                 <div class="mt-1">
                     @include('riders._status_badges', [
-                        'employmentStatus' => $user->status,
+                        'current' => \App\Models\Riders::currentStatusDisplay($user),
                         'rider' => $user,
                     ])
                 </div>

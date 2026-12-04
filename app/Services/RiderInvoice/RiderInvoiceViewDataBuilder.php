@@ -97,15 +97,21 @@ class RiderInvoiceViewDataBuilder
         return (string) $value;
     }
 
-    public static function riderStatusLabel(mixed $status): string
+    public static function riderStatusLabel(mixed $statusOrRider, ?string $displayStatus = null): string
     {
-        if ($status === null || $status === '') {
+        if ($statusOrRider instanceof \App\Models\Riders) {
+            $label = \App\Models\Riders::currentStatusDisplay($statusOrRider)['label'] ?? '';
+
+            return self::display($label !== '' ? $label : null, '—');
+        }
+
+        if ($statusOrRider === null || $statusOrRider === '') {
             return '—';
         }
 
-        $label = General::RiderStatus($status);
+        $label = \App\Models\Riders::currentStatusDisplay($statusOrRider, $displayStatus)['label'] ?? '';
 
-        return is_array($label) ? '—' : self::display($label, '—');
+        return self::display($label !== '' ? $label : null, '—');
     }
 
     public static function ledgerEntryLabel(string $referenceType): string
@@ -425,7 +431,7 @@ class RiderInvoiceViewDataBuilder
             'rider_balance_final' => $rider_balance_final,
             'items_total' => $items_total,
             'invoiceNumber' => General::inv_sch($riderInvoice->id, $riderInvoice->created_at),
-            'riderStatusLabel' => self::riderStatusLabel($riderInvoice->rider?->status),
+            'riderStatusLabel' => self::riderStatusLabel($riderInvoice->rider),
         ];
     }
 

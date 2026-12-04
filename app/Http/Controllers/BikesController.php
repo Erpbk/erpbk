@@ -997,7 +997,7 @@ class BikesController extends AppBaseController
                             : ('Bike return: '.$warehouseAction);
                         $statusHistoryLabel = $isRecovery
                             ? RiderEmploymentStatusService::DISPLAY_RETURN
-                            : $historyStatus;
+                            : (string) ($rider->display_status ?: $historyStatus);
                         $extraMeta = [
                             'warehouse_action' => $warehouseAction,
                             'bike_id' => $bike->id,
@@ -1338,7 +1338,7 @@ class BikesController extends AppBaseController
                 $riderHistoryNote = RiderHistoryLogger::assignModalRiderHistoryNote($request);
 
                 if ($assignType === 'rider') {
-                    RiderEmploymentStatusService::applyFields($rider, RiderEmploymentStatusService::fieldsForBikeAssign());
+                    RiderEmploymentStatusService::applyFields($rider, RiderEmploymentStatusService::fieldsForBikeAssign($rider));
                     if ($designation !== null && $designation !== '') {
                         $rider->designation = $designation;
                     }

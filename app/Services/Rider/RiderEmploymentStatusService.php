@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Canonical writer for riders.status + display_status + rider_status_option (profile card id).
+ *
+ * Travel Ban is a display_status overlay and is never stored in rider_status_option.
+ * Absconder and other employment cards are mutually exclusive primary options.
  */
 class RiderEmploymentStatusService
 {
@@ -24,6 +27,8 @@ class RiderEmploymentStatusService
 
     public const CARD_ACCIDENT = 'accident';
 
+    public const CARD_ABSCONDER = 'absconder';
+
     /** @var list<string> */
     public const PROFILE_CARD_IDS = [
         self::CARD_ACTIVE,
@@ -32,6 +37,18 @@ class RiderEmploymentStatusService
         self::CARD_TRAVEL_BAN,
         self::CARD_VACATION,
         self::CARD_ACCIDENT,
+        self::CARD_ABSCONDER,
+    ];
+
+    /** Primary (mutually exclusive) employment cards — excludes Travel Ban overlay. */
+    /** @var list<string> */
+    public const PRIMARY_CARD_IDS = [
+        self::CARD_ACTIVE,
+        self::CARD_CANCEL,
+        self::CARD_LEARNER_LICENSE,
+        self::CARD_VACATION,
+        self::CARD_ACCIDENT,
+        self::CARD_ABSCONDER,
     ];
 
     public const DISPLAY_ACTIVE = 'active';
@@ -108,6 +125,77 @@ class RiderEmploymentStatusService
         return $rider->fresh() ?? $rider;
     }
 
+    public static function isTravelBanOverlay(?string $displayStatus): bool
+    {
+        return strcasecmp(trim((string) ($displayStatus ?? '')), self::DISPLAY_TRAVEL_BAN) === 0;
+    }
+
+    public static function isTravelBanOverlayOn(Riders $rider): bool
+    {
+        return self::isTravelBanOverlay($rider->display_status ?? null);
+    }
+
+    /**
+     * Restore display_status from primary option, or infer from bike assignment.
+     */
+    public static function displayStatusForPrimaryOption(?string $option, Riders $rider): string
+    {
+        $option = trim((string) ($option ?? ''));
+        if ($option !== '' && in_array($option, self::PRIMARY_CARD_IDS, true)) {
+            return self::displayLabelForCardId($option);
+        }
+
+        return self::hasAssignedBike($rider) ? self::DISPLAY_ACTIVE : self::DISPLAY_INACTIVE;
+    }
+
+    /**
+     * Travel Ban ON/OFF — only touches display_status.
+     *
+     * @return array{display_status: string}
+     */
+    public static function fieldsForTravelBanToggle(bool $turningOn, Riders $rider): array
+    {
+        if ($turningOn) {
+            return [
+                'display_status' => self::DISPLAY_TRAVEL_BAN,
+            ];
+        }
+
+        return [
+            'display_status' => self::displayStatusForPrimaryOption(
+                $rider->rider_status_option ?? null,
+                $rider
+            ),
+        ];
+    }
+
+    /**
+     * Keep Travel Ban display when overlay is already on.
+     *
+     * @param  array<string, mixed>  $fields
+     * @return array<string, mixed>
+     */
+    public static function preserveTravelBanDisplay(array $fields, Riders $rider): array
+    {
+        if (self::isTravelBanOverlayOn($rider)) {
+            $fields['display_status'] = self::DISPLAY_TRAVEL_BAN;
+        }
+
+        return $fields;
+    }
+
+    /**
+     * Whether a profile card can be toggled (Travel Ban ignores bike lock).
+     */
+    public static function profileCardInteractive(Riders $rider, string $cardId): bool
+    {
+        if ($cardId === self::CARD_TRAVEL_BAN) {
+            return true;
+        }
+
+        return ! self::profileCardsLocked($rider);
+    }
+
     /**
      * Map bike-return warehouse action to status + display_status (+ clear card id).
      * Does not clear customer_id or designation when setting inactive (status 3).
@@ -126,9 +214,10 @@ class RiderEmploymentStatusService
                 'display_status' => self::DISPLAY_VACATION,
                 'rider_status_option' => self::CARD_VACATION,
             ],
-            'Absconded' => $base + [
+            'Absconded' => [
                 'status' => self::STATUS_ABSCONDED,
-                'display_status' => self::DISPLAY_ABSCONDED,
+                'display_status' => self::DISPLAY_ABSCONDER,
+                'rider_status_option' => self::CARD_ABSCONDER,
             ],
             'Accident' => [
                 'status' => self::STATUS_INACTIVE,
@@ -155,27 +244,31 @@ class RiderEmploymentStatusService
      *
      * @return array{fields: array<string, mixed>, recovery: bool, previous_warehouse: ?string}
      */
-    public static function resolveBikeReturnFields(string $warehouse, ?string $previousBikeWarehouse = null): array
+    public static function resolveBikeReturnFields(string $warehouse, ?string $previousBikeWarehouse = null, ?Riders $rider = null): array
     {
         $previous = trim((string) ($previousBikeWarehouse ?? ''));
         $isRecovery = $warehouse === 'Return' && strcasecmp($previous, 'Absconded') === 0;
 
         if ($isRecovery) {
-            return [
-                'fields' => [
-                    'status' => self::STATUS_INACTIVE,
-                    'display_status' => self::DISPLAY_RETURN,
-                    'rider_status_option' => null,
-                ],
-                'recovery' => true,
-                'previous_warehouse' => 'Absconded',
+            $fields = [
+                'status' => self::STATUS_INACTIVE,
+                'display_status' => self::DISPLAY_RETURN,
+                'rider_status_option' => null,
             ];
+        } else {
+            $fields = self::fieldsForBikeReturnWarehouse($warehouse);
+        }
+
+        if ($rider !== null) {
+            $fields = self::preserveTravelBanDisplay($fields, $rider);
         }
 
         return [
-            'fields' => self::fieldsForBikeReturnWarehouse($warehouse),
-            'recovery' => false,
-            'previous_warehouse' => $previous !== '' ? $previous : null,
+            'fields' => $fields,
+            'recovery' => $isRecovery,
+            'previous_warehouse' => $isRecovery
+                ? 'Absconded'
+                : ($previous !== '' ? $previous : null),
         ];
     }
 
@@ -186,7 +279,7 @@ class RiderEmploymentStatusService
      */
     public static function applyBikeReturnStatus(Riders $rider, string $warehouse, ?string $previousBikeWarehouse = null): array
     {
-        $resolved = self::resolveBikeReturnFields($warehouse, $previousBikeWarehouse);
+        $resolved = self::resolveBikeReturnFields($warehouse, $previousBikeWarehouse, $rider);
         $rider = self::applyAndSave($rider, $resolved['fields']);
 
         return [
@@ -199,13 +292,19 @@ class RiderEmploymentStatusService
     /**
      * @return array{status: int, display_status: string, rider_status_option: string}
      */
-    public static function fieldsForBikeAssign(): array
+    public static function fieldsForBikeAssign(?Riders $rider = null): array
     {
-        return [
+        $fields = [
             'status' => self::STATUS_ACTIVE,
             'display_status' => self::DISPLAY_ACTIVE,
             'rider_status_option' => self::CARD_ACTIVE,
         ];
+
+        if ($rider !== null) {
+            $fields = self::preserveTravelBanDisplay($fields, $rider);
+        }
+
+        return $fields;
     }
 
     public static function displayLabelForCardId(string $cardId): string
@@ -217,30 +316,46 @@ class RiderEmploymentStatusService
             self::CARD_TRAVEL_BAN => self::DISPLAY_TRAVEL_BAN,
             self::CARD_VACATION => self::DISPLAY_VACATION,
             self::CARD_ACCIDENT => self::DISPLAY_ACCIDENT,
+            self::CARD_ABSCONDER => self::DISPLAY_ABSCONDER,
             default => $cardId,
         };
     }
 
     /**
-     * Profile card status maps. Inactive paths (status 3) keep customer_id and designation.
+     * Profile card status maps. Travel Ban is overlay-only; primary inactive paths keep customer/designation.
      *
-     * @return array{status: int, display_status: string, rider_status_option: string|null}|array{status: int, display_status: string, rider_status_option: string, customer_id: mixed, designation: string}
+     * @return array<string, mixed>
      */
-    public static function fieldsForProfileCard(string $cardId, bool $turningOn, ?string $designation = null, mixed $customerId = null): array
-    {
+    public static function fieldsForProfileCard(
+        string $cardId,
+        bool $turningOn,
+        ?string $designation = null,
+        mixed $customerId = null,
+        ?Riders $rider = null
+    ): array {
         if (! in_array($cardId, self::PROFILE_CARD_IDS, true)) {
             throw new \InvalidArgumentException('Unknown profile card id: '.$cardId);
         }
 
+        if ($cardId === self::CARD_TRAVEL_BAN) {
+            if ($rider === null) {
+                throw new \InvalidArgumentException('Rider is required for Travel Ban toggle.');
+            }
+
+            return self::fieldsForTravelBanToggle($turningOn, $rider);
+        }
+
         if (! $turningOn) {
-            return [
+            $fields = [
                 'status' => self::STATUS_INACTIVE,
                 'display_status' => self::DISPLAY_INACTIVE,
                 'rider_status_option' => null,
             ];
+
+            return $rider !== null ? self::preserveTravelBanDisplay($fields, $rider) : $fields;
         }
 
-        return match ($cardId) {
+        $fields = match ($cardId) {
             self::CARD_CANCEL => [
                 'status' => self::STATUS_INACTIVE,
                 'display_status' => self::DISPLAY_VISA_CANCELED,
@@ -250,11 +365,6 @@ class RiderEmploymentStatusService
                 'status' => self::STATUS_INACTIVE,
                 'display_status' => self::DISPLAY_LEARNER_LICENSE,
                 'rider_status_option' => self::CARD_LEARNER_LICENSE,
-            ],
-            self::CARD_TRAVEL_BAN => [
-                'status' => self::STATUS_INACTIVE,
-                'display_status' => self::DISPLAY_TRAVEL_BAN,
-                'rider_status_option' => self::CARD_TRAVEL_BAN,
             ],
             self::CARD_VACATION => [
                 'status' => self::STATUS_INACTIVE,
@@ -266,6 +376,11 @@ class RiderEmploymentStatusService
                 'display_status' => self::DISPLAY_ACCIDENT,
                 'rider_status_option' => self::CARD_ACCIDENT,
             ],
+            self::CARD_ABSCONDER => [
+                'status' => self::STATUS_ABSCONDED,
+                'display_status' => self::DISPLAY_ABSCONDER,
+                'rider_status_option' => self::CARD_ABSCONDER,
+            ],
             self::CARD_ACTIVE => [
                 'status' => self::STATUS_ACTIVE,
                 'display_status' => self::DISPLAY_ACTIVE,
@@ -275,6 +390,8 @@ class RiderEmploymentStatusService
             ],
             default => throw new \InvalidArgumentException('Unknown profile card id: '.$cardId),
         };
+
+        return $rider !== null ? self::preserveTravelBanDisplay($fields, $rider) : $fields;
     }
 
     public static function hasAssignedBike(Riders $rider): bool
@@ -285,7 +402,7 @@ class RiderEmploymentStatusService
     }
 
     /**
-     * Profile employment cards are read-only while a bike is assigned.
+     * Primary employment cards are read-only while a bike is assigned (Travel Ban stays interactive).
      */
     public static function profileCardsLocked(Riders $rider): bool
     {
@@ -302,17 +419,21 @@ class RiderEmploymentStatusService
         $hasBike = self::hasAssignedBike($rider);
         $status = (int) ($rider->status ?? 0);
 
-        // Absconded with bike still linked: no cards.
+        // Absconded with bike still linked: Absconder (locked primary) + Travel Ban.
         if ($status === self::STATUS_ABSCONDED && $hasBike) {
-            return [];
+            return [
+                self::CARD_ABSCONDER,
+                self::CARD_TRAVEL_BAN,
+            ];
         }
 
-        // Active (with or without bike): Active, Cancel, Travel Ban, Vacation, Accident.
-        // With bike the cards render locked/read-only in the profile UI.
+        // Active (with or without bike): primary cards + Travel Ban.
+        // With bike the primary cards render locked/read-only; Travel Ban stays toggleable.
         if ($status === self::STATUS_ACTIVE) {
             return [
                 self::CARD_ACTIVE,
                 self::CARD_CANCEL,
+                self::CARD_ABSCONDER,
                 self::CARD_TRAVEL_BAN,
                 self::CARD_VACATION,
                 self::CARD_ACCIDENT,
@@ -325,13 +446,15 @@ class RiderEmploymentStatusService
                 self::CARD_ACTIVE,
                 self::CARD_CANCEL,
                 self::CARD_LEARNER_LICENSE,
+                self::CARD_ABSCONDER,
                 self::CARD_TRAVEL_BAN,
                 self::CARD_VACATION,
                 self::CARD_ACCIDENT,
             ];
         }
 
-        return [];
+        // Bike assigned but not active/absconded: still show Travel Ban.
+        return [self::CARD_TRAVEL_BAN];
     }
 
     /**

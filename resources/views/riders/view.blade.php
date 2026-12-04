@@ -1238,16 +1238,16 @@
     background: #f1f5f9;
   }
 
-  .entity-view-card #rider-status-cards.is-locked .rider-profile-status-card {
+  .entity-view-card #rider-status-cards.is-locked .rider-profile-status-card:not([data-card-id="travel_ban"]) {
     cursor: not-allowed;
   }
 
-  .entity-view-card #rider-status-cards.is-locked .rider-profile-status-card:not(.active) {
+  .entity-view-card #rider-status-cards.is-locked .rider-profile-status-card:not([data-card-id="travel_ban"]):not(.active) {
     opacity: 0.72;
     background: #f8fafc;
   }
 
-  .entity-view-card #rider-status-cards.is-locked .rider-profile-status-card .status-toggle {
+  .entity-view-card #rider-status-cards.is-locked .rider-profile-status-card:not([data-card-id="travel_ban"]) .status-toggle {
     pointer-events: none;
     opacity: 0.75;
   }
@@ -1607,10 +1607,17 @@ $riderPrintMeta = [
     if ($profileCardsLocked && $activeProfileCardId === '' && (int) ($result['status'] ?? ($profileStatusRider->status ?? 0)) === \App\Services\Rider\RiderEmploymentStatusService::STATUS_ACTIVE) {
     $activeProfileCardId = \App\Services\Rider\RiderEmploymentStatusService::CARD_ACTIVE;
     }
+    if ($activeProfileCardId === '' && (int) ($result['status'] ?? ($profileStatusRider->status ?? 0)) === \App\Services\Rider\RiderEmploymentStatusService::STATUS_ABSCONDED) {
+    $activeProfileCardId = \App\Services\Rider\RiderEmploymentStatusService::CARD_ABSCONDER;
+    }
+    $travelBanOn = \App\Services\Rider\RiderEmploymentStatusService::isTravelBanOverlay(
+    $result['display_status'] ?? ($profileStatusRider->display_status ?? null)
+    );
     $profileCardMeta = [
     \App\Services\Rider\RiderEmploymentStatusService::CARD_ACTIVE => ['title' => 'Active', 'subtitle' => 'Activate rider', 'icon' => 'ti ti-user-check'],
     \App\Services\Rider\RiderEmploymentStatusService::CARD_CANCEL => ['title' => 'Cancel', 'subtitle' => 'Visa canceled', 'icon' => 'ti ti-ban'],
     \App\Services\Rider\RiderEmploymentStatusService::CARD_LEARNER_LICENSE => ['title' => 'Learner License', 'subtitle' => 'Learning license', 'icon' => 'ti ti-certificate'],
+    \App\Services\Rider\RiderEmploymentStatusService::CARD_ABSCONDER => ['title' => 'Absconder', 'subtitle' => 'Rider absconded', 'icon' => 'ti ti-user-off'],
     \App\Services\Rider\RiderEmploymentStatusService::CARD_TRAVEL_BAN => ['title' => 'Travel Ban', 'subtitle' => 'Travel restricted', 'icon' => 'ti ti-plane-off'],
     \App\Services\Rider\RiderEmploymentStatusService::CARD_VACATION => ['title' => 'Vacation', 'subtitle' => 'On vacation', 'icon' => 'ti ti-beach'],
     \App\Services\Rider\RiderEmploymentStatusService::CARD_ACCIDENT => ['title' => 'Accident', 'subtitle' => 'Accident hold', 'icon' => 'ti ti-car-crash'],
@@ -1773,7 +1780,9 @@ $riderPrintMeta = [
               @foreach($visibleProfileCards as $cardId)
               @php
               $meta = $profileCardMeta[$cardId] ?? ['title' => $cardId, 'subtitle' => '', 'icon' => 'ti ti-flag'];
-              $isSelected = $activeProfileCardId === $cardId;
+              $isTravelBanCard = $cardId === \App\Services\Rider\RiderEmploymentStatusService::CARD_TRAVEL_BAN;
+              $isSelected = $isTravelBanCard ? $travelBanOn : ($activeProfileCardId === $cardId);
+              $cardLocked = $profileCardsLocked && ! $isTravelBanCard;
               @endphp
               <div class="status-card rider-profile-status-card {{ $isSelected ? 'active' : '' }}"
                 id="rider-status-card-{{ $cardId }}"
@@ -1794,7 +1803,7 @@ $riderPrintMeta = [
                       data-card-id="{{ $cardId }}"
                       data-rider-id="{{ $result['id'] ?? '' }}"
                       {{ $isSelected ? 'checked' : '' }}
-                      {{ $profileCardsLocked ? 'disabled' : '' }}>
+                      {{ $cardLocked ? 'disabled' : '' }}>
                     <label for="rider-profile-status-{{ $cardId }}-{{ $result['id'] ?? '' }}" class="toggle-switch">
                       <span class="toggle-slider"></span>
                     </label>
@@ -2373,20 +2382,35 @@ $riderPrintMeta = [
     let pendingActiveStatusCheckbox = null;
     const riderActiveStatusModalEl = document.getElementById('riderActiveStatusModal');
 
-    function syncProfileStatusCards(activeCardId) {
+    function syncProfileStatusCards(primaryCardId, travelBanOn) {
       const container = document.getElementById('rider-status-cards');
       if (!container) return;
+      const primary = primaryCardId || null;
+      const banOn = !!travelBanOn;
       container.querySelectorAll('.rider-profile-status-card').forEach((card) => {
         const cardId = card.getAttribute('data-card-id');
         const checkbox = card.querySelector('.rider-profile-status-checkbox');
         const subtitle = card.querySelector('.status-subtitle');
-        const isActive = activeCardId && cardId === activeCardId;
+        const isActive = cardId === 'travel_ban' ? banOn : (primary && cardId === primary);
         card.classList.toggle('active', !!isActive);
         if (checkbox) checkbox.checked = !!isActive;
         if (subtitle) {
           subtitle.textContent = isActive ? 'Assigned' : (subtitle.dataset.defaultSubtitle || subtitle.textContent);
         }
       });
+    }
+
+    function readProfileCardSelection() {
+      const container = document.getElementById('rider-status-cards');
+      let primary = null;
+      let travelBanOn = false;
+      if (!container) return { primary: null, travelBanOn: false };
+      container.querySelectorAll('.rider-profile-status-checkbox:checked').forEach((cb) => {
+        const id = cb.getAttribute('data-card-id');
+        if (id === 'travel_ban') travelBanOn = true;
+        else if (!primary) primary = id;
+      });
+      return { primary: primary, travelBanOn: travelBanOn };
     }
 
     function openActiveStatusModal(checkbox) {
@@ -2440,7 +2464,13 @@ $riderPrintMeta = [
         .then(async (response) => {
           const data = await response.json().catch(() => ({}));
           if (response.ok && data.success) {
-            syncProfileStatusCards(data.card_id || null);
+            const primaryId = data.primary_card_id != null
+              ? data.primary_card_id
+              : (data.rider_status_option || null);
+            const travelBanOn = typeof data.travel_ban_on === 'boolean'
+              ? data.travel_ban_on
+              : (String(data.display_status || '').toLowerCase() === 'travel ban');
+            syncProfileStatusCards(primaryId, travelBanOn);
             refreshRiderSidebarBadges(Object.assign({
               column: 'display_status',
               value: data.display_status
@@ -2518,12 +2548,14 @@ $riderPrintMeta = [
 
         e.preventDefault();
         e.stopPropagation();
-        if (statusCardsContainerForProfile.getAttribute('data-profile-cards-locked') === '1' || checkbox.disabled) {
+        const cardId = checkbox.getAttribute('data-card-id');
+        const isTravelBan = cardId === 'travel_ban';
+        const cardsLocked = statusCardsContainerForProfile.getAttribute('data-profile-cards-locked') === '1';
+        if (checkbox.disabled || (cardsLocked && !isTravelBan)) {
           return;
         }
         if (profileStatusRequestInFlight) return;
 
-        const cardId = checkbox.getAttribute('data-card-id');
         const turningOn = !checkbox.checked;
 
         if (turningOn && cardId === 'active') {
@@ -2533,15 +2565,10 @@ $riderPrintMeta = [
         }
 
         profileStatusRequestInFlight = true;
-        // Optimistic visual only after success; keep off/on until response
-        const previous = checkbox.checked;
+        const previousSelection = readProfileCardSelection();
         submitProfileStatusCard(checkbox, turningOn, {}).then((ok) => {
           if (!ok) {
-            checkbox.checked = previous;
-            syncProfileStatusCards(previous ? cardId : (
-              Array.from(statusCardsContainerForProfile.querySelectorAll('.rider-profile-status-checkbox:checked'))
-                .map((cb) => cb.getAttribute('data-card-id'))[0] || null
-            ));
+            syncProfileStatusCards(previousSelection.primary, previousSelection.travelBanOn);
           }
         }).finally(() => {
           profileStatusRequestInFlight = false;

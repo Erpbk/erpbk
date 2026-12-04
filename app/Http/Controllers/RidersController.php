@@ -3036,8 +3036,8 @@ class RidersController extends AppBaseController
   }
 
   /**
-   * Fixed profile status cards: Active / Cancel / Learner License / Travel Ban.
-   * Stores active card id in rider_status_option; labels in display_status.
+   * Fixed profile status cards: primary employment cards + Travel Ban overlay.
+   * Primary card id lives in rider_status_option; Travel Ban is display_status only.
    */
   public function setProfileStatusCard(Request $request, $company_slug, $id)
   {
@@ -3056,9 +3056,10 @@ class RidersController extends AppBaseController
 
     $cardId = $validated['card_id'];
     $turningOn = (bool) $validated['on'];
+    $isTravelBan = $cardId === RiderEmploymentStatusService::CARD_TRAVEL_BAN;
     $visible = RiderEmploymentStatusService::visibleCardIds($rider);
 
-    if (RiderEmploymentStatusService::profileCardsLocked($rider)) {
+    if (! RiderEmploymentStatusService::profileCardInteractive($rider, $cardId)) {
       return response()->json([
         'success' => false,
         'message' => 'Status cards are locked while a bike is assigned. Return the bike to change status.',
@@ -3095,17 +3096,24 @@ class RidersController extends AppBaseController
         $cardId,
         $turningOn,
         $validated['designation'] ?? null,
-        $validated['customer_id'] ?? null
+        $validated['customer_id'] ?? null,
+        $rider
       );
       RiderEmploymentStatusService::applyAndSave($rider, $fields);
       $rider->refresh();
 
-      $statusLabel = $turningOn
-        ? RiderEmploymentStatusService::displayLabelForCardId($cardId)
-        : RiderEmploymentStatusService::DISPLAY_INACTIVE;
-      $title = $turningOn
-        ? ('Status set: '.$statusLabel)
-        : 'Status cleared';
+      if ($isTravelBan) {
+        $title = $turningOn ? 'Travel Ban set' : 'Travel Ban cleared';
+        $message = $turningOn ? 'Travel Ban applied.' : 'Travel Ban cleared.';
+      } else {
+        $statusLabel = $turningOn
+          ? RiderEmploymentStatusService::displayLabelForCardId($cardId)
+          : RiderEmploymentStatusService::DISPLAY_INACTIVE;
+        $title = $turningOn
+          ? ('Status set: '.$statusLabel)
+          : 'Status cleared';
+        $message = $turningOn ? 'Rider status updated.' : 'Rider status cleared.';
+      }
       $effectiveDate = $validated['effective_date'] ?? now()->toDateString();
       $statusExtraMeta = ['card_id' => $cardId, 'on' => $turningOn];
       $statusDetails = null;
@@ -3141,11 +3149,23 @@ class RidersController extends AppBaseController
       $current = Riders::currentStatusDisplay($rider);
       $employment = Riders::employmentStatusDisplay($rider->status);
       $statusDays = Riders::resolveEmploymentStatusDays($rider);
+      $travelBanOn = RiderEmploymentStatusService::isTravelBanOverlayOn($rider);
+      $primaryCardId = trim((string) ($rider->rider_status_option ?? ''));
+      if ($primaryCardId === ''
+        && RiderEmploymentStatusService::profileCardsLocked($rider)
+        && (int) ($rider->status ?? 0) === RiderEmploymentStatusService::STATUS_ACTIVE
+      ) {
+        $primaryCardId = RiderEmploymentStatusService::CARD_ACTIVE;
+      }
 
       return response()->json([
         'success' => true,
-        'message' => $turningOn ? 'Rider status updated.' : 'Rider status cleared.',
-        'card_id' => $turningOn ? $cardId : null,
+        'message' => $message,
+        'card_id' => $isTravelBan
+          ? ($travelBanOn ? RiderEmploymentStatusService::CARD_TRAVEL_BAN : null)
+          : ($turningOn ? $cardId : null),
+        'primary_card_id' => $primaryCardId !== '' ? $primaryCardId : null,
+        'travel_ban_on' => $travelBanOn,
         'rider_status_option' => $rider->rider_status_option,
         'display_status' => $rider->display_status,
         'status' => $rider->status,

@@ -15,6 +15,11 @@
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}?v={{ @filemtime(public_path('css/riders-styles.css')) ?: time() }}">
 <link rel="stylesheet" href="{{ asset('css/attendance-demo.css') }}?v={{ @filemtime(public_path('css/attendance-demo.css')) ?: time() }}">
 <link rel="stylesheet" href="{{ asset('css/roster-demo.css') }}?v={{ @filemtime(public_path('css/roster-demo.css')) ?: time() }}">
+<style>
+  #roFilterSidebar .select2-container { width: 100% !important; }
+  body > .select2-container { z-index: 12050 !important; }
+  body > .select2-container .select2-dropdown { z-index: 12051 !important; }
+</style>
 @endpush
 
 @section('content')
@@ -146,6 +151,9 @@
       </p>
       <input type="hidden" name="project_id" value="{{ $projectId }}">
       <input type="file" name="file" accept=".csv,.txt,.xlsx,.xls" required class="form-control">
+      <p class="mb-2" style="margin-top:8px">
+        Prefer the Projects → <b>Import</b> button, which opens the full roster import page.
+      </p>
       <div class="ft" style="padding:14px 0 0;display:flex;gap:8px;justify-content:flex-end">
         <a href="{{ route('attendance.roster.import.template', array_filter(['project_id' => $projectId])) }}">Template</a>
         <button type="button" id="roImpClose">Cancel</button>
@@ -182,6 +190,12 @@
                 </select>
               </div>
               <div class="rider-info-field">
+                <label for="roFRider">Rider name / ID</label>
+                <select id="roFRider" name="rider_id" class="form-control form-select" data-placeholder="All riders">
+                  <option value="">All riders</option>
+                </select>
+              </div>
+              <div class="rider-info-field">
                 <label for="roFFleet">Fleet supervisor</label>
                 <select id="roFFleet" name="fleet_supervisor" class="form-control form-select">
                   <option value="">All supervisors</option>
@@ -194,6 +208,46 @@
                 <label class="form-check-label" for="roFFav" style="display:flex;align-items:center;gap:8px;cursor:pointer">
                   <input type="checkbox" id="roFFav" name="favourite" value="1" class="form-check-input" style="width:16px;height:16px;margin:0">
                   Favourites only
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rider-info-group">
+        <div class="card riders-filter-card">
+          <div class="card-header">
+            <div class="rider-htt"><b>Date &amp; hours</b></div>
+          </div>
+          <div class="card-body">
+            <div class="rider-info-fields">
+              <div class="rider-info-field">
+                <label for="roFDateFrom">Date from</label>
+                <input type="date" id="roFDateFrom" name="date_from" class="form-control">
+              </div>
+              <div class="rider-info-field">
+                <label for="roFDateTo">Date to</label>
+                <input type="date" id="roFDateTo" name="date_to" class="form-control">
+              </div>
+              <div class="rider-info-field">
+                <label for="roFHour">Duty start hour</label>
+                <select id="roFHour" name="hour" class="form-control form-select">
+                  <option value="">All hours</option>
+                  @for($h = 0; $h < 24; $h++)
+                    @php
+                      $h12 = $h % 12; if ($h12 === 0) $h12 = 12;
+                      $ampm = $h < 12 ? 'AM' : 'PM';
+                      $label = $h12 . ' ' . $ampm;
+                    @endphp
+                    <option value="{{ $h }}">{{ $label }}</option>
+                  @endfor
+                </select>
+              </div>
+              <div class="rider-info-field">
+                <label class="form-check-label" for="roFUnderMin" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+                  <input type="checkbox" id="roFUnderMin" name="under_min" value="1" class="form-check-input" style="width:16px;height:16px;margin:0">
+                  Shift less than {{ (int) ($minHoursPerDay ?? 11) }}h
                 </label>
               </div>
             </div>
@@ -224,6 +278,7 @@
                   <option value="Absent">Absent</option>
                   <option value="Extra work">Extra work</option>
                   <option value="blank">Not marked</option>
+                  <option value="under_min">Under minimum hours</option>
                 </select>
               </div>
               <div class="rider-info-field">

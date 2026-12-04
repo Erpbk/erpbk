@@ -52,8 +52,28 @@
     favourite: false,
     assignment: '',
     off_day: '',
-    break_time: ''
+    break_time: '',
+    rider_id: '',
+    date_from: '',
+    date_to: '',
+    hour: '',
+    under_min: false
   };
+
+  function emptyFilters() {
+    return {
+      fleet: '',
+      favourite: false,
+      assignment: '',
+      off_day: '',
+      break_time: '',
+      rider_id: '',
+      date_from: '',
+      date_to: '',
+      hour: '',
+      under_min: false
+    };
+  }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -83,6 +103,45 @@
     for (var i = 0; i < STATUS_TYPES.length; i++) if (STATUS_TYPES[i][0] === v) return STATUS_TYPES[i][1];
     if (isShift(v)) return 'tshift';
     return 'tshift';
+  }
+  var SHIFT_COLORS = ['#2563eb', '#0891b2', '#7c3aed', '#db2777'];
+  function shiftsOf(r, i) {
+    var key = ymd(dateOf(i));
+    return (r.shifts && r.shifts[key]) || null;
+  }
+  function hasMultiShifts(r, i) {
+    var s = shiftsOf(r, i);
+    return !!(s && s.count > 0);
+  }
+  function clock12(t, endDay) {
+    if (endDay || String(t).indexOf('23:59') === 0) return '12 AM';
+    var m = String(t || '').match(/^(\d{1,2}):(\d{2})/);
+    if (!m) return t || '';
+    var h = parseInt(m[1], 10), mi = parseInt(m[2], 10);
+    var suf = h >= 12 ? 'PM' : 'AM';
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return mi === 0 ? (h12 + ' ' + suf) : (h12 + ':' + String(mi).padStart(2, '0') + ' ' + suf);
+  }
+  function clockShort(t, endDay) {
+    if (endDay || String(t).indexOf('23:59') === 0) return '24';
+    var m = String(t || '').match(/^(\d{1,2}):(\d{2})/);
+    if (!m) return '';
+    return String(parseInt(m[1], 10)).padStart(2, '0');
+  }
+  function multiCellHtml(s) {
+    if (!s || !s.count) return '';
+    var first = s.shifts[0];
+    var line1 = clock12(first.start_time) + ' – ' + clock12(first.end_time, first.end_next_day);
+    var under = !!s.under_min;
+    var line2 = (under ? '⚠ ' : '') + s.count + ' shift' + (s.count === 1 ? '' : 's') + ' · ' + s.total_hours + 'h' +
+      (under ? (' / ' + (s.min_hours || RO.min_hours_per_day || 11) + 'h') : '');
+    return '<b>' + esc(line1) + '</b><span class="az-subline">' + esc(line2) + '</span>';
+  }
+  function underMinCount(i) {
+    return activeRiders().filter(function (r) {
+      var s = shiftsOf(r, i);
+      return s && s.under_min;
+    }).length;
   }
   function parseShiftParts(v) {
     var m = String(v || '').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
@@ -237,8 +296,12 @@
   }
   function sumCell(i) {
     var act = activeRiders();
-    var c = act.filter(function (r) { return isShift(val(r, i)); }).length;
-    return '<span class="' + (c === 0 ? 'bad' : '') + '">' + (c === 0 ? '⚠ ' : '') + c + ' of ' + act.length + '</span>';
+    var c = act.filter(function (r) {
+      return hasMultiShifts(r, i) || isShift(val(r, i));
+    }).length;
+    var under = underMinCount(i);
+    return '<span class="' + (c === 0 ? 'bad' : '') + '">' + (c === 0 ? '⚠ ' : '') + c + ' of ' + act.length + '</span>' +
+      (under > 0 ? '<div class="az-under-h">⚠ ' + under + ' under ' + (RO.min_hours_per_day || 11) + 'h</div>' : '');
   }
   function activeFilterCount() {
     var n = 0;
@@ -247,7 +310,69 @@
     if (filters.assignment || pill) n++;
     if (filters.off_day) n++;
     if (filters.break_time) n++;
+    if (filters.rider_id) n++;
+    if (filters.date_from || filters.date_to) n++;
+    if (filters.hour !== '' && filters.hour != null) n++;
+    if (filters.under_min) n++;
     return n;
+  }
+
+  function startHour24FromClock(t) {
+    var m = String(t || '').match(/^(\d{1,2}):(\d{2})/);
+    if (!m) return null;
+    return parseInt(m[1], 10);
+  }
+  function startHour24FromLabel(v) {
+    var m = String(v || '').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+    if (!m) return null;
+    var h = parseInt(m[1], 10) % 12;
+    if (String(m[3]).toUpperCase() === 'PM') h += 12;
+    return h;
+  }
+  function dayInDateFilter(i) {
+    var d = dateOf(i);
+    d.setHours(0, 0, 0, 0);
+    if (filters.date_from) {
+      var from = parseYmd(filters.date_from);
+      from.setHours(0, 0, 0, 0);
+      if (d < from) return false;
+    }
+    if (filters.date_to) {
+      var to = parseYmd(filters.date_to);
+      to.setHours(0, 0, 0, 0);
+      if (d > to) return false;
+    }
+    return true;
+  }
+  function filterScanDays(fd) {
+    if (filters.date_from || filters.date_to) {
+      var out = [];
+      for (var i = 0; i < nDays; i++) {
+        if (dayInDateFilter(i)) out.push(i);
+      }
+      return out;
+    }
+    return [fd];
+  }
+  function riderHasHourOnDay(r, i, hour) {
+    var multi = shiftsOf(r, i);
+    if (multi && multi.shifts && multi.shifts.length) {
+      for (var s = 0; s < multi.shifts.length; s++) {
+        if (startHour24FromClock(multi.shifts[s].start_time) === hour) return true;
+      }
+    }
+    var v = val(r, i) || '';
+    if (isShift(v) && startHour24FromLabel(v) === hour) return true;
+    return false;
+  }
+  function riderHasUnderMinOnDay(r, i) {
+    var multi = shiftsOf(r, i);
+    if (multi && multi.under_min) return true;
+    return false;
+  }
+  function riderHasAnyMarkOnDay(r, i) {
+    if (hasMultiShifts(r, i)) return true;
+    return !!(val(r, i) || '');
   }
   function updateFilterBadge() {
     var el = document.getElementById('roFilterCnt');
@@ -256,15 +381,63 @@
     el.textContent = String(n);
     el.hidden = n < 1;
   }
-  function matchAssignment(v, key) {
+  function matchAssignment(v, key, r, fd) {
     if (!key) return true;
-    if (key === 'shift') return isShift(v);
+    if (key === 'under_min') {
+      var s = shiftsOf(r, fd);
+      return !!(s && s.under_min);
+    }
+    if (key === 'shift') return hasMultiShifts(r, fd) || isShift(v);
     if (key === 'off') return v === 'Week off';
-    if (key === 'blank') return !v;
-    if (key === 'other') return !!(v && !isShift(v) && v !== 'Week off');
+    if (key === 'blank') return !v && !hasMultiShifts(r, fd);
+    if (key === 'other') return !!(v && !isShift(v) && v !== 'Week off' && !hasMultiShifts(r, fd));
     return v === key;
   }
+  function destroyRiderSelect2() {
+    var $ = window.jQuery;
+    var sel = document.getElementById('roFRider');
+    if (!$ || !$.fn || !$.fn.select2 || !sel) return;
+    var $el = $(sel);
+    if ($el.hasClass('select2-hidden-accessible')) {
+      try { $el.select2('destroy'); } catch (e) {}
+    }
+    $el.next('.select2-container').remove();
+  }
+
+  function initRiderSelect2() {
+    var $ = window.jQuery;
+    var sel = document.getElementById('roFRider');
+    var drawer = document.getElementById('roFilterSidebar');
+    if (!$ || !$.fn || !$.fn.select2 || !sel) return;
+    destroyRiderSelect2();
+    $(sel).select2({
+      width: '100%',
+      allowClear: true,
+      placeholder: 'All riders',
+      dropdownParent: $(drawer || document.body),
+      minimumResultsForSearch: 0
+    });
+  }
+
+  function fillRiderOptions() {
+    var sel = document.getElementById('roFRider');
+    if (!sel) return;
+    var cur = filters.rider_id || sel.value || '';
+    destroyRiderSelect2();
+    var opts = ['<option value="">All riders</option>'];
+    (RO.riders || []).slice().sort(function (a, b) {
+      return String(a.name || '').localeCompare(String(b.name || ''));
+    }).forEach(function (r) {
+      var label = String(r.name || 'Rider') + (r.rider_id ? (' · ' + r.rider_id) : '');
+      opts.push('<option value="' + esc(String(r.id)) + '">' + esc(label) + '</option>');
+    });
+    sel.innerHTML = opts.join('');
+    if (cur) sel.value = String(cur);
+    initRiderSelect2();
+  }
+
   function riderMatchesFilters(r, fd) {
+    if (filters.rider_id && String(r.id) !== String(filters.rider_id)) return false;
     if (q && !(norm(r.name).indexOf(norm(q)) > -1 || norm(r.rider_id).indexOf(norm(q)) > -1)) return false;
     if (filters.favourite && !r.favourite) return false;
     if (filters.fleet && String(r.fleet_supervisor || '') !== filters.fleet) return false;
@@ -275,7 +448,37 @@
     if (filters.break_time && filters.break_time !== '__none__' && filters.break_time !== '__any__' && r.break_time !== filters.break_time) return false;
     var assignKey = filters.assignment || pill;
     var v = val(r, fd) || '';
-    if (!matchAssignment(v, assignKey)) return false;
+    if (!matchAssignment(v, assignKey, r, fd)) return false;
+
+    var scan = filterScanDays(fd);
+    if ((filters.date_from || filters.date_to) && scan.length === 0) return false;
+    if (filters.date_from || filters.date_to) {
+      var anyInRange = false;
+      for (var di = 0; di < scan.length; di++) {
+        if (riderHasAnyMarkOnDay(r, scan[di])) { anyInRange = true; break; }
+      }
+      // If only date range is set (no hour/under_min), keep riders with any mark in range;
+      // if range is set with other filters, still require at least one day in range for hour/under checks.
+      if (!filters.under_min && (filters.hour === '' || filters.hour == null) && !anyInRange) return false;
+    }
+
+    if (filters.hour !== '' && filters.hour != null) {
+      var hour = parseInt(filters.hour, 10);
+      var hourOk = false;
+      for (var hi = 0; hi < scan.length; hi++) {
+        if (riderHasHourOnDay(r, scan[hi], hour)) { hourOk = true; break; }
+      }
+      if (!hourOk) return false;
+    }
+
+    if (filters.under_min) {
+      var underOk = false;
+      for (var ui = 0; ui < scan.length; ui++) {
+        if (riderHasUnderMinOnDay(r, scan[ui])) { underOk = true; break; }
+      }
+      if (!underOk) return false;
+    }
+
     return true;
   }
   function fillBreakOptions() {
@@ -299,24 +502,48 @@
     var assign = document.getElementById('roFAssign');
     var off = document.getElementById('roFOffDay');
     var brk = document.getElementById('roFBreak');
+    var from = document.getElementById('roFDateFrom');
+    var to = document.getElementById('roFDateTo');
+    var hour = document.getElementById('roFHour');
+    var under = document.getElementById('roFUnderMin');
     if (fleet) fleet.value = filters.fleet || '';
     if (fav) fav.checked = !!filters.favourite;
     if (assign) assign.value = filters.assignment || pill || '';
     if (off) off.value = filters.off_day || '';
     fillBreakOptions();
     if (brk) brk.value = filters.break_time || '';
+    fillRiderOptions();
+    if (from) from.value = filters.date_from || '';
+    if (to) to.value = filters.date_to || '';
+    if (hour) hour.value = (filters.hour === 0 || filters.hour === '0') ? '0' : (filters.hour !== '' && filters.hour != null ? String(filters.hour) : '');
+    if (under) under.checked = !!filters.under_min;
   }
   function readFilterForm() {
+    var $ = window.jQuery;
     var fleet = document.getElementById('roFFleet');
     var fav = document.getElementById('roFFav');
     var assign = document.getElementById('roFAssign');
     var off = document.getElementById('roFOffDay');
     var brk = document.getElementById('roFBreak');
+    var rider = document.getElementById('roFRider');
+    var from = document.getElementById('roFDateFrom');
+    var to = document.getElementById('roFDateTo');
+    var hour = document.getElementById('roFHour');
+    var under = document.getElementById('roFUnderMin');
     filters.fleet = fleet ? (fleet.value || '') : '';
     filters.favourite = !!(fav && fav.checked);
     filters.assignment = assign ? (assign.value || '') : '';
     filters.off_day = off ? (off.value || '') : '';
     filters.break_time = brk ? (brk.value || '') : '';
+    if (rider && $ && $(rider).hasClass('select2-hidden-accessible')) {
+      filters.rider_id = String($(rider).val() || '');
+    } else {
+      filters.rider_id = rider ? String(rider.value || '') : '';
+    }
+    filters.date_from = from ? (from.value || '') : '';
+    filters.date_to = to ? (to.value || '') : '';
+    filters.hour = hour && hour.value !== '' ? hour.value : '';
+    filters.under_min = !!(under && under.checked);
     // Keep banner pills in sync for the shared assignment buckets.
     if (filters.assignment === 'shift' || filters.assignment === 'off' || filters.assignment === 'other' || filters.assignment === 'blank' || filters.assignment === '') {
       pill = filters.assignment;
@@ -375,14 +602,14 @@
     var online = Math.max(0, activeRiders().length - MX);
 
     function cnt(fn) {
-      return RO.riders.filter(function (r) { return fn(val(r, fd) || ''); }).length;
+      return RO.riders.filter(function (r) { return fn(val(r, fd) || '', r); }).length;
     }
     var P = [
       ['', RO.riders.length, 'Total Riders'],
-      ['shift', cnt(isShift), 'On Shift'],
+      ['shift', cnt(function (v, r) { return hasMultiShifts(r, fd) || isShift(v); }), 'On Shift'],
       ['off', cnt(function (v) { return v === 'Week off'; }), 'Week Off'],
-      ['other', cnt(function (v) { return v && !isShift(v) && v !== 'Week off'; }), 'Suspended / Other'],
-      ['blank', cnt(function (v) { return !v; }), 'Not Marked']
+      ['other', cnt(function (v, r) { return v && !isShift(v) && v !== 'Week off' && !hasMultiShifts(r, fd); }), 'Suspended / Other'],
+      ['blank', cnt(function (v, r) { return !v && !hasMultiShifts(r, fd); }), 'Not Marked']
     ];
     var fdl = dateOf(fd).toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' });
     var projName = RO.project_name || 'Roster';
@@ -429,9 +656,19 @@
         var row = '<div class="pjrow' + (selected ? ' on' : '') + '">' +
           '<a class="pji" href="#" data-p="' + p.id + '">' + esc(p.name) +
           ' <small>' + (p.has_roster ? 'roster' : 'no roster') + '</small></a>';
-        if (RO.can_import) {
-          row += '<button type="button" class="mimp" data-import-p="' + p.id + '" title="Import roster for ' + esc(p.name) + '">' +
-            '<i class="ti ti-upload"></i> Import</button>';
+        if (RO.can_import && RO.urls && RO.urls.advancedImport) {
+          var adv = String(RO.urls.advancedImport).split('#')[0];
+          // Always rebuild query so the clicked project is the one preselected on the import page.
+          try {
+            var advUrl = new URL(adv, window.location.origin);
+            advUrl.searchParams.set('project_id', String(p.id));
+            adv = advUrl.pathname + advUrl.search;
+          } catch (err) {
+            adv = adv.replace(/([?&])project_id=[^&]*/g, '').replace(/\?&/, '?').replace(/[?&]$/, '');
+            adv += (adv.indexOf('?') > -1 ? '&' : '?') + 'project_id=' + encodeURIComponent(p.id);
+          }
+          row += '<a class="mimp" href="' + esc(adv) + '" data-import-p="' + p.id + '" title="Import roster for ' + esc(p.name) + '">' +
+            '<i class="ti ti-upload"></i> Import</a>';
         }
         return row + '</div>';
       }).join('') +
@@ -480,7 +717,7 @@
       return;
     }
 
-    html += '<div class="az-grid"><table style="min-width:' + (452 + days.length * (view === 'm' ? 118 : 120)) + 'px">' +
+    html += '<div class="az-grid"><table style="min-width:' + (452 + days.length * (view === 'm' ? 76 : 78)) + 'px">' +
       '<colgroup><col class="c0"><col class="cst">' + days.map(function () { return '<col>'; }).join('') + '</colgroup>' +
       '<thead><tr><th class="c0">Rider</th><th class="cst">Status</th>';
     days.forEach(function (i) {
@@ -490,7 +727,6 @@
         '" title="' + (isToday ? 'Today · ' : '') + fmt(d, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + '">' +
         '<small>' + fmt(d, { weekday: 'short' }) + ',</small> <span class="mo">' + fmt(d, { month: 'short' }) +
         '</span> <span class="dn">' + d.getDate() + '</span>' +
-        (isToday ? '<em class="az-today-lbl">Today</em>' : '') +
         '</th>';
     });
     html += '</tr></thead><tbody>';
@@ -526,9 +762,19 @@
         var v = val(r, i);
         var past = i < ti;
         var o = ordersOf(r, i);
+        var multi = shiftsOf(r, i);
+        if (multi && multi.count > 0) {
+          html += '<td class="day' + (past ? ' past' : '') + (i === ti ? ' tdy' : '') + '">' +
+            '<span class="az-blk tshift' + (multi.under_min ? ' under-min' : '') + '" data-i="' + i + '" data-multi="1">' +
+            multiCellHtml(multi) +
+            (o ? '<span class="az-ord">📦 ' + o + ' orders</span>' : '') +
+            '</span></td>';
+          return;
+        }
         if (!v) {
           html += '<td class="day' + (past ? ' past' : '') + (i === ti ? ' tdy' : '') + '">' +
             '<span class="az-empty" data-i="' + i + '">' +
+            '<span class="az-blank">+</span>' +
             (o ? '<span class="az-ord e">📦 ' + o + ' orders</span>' : '') +
             '</span></td>';
           return;
@@ -583,23 +829,102 @@
     });
   }
 
+  function hourOptions(selectedMin, endMode) {
+    var opts = [];
+    for (var h = 0; h < 24; h++) {
+      var label = clock12(String(h).padStart(2, '0') + ':00:00');
+      var val = String(h).padStart(2, '0') + ':00';
+      opts.push('<option value="' + val + '"' + (selectedMin === h * 60 ? ' selected' : '') + '>' + label + '</option>');
+    }
+    if (endMode) {
+      opts.push('<option value="24:00"' + (selectedMin === 24 * 60 ? ' selected' : '') + '>12 AM (end)</option>');
+    }
+    return opts.join('');
+  }
+  function minutesOfTime(t) {
+    if (t === '24:00' || t === '24:00:00' || String(t).indexOf('23:59') === 0) return 24 * 60;
+    var m = String(t || '').match(/^(\d{1,2}):(\d{2})/);
+    return m ? (parseInt(m[1], 10) * 60 + parseInt(m[2], 10)) : 0;
+  }
+  function buildMultiRows(shifts) {
+    var max = RO.max_shifts_per_day || 4;
+    var rows = (shifts && shifts.length) ? shifts.slice() : [{ start_time: '09:00:00', end_time: '13:00:00', zone: '' }];
+    return '<div class="az-ms-list">' + rows.map(function (s, idx) {
+      var color = SHIFT_COLORS[idx % SHIFT_COLORS.length];
+      return '<div class="az-ms-row" data-idx="' + idx + '">' +
+        '<div class="az-ms-badge" style="background:' + color + '">' + (idx + 1) + '</div>' +
+        '<div class="az-ms-fields">' +
+        '<div class="az-ms-times">' +
+        '<select class="az-ms-start" aria-label="Start">' + hourOptions(minutesOfTime(s.start_time), false) + '</select>' +
+        '<span class="az-ms-dash">–</span>' +
+        '<select class="az-ms-end" aria-label="End">' + hourOptions(minutesOfTime(s.end_time), true) + '</select>' +
+        '<button type="button" class="az-ms-rm" title="Remove" aria-label="Remove shift"><i class="ti ti-x"></i></button>' +
+        '</div>' +
+        '<input type="text" class="az-ms-zone" placeholder="Zone (optional)" value="' + esc(s.zone || '') + '">' +
+        '</div></div>';
+    }).join('') + '</div>' +
+      '<button type="button" class="az-ms-add"' + (rows.length >= max ? ' disabled' : '') + '>' +
+      '<i class="ti ti-plus"></i> Add shift' +
+      (rows.length >= max ? ' <span class="az-ms-max">(max ' + max + ')</span>' : '') + '</button>' +
+      '<div class="az-ms-sum"></div>' +
+      '<button type="button" class="az-ms-save"><i class="ti ti-device-floppy"></i> Save shifts</button>';
+  }
+  function refreshMultiSummary() {
+    if (!pop || !popState || popState.mode !== 'multi') return;
+    var rows = [...pop.querySelectorAll('.az-ms-row')];
+    var total = 0;
+    var ok = true;
+    var prevEnd = null;
+    rows.forEach(function (row, i) {
+      var start = minutesOfTime(row.querySelector('.az-ms-start').value);
+      var end = minutesOfTime(row.querySelector('.az-ms-end').value);
+      if (end <= start) ok = false;
+      if (prevEnd !== null && start < prevEnd) ok = false;
+      total += Math.max(0, end - start) / 60;
+      prevEnd = end;
+    });
+    var sum = pop.querySelector('.az-ms-sum');
+    if (sum) sum.textContent = rows.length + ' shift' + (rows.length === 1 ? '' : 's') + ' · ' + Math.round(total * 100) / 100 + 'h' + (ok ? '' : ' · invalid');
+    var save = pop.querySelector('.az-ms-save');
+    if (save) save.disabled = !ok || rows.length < 1;
+  }
   function openPop(el, r, i) {
     var v = val(r, i);
     var d = dateOf(i);
     var station = RO.station || '';
-    var head = v
-      ? (isShift(v)
-        ? '<div class="k">WORK BLOCK</div><div class="t">' + esc(v) + '</div><div class="s">' + esc(station ? (station + ' • ') : '') + fmt(d, { weekday: 'short', month: 'short', day: 'numeric' }) + '</div>'
-        : '<div class="k">STATUS</div><div class="t">' + esc(v) + '</div><div class="s">' + fmt(d, { weekday: 'short', month: 'short', day: 'numeric' }) + '</div>')
-      : '<div class="k">ADD WORK BLOCK</div><div class="t">' + esc(r.name) + '</div><div class="s">' + fmt(d, { weekday: 'short', month: 'short', day: 'numeric' }) + (station ? (' • ' + esc(station)) : '') + '</div>';
+    var multi = shiftsOf(r, i);
+    var mode = (multi && multi.count > 0) ? 'multi' : 'single';
+    var eyebrow = 'ADD WORK BLOCK';
+    var title = r.name;
+    var sub = fmt(d, { weekday: 'short', month: 'short', day: 'numeric' }) + (station ? (' · ' + station) : '');
+    var ico = 'ti-calendar-plus';
+    if (v || (multi && multi.count)) {
+      if (mode === 'multi' || isShift(v)) {
+        eyebrow = 'WORK BLOCK';
+        ico = 'ti-calendar-time';
+        sub = (station ? (station + ' · ') : '') + fmt(d, { weekday: 'short', month: 'short', day: 'numeric' });
+      } else {
+        eyebrow = 'STATUS';
+        title = v;
+        ico = 'ti-flag';
+        sub = fmt(d, { weekday: 'short', month: 'short', day: 'numeric' });
+      }
+    }
+    var head =
+      '<div class="nb-wave-banner__brand">' +
+      '<div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ' + ico + '"></i></div>' +
+      '<div>' +
+      '<div class="nb-wave-banner__kicker">' + esc(eyebrow) + '</div>' +
+      '<h2 class="nb-wave-banner__title">' + esc(title) + '</h2>' +
+      '<p class="nb-wave-banner__sub">' + esc(sub) + '</p>' +
+      '</div></div>';
 
     var parts = isShift(v) ? parseShiftParts(v) : { hour: '', minute: '00', ampm: 'AM' };
     var minuteOpts = ['00', '15', '30', '45'];
     if (parts.minute && minuteOpts.indexOf(parts.minute) < 0) minuteOpts = [parts.minute].concat(minuteOpts);
 
-    pop.innerHTML = '<div class="hd">' + head + '</div>' +
-      '<div class="az-time">' +
-      '<div class="az-time-lbl">Shift time</div>' +
+    var singleBlock = '<div class="az-time az-sec" id="azSingleBlock">' +
+      '<div class="az-sec-ttl">Shift time</div>' +
       '<div class="az-time-row">' +
       '<input type="number" class="az-time-h" min="1" max="12" step="1" inputmode="numeric" placeholder="Hr" value="' + esc(parts.hour) + '" aria-label="Hour">' +
       '<span class="az-time-sep">:</span>' +
@@ -612,32 +937,72 @@
       '<button type="button" class="az-ampm-btn' + (parts.ampm === 'AM' ? ' on' : '') + '" data-ampm="AM">AM</button>' +
       '<button type="button" class="az-ampm-btn' + (parts.ampm === 'PM' ? ' on' : '') + '" data-ampm="PM">PM</button>' +
       '</div>' +
-      '<button type="button" class="az-time-add">Add</button>' +
       '</div>' +
-      '<div class="az-time-hint">Enter hour (1–12), pick minutes, then AM/PM</div>' +
+      '<button type="button" class="az-time-add">Save shift time</button>' +
+      '<div class="az-time-hint">Hour 1–12 · minutes · AM/PM</div>' +
+      '</div>';
+
+    var multiBlock = '<div class="az-multi az-sec" id="azMultiBlock" style="display:none">' +
+      '<div class="az-sec-ttl">Shifts</div>' +
+      buildMultiRows(multi && multi.shifts ? multi.shifts : []) +
+      '</div>';
+
+    pop.innerHTML = '<div class="hd nb-wave-banner nb-wave-modal az-pop-wave" id="azPopWave">' + head + '</div>' +
+      '<div class="az-body">' +
+      '<div class="az-mode" role="tablist" aria-label="Shift mode">' +
+      '<button type="button" class="az-mode-btn' + (mode === 'single' ? ' on' : '') + '" data-mode="single"><i class="ti ti-clock"></i> Single</button>' +
+      '<button type="button" class="az-mode-btn' + (mode === 'multi' ? ' on' : '') + '" data-mode="multi"><i class="ti ti-layers-linked"></i> Multiple</button>' +
       '</div>' +
+      singleBlock + multiBlock +
+      '<div class="az-sec az-status-sec">' +
+      '<div class="az-sec-ttl">Status</div>' +
       '<div class="lst">' +
       STATUS_TYPES.map(function (t) {
-        return '<div class="it' + (t[0] === v ? ' on' : '') + '" data-v="' + t[0] + '"><i style="border-color:' + t[2] + '"></i>' + t[0] + '</div>';
+        return '<button type="button" class="it' + (t[0] === v ? ' on' : '') + '" data-v="' + t[0] + '">' +
+          '<i style="border-color:' + t[2] + ';background:' + (t[0] === v ? t[2] : 'transparent') + '"></i>' +
+          '<span>' + t[0] + '</span></button>';
       }).join('') +
-      '</div><div class="ft"><button type="button" class="un"' + (v ? '' : ' disabled') + '>🗑 Unassign work block</button></div>';
-    popState = { r: r, i: i, ampm: parts.ampm || 'AM' };
+      '</div></div>' +
+      '<div class="ft"><button type="button" class="un"' + ((v || (multi && multi.count)) ? '' : ' disabled') + '><i class="ti ti-trash"></i> Unassign work block</button></div>' +
+      '</div>';
+    popState = { r: r, i: i, ampm: parts.ampm || 'AM', mode: mode };
     pop.classList.add('show');
+    if (window.NbWaveBanner && typeof window.NbWaveBanner.refresh === 'function') {
+      window.NbWaveBanner.refresh(document.getElementById('azPopWave'));
+    }
+    setPopMode(mode);
     var bb = el.getBoundingClientRect();
-    var left = Math.min(bb.left, innerWidth - 320);
-    var top = bb.bottom + 6;
-    if (top + 400 > innerHeight - 8) top = Math.max(8, bb.top - 400);
+    var left = Math.min(bb.left, innerWidth - 360);
+    var top = bb.bottom + 8;
+    if (top + 520 > innerHeight - 8) top = Math.max(8, bb.top - 520);
     pop.style.left = left + 'px';
     pop.style.top = top + 'px';
     var hourInput = pop.querySelector('.az-time-h');
-    if (hourInput) {
+    if (hourInput && mode === 'single') {
       setTimeout(function () { hourInput.focus(); hourInput.select && hourInput.select(); }, 0);
     }
+    refreshMultiSummary();
+  }
+  function setPopMode(mode) {
+    if (!popState) return;
+    popState.mode = mode;
+    pop.querySelectorAll('.az-mode-btn').forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-mode') === mode);
+    });
+    var single = document.getElementById('azSingleBlock');
+    var multi = document.getElementById('azMultiBlock');
+    if (single) single.style.display = mode === 'single' ? '' : 'none';
+    if (multi) multi.style.display = mode === 'multi' ? '' : 'none';
+    refreshMultiSummary();
   }
 
   function setVal(v) {
     if (!popState || busy) return;
     var r = popState.r, i = popState.i;
+    var existing = shiftsOf(r, i);
+    if (existing && existing.count > 0) {
+      if (!confirm('Remove ' + existing.count + ' shifts for this day?')) return;
+    }
     pop.classList.remove('show');
     popState = null;
     busy = true;
@@ -649,6 +1014,13 @@
       range_end: RO.range_end
     }).then(function (j) {
       applyCells(r, j.cells);
+      if (j.shifts && j.shifts.date) {
+        if (!r.shifts) r.shifts = {};
+        r.shifts[j.shifts.date] = j.shifts.payload;
+      } else if (existing) {
+        if (!r.shifts) r.shifts = {};
+        delete r.shifts[ymd(dateOf(i))];
+      }
       if (j.settings) {
         r.week_off_day = j.settings.week_off_day;
         r.break_time = j.settings.break_time;
@@ -660,6 +1032,47 @@
       showDlg(err.message || 'Could not save');
       render();
     }).finally(function () { busy = false; });
+  }
+
+  function saveMultiShifts() {
+    if (!popState || busy || !RO.urls.shifts) return;
+    var r = popState.r, i = popState.i;
+    var date = ymd(dateOf(i));
+    var payload = [];
+    pop.querySelectorAll('.az-ms-row').forEach(function (row) {
+      var start = row.querySelector('.az-ms-start').value;
+      var end = row.querySelector('.az-ms-end').value;
+      payload.push({
+        start_time: start.length === 5 ? start + ':00' : start,
+        end_time: end === '24:00' ? '24:00' : (end.length === 5 ? end + ':00' : end),
+        end_next_day: end === '24:00',
+        zone: (row.querySelector('.az-ms-zone').value || '').trim() || null
+      });
+    });
+    var url = String(RO.urls.shifts).replace('__RIDER__', r.id).replace('__DATE__', date);
+    busy = true;
+    fetch(url, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-CSRF-TOKEN': RO.csrf,
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      body: JSON.stringify({ project_id: RO.project_id, shifts: payload })
+    }).then(function (res) { return res.json().then(function (j) { if (!res.ok) throw new Error(j.message || 'Save failed'); return j; }); })
+      .then(function (j) {
+        applyCells(r, j.cells);
+        if (!r.shifts) r.shifts = {};
+        r.shifts[date] = j.shifts;
+        RO.has_roster_data = true;
+        pop.classList.remove('show');
+        popState = null;
+        render();
+        toast(j.toast || 'Shifts saved');
+      }).catch(function (err) {
+        showDlg(err.message || 'Could not save shifts');
+      }).finally(function () { busy = false; });
   }
 
   panel.addEventListener('click', function (e) {
@@ -733,15 +1146,29 @@
       e.stopPropagation();
       var importPid = imp.getAttribute('data-import-p');
       if (!importPid) return;
-      if (+importPid === +RO.project_id) {
-        projOpen = false;
-        var pjClose = panel.querySelector('.ro-pj');
-        if (pjClose) pjClose.classList.remove('open');
-        if (impBox) impBox.classList.add('show');
-        return;
+      var advBase = (RO.urls && RO.urls.advancedImport) ? String(RO.urls.advancedImport).split('#')[0] : '';
+      var impUrl;
+      if (advBase) {
+        try {
+          var advNav = new URL(advBase, window.location.origin);
+          advNav.searchParams.set('project_id', String(importPid));
+          impUrl = advNav.pathname + advNav.search;
+        } catch (err) {
+          impUrl = advBase.replace(/([?&])project_id=[^&]*/g, '').replace(/\?&/, '?').replace(/[?&]$/, '');
+          impUrl += (impUrl.indexOf('?') > -1 ? '&' : '?') + 'project_id=' + encodeURIComponent(importPid);
+        }
+      } else {
+        // Fallback: legacy modal only if advanced import route is unavailable
+        if (+importPid === +RO.project_id) {
+          projOpen = false;
+          var pjClose = panel.querySelector('.ro-pj');
+          if (pjClose) pjClose.classList.remove('open');
+          if (impBox) impBox.classList.add('show');
+          return;
+        }
+        impUrl = RO.urls.page + '?project_id=' + encodeURIComponent(importPid) + '&import=1';
+        if (RO.date) impUrl += '&date=' + encodeURIComponent(RO.date);
       }
-      var impUrl = RO.urls.page + '?project_id=' + encodeURIComponent(importPid) + '&import=1';
-      if (RO.date) impUrl += '&date=' + encodeURIComponent(RO.date);
       location.href = impUrl;
       return;
     }
@@ -807,6 +1234,79 @@
   });
 
   pop.addEventListener('click', function (e) {
+    if (e.target.closest('.az-body, .az-multi, .az-mode')) e.stopPropagation();
+    var modeBtn = e.target.closest('.az-mode-btn');
+    if (modeBtn) {
+      e.preventDefault();
+      setPopMode(modeBtn.getAttribute('data-mode') || 'single');
+      return;
+    }
+    if (e.target.closest('.az-ms-add')) {
+      e.preventDefault();
+      var max = RO.max_shifts_per_day || 4;
+      var wrap = document.getElementById('azMultiBlock');
+      if (!wrap) return;
+      var list = wrap.querySelector('.az-ms-list') || wrap;
+      var existing = [...list.querySelectorAll('.az-ms-row')];
+      if (existing.length >= max) return;
+      var lastEnd = existing.length
+        ? minutesOfTime(existing[existing.length - 1].querySelector('.az-ms-end').value)
+        : 9 * 60;
+      var start = Math.min(22 * 60, lastEnd);
+      var end = Math.min(24 * 60, start + 4 * 60);
+      var zone = existing.length ? (existing[existing.length - 1].querySelector('.az-ms-zone').value || '') : '';
+      var addBtn = wrap.querySelector('.az-ms-add');
+      var color = SHIFT_COLORS[existing.length % SHIFT_COLORS.length];
+      var idx = existing.length;
+      var div = document.createElement('div');
+      div.className = 'az-ms-row';
+      div.setAttribute('data-idx', String(idx));
+      div.innerHTML = '<div class="az-ms-badge" style="background:' + color + '">' + (idx + 1) + '</div>' +
+        '<div class="az-ms-fields"><div class="az-ms-times">' +
+        '<select class="az-ms-start" aria-label="Start">' + hourOptions(start, false) + '</select>' +
+        '<span class="az-ms-dash">–</span>' +
+        '<select class="az-ms-end" aria-label="End">' + hourOptions(end, true) + '</select>' +
+        '<button type="button" class="az-ms-rm" title="Remove" aria-label="Remove shift"><i class="ti ti-x"></i></button>' +
+        '</div><input type="text" class="az-ms-zone" placeholder="Zone (optional)" value="' + esc(zone) + '"></div>';
+      list.appendChild(div);
+      if (existing.length + 1 >= max) {
+        addBtn.disabled = true;
+        addBtn.innerHTML = '<i class="ti ti-plus"></i> Add shift <span class="az-ms-max">(max ' + max + ')</span>';
+      }
+      refreshMultiSummary();
+      return;
+    }
+    if (e.target.closest('.az-ms-rm')) {
+      e.preventDefault();
+      var rmRow = e.target.closest('.az-ms-row');
+      if (rmRow) rmRow.remove();
+      var wrapRm = document.getElementById('azMultiBlock');
+      if (wrapRm) {
+        var rowsLeft = wrapRm.querySelectorAll('.az-ms-row');
+        rowsLeft.forEach(function (row, i) {
+          row.setAttribute('data-idx', String(i));
+          var badge = row.querySelector('.az-ms-badge');
+          if (badge) {
+            badge.textContent = String(i + 1);
+            badge.style.background = SHIFT_COLORS[i % SHIFT_COLORS.length];
+          }
+        });
+        var addBtnRm = wrapRm.querySelector('.az-ms-add');
+        var maxRm = RO.max_shifts_per_day || 4;
+        if (addBtnRm) {
+          addBtnRm.disabled = rowsLeft.length >= maxRm;
+          addBtnRm.innerHTML = '<i class="ti ti-plus"></i> Add shift' +
+            (rowsLeft.length >= maxRm ? ' <span class="az-ms-max">(max ' + maxRm + ')</span>' : '');
+        }
+      }
+      refreshMultiSummary();
+      return;
+    }
+    if (e.target.closest('.az-ms-save')) {
+      e.preventDefault();
+      saveMultiShifts();
+      return;
+    }
     var ampmBtn = e.target.closest('.az-ampm-btn');
     if (ampmBtn) {
       e.preventDefault();
@@ -838,6 +1338,9 @@
     if (it) { setVal(it.dataset.v); return; }
     if (e.target.closest('.un')) setVal('');
   });
+  pop.addEventListener('change', function (e) {
+    if (e.target.closest('.az-ms-row')) refreshMultiSummary();
+  });
   pop.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter') return;
     if (!e.target.closest('.az-time')) return;
@@ -846,13 +1349,62 @@
     if (addBtn) addBtn.click();
   });
   document.addEventListener('click', function (e) {
-    if (!pop.contains(e.target) && !e.target.closest('.az-blk, .az-empty')) pop.classList.remove('show');
+    if (!pop.contains(e.target) && !e.target.closest('.az-blk, .az-empty') && !e.target.closest('.az-shift-tip')) pop.classList.remove('show');
     if (projOpen && !e.target.closest('.ro-pj')) {
       projOpen = false;
       var pj = panel.querySelector('.ro-pj');
       if (pj) pj.classList.remove('open');
     }
   });
+
+  // Hover / tap popover for multi-shift cells
+  var tip = document.createElement('div');
+  tip.className = 'az-shift-tip';
+  tip.style.display = 'none';
+  document.body.appendChild(tip);
+  function showShiftTip(el, r, i) {
+    var s = shiftsOf(r, i);
+    if (!s || !s.count) { tip.style.display = 'none'; return; }
+    var d = dateOf(i);
+    var bars = (s.shifts || []).map(function (sh, idx) {
+      var color = SHIFT_COLORS[idx % SHIFT_COLORS.length];
+      return '<div class="az-tip-bar" style="background:' + color + '">' +
+        '<span>' + clockShort(sh.start_time) + '–' + clockShort(sh.end_time, sh.end_next_day) + '</span>' +
+        '<span>' + esc(sh.zone_code || '') + '</span></div>' +
+        '<div class="az-tip-meta">Shift ' + (sh.shift_no || (idx + 1)) + ' · ' + esc(sh.zone || '—') + ' · ' + sh.hours + 'h</div>';
+    }).join('');
+    tip.innerHTML = '<div class="az-tip-nm">' + esc(r.name) + '</div>' +
+      '<div class="az-tip-d">' + fmt(d, { weekday: 'short', day: '2-digit', month: 'short' }) + ' · Confirmed shifts</div>' +
+      bars +
+      (s.under_min ? ('<div class="az-tip-warn">⚠ Short by ' + Math.round(((s.min_hours || 11) - s.total_hours) * 10) / 10 + 'h — rider needs ' + (s.min_hours || 11) + 'h total</div>') : '') +
+      '<div class="az-tip-ft">' + s.count + ' shifts · Total ' + s.total_hours + 'h</div>';
+    tip.style.display = 'block';
+    var bb = el.getBoundingClientRect();
+    var left = Math.min(bb.left, innerWidth - 250);
+    var top = bb.bottom + 8;
+    if (top + tip.offsetHeight > innerHeight - 8) top = Math.max(8, bb.top - tip.offsetHeight - 8);
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+  }
+  panel.addEventListener('mouseover', function (e) {
+    var blk = e.target.closest('.az-blk[data-multi="1"]');
+    if (!blk) return;
+    var tr = blk.closest('tr');
+    if (!tr) return;
+    showShiftTip(blk, riderById(tr.getAttribute('data-id')), +blk.dataset.i);
+  });
+  panel.addEventListener('mouseout', function (e) {
+    var blk = e.target.closest('.az-blk[data-multi="1"]');
+    if (!blk) return;
+    if (!e.relatedTarget || !blk.contains(e.relatedTarget)) tip.style.display = 'none';
+  });
+  panel.addEventListener('touchstart', function (e) {
+    var blk = e.target.closest('.az-blk[data-multi="1"]');
+    if (!blk) return;
+    var tr = blk.closest('tr');
+    if (!tr) return;
+    showShiftTip(blk, riderById(tr.getAttribute('data-id')), +blk.dataset.i);
+  }, { passive: true });
   window.addEventListener('resize', function () {
     if (!projOpen) return;
     var pj = panel.querySelector('.ro-pj.open');
@@ -884,8 +1436,10 @@
     closeBtn && closeBtn.addEventListener('click', closeFilterSidebar);
     ov && ov.addEventListener('click', closeFilterSidebar);
     resetBtn && resetBtn.addEventListener('click', function () {
-      filters = { fleet: '', favourite: false, assignment: '', off_day: '', break_time: '' };
+      filters = emptyFilters();
       pill = '';
+      q = '';
+      if (search) search.value = '';
       var proj = document.getElementById('roFProject');
       if (proj && RO.project_id) proj.value = String(RO.project_id);
       syncFilterForm();

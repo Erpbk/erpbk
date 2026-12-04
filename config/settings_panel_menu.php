@@ -98,6 +98,15 @@ return [
             ],
         ],
         [
+            'key' => 'attendance',
+            'visibility' => 'attendance',
+            'permission' => 'riders_attendance_view',
+            'icon' => 'ti-calendar-event',
+            'children' => [
+                ['key' => 'roster_import_settings', 'settings' => 'roster_import_settings', 'permission' => 'riders_attendance_view', 'label' => 'Roster Import Settings'],
+            ],
+        ],
+        [
             'key' => 'bikes',
             'visibility' => 'bikes',
             'permission' => ['bikes_bike_view', 'bikes_registration_view'],

@@ -26,6 +26,7 @@ class RiderRosterController extends Controller
             'toggleFavourite',
             'import',
             'importTemplate',
+            'updateShifts',
         ]);
     }
 
@@ -63,11 +64,9 @@ class RiderRosterController extends Controller
         $rangeStart = $monthStart->copy()->subMonths(6)->startOfMonth();
         $rangeEnd = $monthEnd->copy()->addMonths(4)->endOfMonth();
 
-        $allRiders = $projectId
-            ? $this->roster->projectRiders($projectId)
+        $activeRiders = $projectId
+            ? $this->roster->projectRiders($projectId, true)
             : collect();
-
-        $activeRiders = $allRiders->filter(fn(Riders $r) => $this->roster->isRiderActive($r))->values();
         $riderIds = $activeRiders->pluck('id')->map(fn($id) => (int) $id)->all();
 
         $settings = $projectId
@@ -75,6 +74,14 @@ class RiderRosterController extends Controller
             : [];
         $cells = $projectId
             ? $this->roster->cellsMap($projectId, $riderIds, $rangeStart, $rangeEnd)
+            : [];
+        $importSettings = $projectId
+            ? (new \App\Services\Attendance\RosterImportMappingService)->resolve($projectId)
+            : \App\Services\Attendance\RosterImportMappingService::defaultsForProject(null);
+        $minHours = (float) ($importSettings['min_hours_per_day'] ?? 11);
+        $maxShifts = (int) ($importSettings['max_shifts_per_day'] ?? 4);
+        $shifts = $projectId
+            ? $this->roster->shiftsMap($projectId, $riderIds, $rangeStart, $rangeEnd, $minHours)
             : [];
         $orders = $this->roster->ordersMap($riderIds, $rangeStart, $rangeEnd);
         $favourites = ($projectId && Auth::id())
@@ -92,7 +99,7 @@ class RiderRosterController extends Controller
         $maxOff = $this->roster->maxOff($activeRiders);
         $online = max(0, $activeRiders->count() - $maxOff);
 
-        $payloadRiders = $activeRiders->map(function (Riders $r) use ($settings, $cells, $orders, $favourites) {
+        $payloadRiders = $activeRiders->map(function (Riders $r) use ($settings, $cells, $orders, $favourites, $shifts) {
             $status = Riders::currentStatusDisplay($r);
             $imageName = trim((string) ($r->image_name ?? ''));
             $photoUrl = ($imageName !== '' && ! in_array(strtolower($imageName), ['default.png', 'default.jpg'], true))
@@ -111,6 +118,7 @@ class RiderRosterController extends Controller
                 'week_off_day' => $settings[(int) $r->id]['week_off_day'] ?? null,
                 'break_time' => $settings[(int) $r->id]['break_time'] ?? null,
                 'cells' => $cells[(int) $r->id] ?? [],
+                'shifts' => $shifts[(int) $r->id] ?? [],
                 'orders' => $orders[(int) $r->id] ?? [],
                 'favourite' => in_array((int) $r->id, $favourites, true),
             ];
@@ -123,9 +131,9 @@ class RiderRosterController extends Controller
             ->sort()
             ->values();
 
-        $projectsPayload = $projects->map(function ($p) use ($rosterCounts, $allRiders, $projectId) {
+        $projectsPayload = $projects->map(function ($p) use ($rosterCounts, $activeRiders, $projectId) {
             $countRiders = $projectId && (int) $p->id === (int) $projectId
-                ? $allRiders->filter(fn(Riders $r) => $this->roster->isRiderActive($r))->count()
+                ? $activeRiders->count()
                 : null;
 
             return [
@@ -169,6 +177,10 @@ class RiderRosterController extends Controller
                 'importTemplate' => route('attendance.roster.import.template', array_filter([
                     'project_id' => $projectId,
                 ])),
+                'advancedImport' => route('attendance.roster_import.page', array_filter([
+                    'project_id' => $projectId,
+                ])),
+                'shifts' => route('attendance.roster.shifts', ['rider' => '__RIDER__', 'date' => '__DATE__']),
                 'export' => route('attendance.roster.export', array_filter([
                     'project_id' => $projectId,
                     'date' => $date->format('Y-m-d'),
@@ -176,6 +188,8 @@ class RiderRosterController extends Controller
                 'summary' => route('attendance.summary', ['user_type' => 'rider']),
                 'report' => route('attendance.index', ['ref_type' => 'rider']),
             ],
+            'min_hours_per_day' => $minHours,
+            'max_shifts_per_day' => $maxShifts,
             'csrf' => csrf_token(),
             'can_import' => auth()->user()
                 && (auth()->user()->can('riders_attendance_create') || auth()->user()->can('riders_attendance_edit')),
@@ -191,6 +205,7 @@ class RiderRosterController extends Controller
             'date' => $date,
             'viewMode' => $viewMode,
             'boot' => $boot,
+            'minHoursPerDay' => $minHours,
             'rosterExportUrl' => route('attendance.roster.export', array_filter([
                 'project_id' => $projectId,
                 'date' => $date->format('Y-m-d'),
@@ -221,22 +236,31 @@ class RiderRosterController extends Controller
         $monthStart = $date->copy()->startOfMonth();
         $monthEnd = $date->copy()->endOfMonth();
 
-        $riders = $this->roster->projectRiders($projectId)
-            ->filter(fn(Riders $r) => $this->roster->isRiderActive($r))
-            ->values();
+        $riders = $this->roster->projectRiders($projectId, true);
         $riderIds = $riders->pluck('id')->map(fn($id) => (int) $id)->all();
         $settings = $this->roster->settingsMap($projectId, $riderIds);
         $cells = $this->roster->cellsMap($projectId, $riderIds, $monthStart, $monthEnd);
+        $importSettings = (new \App\Services\Attendance\RosterImportMappingService)->resolve($projectId);
+        $shifts = $this->roster->shiftsMap(
+            $projectId,
+            $riderIds,
+            $monthStart,
+            $monthEnd,
+            (float) ($importSettings['min_hours_per_day'] ?? 11)
+        );
 
         $projectName = (string) (company_table('customers')->where('id', $projectId)->value('name') ?: 'project');
         $safeName = preg_replace('/[^A-Za-z0-9_-]+/', '-', strtolower($projectName)) ?: 'project';
         $filename = 'roster-' . $safeName . '-' . $date->format('Y-m') . '.csv';
         $phpDateFormat = CompanyGlobalPreferences::phpDateFormat();
 
-        return response()->streamDownload(function () use ($riders, $settings, $cells, $monthStart, $monthEnd, $phpDateFormat) {
+        return response()->streamDownload(function () use ($riders, $settings, $cells, $shifts, $monthStart, $monthEnd, $phpDateFormat) {
             $handle = fopen('php://output', 'w');
             fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
-            fputcsv($handle, ['Date', 'Rider Name', 'Transporter ID', 'Status', 'Break Time', 'Week Off Day', 'Shift / Status']);
+            fputcsv($handle, [
+                'Date', 'Rider Name', 'Transporter ID', 'Status', 'Break Time', 'Week Off Day',
+                'Shift / Status', 'Shift Count', 'Shift Ranges', 'Total Hours',
+            ]);
 
             $cursor = $monthStart->copy();
             while ($cursor->lte($monthEnd)) {
@@ -244,11 +268,18 @@ class RiderRosterController extends Controller
                 $displayDate = $cursor->format($phpDateFormat);
                 foreach ($riders as $rider) {
                     $riderId = (int) $rider->id;
+                    $dayShifts = $shifts[$riderId][$ymd] ?? null;
                     $value = $cells[$riderId][$ymd] ?? null;
-                    if ($value === null || $value === '') {
+                    if (($value === null || $value === '') && empty($dayShifts['count'])) {
                         continue;
                     }
                     $setting = $settings[$riderId] ?? ['week_off_day' => null, 'break_time' => null];
+                    $ranges = '';
+                    if (! empty($dayShifts['shifts'])) {
+                        $ranges = implode('; ', array_map(static function ($s) {
+                            return substr((string) $s['start_time'], 0, 5).'-'.substr((string) $s['end_time'], 0, 5);
+                        }, $dayShifts['shifts']));
+                    }
                     fputcsv($handle, [
                         $displayDate,
                         (string) $rider->name,
@@ -256,7 +287,10 @@ class RiderRosterController extends Controller
                         'Active',
                         (string) ($setting['break_time'] ?? ''),
                         (string) ($setting['week_off_day'] ?? ''),
-                        (string) $value,
+                        (string) ($value ?? ''),
+                        (int) ($dayShifts['count'] ?? 0),
+                        $ranges,
+                        (string) ($dayShifts['total_hours'] ?? ''),
                     ]);
                 }
                 $cursor->addDay();
@@ -334,6 +368,9 @@ class RiderRosterController extends Controller
         $rangeEnd = Carbon::parse($data['range_end'] ?? Carbon::parse($data['date'])->endOfMonth()->addDays(45));
 
         try {
+            // Status / single-value edits clear multi-shift rows for that day.
+            $this->roster->clearShiftsForDate((int) $data['rider_id'], $data['date']);
+
             $result = $this->roster->setCell(
                 (int) $data['project_id'],
                 (int) $data['rider_id'],
@@ -345,7 +382,64 @@ class RiderRosterController extends Controller
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
 
+        $result['shifts'] = [
+            'date' => $data['date'],
+            'payload' => [
+                'shifts' => [],
+                'count' => 0,
+                'total_hours' => 0,
+                'under_min' => false,
+                'min_hours' => 11,
+            ],
+        ];
+
         return response()->json(['success' => true] + $result);
+    }
+
+    public function updateShifts(Request $request, int $rider, string $date)
+    {
+        $data = $request->validate([
+            'project_id' => 'required|integer',
+            'shifts' => 'present|array|max:8',
+            'shifts.*.start_time' => 'required|string|max:16',
+            'shifts.*.end_time' => 'required|string|max:16',
+            'shifts.*.zone' => 'nullable|string|max:255',
+            'shifts.*.end_next_day' => 'sometimes|boolean',
+        ]);
+
+        $this->assertRiderInProject((int) $data['project_id'], $rider);
+
+        $importSettings = (new \App\Services\Attendance\RosterImportMappingService)->resolve((int) $data['project_id']);
+        $minHours = (float) ($importSettings['min_hours_per_day'] ?? 11);
+        $maxShifts = (int) ($importSettings['max_shifts_per_day'] ?? 4);
+
+        try {
+            $payload = $this->roster->replaceShifts(
+                (int) $data['project_id'],
+                $rider,
+                $date,
+                $data['shifts'],
+                $minHours,
+                $maxShifts,
+                Auth::id()
+            );
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+
+        $cells = $this->roster->cellsMap(
+            (int) $data['project_id'],
+            [$rider],
+            Carbon::parse($date)->startOfMonth()->subMonths(6),
+            Carbon::parse($date)->endOfMonth()->addMonths(4)
+        );
+
+        return response()->json([
+            'success' => true,
+            'cells' => $cells[$rider] ?? [],
+            'shifts' => $payload,
+            'toast' => 'Shifts saved',
+        ]);
     }
 
     public function updateWeekOff(Request $request)

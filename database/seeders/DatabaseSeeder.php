@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             VisaStatusSeeder::class,
             LicenseStatusSeeder::class,
             LegalCaseStatusSeeder::class,
+            RosterImportSettingsSeeder::class,
         ]);
 
         // Factories rely on fakerphp/faker (require-dev). On production deployments

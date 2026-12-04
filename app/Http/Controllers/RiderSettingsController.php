@@ -101,12 +101,6 @@ class RiderSettingsController extends Controller
             ->orderBy('id')
             ->get();
         $riderTopSelectableColumns = $this->riderTopSelectableColumns();
-        $riderStatusCategory = $this->riderStatusTopCategory();
-        $riderStatusOptions = RiderTopOption::withoutGlobalScope('company')
-            ->where('category_id', $riderStatusCategory->id)
-            ->orderBy('display_order')
-            ->orderBy('id')
-            ->get();
 
         return view('settings.rider_settings.index', compact(
             'defaultCategory',
@@ -123,9 +117,7 @@ class RiderSettingsController extends Controller
             'unassignedCustomFields',
             'documentTypes',
             'riderTopCategories',
-            'riderTopSelectableColumns',
-            'riderStatusCategory',
-            'riderStatusOptions'
+            'riderTopSelectableColumns'
         ));
     }
 
@@ -135,6 +127,10 @@ class RiderSettingsController extends Controller
         $options = [];
 
         $excluded = array_flip(RiderCustomField::excludedFromFieldSettings());
+        // Employment status is fixed (status / display_status / rider_status_option); not Top Bar configurable.
+        foreach (['rider_status', 'status', 'display_status', 'rider_status_option'] as $locked) {
+            $excluded[$locked] = true;
+        }
         foreach ($riderColumns as $fieldKey) {
             if (isset($excluded[$fieldKey])) {
                 continue;
@@ -162,13 +158,14 @@ class RiderSettingsController extends Controller
             return $category;
         }
 
-        return RiderTopCategory::create([
+        // Do not auto-create dynamic rider_status categories anymore.
+        return RiderTopCategory::make([
             'name' => 'Rider Status',
             'rider_column' => 'rider_status',
             'display_order' => ((int) RiderTopCategory::max('display_order')) + 1,
-            'is_active' => true,
-            'show_in_top_bar' => true,
-            'show_in_view_cards' => true,
+            'is_active' => false,
+            'show_in_top_bar' => false,
+            'show_in_view_cards' => false,
         ]);
     }
 
@@ -1134,7 +1131,15 @@ class RiderSettingsController extends Controller
 
     public function updateRiderTopOption(Request $request, $company_slug, $id)
     {
-        $option = RiderTopOption::findOrFail($id);
+        $option = RiderTopOption::with('category')->findOrFail($id);
+        $column = trim((string) ($option->category->rider_column ?? ''));
+        if ($column === 'rider_status') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Dynamic rider statuses are retired.',
+            ], 410);
+        }
+
         $oldName = trim((string) $option->name);
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -1143,8 +1148,12 @@ class RiderSettingsController extends Controller
         $newName = trim($validated['name']);
         $option->name = $newName;
         $option->save();
-        if ($oldName !== '' && $newName !== '' && strcasecmp($oldName, $newName) !== 0) {
-            Riders::where('rider_status', $oldName)->update(['rider_status' => $newName]);
+        if ($column !== ''
+            && Schema::hasColumn('riders', $column)
+            && $oldName !== ''
+            && $newName !== ''
+            && strcasecmp($oldName, $newName) !== 0) {
+            Riders::where($column, $oldName)->update([$column => $newName]);
         }
 
         return response()->json(['success' => true, 'message' => 'Rider Top option updated.']);
@@ -1152,115 +1161,46 @@ class RiderSettingsController extends Controller
 
     public function destroyRiderTopOption($company_slug, $id)
     {
-        $option = RiderTopOption::findOrFail($id);
+        $option = RiderTopOption::with('category')->findOrFail($id);
+        $column = trim((string) ($option->category->rider_column ?? ''));
+        if ($column === 'rider_status') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Dynamic rider statuses are retired.',
+            ], 410);
+        }
+
         $oldName = trim((string) $option->name);
         $option->delete();
-        if ($oldName !== '') {
-            Riders::where('rider_status', $oldName)->update(['rider_status' => null]);
+        if ($column !== '' && Schema::hasColumn('riders', $column) && $oldName !== '') {
+            Riders::where($column, $oldName)->update([$column => null]);
         }
         return response()->json(['success' => true, 'message' => 'Rider Top option deleted.']);
     }
 
     public function storeRiderStatus(Request $request)
     {
-        $category = $this->riderStatusTopCategory();
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'show_in_top_bar' => 'nullable|boolean',
-            'show_in_view_cards' => 'nullable|boolean',
-        ]);
-
-        $name = trim((string) $validated['name']);
-        $exists = RiderTopOption::where('category_id', $category->id)
-            ->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
-            ->exists();
-        if ($exists) {
-            return redirect()->route('settings-panel.rider-settings.index', ['tab' => 'rider-status'])
-                ->with('error', 'This status already exists.');
-        }
-
-        RiderTopOption::create([
-            'category_id' => $category->id,
-            'name' => $name,
-            'display_order' => ((int) RiderTopOption::where('category_id', $category->id)->max('display_order')) + 1,
-            'is_active' => true,
-            'show_in_top_bar' => $request->boolean('show_in_top_bar', true),
-            'show_in_view_cards' => $request->boolean('show_in_view_cards', true),
-        ]);
-
-        return redirect()->route('settings-panel.rider-settings.index', ['tab' => 'rider-status'])
-            ->with('success', 'Rider status added.');
+        return redirect()->route('settings-panel.rider-settings.index')
+            ->with('error', 'Rider Status settings have been removed.');
     }
 
     public function updateRiderStatus(Request $request, $company_slug, $id)
     {
-        $option = RiderTopOption::findOrFail($id);
-        $category = $this->riderStatusTopCategory();
-        if ((int) $option->category_id !== (int) $category->id) {
-            return redirect()->route('settings-panel.rider-settings.index', ['tab' => 'rider-status'])
-                ->with('error', 'Invalid status option.');
-        }
-
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'show_in_top_bar' => 'nullable|boolean',
-            'show_in_view_cards' => 'nullable|boolean',
-        ]);
-
-        $oldName = trim((string) $option->name);
-        $newName = trim((string) $validated['name']);
-        $dupExists = RiderTopOption::where('category_id', $category->id)
-            ->where('id', '!=', $option->id)
-            ->whereRaw('LOWER(name) = ?', [mb_strtolower($newName)])
-            ->exists();
-        if ($dupExists) {
-            if ($request->expectsJson()) {
-                return response()->json(['success' => false, 'message' => 'Another status with this name already exists.'], 422);
-            }
-            return redirect()->route('settings-panel.rider-settings.index', ['tab' => 'rider-status'])
-                ->with('error', 'Another status with this name already exists.');
-        }
-
-        $option->name = $newName;
-        $option->show_in_top_bar = $request->boolean('show_in_top_bar');
-        $option->show_in_view_cards = $request->boolean('show_in_view_cards');
-        $option->save();
-
-        if ($oldName !== '' && $newName !== '' && strcasecmp($oldName, $newName) !== 0) {
-            Riders::where('rider_status', $oldName)->update(['rider_status' => $newName]);
-        }
-
         if ($request->expectsJson()) {
             return response()->json([
-                'success' => true,
-                'message' => 'Rider status updated.',
-                'name' => $option->name,
-                'show_in_top_bar' => (bool) $option->show_in_top_bar,
-                'show_in_view_cards' => (bool) $option->show_in_view_cards,
-            ]);
+                'success' => false,
+                'message' => 'Rider Status settings have been removed.',
+            ], 410);
         }
 
-        return redirect()->route('settings-panel.rider-settings.index', ['tab' => 'rider-status'])
-            ->with('success', 'Rider status updated.');
+        return redirect()->route('settings-panel.rider-settings.index')
+            ->with('error', 'Rider Status settings have been removed.');
     }
 
     public function destroyRiderStatus($company_slug, $id)
     {
-        $option = RiderTopOption::findOrFail($id);
-        $category = $this->riderStatusTopCategory();
-        if ((int) $option->category_id !== (int) $category->id) {
-            return redirect()->route('settings-panel.rider-settings.index', ['tab' => 'rider-status'])
-                ->with('error', 'Invalid status option.');
-        }
-
-        $statusName = trim((string) $option->name);
-        $option->delete();
-        if ($statusName !== '') {
-            Riders::where('rider_status', $statusName)->update(['rider_status' => null]);
-        }
-
-        return redirect()->route('settings-panel.rider-settings.index', ['tab' => 'rider-status'])
-            ->with('success', 'Rider status deleted and unassigned from riders.');
+        return redirect()->route('settings-panel.rider-settings.index')
+            ->with('error', 'Rider Status settings have been removed.');
     }
 
     // ---------- Rider Documents ----------

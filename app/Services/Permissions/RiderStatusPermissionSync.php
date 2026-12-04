@@ -175,32 +175,9 @@ class RiderStatusPermissionSync
             return;
         }
 
-        $desired = [];
-        $desired[] = self::CHANGE_LEAF;
+        // Dynamic per-status option permissions retired; prune orphan leaves.
         self::ensureChangePermission($assignToAdminRoles);
-
-        $statusCategoryIds = RiderTopCategory::query()
-            ->withoutGlobalScope('company')
-            ->where('rider_column', 'rider_status')
-            ->pluck('id')
-            ->map(fn ($id) => (int) $id)
-            ->all();
-
-        if ($statusCategoryIds !== []) {
-            $options = RiderTopOption::query()
-                ->withoutGlobalScope('company')
-                ->with(['category' => fn ($q) => $q->withoutGlobalScope('company')])
-                ->whereIn('category_id', $statusCategoryIds)
-                ->orderBy('id')
-                ->get();
-
-            foreach ($options as $option) {
-                self::syncOption($option, $assignToAdminRoles);
-                $desired[] = self::leafName((int) $option->id);
-            }
-        }
-
-        self::pruneOrphans($desired);
+        self::pruneOrphans([self::CHANGE_LEAF]);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         RoleFieldAccess::flush();
     }

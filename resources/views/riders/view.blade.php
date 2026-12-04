@@ -794,8 +794,9 @@
     gap: 0.95rem;
   }
 
-  /* Confirm status — same shell as riders list rl-ov / rl-modal */
-  #riderTopOptionDateModal.rl-ov {
+  /* Confirm / Activate status — same shell as riders list rl-ov / rl-modal */
+  #riderTopOptionDateModal.rl-ov,
+  #riderActiveStatusModal.rl-ov {
     position: fixed;
     inset: 0;
     background: rgba(15, 23, 42, 0.35);
@@ -806,15 +807,17 @@
     padding: 16px;
     font-family: Inter, system-ui, sans-serif;
   }
-  #riderTopOptionDateModal.rl-ov[hidden] {
+  #riderTopOptionDateModal.rl-ov[hidden],
+  #riderActiveStatusModal.rl-ov[hidden] {
     display: none !important;
   }
-  #riderTopOptionDateModal .rl-modal {
+  #riderTopOptionDateModal .rl-modal,
+  #riderActiveStatusModal .rl-modal {
     background: #fff;
     border: 1px solid #bfdbfe;
     border-radius: 14px;
     box-shadow: 0 20px 50px rgba(30, 58, 138, 0.25);
-    width: min(400px, 100%);
+    width: min(420px, 100%);
     max-height: calc(100vh - 32px);
     display: flex;
     flex-direction: column;
@@ -822,7 +825,8 @@
     overflow: hidden;
   }
   /* Wave header — same as Labor Information / rider card headers */
-  #riderTopOptionDateModal .mh {
+  #riderTopOptionDateModal .mh,
+  #riderActiveStatusModal .mh {
     --nb-navy: #1E4B8E;
     --nb-blue: #2F5FCF;
     --nb-blue2: #4A84E8;
@@ -844,7 +848,8 @@
     background-repeat: no-repeat;
     background-size: 100% 100%;
   }
-  #riderTopOptionDateModal .mh::after {
+  #riderTopOptionDateModal .mh::after,
+  #riderActiveStatusModal .mh::after {
     content: "";
     position: absolute;
     left: 0;
@@ -858,17 +863,20 @@
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 40 C150 20 150 60 300 40 S450 20 600 40 V60 H0Z' fill='rgba(255,255,255,0.13)'/%3E%3C/svg%3E") 0 100%/600px 80% repeat-x;
     animation: efdWave 5s linear infinite;
   }
-  #riderTopOptionDateModal .mh > * {
+  #riderTopOptionDateModal .mh > *,
+  #riderActiveStatusModal .mh > * {
     position: relative;
     z-index: 1;
   }
-  #riderTopOptionDateModal .mh h3 {
+  #riderTopOptionDateModal .mh h3,
+  #riderActiveStatusModal .mh h3 {
     margin: 0;
     font-size: 15px;
     font-weight: 800;
     color: #fff;
   }
-  #riderTopOptionDateModal .x {
+  #riderTopOptionDateModal .x,
+  #riderActiveStatusModal .x {
     all: unset;
     box-sizing: border-box;
     cursor: pointer;
@@ -881,16 +889,19 @@
     color: #fff;
     background: rgba(255, 255, 255, 0.12);
   }
-  #riderTopOptionDateModal .x:hover {
+  #riderTopOptionDateModal .x:hover,
+  #riderActiveStatusModal .x:hover {
     background: rgba(255, 255, 255, 0.22);
   }
-  #riderTopOptionDateModal .mb {
+  #riderTopOptionDateModal .mb,
+  #riderActiveStatusModal .mb {
     padding: 16px 18px;
     display: flex;
     flex-direction: column;
     gap: 12px;
   }
-  #riderTopOptionDateModal .mf {
+  #riderTopOptionDateModal .mf,
+  #riderActiveStatusModal .mf {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -898,28 +909,35 @@
     padding: 12px 18px;
     border-top: 1px solid #e0ecff;
   }
-  #riderTopOptionDateModal .mf .r {
+  #riderTopOptionDateModal .mf .r,
+  #riderActiveStatusModal .mf .r {
     display: flex;
     gap: 8px;
     margin-left: auto;
   }
-  #riderTopOptionDateModal .sect {
+  #riderTopOptionDateModal .sect,
+  #riderActiveStatusModal .sect {
+    display: block;
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: #1e3a8a;
+    margin-bottom: 6px;
   }
-  #riderTopOptionDateModal .rider-status-confirm-copy {
+  #riderTopOptionDateModal .rider-status-confirm-copy,
+  #riderActiveStatusModal .rider-status-confirm-copy {
     margin: 0;
     font-size: 13px;
     line-height: 1.5;
     color: #475569;
   }
-  #riderTopOptionDateModal .rider-status-confirm-date {
+  #riderTopOptionDateModal .rider-status-confirm-date,
+  #riderActiveStatusModal .rider-status-confirm-date,
+  #riderActiveStatusModal .rider-status-confirm-select {
     display: block;
     width: 100%;
-    margin-top: 8px;
+    margin-top: 0;
     height: 38px;
     border-radius: 10px;
     border: 1px solid #93C5FD;
@@ -929,13 +947,31 @@
     color: #1e293b;
     background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
     outline: none;
+    appearance: none;
   }
-  #riderTopOptionDateModal .rider-status-confirm-date:focus {
+  #riderActiveStatusModal .rider-status-confirm-select {
+    padding-right: 36px;
+    background-image:
+      linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%231E4B8E' d='M1.4 0.6L6 5.2 10.6 0.6 12 2 6 8 0 2z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat, no-repeat;
+    background-position: 0 0, right 14px center;
+    background-size: 100% 100%, 12px 8px;
+    cursor: pointer;
+  }
+  #riderTopOptionDateModal .rider-status-confirm-date {
+    margin-top: 8px;
+  }
+  #riderTopOptionDateModal .rider-status-confirm-date:focus,
+  #riderActiveStatusModal .rider-status-confirm-date:focus,
+  #riderActiveStatusModal .rider-status-confirm-select:focus {
     border-color: #2563EB;
     box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.45);
   }
   #riderTopOptionDateModal .rl-ghost,
-  #riderTopOptionDateModal .rl-btn {
+  #riderTopOptionDateModal .rl-btn,
+  #riderActiveStatusModal .rl-ghost,
+  #riderActiveStatusModal .rl-btn {
     height: 34px;
     min-width: 88px;
     border-radius: 9px;
@@ -947,23 +983,27 @@
     justify-content: center;
     appearance: none;
   }
-  #riderTopOptionDateModal .rl-ghost {
+  #riderTopOptionDateModal .rl-ghost,
+  #riderActiveStatusModal .rl-ghost {
     border: 1px solid #bfdbfe;
     background: #fff;
     color: #1e3a8a;
   }
-  #riderTopOptionDateModal .rl-ghost:hover {
+  #riderTopOptionDateModal .rl-ghost:hover,
+  #riderActiveStatusModal .rl-ghost:hover {
     background: #eef4ff;
     border-color: #93c5fd;
   }
-  #riderTopOptionDateModal .rl-btn {
+  #riderTopOptionDateModal .rl-btn,
+  #riderActiveStatusModal .rl-btn {
     position: relative;
     border: 1px solid #2F5FCF;
     background: linear-gradient(135deg, #1E4B8E 0%, #2F5FCF 55%, #4A84E8 100%);
     color: #fff;
     box-shadow: 0 6px 14px rgba(30, 75, 142, 0.28);
   }
-  #riderTopOptionDateModal .rl-btn:hover {
+  #riderTopOptionDateModal .rl-btn:hover,
+  #riderActiveStatusModal .rl-btn:hover {
     background: linear-gradient(135deg, #1A427C 0%, #274FBA 55%, #3F78DB 100%);
   }
 
@@ -1196,6 +1236,20 @@
     opacity: 0.5;
     cursor: not-allowed;
     background: #f1f5f9;
+  }
+
+  .entity-view-card #rider-status-cards.is-locked .rider-profile-status-card {
+    cursor: not-allowed;
+  }
+
+  .entity-view-card #rider-status-cards.is-locked .rider-profile-status-card:not(.active) {
+    opacity: 0.72;
+    background: #f8fafc;
+  }
+
+  .entity-view-card #rider-status-cards.is-locked .rider-profile-status-card .status-toggle {
+    pointer-events: none;
+    opacity: 0.75;
   }
 
   @media (max-width: 575.98px) {
@@ -1524,33 +1578,49 @@ $riderPrintMeta = [
     $q->where('is_active', 1)->orderBy('display_order')->orderBy('id');
     }])->where('show_in_view_cards', 1)->orderBy('display_order')->orderBy('id')->get()
     ->filter(function ($category) {
+    $column = trim((string) ($category->rider_column ?? ''));
+    // Dynamic rider_status cards removed; employment cards are fixed below.
+    if ($column === 'rider_status' || $column === 'status') {
+    return false;
+    }
     if (\App\Support\RoleFieldAccess::isAdmin() || ! \App\Services\Permissions\TopBarPermissionSync::isEnforced()) {
     return true;
     }
-    if (\App\Services\Permissions\TopBarPermissionSync::canAccessCategory('riders', $category)) {
-    return true;
-    }
-    $column = trim((string) ($category->rider_column ?? ''));
-    return $column === 'rider_status'
-    && \App\Services\Permissions\RiderStatusPermissionSync::userHasAnyVisibleStatusPermission($category->options);
+    return \App\Services\Permissions\TopBarPermissionSync::canAccessCategory('riders', $category);
     })->map(function ($category) {
-    $column = trim((string) ($category->rider_column ?? ''));
-    if ($column === 'rider_status') {
-    $category->setRelation(
-    'options',
-    \App\Services\Permissions\RiderStatusPermissionSync::filterOptionsForTopBar($category->options)
-    );
-    } else {
     $category->setRelation(
     'options',
     \App\Services\Permissions\TopBarOptionPermissionSync::filterOptions('riders', $category->options)
     );
-    }
     return $category;
     })->filter(fn ($cat) => $cat->options->isNotEmpty())->values();
-    $canChangeRiderStatus = \App\Services\Permissions\RiderStatusPermissionSync::canChangeRiderStatus();
+    $profileStatusRider = isset($rider) && $rider instanceof \App\Models\Riders
+    ? $rider
+    : \App\Models\Riders::find($result['id'] ?? 0);
+    $visibleProfileCards = $profileStatusRider
+    ? \App\Services\Rider\RiderEmploymentStatusService::visibleCardIds($profileStatusRider)
+    : [];
+    $profileCardsLocked = $profileStatusRider
+    ? \App\Services\Rider\RiderEmploymentStatusService::profileCardsLocked($profileStatusRider)
+    : false;
+    $activeProfileCardId = trim((string) ($result['rider_status_option'] ?? ($profileStatusRider->rider_status_option ?? '')));
+    if ($profileCardsLocked && $activeProfileCardId === '' && (int) ($result['status'] ?? ($profileStatusRider->status ?? 0)) === \App\Services\Rider\RiderEmploymentStatusService::STATUS_ACTIVE) {
+    $activeProfileCardId = \App\Services\Rider\RiderEmploymentStatusService::CARD_ACTIVE;
+    }
+    $profileCardMeta = [
+    \App\Services\Rider\RiderEmploymentStatusService::CARD_ACTIVE => ['title' => 'Active', 'subtitle' => 'Activate rider', 'icon' => 'ti ti-user-check'],
+    \App\Services\Rider\RiderEmploymentStatusService::CARD_CANCEL => ['title' => 'Cancel', 'subtitle' => 'Visa canceled', 'icon' => 'ti ti-ban'],
+    \App\Services\Rider\RiderEmploymentStatusService::CARD_LEARNER_LICENSE => ['title' => 'Learner License', 'subtitle' => 'Learning license', 'icon' => 'ti ti-certificate'],
+    \App\Services\Rider\RiderEmploymentStatusService::CARD_TRAVEL_BAN => ['title' => 'Travel Ban', 'subtitle' => 'Travel restricted', 'icon' => 'ti ti-plane-off'],
+    \App\Services\Rider\RiderEmploymentStatusService::CARD_VACATION => ['title' => 'Vacation', 'subtitle' => 'On vacation', 'icon' => 'ti ti-beach'],
+    \App\Services\Rider\RiderEmploymentStatusService::CARD_ACCIDENT => ['title' => 'Accident', 'subtitle' => 'Accident hold', 'icon' => 'ti ti-car-crash'],
+    ];
+    $activeCustomersForStatus = \App\Models\Customers::query()->active()->orderBy('name')->pluck('name', 'id');
     $employmentBadge = \App\Models\Riders::employmentStatusDisplay($result['status'] ?? null);
-    $currentStatusBadge = \App\Models\Riders::currentStatusDisplay($result['status'] ?? null, $result['rider_status'] ?? null);
+    $currentStatusBadge = \App\Models\Riders::currentStatusDisplay(
+    $profileStatusRider ?? ($result['status'] ?? null),
+    $result['display_status'] ?? null
+    );
     $statusDaysInfo = \App\Models\Riders::resolveEmploymentStatusDays(isset($rider) ? $rider : ($result ?? null));
     $statusDaysTitle = !empty($statusDaysInfo['changed_at'])
     ? 'Status changed on ' . \Carbon\Carbon::parse($statusDaysInfo['changed_at'])->format('d M Y')
@@ -1558,7 +1628,7 @@ $riderPrintMeta = [
     $isFavorited = isset($rider) && auth()->check()
     ? in_array($rider->id, auth()->user()->favorite_rider_ids ?? [], true)
     : false;
-    $employmentLabel = $employmentBadge['label'] ?? 'Inactive';
+    $employmentLabel = $currentStatusBadge['label'] ?? ($employmentBadge['label'] ?? 'Inactive');
     $employmentLower = strtolower($employmentLabel);
     $employmentStatusClass = $employmentLower === 'active' ? '' : ($employmentLower === 'vacation' ? 'is-vacation' : 'is-inactive');
     $cardPhone = $result['personal_contact'] ?? $result['company_contact'] ?? null;
@@ -1695,16 +1765,49 @@ $riderPrintMeta = [
 
       <x-slot name="footer">
         <h6 class="entity-view-card-section-title rider-status-wave-head">Rider Status</h6>
-        <div id="rider-status-cards">
-          @php
-          $cardIndex = 0;
-          $statusIcons = ['ti ti-bell', 'ti ti-user-check', 'ti ti-star', 'ti ti-flag', 'ti ti-shield-check', 'ti ti-briefcase'];
-          @endphp
+        <div id="rider-status-cards" data-rider-id="{{ $result['id'] ?? '' }}" @if($profileCardsLocked) data-profile-cards-locked="1" class="is-locked" @endif>
+          @if(count($visibleProfileCards) > 0)
+          <div class="rider-status-group">
+            <div class="rider-status-group-label">Employment</div>
+            <div class="rider-status-group-grid">
+              @foreach($visibleProfileCards as $cardId)
+              @php
+              $meta = $profileCardMeta[$cardId] ?? ['title' => $cardId, 'subtitle' => '', 'icon' => 'ti ti-flag'];
+              $isSelected = $activeProfileCardId === $cardId;
+              @endphp
+              <div class="status-card rider-profile-status-card {{ $isSelected ? 'active' : '' }}"
+                id="rider-status-card-{{ $cardId }}"
+                data-card-id="{{ $cardId }}"
+                data-rider-id="{{ $result['id'] ?? '' }}">
+                <div class="status-card-main">
+                  <div class="status-icon">
+                    <i class="{{ $meta['icon'] }}"></i>
+                  </div>
+                  <div class="status-content">
+                    <div class="status-title">{{ $meta['title'] }}</div>
+                    <div class="status-subtitle" data-default-subtitle="{{ $meta['subtitle'] }}">{{ $isSelected ? 'Assigned' : $meta['subtitle'] }}</div>
+                  </div>
+                  <div class="status-toggle">
+                    <input type="checkbox"
+                      class="status-checkbox rider-profile-status-checkbox"
+                      id="rider-profile-status-{{ $cardId }}-{{ $result['id'] ?? '' }}"
+                      data-card-id="{{ $cardId }}"
+                      data-rider-id="{{ $result['id'] ?? '' }}"
+                      {{ $isSelected ? 'checked' : '' }}
+                      {{ $profileCardsLocked ? 'disabled' : '' }}>
+                    <label for="rider-profile-status-{{ $cardId }}-{{ $result['id'] ?? '' }}" class="toggle-switch">
+                      <span class="toggle-slider"></span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+              @endforeach
+            </div>
+          </div>
+          @endif
+
           @foreach($riderTopViewCategories as $category)
           @php $riderTopColumn = trim((string)($category->rider_column ?? '')); @endphp
-          @if($riderTopColumn === 'status')
-          @continue
-          @endif
           <div class="rider-status-group">
             <div class="rider-status-group-label">{{ $category->name }}</div>
             <div class="rider-status-group-grid">
@@ -1713,20 +1816,16 @@ $riderPrintMeta = [
               $isSelected = $riderTopColumn !== ''
               && array_key_exists($riderTopColumn, $result)
               && (string)($result[$riderTopColumn] ?? '') === (string)$option->name;
-              $cardKey = 'rider_top_option_' . $option->id;
-              $statusChangeLocked = $riderTopColumn === 'rider_status' && empty($canChangeRiderStatus);
               @endphp
-              <div class="status-card rider-top-option-card {{ $isSelected ? 'active' : '' }} {{ $statusChangeLocked ? 'disabled' : '' }}"
+              <div class="status-card rider-top-option-card {{ $isSelected ? 'active' : '' }}"
                 data-rider-id="{{ $result['id'] ?? '' }}"
                 data-option-id="{{ $option->id }}"
                 data-column="{{ $riderTopColumn }}"
                 data-value="{{ $option->name }}"
-                data-category="{{ $category->name }}"
-                data-type="{{ $cardKey }}"
-                @if($statusChangeLocked) title="You do not have permission to change Rider Status" @endif>
+                data-category="{{ $category->name }}">
                 <div class="status-card-main">
                   <div class="status-icon">
-                    <i class="{{ $statusIcons[$cardIndex % count($statusIcons)] }}"></i>
+                    <i class="ti ti-flag"></i>
                   </div>
                   <div class="status-content">
                     <div class="status-title">{{ $option->name }}</div>
@@ -1740,45 +1839,81 @@ $riderPrintMeta = [
                       data-option-id="{{ $option->id }}"
                       data-column="{{ $riderTopColumn }}"
                       data-value="{{ $option->name }}"
-                      {{ $isSelected ? 'checked' : '' }}
-                      {{ $statusChangeLocked ? 'disabled' : '' }}>
+                      {{ $isSelected ? 'checked' : '' }}>
                     <label for="rider-top-option-{{ $option->id }}-{{ $result['id'] ?? '' }}" class="toggle-switch">
                       <span class="toggle-slider"></span>
                     </label>
                   </div>
                 </div>
               </div>
-              @php $cardIndex++; @endphp
               @endforeach
             </div>
           </div>
           @endforeach
         </div>
 
-        <div class="rl-ov" id="riderTopOptionDateModal" hidden>
-          <div class="rl-modal sm" role="dialog" aria-modal="true" aria-labelledby="riderTopOptionDateModalLabel">
-            <div class="mh">
-              <h3 id="riderTopOptionDateModalLabel">Confirm status</h3>
-              <button type="button" class="x" data-close aria-label="Close">×</button>
-            </div>
-            <div class="mb">
-              <p class="rider-status-confirm-copy">Choose the effective date for <strong id="riderTopOptionModalStatusName">—</strong>. Dates after today are not allowed.</p>
-              <div>
-                <label for="riderTopOptionEffectiveDate" class="sect">Effective date <span class="text-danger">*</span></label>
-                <input type="date" class="rider-status-confirm-date" id="riderTopOptionEffectiveDate" required autocomplete="off">
-              </div>
-            </div>
-            <div class="mf">
-              <span></span>
-              <div class="r">
-                <button type="button" class="rl-ghost" data-close>Cancel</button>
-                <button type="button" class="rl-btn" id="riderTopOptionDateSave">Save</button>
-              </div>
-            </div>
-          </div>
-        </div>
       </x-slot>
     </x-entity-profile-card>
+
+    <div class="rl-ov" id="riderActiveStatusModal" hidden>
+      <div class="rl-modal sm" role="dialog" aria-modal="true" aria-labelledby="riderActiveStatusModalLabel" onclick="event.stopPropagation()">
+        <div class="mh">
+          <h3 id="riderActiveStatusModalLabel">Activate rider</h3>
+          <button type="button" class="x" data-close-active-status aria-label="Close">×</button>
+        </div>
+        <div class="mb">
+          <p class="rider-status-confirm-copy">Select designation and project to set the rider Active.</p>
+          <div>
+            <label for="riderActiveDesignation" class="sect">Designation <span class="text-danger">*</span></label>
+            <select id="riderActiveDesignation" class="rider-status-confirm-select">
+              <option value="">Select</option>
+              @foreach(\App\Services\Rider\RiderEmploymentStatusService::ACTIVE_DESIGNATIONS as $desig)
+              <option value="{{ $desig }}">{{ $desig }}</option>
+              @endforeach
+            </select>
+          </div>
+          <div>
+            <label for="riderActiveCustomerId" class="sect">Project <span class="text-danger">*</span></label>
+            <select id="riderActiveCustomerId" class="rider-status-confirm-select">
+              <option value="">Select</option>
+              @foreach($activeCustomersForStatus as $custId => $custName)
+              <option value="{{ $custId }}">{{ $custName }}</option>
+              @endforeach
+            </select>
+          </div>
+        </div>
+        <div class="mf">
+          <span></span>
+          <div class="r">
+            <button type="button" class="rl-ghost" data-close-active-status>Cancel</button>
+            <button type="button" class="rl-btn" id="riderActiveStatusSave">Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rl-ov" id="riderTopOptionDateModal" hidden>
+      <div class="rl-modal sm" role="dialog" aria-modal="true" aria-labelledby="riderTopOptionDateModalLabel" onclick="event.stopPropagation()">
+        <div class="mh">
+          <h3 id="riderTopOptionDateModalLabel">Confirm status</h3>
+          <button type="button" class="x" data-close aria-label="Close">×</button>
+        </div>
+        <div class="mb">
+          <p class="rider-status-confirm-copy">Choose the effective date for <strong id="riderTopOptionModalStatusName">—</strong>. Dates after today are not allowed.</p>
+          <div>
+            <label for="riderTopOptionEffectiveDate" class="sect">Effective date <span class="text-danger">*</span></label>
+            <input type="date" class="rider-status-confirm-date" id="riderTopOptionEffectiveDate" required autocomplete="off">
+          </div>
+        </div>
+        <div class="mf">
+          <span></span>
+          <div class="r">
+            <button type="button" class="rl-ghost" data-close>Cancel</button>
+            <button type="button" class="rl-btn" id="riderTopOptionDateSave">Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
     @endisset
   </div>
   {{-- Full-width view tabs: always first (top) on mobile/tablet; desktop keeps them above the content column via order --}}
@@ -2232,6 +2367,188 @@ $riderPrintMeta = [
       responsiveNav.handleResize();
     }, 500);
 
+    // Fixed employment profile status cards
+    const profileStatusUrlTemplate = "{{ route('riders.setProfileStatusCard', ['id' => '__RID__']) }}";
+    let profileStatusRequestInFlight = false;
+    let pendingActiveStatusCheckbox = null;
+    const riderActiveStatusModalEl = document.getElementById('riderActiveStatusModal');
+
+    function syncProfileStatusCards(activeCardId) {
+      const container = document.getElementById('rider-status-cards');
+      if (!container) return;
+      container.querySelectorAll('.rider-profile-status-card').forEach((card) => {
+        const cardId = card.getAttribute('data-card-id');
+        const checkbox = card.querySelector('.rider-profile-status-checkbox');
+        const subtitle = card.querySelector('.status-subtitle');
+        const isActive = activeCardId && cardId === activeCardId;
+        card.classList.toggle('active', !!isActive);
+        if (checkbox) checkbox.checked = !!isActive;
+        if (subtitle) {
+          subtitle.textContent = isActive ? 'Assigned' : (subtitle.dataset.defaultSubtitle || subtitle.textContent);
+        }
+      });
+    }
+
+    function openActiveStatusModal(checkbox) {
+      pendingActiveStatusCheckbox = checkbox;
+      if (!riderActiveStatusModalEl) {
+        showNotification('Activate dialog is unavailable', 'error');
+        if (checkbox) checkbox.checked = false;
+        return;
+      }
+      const desig = document.getElementById('riderActiveDesignation');
+      const cust = document.getElementById('riderActiveCustomerId');
+      if (desig) desig.value = '';
+      if (cust) cust.value = '';
+      riderActiveStatusModalEl.hidden = false;
+    }
+
+    function closeActiveStatusModal(revertCheckbox) {
+      if (riderActiveStatusModalEl) riderActiveStatusModalEl.hidden = true;
+      if (revertCheckbox && pendingActiveStatusCheckbox) {
+        pendingActiveStatusCheckbox.checked = false;
+      }
+      pendingActiveStatusCheckbox = null;
+    }
+
+    function submitProfileStatusCard(checkbox, on, extra) {
+      const riderId = checkbox.getAttribute('data-rider-id');
+      const cardId = checkbox.getAttribute('data-card-id');
+      const card = checkbox.closest('.status-card');
+      if (!riderId || !cardId || !card) {
+        showNotification('Rider ID not found', 'error');
+        return Promise.resolve(false);
+      }
+      const subtitle = card.querySelector('.status-subtitle');
+      card.classList.add('loading');
+      if (subtitle) subtitle.textContent = 'Updating...';
+
+      const body = Object.assign({
+        card_id: cardId,
+        on: !!on
+      }, extra || {});
+
+      return fetch(profileStatusUrlTemplate.replace('__RID__', riderId), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+          },
+          body: JSON.stringify(body)
+        })
+        .then(async (response) => {
+          const data = await response.json().catch(() => ({}));
+          if (response.ok && data.success) {
+            syncProfileStatusCards(data.card_id || null);
+            refreshRiderSidebarBadges(Object.assign({
+              column: 'display_status',
+              value: data.display_status
+            }, data));
+            if (data.designation) {
+              const designationBadge = document.getElementById('rider-designation-badge');
+              if (designationBadge) designationBadge.textContent = data.designation;
+            }
+            showNotification(data.message, 'success');
+            return true;
+          }
+          let msg = data.message || 'Unknown error';
+          if (data.errors) {
+            const flat = Object.values(data.errors).flat();
+            if (flat.length) msg = flat.join(' ');
+          }
+          showNotification(msg, 'error');
+          return false;
+        })
+        .catch((error) => {
+          console.error('Error:', error);
+          showNotification('An error occurred while updating status', 'error');
+          return false;
+        })
+        .finally(() => {
+          card.classList.remove('loading');
+        });
+    }
+
+    if (riderActiveStatusModalEl) {
+      riderActiveStatusModalEl.addEventListener('click', function(e) {
+        if (e.target === riderActiveStatusModalEl || e.target.closest('[data-close-active-status]')) {
+          e.preventDefault();
+          closeActiveStatusModal(true);
+        }
+      });
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && riderActiveStatusModalEl && !riderActiveStatusModalEl.hidden) {
+          closeActiveStatusModal(true);
+        }
+      });
+      document.getElementById('riderActiveStatusSave')?.addEventListener('click', function() {
+        const checkbox = pendingActiveStatusCheckbox;
+        if (!checkbox) return;
+        const designation = (document.getElementById('riderActiveDesignation') || {}).value || '';
+        const customerId = (document.getElementById('riderActiveCustomerId') || {}).value || '';
+        if (!designation || !customerId) {
+          showNotification('Please select designation and project', 'error');
+          return;
+        }
+        if (profileStatusRequestInFlight) return;
+        profileStatusRequestInFlight = true;
+        submitProfileStatusCard(checkbox, true, {
+          designation: designation,
+          customer_id: parseInt(customerId, 10)
+        }).then((ok) => {
+          if (ok) {
+            closeActiveStatusModal(false);
+          } else {
+            checkbox.checked = false;
+          }
+        }).finally(() => {
+          profileStatusRequestInFlight = false;
+        });
+      });
+    }
+
+    const statusCardsContainerForProfile = document.getElementById('rider-status-cards');
+    if (statusCardsContainerForProfile) {
+      statusCardsContainerForProfile.addEventListener('click', function(e) {
+        const toggleArea = e.target.closest('.status-toggle');
+        if (!toggleArea || !statusCardsContainerForProfile.contains(toggleArea)) return;
+        const checkbox = toggleArea.querySelector('.rider-profile-status-checkbox');
+        if (!checkbox) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+        if (statusCardsContainerForProfile.getAttribute('data-profile-cards-locked') === '1' || checkbox.disabled) {
+          return;
+        }
+        if (profileStatusRequestInFlight) return;
+
+        const cardId = checkbox.getAttribute('data-card-id');
+        const turningOn = !checkbox.checked;
+
+        if (turningOn && cardId === 'active') {
+          checkbox.checked = false;
+          openActiveStatusModal(checkbox);
+          return;
+        }
+
+        profileStatusRequestInFlight = true;
+        // Optimistic visual only after success; keep off/on until response
+        const previous = checkbox.checked;
+        submitProfileStatusCard(checkbox, turningOn, {}).then((ok) => {
+          if (!ok) {
+            checkbox.checked = previous;
+            syncProfileStatusCards(previous ? cardId : (
+              Array.from(statusCardsContainerForProfile.querySelectorAll('.rider-profile-status-checkbox:checked'))
+                .map((cb) => cb.getAttribute('data-card-id'))[0] || null
+            ));
+          }
+        }).finally(() => {
+          profileStatusRequestInFlight = false;
+        });
+      }, true);
+    }
+
     // Rider Top view cards — per-column updates (matches employee profile cards)
     function syncRiderTopOptionCards(column) {
       const container = document.getElementById('rider-status-cards');
@@ -2255,12 +2572,11 @@ $riderPrintMeta = [
       if (designationBadge && data.column === 'designation') {
         designationBadge.textContent = data.value || '—';
       }
-      const currentLabel = data.status_label || data.rider_status || data.employment_label || 'Inactive';
-      const employmentLabel = data.employment_label || currentLabel;
+      const currentLabel = data.status_label || data.display_status || data.employment_label || 'Inactive';
       if (heroBadge) {
-        heroBadge.textContent = employmentLabel;
+        heroBadge.textContent = currentLabel;
         heroBadge.classList.remove('is-inactive', 'is-vacation');
-        const employmentLower = String(employmentLabel).toLowerCase();
+        const employmentLower = String(currentLabel).toLowerCase();
         if (employmentLower === 'vacation') {
           heroBadge.classList.add('is-vacation');
         } else if (employmentLower !== 'active') {
@@ -2349,7 +2665,7 @@ $riderPrintMeta = [
             const flat = Object.values(data.errors).flat();
             if (flat.length) msg = flat.join(' ');
           }
-          showNotification('Error: ' + msg, 'error');
+          showNotification(msg, 'error');
           return false;
         })
         .catch((error) => {
@@ -2543,65 +2859,14 @@ $riderPrintMeta = [
       });
     }
 
-    // Function to show notifications
     function showNotification(message, type) {
-      // Create notification element
-      const notification = document.createElement('div');
-      notification.className = `notification notification-${type}`;
-      notification.innerHTML = `
-        <div class="notification-content">
-          <i class="ti ti-${type === 'success' ? 'check' : 'x'}"></i>
-          <span>${message}</span>
-        </div>
-      `;
-
-      // Add styles
-      notification.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        background: ${type === 'success' ? '#28a745' : '#dc3545'};
-        color: white;
-        padding: 12px 20px;
-        border-radius: 8px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-        z-index: 9999;
-        animation: slideIn 0.3s ease;
-        max-width: 300px;
-      `;
-
-      // Add to page
-      document.body.appendChild(notification);
-
-      // Remove after 3 seconds
-      setTimeout(() => {
-        notification.style.animation = 'slideOut 0.3s ease';
-        setTimeout(() => {
-          if (notification.parentNode) {
-            notification.parentNode.removeChild(notification);
-          }
-        }, 300);
-      }, 3000);
+      if (typeof toastr === 'undefined') return;
+      if (type === 'success') {
+        toastr.success(message);
+      } else {
+        toastr.error(message);
+      }
     }
-
-    // Add CSS for notifications
-    const style = document.createElement('style');
-    style.textContent = `
-      @keyframes slideIn {
-        from { transform: translateX(100%); opacity: 0; }
-        to { transform: translateX(0); opacity: 1; }
-      }
-      @keyframes slideOut {
-        from { transform: translateX(0); opacity: 1; }
-        to { transform: translateX(100%); opacity: 0; }
-      }
-      .notification-content {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-    `;
-    document.head.appendChild(style);
 
     // Add responsive navigation styles
     const navStyle = document.createElement('style');

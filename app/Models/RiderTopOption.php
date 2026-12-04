@@ -29,7 +29,8 @@ class RiderTopOption extends BaseModel
     {
         static::saved(function (self $option) {
             if (RiderStatusPermissionSync::isStatusOption($option)) {
-                RiderStatusPermissionSync::syncOption($option);
+                // Dynamic rider_status options no longer sync permissions / top-bar leaves.
+                RiderStatusPermissionSync::removeOption((int) $option->id);
                 TopBarOptionPermissionSync::removeOption('riders', (int) $option->id);
             } else {
                 TopBarOptionPermissionSync::syncOption('riders', $option);

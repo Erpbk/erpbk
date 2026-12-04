@@ -54,6 +54,7 @@ use App\Services\Permissions\RiderStatusPermissionSync;
 use App\Services\Permissions\TopBarOptionPermissionSync;
 use App\Services\Permissions\TopBarPermissionSync;
 use App\Services\Rider\RiderAdvanceLoanService;
+use App\Services\Rider\RiderEmploymentStatusService;
 use App\Services\RiderHistoryLogger;
 use App\Support\CompanyContext;
 use App\Support\CompanyQuery;
@@ -98,53 +99,11 @@ class RidersController extends AppBaseController
    */
   private function riderTopStatusFilterOptions(): array
   {
-    $builtInLabels = Riders::employmentStatusFilterLabels();
-    $builtInKeys = array_map('strtolower', $builtInLabels);
-    $builtInOptions = array_map(
-      static fn(string $label): array => ['value' => $label, 'label' => $label],
-      $builtInLabels
-    );
-
-    $category = RiderTopCategory::where('rider_column', 'rider_status')->first();
-    if (! $category) {
-      return $builtInOptions;
-    }
-
-    $options = RiderTopOption::withoutGlobalScope('company')
-      ->where('category_id', $category->id)
-      ->where('is_active', true)
-      ->orderBy('display_order')
-      ->orderBy('id')
-      ->get();
-
-    $canSeeBar = TopBarPermissionSync::canAccessCategory('riders', $category)
-      || RiderStatusPermissionSync::userHasAnyVisibleStatusPermission($options);
-
-    if (! $canSeeBar) {
-      return $builtInOptions;
-    }
-
-    $dynamic = RiderStatusPermissionSync::filterOptionsForTopBar($options)
-      ->map(function ($option) {
-        $name = trim((string) $option->name);
-
-        return [
-          'value' => $name,
-          'label' => $name,
-        ];
-      })
-      ->filter(function (array $row) use ($builtInKeys) {
-        return $row['value'] !== '' && ! in_array(strtolower($row['value']), $builtInKeys, true);
-      })
-      ->values()
-      ->all();
-
-    return array_values(array_merge($builtInOptions, $dynamic));
+    return Riders::statusFilterOptions();
   }
 
   /**
-   * Sidebar "Filter by Status": exact current/primary rider status only
-   * (assigned rider_status when set, otherwise employment/lifecycle label).
+   * Sidebar "Filter by Status": exact display_status (or employment label fallback).
    */
   private function applyBikeAssignmentStatusFilter($query, Request $request): void
   {
@@ -154,12 +113,6 @@ class RidersController extends AppBaseController
 
     $status = trim((string) $request->bike_assignment_status);
     if ($status === '') {
-      return;
-    }
-
-    $isHardcodedLifecycle = in_array($status, Riders::employmentStatusFilterLabels(), true);
-    if (! $isHardcodedLifecycle && ! RiderStatusPermissionSync::canAccessStatusName($status)) {
-      // Unauthorized status filters are omitted from the sidebar; ignore crafted values.
       return;
     }
 
@@ -792,20 +745,7 @@ class RidersController extends AppBaseController
     $request->validate($this->riderValidationRules());
 
     $input = $request->all();
-    if (array_key_exists('rider_status', $input)) {
-      if ($denied = $this->denyStatusChangeFlashRedirect()) {
-        DB::rollBack();
-
-        return $denied;
-      }
-      $statusName = trim((string) $input['rider_status']);
-      if ($statusName !== '' && ! RiderStatusPermissionSync::canAccessStatusName($statusName)) {
-        DB::rollBack();
-        Flash::error('You do not have permission for this Rider Status.');
-
-        return redirect()->back()->withInput();
-      }
-    }
+    unset($input['rider_status'], $input['display_status'], $input['rider_status_option'], $input['status']);
     if (Schema::hasColumn('riders', 'company_id')) {
       $input['company_id'] = auth()->user()->company_id;
     }
@@ -846,7 +786,11 @@ class RidersController extends AppBaseController
       }
 
       $riders->account_id = $account->id;
-      $riders->status = 3;
+      RiderEmploymentStatusService::applyFields($riders, [
+        'status' => RiderEmploymentStatusService::STATUS_INACTIVE,
+        'display_status' => RiderEmploymentStatusService::DISPLAY_INACTIVE,
+        'rider_status_option' => null,
+      ]);
       $riders->save();
     }
 
@@ -969,18 +913,7 @@ class RidersController extends AppBaseController
 
       return redirect(route('riders.index'));
     }
-    if (array_key_exists('rider_status', $request->all())) {
-      if ($denied = $this->denyStatusChangeFlashRedirect()) {
-        return $denied;
-      }
-      $statusName = trim((string) $request->input('rider_status'));
-      if ($statusName !== '' && ! RiderStatusPermissionSync::canAccessStatusName($statusName)) {
-        Flash::error('You do not have permission for this Rider Status.');
-
-        return redirect()->back()->withInput();
-      }
-    }
-    $data = $request->except(['_token', 'items', 'document_files']);
+    $data = $request->except(['_token', 'items', 'document_files', 'rider_status', 'display_status', 'rider_status_option', 'status']);
     if (Schema::hasColumn('riders', 'company_id')) {
       $data['company_id'] = auth()->user()->company_id;
     }
@@ -999,29 +932,25 @@ class RidersController extends AppBaseController
       RiderDocumentReplacement::storeUploadedFiles($riders, $request, $data);
       $riders->update($data);
     });
-    if (array_key_exists('customer_id', $data) && (string) $prevCustomerId !== (string) ($riders->customer_id ?? '')) {
-      RiderHistoryLogger::projectChange(
-        (int) $riders->id,
-        $prevCustomerId !== null && $prevCustomerId !== '' ? (string) $prevCustomerId : null,
-        (string) ($riders->customer_id ?? ''),
-        $prevCustomerId ? optional(Customers::find($prevCustomerId))->name : null,
-        optional(Customers::find($riders->customer_id))->name,
+    $ridersFresh = $riders->fresh() ?? $riders;
+    $projectTouched = array_key_exists('customer_id', $data);
+    $fleetTouched = array_key_exists('fleet_supervisor', $data);
+    if ($projectTouched || $fleetTouched) {
+      $currentCustomerId = $ridersFresh->customer_id !== null && $ridersFresh->customer_id !== ''
+        ? (string) $ridersFresh->customer_id
+        : null;
+      RiderHistoryLogger::profileSaveChanges(
+        $ridersFresh,
+        $projectTouched
+          ? ($prevCustomerId !== null && $prevCustomerId !== '' ? (string) $prevCustomerId : null)
+          : $currentCustomerId,
+        $currentCustomerId,
+        $fleetTouched ? $prevFleetSupervisor : $ridersFresh->fleet_supervisor,
+        $ridersFresh->fleet_supervisor,
         now()->toDateString(),
         'rider_profile',
-        RiderHistoryLogger::resolveBranchId($riders),
-        $riders->fresh()
+        Bikes::where('rider_id', $ridersFresh->id)->first()
       );
-    }
-    if (array_key_exists('fleet_supervisor', $data)) {
-      RiderHistoryLogger::fleetSupervisorChange(
-        $riders->fresh(),
-        $prevFleetSupervisor,
-        $riders->fleet_supervisor,
-        now()->toDateString(),
-        Bikes::where('rider_id', $riders->id)->first()
-      );
-    } elseif (array_key_exists('status', $data) || array_key_exists('rider_status', $data)) {
-      Riders::syncDisplayStatus($riders->fresh());
     }
     if ($riders) {
 
@@ -1381,6 +1310,7 @@ class RidersController extends AppBaseController
     $fuelHistories = null;
     $inventoryHistories = null;
     $projectChangeCount = 0;
+    $statusChangeCount = 0;
     $simHistoryCount = 0;
     $bikeHistoryCount = 0;
     $fuelHistoryCount = 0;
@@ -1399,6 +1329,7 @@ class RidersController extends AppBaseController
         ->orderByDesc('id')
         ->paginate(50, ['*'], 'status_page');
       $projectChangeCount = RiderHistory::where('rider_id', $id)->where('event_type', 'project_change')->count();
+      $statusChangeCount = RiderHistory::where('rider_id', $id)->where('event_type', 'status_change')->count();
 
       $statusRows = $statusHistories->getCollection();
       $bikeIds = $statusRows
@@ -1497,6 +1428,7 @@ class RidersController extends AppBaseController
       'historyBikesById',
       'historyBikesByNumber',
       'projectChangeCount',
+      'statusChangeCount',
       'simHistoryCount',
       'bikeHistoryCount',
       'fuelHistoryCount',
@@ -2861,21 +2793,7 @@ class RidersController extends AppBaseController
       throw ValidationException::withMessages($documentErrors);
     }
 
-    if (array_key_exists('rider_status', $data)) {
-      if (! RiderStatusPermissionSync::canChangeRiderStatus()) {
-        return response()->json([
-          'success' => false,
-          'message' => 'You do not have permission to change Rider Status.',
-        ], 403);
-      }
-      $statusName = trim((string) $data['rider_status']);
-      if ($statusName !== '' && ! RiderStatusPermissionSync::canAccessStatusName($statusName)) {
-        return response()->json([
-          'success' => false,
-          'message' => 'You do not have permission for this Rider Status.',
-        ], 403);
-      }
-    }
+    unset($data['rider_status'], $data['display_status'], $data['rider_status_option'], $data['status']);
 
     try {
       DB::transaction(function () use ($rider, $request, $data) {
@@ -2891,8 +2809,6 @@ class RidersController extends AppBaseController
           now()->toDateString(),
           Bikes::where('rider_id', $rider->id)->first()
         );
-      } elseif (array_key_exists('status', $data) || array_key_exists('rider_status', $data)) {
-        Riders::syncDisplayStatus($rider);
       }
 
       return response()->json([
@@ -2995,74 +2911,43 @@ class RidersController extends AppBaseController
     if ($column === '' || ! Schema::hasColumn('riders', $column)) {
       return response()->json(['success' => false, 'message' => 'Category source column is invalid.'], 422);
     }
+    if ($column === 'rider_status' || $column === 'status' || $column === 'display_status') {
+      return response()->json([
+        'success' => false,
+        'message' => 'Rider employment status is managed by fixed profile cards and bike assignment, not Top Bar options.',
+      ], 422);
+    }
 
     $newValue = $isClear ? null : (string) ($option->name ?? '');
     if (! $isClear && $newValue === '') {
       return response()->json(['success' => false, 'message' => 'Option name is empty.'], 422);
     }
 
-    if ($column === 'rider_status') {
-      if ($denied = $this->denyUnlessCanSetRiderStatus($isClear ? '' : $newValue)) {
-        return $denied;
-      }
-    } else {
-      if (! TopBarOptionPermissionSync::canAccess('riders', (int) $option->id)) {
-        return response()->json(['success' => false, 'message' => 'You do not have permission for this Top Bar value.'], 403);
-      }
-      if (! \App\Support\RoleFieldAccess::canEdit('rider', $column)) {
-        return response()->json(['success' => false, 'message' => 'You do not have permission to edit this field.'], 403);
-      }
+    if (! TopBarOptionPermissionSync::canAccess('riders', (int) $option->id)) {
+      return response()->json(['success' => false, 'message' => 'You do not have permission for this Top Bar value.'], 403);
+    }
+    if (! \App\Support\RoleFieldAccess::canEdit('rider', $column)) {
+      return response()->json(['success' => false, 'message' => 'You do not have permission to edit this field.'], 403);
     }
 
     $previousValue = $rider->{$column};
-    $prevOptionId = $rider->rider_top_option_id;
-    $prevEmployment = $rider->status;
     $categoryName = trim((string) ($option->category_name ?? ($category->name ?? $column)));
 
     $rider->{$column} = $newValue;
-    if ($column === 'rider_status') {
-      $rider->rider_top_option_id = $isClear ? null : (int) $option->id;
-      if (! $isClear) {
-        $inactiveStatuses = ['Absconder', 'Vacation', 'Cancel'];
-        $rider->status = in_array($newValue, $inactiveStatuses, true) ? 3 : 1;
-      }
-    }
     $rider->save();
 
-    if ($column === 'rider_status') {
-      RiderHistoryLogger::record(
-        (int) $rider->id,
-        'status_change',
-        $isClear ? 'View card cleared' : ('View card: ' . $newValue),
-        null,
-        [
-          'column' => $column,
-          'category' => $categoryName,
-          'previous_rider_status' => $previousValue,
-          'new_rider_status' => $rider->rider_status,
-          'previous_option_id' => $prevOptionId,
-          'new_option_id' => $rider->rider_top_option_id,
-          'previous_employment_status' => $prevEmployment,
-          'new_employment_status' => $rider->status,
-        ],
-        $effectiveDate,
-        RiderHistoryLogger::resolveBranchId($rider)
-      );
-      Riders::syncDisplayStatus($rider->fresh());
-    } else {
-      RiderHistoryLogger::profileFieldChange(
-        $rider->fresh(),
-        $column,
-        $previousValue,
-        $newValue,
-        $categoryName !== '' ? $categoryName : null,
-        $effectiveDate
-      );
-    }
+    RiderHistoryLogger::profileFieldChange(
+      $rider->fresh(),
+      $column,
+      $previousValue,
+      $newValue,
+      $categoryName !== '' ? $categoryName : null,
+      $effectiveDate
+    );
 
     $rider->refresh();
     $employment = Riders::employmentStatusDisplay($rider->status);
-    $currentStatus = Riders::currentStatusDisplay($rider->status, $rider->rider_status);
+    $currentStatus = Riders::currentStatusDisplay($rider);
     $statusDays = Riders::resolveEmploymentStatusDays($rider);
 
     return response()->json([
@@ -3072,7 +2957,7 @@ class RidersController extends AppBaseController
         : 'Rider view card option updated successfully.',
       'option_id' => $isClear ? null : (int) $option->id,
       'option_label' => $isClear ? null : $option->name,
-      'rider_status' => $rider->rider_status,
+      'display_status' => $rider->display_status,
       'column' => $column,
       'value' => $rider->{$column},
       'status_label' => $currentStatus['label'],
@@ -3084,239 +2969,39 @@ class RidersController extends AppBaseController
     ]);
   }
 
+  /**
+   * @deprecated Use setProfileStatusCard()
+   */
   public function toggleAbsconder(Request $request, $company_slug, $id)
   {
-    $rider = $this->ridersRepository->find($id);
-
-    if (empty($rider)) {
-      return response()->json(['error' => 'Rider not found'], 404);
-    }
-
-    try {
-      $next = ($rider->rider_status === 'Absconder') ? null : 'Absconder';
-      if ($denied = $this->denyUnlessCanSetRiderStatus($next ?: 'Absconder')) {
-        return $denied;
-      }
-      $rider->rider_status = $next;
-      $rider->save();
-
-      return response()->json([
-        'success' => true,
-        'message' => 'Absconder status updated successfully',
-        'rider_status' => $rider->rider_status,
-      ]);
-    } catch (\Exception $e) {
-      return response()->json([
-        'success' => false,
-        'message' => 'Error updating absconder status',
-      ], 500);
-    }
+    return response()->json([
+      'success' => false,
+      'message' => 'This endpoint is retired. Use fixed profile status cards.',
+    ], 410);
   }
 
+  /** @deprecated Use setProfileStatusCard() */
   public function toggleFlowup(Request $request, $company_slug, $id)
   {
-    $rider = $this->ridersRepository->find($id);
-
-    if (empty($rider)) {
-      return response()->json(['error' => 'Rider not found'], 404);
-    }
-
-    try {
-      // Toggle the flowup status
-      $next = ($rider->rider_status === 'Follow Up') ? null : 'Follow Up';
-      if ($denied = $this->denyUnlessCanSetRiderStatus($next ?: 'Follow Up')) {
-        return $denied;
-      }
-      $rider->rider_status = $next;
-      $rider->save();
-
-      return response()->json([
-        'success' => true,
-        'message' => 'Flowup status updated successfully',
-        'rider_status' => $rider->rider_status,
-      ]);
-    } catch (\Exception $e) {
-      return response()->json([
-        'success' => false,
-        'message' => 'Error updating flowup status',
-      ], 500);
-    }
+    return $this->toggleAbsconder($request, $company_slug, $id);
   }
 
+  /** @deprecated Use setProfileStatusCard() */
   public function toggleLlicense(Request $request, $company_slug, $id)
   {
-    $rider = $this->ridersRepository->find($id);
-
-    if (empty($rider)) {
-      return response()->json(['error' => 'Rider not found'], 404);
-    }
-
-    try {
-      // Toggle the l_license status
-      $next = ($rider->rider_status === 'Learning License') ? null : 'Learning License';
-      if ($denied = $this->denyUnlessCanSetRiderStatus($next ?: 'Learning License')) {
-        return $denied;
-      }
-      $rider->rider_status = $next;
-      $rider->save();
-
-      return response()->json([
-        'success' => true,
-        'message' => 'Learning license status updated successfully',
-        'rider_status' => $rider->rider_status,
-      ]);
-    } catch (\Exception $e) {
-      return response()->json([
-        'success' => false,
-        'message' => 'Error updating learning license status',
-      ], 500);
-    }
+    return $this->toggleAbsconder($request, $company_slug, $id);
   }
 
+  /** @deprecated Use setProfileStatusCard() */
   public function toggleWalker(Request $request, $company_slug, $id)
   {
-    $rider = $this->ridersRepository->find($id);
-
-    if (empty($rider)) {
-      return response()->json(['error' => 'Rider not found'], 404);
-    }
-
-    try {
-      // Toggle designation Walker: if currently Walker -> clear, else set to Walker
-      $isSettingWalker = $rider->designation !== 'Walker';
-      if ($denied = $this->denyUnlessCanSetRiderStatus($isSettingWalker ? 'Walker' : 'Walker')) {
-        return $denied;
-      }
-      $rider->designation = $isSettingWalker ? 'Walker' : null;
-
-      // If setting to Walker, set status to 1 and assign fleet supervisor and customer
-      if ($isSettingWalker) {
-        $rider->status = 1;
-        $rider->fleet_supervisor = 'Waqas';
-        $rider->customer_id = 1;
-      } else {
-        $rider->status = 3;
-      }
-      $rider->rider_status = $isSettingWalker ? 'Walker' : null;
-
-      $rider->save();
-
-      // If setting to Walker and a bike is currently assigned, return it today
-      if ($isSettingWalker) {
-        $bike = Bikes::where('rider_id', $rider->id)->first();
-        if ($bike) {
-          $today = Carbon::now()->toDateString();
-
-          // Close last open bike history for this rider and bike
-          $lastHistory = BikeHistory::where('bike_id', $bike->id)
-            ->where('rider_id', $rider->id)
-            ->whereNull('return_date')
-            ->latest('note_date')
-            ->first();
-          if ($lastHistory) {
-            $lastHistory->update([
-              'warehouse' => 'Return',
-              'return_date' => $today,
-              'updated_by' => Auth::id(),
-            ]);
-          }
-
-          // Update bike to returned
-          $bike->update([
-            'rider_id' => null,
-            'warehouse' => 'Return',
-          ]);
-
-          // Note: customer_id is already set to 1 when Walker is activated
-          // No need to detach from customer for Walkers
-        }
-      }
-
-      return response()->json([
-        'success' => true,
-        'message' => 'Designation updated successfully',
-        'designation' => $rider->designation,
-      ]);
-    } catch (\Exception $e) {
-      return response()->json([
-        'success' => false,
-        'message' => 'Error updating designation',
-      ], 500);
-    }
+    return $this->toggleAbsconder($request, $company_slug, $id);
   }
 
-  /**
-   * Toggle Vacation: when turning ON, set designation to Vacation, return bike automatically, and set status to inactive.
-   * Similar to Walker but for vacation leave.
-   */
+  /** @deprecated Use setProfileStatusCard() */
   public function toggleVacation(Request $request, $company_slug, $id)
   {
-    $rider = $this->ridersRepository->find($id);
-
-    if (empty($rider)) {
-      return response()->json(['error' => 'Rider not found'], 404);
-    }
-
-    try {
-      $isSettingVacation = $rider->designation !== 'Vacation';
-      if ($denied = $this->denyUnlessCanSetRiderStatus('Vacation')) {
-        return $denied;
-      }
-      $rider->designation = $isSettingVacation ? 'Vacation' : null;
-
-      if ($isSettingVacation) {
-        $rider->status = 3; // Inactive while on vacation
-      } else {
-        $rider->status = 1; // Active when vacation is turned off
-      }
-      $rider->rider_status = $isSettingVacation ? 'Vacation' : null;
-
-      $rider->save();
-
-      $bikeReturned = false;
-      // When setting to Vacation: return the bike automatically (same logic as Walker)
-      if ($isSettingVacation) {
-        $bike = Bikes::where('rider_id', $rider->id)->first();
-        if ($bike) {
-          $today = Carbon::now()->toDateString();
-
-          $lastHistory = BikeHistory::where('bike_id', $bike->id)
-            ->where('rider_id', $rider->id)
-            ->whereNull('return_date')
-            ->latest('note_date')
-            ->first();
-          if ($lastHistory) {
-            $lastHistory->update([
-              'warehouse' => 'Return',
-              'return_date' => $today,
-              'updated_by' => Auth::id(),
-            ]);
-          }
-
-          $bike->update([
-            'rider_id' => null,
-            'warehouse' => 'Return',
-          ]);
-          $bikeReturned = true;
-        }
-      }
-
-      $message = 'Vacation status updated successfully.';
-      if ($isSettingVacation && $bikeReturned) {
-        $message .= ' Bike returned.';
-      }
-
-      return response()->json([
-        'success' => true,
-        'message' => $message,
-        'designation' => $rider->designation,
-      ]);
-    } catch (\Exception $e) {
-      return response()->json([
-        'success' => false,
-        'message' => 'Error updating vacation status',
-      ], 500);
-    }
+    return $this->toggleAbsconder($request, $company_slug, $id);
   }
 
   public function toggleMol(Request $request, $company_slug, $id)
@@ -3328,7 +3013,6 @@ class RidersController extends AppBaseController
     }
 
     try {
-      // Toggle the MOL status
       $rider->mol = $rider->mol ? 0 : 1;
       $rider->save();
 
@@ -3345,119 +3029,140 @@ class RidersController extends AppBaseController
     }
   }
 
+  /** @deprecated Use setProfileStatusCard() */
   public function togglePro(Request $request, $company_slug, $id)
   {
-    $rider = $this->ridersRepository->find($id);
-
-    if (empty($rider)) {
-      return response()->json(['error' => 'Rider not found'], 404);
-    }
-
-    try {
-      // Toggle the PRO status
-      $next = ($rider->rider_status === 'PRO') ? null : 'PRO';
-      if ($denied = $this->denyUnlessCanSetRiderStatus($next ?: 'PRO')) {
-        return $denied;
-      }
-      $rider->rider_status = $next;
-      $rider->save();
-
-      return response()->json([
-        'success' => true,
-        'message' => 'PRO status updated successfully',
-        'rider_status' => $rider->rider_status,
-      ]);
-    } catch (\Exception $e) {
-      return response()->json([
-        'success' => false,
-        'message' => 'Error updating PRO status',
-      ], 500);
-    }
+    return $this->toggleAbsconder($request, $company_slug, $id);
   }
 
   /**
-   * Set rider status option (single-select). Only updates the status option; does not change designation or rider status.
-   * No bike return. Designation remains unchanged.
+   * Fixed profile status cards: Active / Cancel / Learner License / Travel Ban.
+   * Stores active card id in rider_status_option; labels in display_status.
    */
-  public function setRiderStatusOption(Request $request, $company_slug, $id)
+  public function setProfileStatusCard(Request $request, $company_slug, $id)
   {
     $rider = $this->ridersRepository->find($id);
-
     if (empty($rider)) {
-      return response()->json(['error' => 'Rider not found'], 404);
+      return response()->json(['success' => false, 'message' => 'Rider not found'], 404);
     }
 
-    $type = trim((string) $request->input('type', 'none'));
+    $validated = $request->validate([
+      'card_id' => 'required|string|in:'.implode(',', RiderEmploymentStatusService::PROFILE_CARD_IDS),
+      'on' => 'required|boolean',
+      'designation' => 'nullable|string|in:'.implode(',', RiderEmploymentStatusService::ACTIVE_DESIGNATIONS),
+      'customer_id' => 'nullable|integer|exists:customers,id',
+      'effective_date' => ['nullable', 'date', 'before_or_equal:'.now()->toDateString()],
+    ]);
 
-    try {
-      if (! RiderStatusPermissionSync::canChangeRiderStatus()) {
+    $cardId = $validated['card_id'];
+    $turningOn = (bool) $validated['on'];
+    $visible = RiderEmploymentStatusService::visibleCardIds($rider);
+
+    if (RiderEmploymentStatusService::profileCardsLocked($rider)) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Status cards are locked while a bike is assigned. Return the bike to change status.',
+      ], 422);
+    }
+
+    if ($visible === []) {
+      return response()->json([
+        'success' => false,
+        'message' => 'Status cards are not available for this rider\'s current state.',
+      ], 422);
+    }
+
+    if (! in_array($cardId, $visible, true)) {
+      return response()->json([
+        'success' => false,
+        'message' => 'This status card is not available for the rider\'s current state.',
+      ], 422);
+    }
+
+    if ($turningOn && $cardId === RiderEmploymentStatusService::CARD_ACTIVE) {
+      if (empty($validated['designation']) || empty($validated['customer_id'])) {
         return response()->json([
           'success' => false,
-          'message' => 'You do not have permission to change Rider Status.',
-        ], 403);
+          'message' => 'Designation and project are required to activate the rider.',
+        ], 422);
       }
+    }
 
-      // Single status column only.
-      $rider->rider_status = null;
+    try {
+      $before = RiderHistoryLogger::riderSnapshot($rider);
+      $prevCustomerId = $rider->customer_id;
+      $fields = RiderEmploymentStatusService::fieldsForProfileCard(
+        $cardId,
+        $turningOn,
+        $validated['designation'] ?? null,
+        $validated['customer_id'] ?? null
+      );
+      RiderEmploymentStatusService::applyAndSave($rider, $fields);
+      $rider->refresh();
 
-      if ($type !== 'none') {
-        $labels = [
-          'absconder' => 'Absconder',
-          'flowup' => 'Follow Up',
-          'llicense' => 'Learning License',
-          'walker' => 'Walker',
-          'vacation' => 'Vacation',
-          'cancel' => 'Cancel',
-          'pro' => 'PRO',
-        ];
-        $statusLabel = $labels[$type] ?? $type;
-        $statusLabel = trim((string) $statusLabel);
-
-        if ($denied = $this->denyUnlessCanSetRiderStatus($statusLabel)) {
-          return $denied;
+      $statusLabel = $turningOn
+        ? RiderEmploymentStatusService::displayLabelForCardId($cardId)
+        : RiderEmploymentStatusService::DISPLAY_INACTIVE;
+      $title = $turningOn
+        ? ('Status set: '.$statusLabel)
+        : 'Status cleared';
+      $effectiveDate = $validated['effective_date'] ?? now()->toDateString();
+      $statusExtraMeta = ['card_id' => $cardId, 'on' => $turningOn];
+      $statusDetails = null;
+      if ($turningOn
+        && $cardId === RiderEmploymentStatusService::CARD_ACTIVE
+        && array_key_exists('customer_id', $fields)
+      ) {
+        $projectFold = RiderHistoryLogger::foldedProjectChange(
+          $prevCustomerId !== null && $prevCustomerId !== '' ? (string) $prevCustomerId : null,
+          (string) $fields['customer_id'],
+          $prevCustomerId ? optional(Customers::find($prevCustomerId))->name : null,
+          optional(Customers::find($fields['customer_id']))->name
+        );
+        if ($projectFold !== null) {
+          [$statusExtraMeta, $statusDetails] = RiderHistoryLogger::mergeFoldedChanges(
+            $statusExtraMeta,
+            $statusDetails,
+            [$projectFold]
+          );
         }
-
-        $statusCategory = RiderTopCategory::where('rider_column', 'rider_status')->first();
-        if ($statusCategory) {
-          if (! TopBarPermissionSync::canAccessCategory('riders', $statusCategory)) {
-            return response()->json(['success' => false, 'message' => 'You do not have permission for this Top Bar.'], 403);
-          }
-          $configuredStatuses = RiderTopOption::where('category_id', $statusCategory->id)
-            ->get(['id', 'name']);
-          $match = $configuredStatuses->first(function ($opt) use ($statusLabel) {
-            return trim((string) $opt->name) === $statusLabel;
-          });
-          if (! $match) {
-            return response()->json(['success' => false, 'message' => 'Status is not configured in Rider Settings.'], 422);
-          }
-        }
-        $rider->rider_status = $statusLabel;
       }
-      if ($rider->rider_status !== null) {
-        $inactiveStatuses = ['Absconder', 'Vacation', 'Cancel'];
-        $rider->status = in_array($rider->rider_status, $inactiveStatuses, true) ? 3 : 1;
-      }
+      RiderEmploymentStatusService::logStatusChange(
+        $rider,
+        $before,
+        $title,
+        $statusDetails,
+        $effectiveDate,
+        null,
+        'rider_profile_card',
+        $statusExtraMeta
+      );
 
-      $rider->save();
-
-      $statusLabel = $type === 'none' ? null : $rider->rider_status;
+      $current = Riders::currentStatusDisplay($rider);
+      $employment = Riders::employmentStatusDisplay($rider->status);
+      $statusDays = Riders::resolveEmploymentStatusDays($rider);
 
       return response()->json([
         'success' => true,
-        'message' => $type === 'none' ? 'Status option cleared.' : 'Status option updated.',
-        'statusLabel' => $statusLabel,
-        'rider_status' => $rider->rider_status,
-        'designation' => $rider->designation,
+        'message' => $turningOn ? 'Rider status updated.' : 'Rider status cleared.',
+        'card_id' => $turningOn ? $cardId : null,
+        'rider_status_option' => $rider->rider_status_option,
+        'display_status' => $rider->display_status,
         'status' => $rider->status,
-        'absconder' => $rider->rider_status === 'Absconder' ? 1 : 0,
-        'flowup' => $rider->rider_status === 'Follow Up' ? 1 : 0,
-        'l_license' => $rider->rider_status === 'Learning License' ? 1 : 0,
-        'pro' => $rider->rider_status === 'PRO' ? 1 : 0,
+        'designation' => $rider->designation,
+        'customer_id' => $rider->customer_id,
+        'status_label' => $current['label'],
+        'status_badge' => $current['badge'],
+        'employment_label' => $employment['label'],
+        'employment_badge' => $employment['badge'],
+        'employment_status_days' => $statusDays['days'],
+        'last_employment_status_change_date' => $statusDays['changed_at'],
+        'visible_cards' => RiderEmploymentStatusService::visibleCardIds($rider),
       ]);
     } catch (\Exception $e) {
       return response()->json([
         'success' => false,
-        'message' => 'Error updating status: ' . $e->getMessage(),
+        'message' => 'Error updating status: '.$e->getMessage(),
       ], 500);
     }
   }
@@ -3483,6 +3188,7 @@ class RidersController extends AppBaseController
       $returnDate = $returnDate ? Carbon::parse($returnDate)->toDateString() : Carbon::now()->toDateString();
       $notes = $request->input('notes');
       $riderBeforeReturn = RiderHistoryLogger::riderSnapshot($rider);
+      $previousBikeWarehouse = (string) ($bike->warehouse ?? '');
 
       // Close last open bike history for this rider and bike
       $lastHistory = BikeHistory::where('bike_id', $bike->id)
@@ -3511,27 +3217,39 @@ class RidersController extends AppBaseController
         'warehouse' => 'Return',
       ]);
 
-      // Update rider state
-      $rider->status = 3; // Return
-      $rider->designation = null;
-      $rider->customer_id = null;
-      $rider->save();
+      $returnApply = RiderEmploymentStatusService::applyBikeReturnStatus(
+        $rider,
+        'Return',
+        $previousBikeWarehouse
+      );
+      $rider = $returnApply['rider'];
+      $isRecovery = (bool) ($returnApply['recovery'] ?? false);
 
       $riderHistoryDetails = RiderHistoryLogger::detailsFromBikeHistoryNotes(
         $notes ?: ($lastHistory->notes ?? null)
       );
 
+      $extraMeta = [
+        'warehouse_action' => 'Return',
+        'bike_id' => $bike->id,
+        'bike_plate' => $bike->plate,
+      ];
+      if ($isRecovery) {
+        $extraMeta['recovery'] = true;
+        $extraMeta['previous_warehouse'] = $returnApply['previous_warehouse'] ?? 'Absconded';
+      }
+
       RiderHistoryLogger::bikeAssignStatusChange(
         (int) $rider->id,
-        'Bike return: Return',
+        $isRecovery ? 'Abscond recovery' : 'Bike return: Return',
         $riderHistoryDetails,
         $riderBeforeReturn,
         RiderHistoryLogger::riderSnapshot($rider->fresh()),
         $returnDate,
         'rider_return_bike',
         RiderHistoryLogger::resolveBranchId($rider, $bike),
-        ['warehouse_action' => 'Return', 'bike_id' => $bike->id, 'bike_plate' => $bike->plate],
-        'Return',
+        $extraMeta,
+        $isRecovery ? RiderEmploymentStatusService::DISPLAY_RETURN : 'Return',
         $rider,
         $bike
       );

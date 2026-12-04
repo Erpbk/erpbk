@@ -2,7 +2,6 @@
 
 namespace App\Services\Module;
 
-use App\Services\Permissions\RiderStatusPermissionSync;
 use App\Services\Permissions\TopBarOptionPermissionSync;
 use App\Services\Permissions\TopBarPermissionSync;
 use App\Services\RiderActivities\RiderActivityInsightCardsService;
@@ -95,8 +94,8 @@ class TopBarFilterService
             ?? ''
         ));
 
-        if ($column === 'rider_status' && $option instanceof \App\Models\RiderTopOption) {
-            return RiderStatusPermissionSync::canAccessOptionId((int) $option->getKey());
+        if ($column === 'rider_status') {
+            return false;
         }
 
         return TopBarOptionPermissionSync::canAccessOption($moduleKey, $option);

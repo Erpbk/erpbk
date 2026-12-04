@@ -10,7 +10,7 @@ $historyBikesById = $historyBikesById ?? collect();
 $historyBikesByNumber = $historyBikesByNumber ?? collect();
 $historyStats = [];
 if ($statusHistories !== null) {
-$historyStats[] = ['value' => (int) $projectChangeCount, 'label' => 'Project changes', 'color' => '#8B5CF6', 'tab' => 'status', 'tab_id' => 'rider-status-history-tab'];
+$historyStats[] = ['value' => (int) ($statusChangeCount ?? 0), 'label' => 'Status changes', 'color' => '#8B5CF6', 'tab' => 'status', 'tab_id' => 'rider-status-history-tab'];
 }
 if ($simHistories !== null) {
 $historyStats[] = ['value' => (int) ($simHistoryCount ?? 0), 'label' => 'SIM', 'color' => '#0891B2', 'tab' => 'sim', 'tab_id' => 'rider-sim-history-tab'];
@@ -55,14 +55,14 @@ $printNationality = trim((string) (company_table('countries')->where('id', $ride
 $printDoj = !empty($riders->doj) ? \App\Helpers\General::DateFormat($riders->doj) : '—';
 $printPhone = trim((string) ($riders->personal_contact ?? $riders->company_contact ?? '—'));
 $printCounts = [
-'status' => (int) ($projectChangeCount ?? 0),
+'status' => (int) ($statusChangeCount ?? 0),
 'sim' => (int) ($simHistoryCount ?? 0),
 'bike' => (int) ($bikeHistoryCount ?? 0),
 'fuel' => (int) ($fuelHistoryCount ?? 0),
 'inventory' => (int) ($inventoryHistoryCount ?? 0),
 ];
 $printLabels = [
-'status' => 'Project changes',
+'status' => 'Status changes',
 'sim' => 'SIM',
 'bike' => 'Bike',
 'fuel' => 'Fuel',
@@ -203,14 +203,42 @@ $historyPrintMeta = [
               $meta = is_array($row->meta) ? $row->meta : [];
               $projectName = $row->customer->name ?? ($meta['new_project_name'] ?? ($meta['old_project_name'] ?? '—'));
               $employmentStatus = $meta['employment_status'] ?? null;
-              $optionText = $meta['rider_status_option'] ?? null;
               if ($employmentStatus === null && $row->event_type === 'status_change') {
               $employmentStatus = $meta['new_employment_status'] ?? null;
               }
-              if ($optionText === null && $row->event_type === 'status_change') {
-              $optionText = $meta['new_rider_status'] ?? null;
+              $displayLabel = trim((string) (
+              $meta['new_display_status']
+              ?? $meta['display_status']
+              ?? ($meta['rider_status_option_label'] ?? '')
+              ));
+              if ($displayLabel === '' && !empty($meta['card_id']) && !empty($meta['on'])) {
+              $displayLabel = \App\Services\Rider\RiderEmploymentStatusService::displayLabelForCardId((string) $meta['card_id']);
               }
-              $historyStatus = $row->history_status ?? ($meta['display_status'] ?? null);
+              // Never treat raw card ids as display labels.
+              $cardIds = \App\Services\Rider\RiderEmploymentStatusService::PROFILE_CARD_IDS;
+              if ($displayLabel !== '' && in_array($displayLabel, $cardIds, true)) {
+              $displayLabel = \App\Services\Rider\RiderEmploymentStatusService::displayLabelForCardId($displayLabel);
+              }
+              $historyStatus = trim((string) ($row->history_status ?? ''));
+              $historyLower = strtolower($historyStatus);
+              if ($displayLabel === '' && $historyStatus !== '') {
+              if (in_array($historyLower, $cardIds, true)) {
+              $displayLabel = \App\Services\Rider\RiderEmploymentStatusService::displayLabelForCardId($historyLower);
+              } elseif ($historyLower === 'joining') {
+              $displayLabel = 'active';
+              } elseif (in_array($historyLower, ['return', 'theft', 'total loss', 'impound'], true)) {
+              $displayLabel = 'inactive';
+              } else {
+              $displayLabel = $historyStatus;
+              }
+              }
+              $detailsText = trim((string) ($row->details ?? ''));
+              $titleText = trim((string) ($row->title ?? ''));
+              if ($detailsText === '' && $titleText !== '') {
+              $detailsText = $titleText;
+              } elseif ($detailsText !== '' && $titleText !== '' && !str_contains($detailsText, $titleText) && $row->event_type === 'status_change') {
+              $detailsText = $titleText . ' — ' . $detailsText;
+              }
               $rowNum = ($statusHistories->currentPage() - 1) * $statusHistories->perPage() + $loop->iteration;
               $bikeId = (int) ($meta['bike_id'] ?? 0);
               $bikeNumber = trim((string) ($row->bike_number ?? ''));
@@ -246,14 +274,14 @@ $historyPrintMeta = [
                   @endif
                 </td>
                 <td>{{ $row->fleet_supervisor ?? '—' }}</td>
-                <td>{{ $row->details ?? '—' }}</td>
+                <td>{{ $detailsText !== '' ? $detailsText : '—' }}</td>
                 <td>
-                  @if($employmentStatus !== null || $optionText || $historyStatus)
+                  @if($displayLabel !== '' || $employmentStatus !== null)
                   @include('riders._status_badges', [
                   'employmentStatus' => $employmentStatus,
-                  'optionText' => $optionText,
+                  'optionText' => $displayLabel !== '' ? $displayLabel : null,
                   ])
-                  @elseif($historyStatus)
+                  @elseif($historyStatus !== '')
                   <span class="badge {{ strtolower($historyStatus) === 'joining' ? 'bg-label-success' : 'bg-label-primary' }}">{{ $historyStatus }}</span>
                   @else
                   —

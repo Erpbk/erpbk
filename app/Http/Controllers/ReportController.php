@@ -1255,8 +1255,7 @@ class ReportController extends Controller
   }
 
   /**
-   * Restrict the report query to the rider's current/primary status
-   * (assigned rider_status when set, otherwise employment/lifecycle label).
+   * Restrict the report query to the rider's display_status (employment label fallback).
    */
   private function applyRiderStatusFilter($query, Request $request): void
   {

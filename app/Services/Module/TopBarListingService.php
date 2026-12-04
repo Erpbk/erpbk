@@ -10,7 +10,6 @@ use App\Models\Employee;
 use App\Models\LeasingCompanies;
 use App\Models\RiderTopOption;
 use App\Models\Riders;
-use App\Services\Permissions\RiderStatusPermissionSync;
 use App\Services\Permissions\TopBarOptionPermissionSync;
 use App\Services\Permissions\TopBarPermissionSync;
 use App\Support\CompanyContext;
@@ -196,21 +195,16 @@ class TopBarListingService
      */
     protected function filterCategoriesForUser(string $moduleKey, Collection $categories): Collection
     {
+        // Dynamic rider_status top bar retired; employment status uses display_status filters instead.
+        $categories = $categories->filter(function (Model $category) {
+            $column = trim((string) ($category->getAttribute('rider_column') ?? ''));
+
+            return $column !== 'rider_status';
+        })->values();
+
         if (! \App\Support\RoleFieldAccess::isAdmin() && TopBarPermissionSync::isEnforced()) {
             $categories = $categories->filter(function (Model $category) use ($moduleKey) {
-                if (TopBarPermissionSync::canAccessCategory($moduleKey, $category)) {
-                    return true;
-                }
-
-                // Rider Status bar: Visible-status leaves alone are enough to show the category.
-                $column = trim((string) ($category->getAttribute('rider_column') ?? ''));
-                if ($column === 'rider_status' && $moduleKey === 'riders') {
-                    return RiderStatusPermissionSync::userHasAnyVisibleStatusPermission(
-                        $category->relationLoaded('options') ? $category->options : collect()
-                    );
-                }
-
-                return false;
+                return TopBarPermissionSync::canAccessCategory($moduleKey, $category);
             })->values();
         }
 
@@ -219,22 +213,7 @@ class TopBarListingService
                 ? $category->options
                 : collect();
 
-            $column = trim((string) (
-                $category->getAttribute('rider_column')
-                ?? $category->getAttribute('bike_column')
-                ?? $category->getAttribute('employee_column')
-                ?? $category->getAttribute('cheque_column')
-                ?? $category->getAttribute('db_column')
-                ?? ''
-            ));
-
-            if ($column === 'rider_status') {
-                $filtered = RiderStatusPermissionSync::filterOptionsForTopBar(
-                    $options->filter(fn ($o) => $o instanceof RiderTopOption)->values()
-                );
-            } else {
-                $filtered = TopBarOptionPermissionSync::filterOptions($moduleKey, $options->values());
-            }
+            $filtered = TopBarOptionPermissionSync::filterOptions($moduleKey, $options->values());
 
             $category->setRelation('options', $filtered);
 

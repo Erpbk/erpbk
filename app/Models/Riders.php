@@ -197,7 +197,7 @@ class Riders extends BaseModel
   }
 
   /**
-   * Status filter dropdown options: built-in employment labels, then active rider_status top options.
+   * Status filter dropdown options from display_status vocabulary + employment labels.
    *
    * @return list<array{value: string, label: string}>
    */
@@ -206,31 +206,26 @@ class Riders extends BaseModel
     $options = [];
     $seen = [];
 
-    foreach (self::employmentStatusFilterLabels() as $label) {
+    $labels = array_merge(self::employmentStatusFilterLabels(), [
+      \App\Services\Rider\RiderEmploymentStatusService::DISPLAY_ACTIVE,
+      \App\Services\Rider\RiderEmploymentStatusService::DISPLAY_INACTIVE,
+      \App\Services\Rider\RiderEmploymentStatusService::DISPLAY_VACATION,
+      \App\Services\Rider\RiderEmploymentStatusService::DISPLAY_ABSCONDER,
+      \App\Services\Rider\RiderEmploymentStatusService::DISPLAY_ABSCONDED,
+      \App\Services\Rider\RiderEmploymentStatusService::DISPLAY_ACCIDENT,
+      \App\Services\Rider\RiderEmploymentStatusService::DISPLAY_VISA_CANCELED,
+      \App\Services\Rider\RiderEmploymentStatusService::DISPLAY_LEARNER_LICENSE,
+      \App\Services\Rider\RiderEmploymentStatusService::DISPLAY_TRAVEL_BAN,
+    ]);
+
+    foreach ($labels as $label) {
+      $label = trim((string) $label);
       $key = strtolower($label);
-      $seen[] = $key;
-      $options[] = ['value' => $label, 'label' => $label];
-    }
-
-    $category = RiderTopCategory::where('rider_column', 'rider_status')->first();
-    if (! $category) {
-      return $options;
-    }
-
-    $dynamic = RiderTopOption::where('category_id', $category->id)
-      ->where('is_active', true)
-      ->orderBy('display_order')
-      ->orderBy('id')
-      ->get(['name']);
-
-    foreach ($dynamic as $option) {
-      $name = trim((string) $option->name);
-      $key = strtolower($name);
-      if ($name === '' || in_array($key, $seen, true)) {
+      if ($label === '' || in_array($key, $seen, true)) {
         continue;
       }
       $seen[] = $key;
-      $options[] = ['value' => $name, 'label' => $name];
+      $options[] = ['value' => $label, 'label' => $label];
     }
 
     return $options;
@@ -291,7 +286,7 @@ class Riders extends BaseModel
   }
 
   /**
-   * Single current rider status for UI (prefer assigned rider_status, else employment/lifecycle status).
+   * Single current rider status for UI (prefer display_status, else employment/lifecycle status).
    *
    * @param  int|string|null|self  $riderOrEmploymentStatus
    * @return array{label: string, badge: string}
@@ -301,22 +296,18 @@ class Riders extends BaseModel
     $employmentCode = $riderOrEmploymentStatus instanceof self
       ? $riderOrEmploymentStatus->status
       : $riderOrEmploymentStatus;
-    $optionText = $riderOrEmploymentStatus instanceof self
-      ? trim((string) ($riderOrEmploymentStatus->rider_status ?? ''))
+    $displayStatus = $riderOrEmploymentStatus instanceof self
+      ? trim((string) ($riderOrEmploymentStatus->display_status ?? ''))
       : trim((string) ($riderStatus ?? ''));
 
-    $option = self::riderOptionStatusBadge($optionText);
-    if ($option) {
-      return $option;
-    }
-
-    return self::employmentStatusDisplay($employmentCode);
+    return \App\Services\Rider\RiderEmploymentStatusService::displayBadge(
+      $displayStatus !== '' ? $displayStatus : null,
+      $employmentCode
+    );
   }
 
   /**
-   * Restrict a riders query to rows whose current/primary status exactly matches $statusLabel.
-   * When rider_status is set it must match; otherwise employment/lifecycle status label is used.
-   * Riders with a different assigned rider_status (e.g. Absconder) are never included under Active.
+   * Restrict a riders query to rows whose display_status (or employment label fallback) matches.
    *
    * @param  \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder  $query
    */
@@ -336,20 +327,20 @@ class Riders extends BaseModel
     }
 
     $statusCol = $table . '.status';
-    $optionCol = $table . '.rider_status';
+    $displayCol = $table . '.display_status';
 
-    $query->where(function ($q) use ($wantedLower, $employmentCodes, $statusCol, $optionCol) {
-      $q->where(function ($primary) use ($wantedLower, $optionCol) {
-        $primary->whereNotNull($optionCol)
-          ->whereRaw("TRIM({$optionCol}) != ''")
-          ->whereRaw('LOWER(TRIM(' . $optionCol . ')) = ?', [$wantedLower]);
+    $query->where(function ($q) use ($wantedLower, $employmentCodes, $statusCol, $displayCol) {
+      $q->where(function ($primary) use ($wantedLower, $displayCol) {
+        $primary->whereNotNull($displayCol)
+          ->whereRaw("TRIM({$displayCol}) != ''")
+          ->whereRaw('LOWER(TRIM(' . $displayCol . ')) = ?', [$wantedLower]);
       });
 
       if ($employmentCodes !== []) {
-        $q->orWhere(function ($fallback) use ($employmentCodes, $statusCol, $optionCol) {
-          $fallback->where(function ($empty) use ($optionCol) {
-            $empty->whereNull($optionCol)
-              ->orWhereRaw("TRIM(COALESCE({$optionCol}, '')) = ''");
+        $q->orWhere(function ($fallback) use ($employmentCodes, $statusCol, $displayCol) {
+          $fallback->where(function ($empty) use ($displayCol) {
+            $empty->whereNull($displayCol)
+              ->orWhereRaw("TRIM(COALESCE({$displayCol}, '')) = ''");
           })->whereIn($statusCol, $employmentCodes);
         });
       }
@@ -372,29 +363,44 @@ class Riders extends BaseModel
     $employmentCode = $riderOrEmploymentStatus instanceof self
       ? $riderOrEmploymentStatus->status
       : $riderOrEmploymentStatus;
-    $optionText = $riderOrEmploymentStatus instanceof self
-      ? ($riderOrEmploymentStatus->rider_status ?? '')
-      : $riderStatus;
+    $cardId = $riderOrEmploymentStatus instanceof self
+      ? trim((string) ($riderOrEmploymentStatus->rider_status_option ?? ''))
+      : '';
+    $current = self::currentStatusDisplay($riderOrEmploymentStatus, $riderStatus);
+    $option = null;
+    if ($cardId !== '') {
+      $optionLabel = \App\Services\Rider\RiderEmploymentStatusService::displayLabelForCardId($cardId);
+      $optionBadge = \App\Services\Rider\RiderEmploymentStatusService::displayBadge($optionLabel, $employmentCode);
+
+      $option = [
+        'label' => $optionBadge['label'],
+        'badge' => $optionBadge['badge'],
+        'card_id' => $cardId,
+      ];
+    }
 
     return [
       'employment' => self::employmentStatusDisplay($employmentCode),
-      'option' => self::riderOptionStatusBadge($optionText),
-      'current' => self::currentStatusDisplay($riderOrEmploymentStatus, $optionText),
+      'option' => $option,
+      'current' => $current,
     ];
   }
 
   /**
-   * Persist combined table status on riders.display_status (when column exists).
+   * Persist display_status when column exists (no longer derives from rider_status).
    */
   public static function syncDisplayStatus(Riders $rider): void
   {
     if (!Schema::hasColumn('riders', 'display_status')) {
       return;
     }
-    $label = self::historyStatusLabel($rider);
-    if ((string) ($rider->display_status ?? '') !== $label) {
-      $rider->display_status = $label;
-      $rider->saveQuietly();
+    $label = trim((string) ($rider->display_status ?? ''));
+    if ($label === '') {
+      $label = self::employmentStatusDisplay($rider->status)['label'];
+      if ((string) ($rider->display_status ?? '') !== $label) {
+        $rider->display_status = $label;
+        $rider->saveQuietly();
+      }
     }
   }
 

@@ -1,5 +1,9 @@
 @php
-$current = $current ?? \App\Models\Riders::currentStatusDisplay($employmentStatus ?? null, $optionText ?? null);
+if (!isset($current) && isset($rider) && $rider instanceof \App\Models\Riders) {
+  $current = \App\Models\Riders::currentStatusDisplay($rider);
+} else {
+  $current = $current ?? \App\Models\Riders::currentStatusDisplay($employmentStatus ?? null, $optionText ?? null);
+}
 $statusDays = $statusDays ?? null;
 $statusChangedAt = $statusChangedAt ?? null;
 if (($statusDays === null || $statusDays === '') && !empty($rider)) {

@@ -18,6 +18,7 @@ use App\Models\UserTableSettings;
 use App\Repositories\BikesRepository;
 use App\Services\BikeConditionAttachmentService;
 use App\Services\BikeHistoryLogger;
+use App\Services\Rider\RiderEmploymentStatusService;
 use App\Services\RiderHistoryLogger;
 use App\Support\CompanyModuleVisibility;
 use App\Support\PublicStorageDisk;
@@ -642,8 +643,6 @@ class BikesController extends AppBaseController
             return response()->json(['errors' => ['error' => 'Bike not found!']], 422);
         }
 
-        $oldBikeCustomerId = $bikes->customer_id;
-
         $input = $this->normalizeBikeInputForDatabase($request->all(), false);
         $input = \App\Support\RoleFieldAccess::stripNonEditableInput($input, 'bike', is_array($bikes->custom_field_values ?? null) ? $bikes->custom_field_values : []);
         $bikes = $this->bikesRepository->update($input, $id);
@@ -654,6 +653,7 @@ class BikesController extends AppBaseController
         if ($bikes->rider_id && $request->has('customer_id')) {
             $rider = Riders::find($bikes->rider_id);
             if ($rider) {
+                $prevRiderCustomerId = $rider->customer_id;
                 $customer_id = $request->customer_id;
                 // Determine new designation (copy from assignrider logic)
                 $designation = $rider->designation;
@@ -675,17 +675,17 @@ class BikesController extends AppBaseController
                     'designation' => $designation,
                     'emirate_hub' => $emirate_hub,
                 ]);
-                if ((string) $oldBikeCustomerId !== (string) $customer_id) {
+                if ((string) $prevRiderCustomerId !== (string) $customer_id) {
                     RiderHistoryLogger::projectChange(
                         (int) $rider->id,
-                        $oldBikeCustomerId !== null && $oldBikeCustomerId !== '' ? (string) $oldBikeCustomerId : null,
+                        $prevRiderCustomerId !== null && $prevRiderCustomerId !== '' ? (string) $prevRiderCustomerId : null,
                         (string) $customer_id,
-                        $oldBikeCustomerId ? optional(Customers::find($oldBikeCustomerId))->name : null,
+                        $prevRiderCustomerId ? optional(Customers::find($prevRiderCustomerId))->name : null,
                         optional(Customers::find($customer_id))->name,
                         now()->toDateString(),
                         'bike_update',
                         RiderHistoryLogger::resolveBranchId($rider, $bikes),
-                        $rider,
+                        $rider->fresh() ?? $rider,
                         $bikes
                     );
                 }
@@ -967,211 +967,91 @@ class BikesController extends AppBaseController
                 }
 
                 // Status handling
-                if ($request->warehouse == 'Absconded') {
-                    Riders::where('id', $bike->rider_id)
-                        ->update(['status' => 5]);
-                    $bike->update(['warehouse' => 'Absconded']);
-                    $this->updateBikeHistory($bike, 'Absconded', $bike->rider_id, $message, null, 'Absconded', $conditionPath);
-                    if ($rider && $riderBefore) {
-                        RiderHistoryLogger::bikeAssignStatusChange(
-                            (int) $rider->id,
-                            'Bike return: Absconded',
-                            $riderHistoryNote ?? 'Rider Absconded',
-                            $riderBefore,
-                            array_merge($riderBefore, ['status' => 5]),
-                            $request->return_date,
-                            'bike_assign_return',
-                            $historyBranchId,
-                            ['warehouse_action' => 'Absconded', 'bike_id' => $bike->id, 'bike_plate' => $bike->plate],
-                            'Absconded',
-                            $rider,
-                            $bike
-                        );
-                    }
-                } elseif ($request->warehouse == 'Vacation') {
-                    Riders::where('id', $bike->rider_id)
-                        ->update([
-                            'status' => 4,
-                        ]);
-                    $this->updateBikeHistory($bike, 'Return', $bike->rider_id, $message, $request->return_date, 'Vacation', $conditionPath);
-                    $bike->update(['rider_id' => null, 'warehouse' => 'Return', 'customer_id' => null]);
-                    if ($rider && $riderBefore) {
-                        RiderHistoryLogger::bikeAssignStatusChange(
-                            (int) $rider->id,
-                            'Bike return: Vacation',
-                            $riderHistoryNote,
-                            $riderBefore,
-                            array_merge($riderBefore, ['status' => 4]),
-                            $request->return_date,
-                            'bike_assign_return',
-                            $historyBranchId,
-                            ['warehouse_action' => 'Vacation', 'bike_id' => $bike->id, 'bike_plate' => $bike->plate],
-                            'Vacation',
-                            $rider,
-                            $bike
-                        );
-                    }
-                } elseif ($request->warehouse == 'Return') {
-                    if ($rider) {
-                        $rider->update([
-                            'status' => 3,
-                        ]);
-                        $this->updateBikeHistory($bike, 'Return', $bike->rider_id, $message, $request->return_date, 'Return', $conditionPath);
-                        if ($riderBefore) {
-                            RiderHistoryLogger::bikeAssignStatusChange(
-                                (int) $rider->id,
-                                'Bike return: Return',
-                                $riderHistoryNote,
-                                $riderBefore,
-                                array_merge($riderBefore, ['status' => 3]),
-                                $request->return_date,
-                                'bike_assign_return',
-                                $historyBranchId,
-                                ['warehouse_action' => 'Return', 'bike_id' => $bike->id, 'bike_plate' => $bike->plate],
-                                'Return',
-                                $rider,
-                                $bike
-                            );
-                        }
-                    } else {
-                        $this->updateBikeHistoryforCompany($bike, 'Return', $bike->rental_company_id, $message, $request->return_date, 'Return', $conditionPath);
-                    }
-                    $bike->update([
-                        'rider_id' => null,
-                        'rental_company_id' => null,
-                        'warehouse' => 'Return',
-                        'customer_id' => null,
-                    ]);
-                } elseif ($request->warehouse == 'Theft') {
-                    if ($rider) {
-                        $rider->update([
-                            'status' => 3,
-                        ]);
-                        $this->updateBikeHistory($bike, 'Return', $bike->rider_id, $message, $request->return_date, 'Theft', $conditionPath);
-                        if ($riderBefore) {
-                            RiderHistoryLogger::bikeAssignStatusChange(
-                                (int) $rider->id,
-                                'Bike return: Theft',
-                                $riderHistoryNote,
-                                $riderBefore,
-                                array_merge($riderBefore, ['status' => 3]),
-                                $request->return_date,
-                                'bike_assign_return',
-                                $historyBranchId,
-                                ['warehouse_action' => 'Theft', 'bike_id' => $bike->id, 'bike_plate' => $bike->plate],
-                                'Theft',
-                                $rider,
-                                $bike
-                            );
-                        }
-                    } else {
-                        $this->updateBikeHistoryforCompany($bike, 'Return', $bike->rental_company_id, $message, $request->return_date, 'Theft', $conditionPath);
-                    }
-                    $bike->update([
-                        'rider_id' => null,
-                        'rental_company_id' => null,
-                        'warehouse' => 'Theft',
-                        'customer_id' => null,
-                    ]);
-                } elseif ($request->warehouse == 'Total Loss') {
-                    if ($rider) {
-                        $rider->update([
-                            'status' => 3,
-                        ]);
-                        $this->updateBikeHistory($bike, 'Return', $bike->rider_id, $message, $request->return_date, 'Total Loss', $conditionPath);
-                        if ($riderBefore) {
-                            RiderHistoryLogger::bikeAssignStatusChange(
-                                (int) $rider->id,
-                                'Bike return: Total Loss',
-                                $riderHistoryNote,
-                                $riderBefore,
-                                array_merge($riderBefore, ['status' => 3]),
-                                $request->return_date,
-                                'bike_assign_return',
-                                $historyBranchId,
-                                ['warehouse_action' => 'Total Loss', 'bike_id' => $bike->id, 'bike_plate' => $bike->plate],
-                                'Total Loss',
-                                $rider,
-                                $bike
-                            );
-                        }
-                    } else {
-                        $this->updateBikeHistoryforCompany($bike, 'Return', $bike->rental_company_id, $message, $request->return_date, 'Total Loss', $conditionPath);
-                    }
-                    $bike->update([
-                        'rider_id' => null,
-                        'rental_company_id' => null,
-                        'warehouse' => 'Total Loss',
-                        'customer_id' => null,
-                    ]);
-                } elseif ($request->warehouse == 'Impound') {
-                    if ($rider) {
-                        $rider->update([
-                            'status' => 3,
-                        ]);
-                        $this->updateBikeHistory($bike, 'Return', $bike->rider_id, $message, $request->return_date, 'Impound', $conditionPath);
-                        if ($riderBefore) {
-                            RiderHistoryLogger::bikeAssignStatusChange(
-                                (int) $rider->id,
-                                'Bike return: Impound',
-                                $riderHistoryNote,
-                                $riderBefore,
-                                array_merge($riderBefore, ['status' => 3]),
-                                $request->return_date,
-                                'bike_assign_return',
-                                $historyBranchId,
-                                ['warehouse_action' => 'Impound', 'bike_id' => $bike->id, 'bike_plate' => $bike->plate],
-                                'Impound',
-                                $rider,
-                                $bike
-                            );
-                        }
-                    } else {
-                        $this->updateBikeHistoryforCompany($bike, 'Return', $bike->rental_company_id, $message, $request->return_date, 'Impound', $conditionPath);
-                    }
-                    $bike->update([
-                        'rider_id' => null,
-                        'rental_company_id' => null,
-                        'warehouse' => 'Impound',
-                        'customer_id' => null,
-                    ]);
-                } elseif ($request->warehouse == 'Accident') {
-                    if ($rider) {
-                        $rider->update([
-                            'status' => 3,
-                        ]);
-                        $this->updateBikeHistory($bike, 'Return', $bike->rider_id, $message, $request->return_date, 'Accident', $conditionPath);
-                        if ($riderBefore) {
-                            RiderHistoryLogger::bikeAssignStatusChange(
-                                (int) $rider->id,
-                                'Bike return: Accident',
-                                $riderHistoryNote,
-                                $riderBefore,
-                                array_merge($riderBefore, ['status' => 3]),
-                                $request->return_date,
-                                'bike_assign_return',
-                                $historyBranchId,
-                                ['warehouse_action' => 'Accident', 'bike_id' => $bike->id, 'bike_plate' => $bike->plate],
-                                'Accident',
-                                $rider,
-                                $bike
-                            );
-                        }
-                    } else {
-                        $this->updateBikeHistoryforCompany($bike, 'Return', $bike->rental_company_id, $message, $request->return_date, 'Accident', $conditionPath);
-                    }
-                    $bike->update([
-                        'rider_id' => null,
-                        'rental_company_id' => null,
-                        'warehouse' => 'Accident',
-                        'customer_id' => null,
-                    ]);
-                } else {
-
+                $warehouseAction = (string) $request->warehouse;
+                $allowedWarehouses = ['Absconded', 'Vacation', 'Return', 'Theft', 'Total Loss', 'Impound', 'Accident'];
+                if (! in_array($warehouseAction, $allowedWarehouses, true)) {
                     return response()->json([
                         'success' => false,
                         'errors' => 'Invalid warehouse status.',
                     ], 400);
+                }
+
+                $previousBikeWarehouse = (string) ($bike->warehouse ?? '');
+                $keepsRiderOnBike = $warehouseAction === 'Absconded';
+                $bikeWarehouseValue = $warehouseAction === 'Vacation' ? 'Return' : $warehouseAction;
+                $historyWarehouse = $keepsRiderOnBike ? 'Absconded' : 'Return';
+                $historyStatus = $warehouseAction === 'Return' ? 'Return' : $warehouseAction;
+                $historyReturnDate = $keepsRiderOnBike ? null : $request->return_date;
+
+                if ($rider) {
+                    $returnApply = RiderEmploymentStatusService::applyBikeReturnStatus(
+                        $rider,
+                        $warehouseAction,
+                        $previousBikeWarehouse
+                    );
+                    $rider = $returnApply['rider'];
+                    $this->updateBikeHistory(
+                        $bike,
+                        $historyWarehouse,
+                        $bike->rider_id,
+                        $message,
+                        $historyReturnDate,
+                        $historyStatus,
+                        $conditionPath
+                    );
+                    if ($riderBefore) {
+                        $isRecovery = (bool) ($returnApply['recovery'] ?? false);
+                        $statusTitle = $isRecovery
+                            ? 'Abscond recovery'
+                            : ('Bike return: '.$warehouseAction);
+                        $statusHistoryLabel = $isRecovery
+                            ? RiderEmploymentStatusService::DISPLAY_RETURN
+                            : $historyStatus;
+                        $extraMeta = [
+                            'warehouse_action' => $warehouseAction,
+                            'bike_id' => $bike->id,
+                            'bike_plate' => $bike->plate,
+                        ];
+                        if ($isRecovery) {
+                            $extraMeta['recovery'] = true;
+                            $extraMeta['previous_warehouse'] = $returnApply['previous_warehouse'] ?? 'Absconded';
+                        }
+                        RiderHistoryLogger::bikeAssignStatusChange(
+                            (int) $rider->id,
+                            $statusTitle,
+                            $riderHistoryNote ?? ($warehouseAction === 'Absconded' ? 'Rider Absconded' : null),
+                            $riderBefore,
+                            RiderHistoryLogger::riderSnapshot($rider),
+                            $request->return_date,
+                            'bike_assign_return',
+                            $historyBranchId,
+                            $extraMeta,
+                            $statusHistoryLabel,
+                            $rider,
+                            $bike
+                        );
+                    }
+                } else {
+                    $this->updateBikeHistoryforCompany(
+                        $bike,
+                        $historyWarehouse,
+                        $bike->rental_company_id,
+                        $message,
+                        $historyReturnDate ?? $request->return_date,
+                        $historyStatus,
+                        $conditionPath
+                    );
+                }
+
+                if ($keepsRiderOnBike) {
+                    $bike->update(['warehouse' => 'Absconded']);
+                } else {
+                    $bike->update([
+                        'rider_id' => null,
+                        'rental_company_id' => null,
+                        'warehouse' => $bikeWarehouseValue,
+                        'customer_id' => null,
+                    ]);
                 }
 
                 $this->mergeBikeAssignCustomFields($bike->fresh(), $request);
@@ -1452,50 +1332,48 @@ class BikesController extends AppBaseController
                 $riderHistoryNote = RiderHistoryLogger::assignModalRiderHistoryNote($request);
 
                 if ($assignType === 'rider') {
-                    if ($rider->rider_status_option === 'Vacation') {
-                        $rider->rider_status_option = null;
-                    }
-                    $rider->status = 1;
+                    RiderEmploymentStatusService::applyFields($rider, RiderEmploymentStatusService::fieldsForBikeAssign());
                     $rider->designation = $designation;
                     $rider->customer_id = $customer_id;
                     $rider->emirate_hub = $bike->emirates;
                     $rider->save();
 
-                    if ((string) $prevRiderCustomerId !== (string) $customer_id) {
-                        RiderHistoryLogger::projectChange(
-                            (int) $rider->id,
-                            $prevRiderCustomerId !== null && $prevRiderCustomerId !== '' ? (string) $prevRiderCustomerId : null,
-                            (string) $customer_id,
-                            $prevRiderCustomerId ? optional(Customers::find($prevRiderCustomerId))->name : null,
-                            optional(Customers::find($customer_id))->name,
-                            $request->note_date,
-                            'bike_assign',
-                            RiderHistoryLogger::resolveBranchId($rider, $bike),
-                            $rider,
-                            $bike
-                        );
-                    }
-
                     $warehouseLabel = $request->warehouse ?? $bike->warehouse ?? 'Active';
                     $assignBranchId = RiderHistoryLogger::resolveBranchId($rider, $bike);
+                    $assignExtraMeta = [
+                        'warehouse_action' => $warehouseLabel,
+                        'bike_id' => $bike->id,
+                        'bike_plate' => $bike->plate,
+                        'assign_type' => 'rider',
+                    ];
+                    $assignDetails = $riderHistoryNote;
+                    $projectFold = RiderHistoryLogger::foldedProjectChange(
+                        $prevRiderCustomerId !== null && $prevRiderCustomerId !== '' ? (string) $prevRiderCustomerId : null,
+                        (string) $customer_id,
+                        $prevRiderCustomerId ? optional(Customers::find($prevRiderCustomerId))->name : null,
+                        optional(Customers::find($customer_id))->name
+                    );
+                    if ($projectFold !== null) {
+                        [$assignExtraMeta, $assignDetails] = RiderHistoryLogger::mergeFoldedChanges(
+                            $assignExtraMeta,
+                            $assignDetails,
+                            [$projectFold]
+                        );
+                    }
                     RiderHistoryLogger::bikeAssignStatusChange(
                         (int) $rider->id,
                         'Bike assigned: Joining',
-                        $riderHistoryNote,
+                        $assignDetails,
                         $riderBeforeAssign,
                         RiderHistoryLogger::riderSnapshot($rider->fresh()),
                         $request->note_date,
                         'bike_assign',
                         $assignBranchId,
-                        [
-                            'warehouse_action' => $warehouseLabel,
-                            'bike_id' => $bike->id,
-                            'bike_plate' => $bike->plate,
-                            'assign_type' => 'rider',
-                        ],
-                        'Joining',
+                        $assignExtraMeta,
+                        RiderEmploymentStatusService::DISPLAY_ACTIVE,
                         $rider,
-                        $bike
+                        $bike,
+                        true
                     );
 
                     $bikeUpdate = [

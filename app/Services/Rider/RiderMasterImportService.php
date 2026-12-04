@@ -236,6 +236,12 @@ class RiderMasterImportService
                         if (! isset($data['status'])) {
                             $data['status'] = 3;
                         }
+                        if (\Illuminate\Support\Facades\Schema::hasColumn('riders', 'display_status') && empty($data['display_status'])) {
+                            $data['display_status'] = 'inactive';
+                        }
+                        if (\Illuminate\Support\Facades\Schema::hasColumn('riders', 'rider_status_option')) {
+                            $data['rider_status_option'] = null;
+                        }
                         $rider = Riders::query()->create($data);
                         $this->ensureRiderAccount($rider);
                     }

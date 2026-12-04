@@ -193,6 +193,7 @@ $historyPrintMeta = [
                 <th>Branch</th>
                 <th>Bike number</th>
                 <th>Fleet supervisor</th>
+                <th>User</th>
                 <th>Details</th>
                 <th>Status</th>
               </tr>
@@ -201,6 +202,7 @@ $historyPrintMeta = [
               @foreach($statusHistories as $row)
               @php
               $meta = is_array($row->meta) ? $row->meta : [];
+              $performedByName = $row->creator->name ?? '—';
               $projectName = $row->customer->name ?? ($meta['new_project_name'] ?? ($meta['old_project_name'] ?? '—'));
               $employmentStatus = $meta['employment_status'] ?? null;
               if ($employmentStatus === null && $row->event_type === 'status_change') {
@@ -234,10 +236,46 @@ $historyPrintMeta = [
               }
               $detailsText = trim((string) ($row->details ?? ''));
               $titleText = trim((string) ($row->title ?? ''));
-              if ($detailsText === '' && $titleText !== '') {
+              if ($row->event_type === 'status_change') {
+              $prevDisplay = trim((string) ($meta['previous_display_status'] ?? ''));
+              $nextDisplay = trim((string) ($meta['new_display_status'] ?? ($meta['display_status'] ?? '')));
+              if ($prevDisplay !== '' && in_array($prevDisplay, $cardIds, true)) {
+              $prevDisplay = \App\Services\Rider\RiderEmploymentStatusService::displayLabelForCardId($prevDisplay);
+              }
+              if ($nextDisplay !== '' && in_array($nextDisplay, $cardIds, true)) {
+              $nextDisplay = \App\Services\Rider\RiderEmploymentStatusService::displayLabelForCardId($nextDisplay);
+              }
+              // Prefer a plain "Changed from X to Y" line (also rewrites legacy "X → Y" details).
+              $transition = '';
+              if ($prevDisplay !== '' && $nextDisplay !== '' && strcasecmp($prevDisplay, $nextDisplay) !== 0) {
+              $transition = 'Changed from ' . $prevDisplay . ' to ' . $nextDisplay;
+              } elseif ($nextDisplay !== '' && $prevDisplay === '') {
+              $transition = 'Set to ' . $nextDisplay;
+              } elseif (preg_match('/^(.+?)\s*→\s*(.+)$/u', $detailsText, $m)) {
+              $transition = 'Changed from ' . trim($m[1]) . ' to ' . trim($m[2]);
+              } elseif (preg_match('/^Changed from\s+(.+?)\s+to\s+(.+)$/iu', $detailsText, $m)) {
+              $transition = 'Changed from ' . trim($m[1]) . ' to ' . trim($m[2]);
+              }
+              // Keep extra notes (project fold, rider note) that are not the transition itself.
+              $extraNotes = $detailsText;
+              if ($extraNotes !== '') {
+              $extraNotes = preg_replace('/^Status set:\s*[^—]+—\s*/iu', '', $extraNotes);
+              $extraNotes = preg_replace('/^(.+?)\s*→\s*(.+?)(?:\s*—\s*|$)/u', '', $extraNotes);
+              $extraNotes = preg_replace('/^Changed from\s+.+?\s+to\s+.+?(?:\s*—\s*|$)/iu', '', $extraNotes);
+              $extraNotes = preg_replace('/^Set to\s+.+?(?:\s*—\s*|$)/iu', '', $extraNotes);
+              $extraNotes = trim((string) $extraNotes, " \t\n\r\0\x0B—-");
+              }
+              if ($transition !== '') {
+              $detailsText = $extraNotes !== '' ? ($transition . ' — ' . $extraNotes) : $transition;
+              } elseif ($titleText !== '') {
+              $detailsText = $extraNotes !== '' && !str_contains($extraNotes, $titleText)
+              ? ($titleText . ' — ' . $extraNotes)
+              : $titleText;
+              } elseif ($extraNotes !== '') {
+              $detailsText = $extraNotes;
+              }
+              } elseif ($detailsText === '' && $titleText !== '') {
               $detailsText = $titleText;
-              } elseif ($detailsText !== '' && $titleText !== '' && !str_contains($detailsText, $titleText) && $row->event_type === 'status_change') {
-              $detailsText = $titleText . ' — ' . $detailsText;
               }
               $rowNum = ($statusHistories->currentPage() - 1) * $statusHistories->perPage() + $loop->iteration;
               $bikeId = (int) ($meta['bike_id'] ?? 0);
@@ -274,6 +312,7 @@ $historyPrintMeta = [
                   @endif
                 </td>
                 <td>{{ $row->fleet_supervisor ?? '—' }}</td>
+                <td>{{ $performedByName }}</td>
                 <td>{{ $detailsText !== '' ? $detailsText : '—' }}</td>
                 <td>
                   @if($displayLabel !== '' || $employmentStatus !== null)

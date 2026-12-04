@@ -197,45 +197,28 @@ class RiderEmploymentStatusService
     }
 
     /**
-     * Map bike-return warehouse action to status + display_status (+ clear card id).
+     * Map bike-return warehouse action to the same status / display_status / rider_status_option
+     * as the matching profile card (Vacation, Accident, Absconder).
      * Does not clear customer_id or designation when setting inactive (status 3).
+     * Travel Ban overlay preserve is applied later in resolveBikeReturnFields().
      *
      * @return array{status: int, display_status: string, rider_status_option: null|string}
      */
     public static function fieldsForBikeReturnWarehouse(string $warehouse): array
     {
-        $base = [
+        $inactiveClear = [
+            'status' => self::STATUS_INACTIVE,
+            'display_status' => self::DISPLAY_INACTIVE,
             'rider_status_option' => null,
         ];
 
         return match ($warehouse) {
-            'Vacation' => [
-                'status' => self::STATUS_INACTIVE,
-                'display_status' => self::DISPLAY_VACATION,
-                'rider_status_option' => self::CARD_VACATION,
-            ],
-            'Absconded' => [
-                'status' => self::STATUS_ABSCONDED,
-                'display_status' => self::DISPLAY_ABSCONDER,
-                'rider_status_option' => self::CARD_ABSCONDER,
-            ],
-            'Accident' => [
-                'status' => self::STATUS_INACTIVE,
-                'display_status' => self::DISPLAY_ACCIDENT,
-                'rider_status_option' => self::CARD_ACCIDENT,
-            ],
-            'Return' => $base + [
-                'status' => self::STATUS_INACTIVE,
-                'display_status' => self::DISPLAY_INACTIVE,
-            ],
-            'Theft', 'Total Loss', 'Impound' => $base + [
-                'status' => self::STATUS_INACTIVE,
-                'display_status' => self::DISPLAY_INACTIVE,
-            ],
-            default => $base + [
-                'status' => self::STATUS_INACTIVE,
-                'display_status' => self::DISPLAY_INACTIVE,
-            ],
+            // Same fields as profile cards CARD_VACATION / CARD_ACCIDENT / CARD_ABSCONDER.
+            'Vacation' => self::fieldsForProfileCard(self::CARD_VACATION, true),
+            'Accident' => self::fieldsForProfileCard(self::CARD_ACCIDENT, true),
+            'Absconded' => self::fieldsForProfileCard(self::CARD_ABSCONDER, true),
+            'Return', 'Theft', 'Total Loss', 'Impound' => $inactiveClear,
+            default => $inactiveClear,
         };
     }
 

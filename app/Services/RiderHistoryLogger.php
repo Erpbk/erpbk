@@ -492,11 +492,17 @@ class RiderHistoryLogger
             ? $newDisplay
             : (trim((string) ($historyStatus ?? '')) !== '' ? trim((string) $historyStatus) : null);
 
-        $changeSummary = ($prevDisplay !== '' ? $prevDisplay : ($prevEmployment !== null ? (string) General::RiderStatus($prevEmployment) : '—'))
-            .' → '
-            .($newDisplay !== '' ? $newDisplay : ($newEmployment !== null ? (string) General::RiderStatus($newEmployment) : '—'));
+        $fromLabel = $prevDisplay !== ''
+            ? $prevDisplay
+            : ($prevEmployment !== null ? (string) General::RiderStatus($prevEmployment) : '');
+        $toLabel = $newDisplay !== ''
+            ? $newDisplay
+            : ($newEmployment !== null ? (string) General::RiderStatus($newEmployment) : '');
+        $changeSummary = ($fromLabel !== '' && $toLabel !== '')
+            ? ('Changed from '.$fromLabel.' to '.$toLabel)
+            : ($toLabel !== '' ? ('Set to '.$toLabel) : null);
 
-        // Lead with status transition when it actually changed; otherwise keep folded notes only.
+        // Lead with readable status transition when it actually changed; otherwise keep folded notes only.
         $detailsText = $statusUnchanged
             ? ($details !== null && trim($details) !== '' ? trim($details) : null)
             : self::appendDetailNote($changeSummary, $details);

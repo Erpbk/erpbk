@@ -165,7 +165,7 @@ class Riders extends BaseModel
       1 => ['label' => 'Active', 'badge' => 'bg-label-success'],
       0, 2, 3 => ['label' => 'Inactive', 'badge' => 'bg-label-secondary'],
       4 => ['label' => 'Vacation', 'badge' => 'bg-label-warning'],
-      5 => ['label' => 'Absconded', 'badge' => 'bg-label-danger'],
+      5 => ['label' => 'Absconder', 'badge' => 'bg-label-danger'],
       default => [
         'label' => $code === null ? 'Not set' : 'Status ' . $code,
         'badge' => 'bg-label-secondary',
@@ -174,7 +174,7 @@ class Riders extends BaseModel
   }
 
   /**
-   * Built-in employment/lifecycle labels used by status filters (Active, Inactive, Vacation, Absconded).
+   * Built-in employment/lifecycle labels used by status filters (Active, Inactive, Vacation, Absconder).
    *
    * @return list<string>
    */
@@ -198,6 +198,7 @@ class Riders extends BaseModel
 
   /**
    * Status filter dropdown options from display_status vocabulary + employment labels.
+   * Absconder is the canonical label; legacy "Absconded" is not listed separately.
    *
    * @return list<array{value: string, label: string}>
    */
@@ -211,7 +212,6 @@ class Riders extends BaseModel
       \App\Services\Rider\RiderEmploymentStatusService::DISPLAY_INACTIVE,
       \App\Services\Rider\RiderEmploymentStatusService::DISPLAY_VACATION,
       \App\Services\Rider\RiderEmploymentStatusService::DISPLAY_ABSCONDER,
-      \App\Services\Rider\RiderEmploymentStatusService::DISPLAY_ABSCONDED,
       \App\Services\Rider\RiderEmploymentStatusService::DISPLAY_ACCIDENT,
       \App\Services\Rider\RiderEmploymentStatusService::DISPLAY_VISA_CANCELED,
       \App\Services\Rider\RiderEmploymentStatusService::DISPLAY_LEARNER_LICENSE,
@@ -223,6 +223,14 @@ class Riders extends BaseModel
       $key = strtolower($label);
       if ($label === '' || in_array($key, $seen, true)) {
         continue;
+      }
+      // Collapse legacy Absconded into Absconder.
+      if ($key === 'absconded') {
+        $label = \App\Services\Rider\RiderEmploymentStatusService::DISPLAY_ABSCONDER;
+        $key = strtolower($label);
+        if (in_array($key, $seen, true)) {
+          continue;
+        }
       }
       $seen[] = $key;
       $options[] = ['value' => $label, 'label' => $label];
@@ -319,21 +327,36 @@ class Riders extends BaseModel
     }
 
     $wantedLower = strtolower($wanted);
+    // Absconder filter also matches legacy display_status "Absconded".
+    $displayMatches = [$wantedLower];
+    if (in_array($wantedLower, ['absconder', 'absconded'], true)) {
+      $displayMatches = ['absconder', 'absconded'];
+      $wantedLower = 'absconder';
+    }
+
     $employmentCodes = [];
     foreach ([0, 1, 2, 3, 4, 5] as $code) {
-      if (strtolower(self::employmentStatusDisplay($code)['label']) === $wantedLower) {
+      $labelLower = strtolower(self::employmentStatusDisplay($code)['label']);
+      if ($labelLower === $wantedLower || (
+        in_array($wantedLower, ['absconder', 'absconded'], true)
+        && in_array($labelLower, ['absconder', 'absconded'], true)
+      )) {
         $employmentCodes[] = $code;
       }
+    }
+    if (in_array($wantedLower, ['absconder', 'absconded'], true)) {
+      $employmentCodes[] = 5;
+      $employmentCodes = array_values(array_unique($employmentCodes));
     }
 
     $statusCol = $table . '.status';
     $displayCol = $table . '.display_status';
 
-    $query->where(function ($q) use ($wantedLower, $employmentCodes, $statusCol, $displayCol) {
-      $q->where(function ($primary) use ($wantedLower, $displayCol) {
+    $query->where(function ($q) use ($displayMatches, $employmentCodes, $statusCol, $displayCol) {
+      $q->where(function ($primary) use ($displayMatches, $displayCol) {
         $primary->whereNotNull($displayCol)
           ->whereRaw("TRIM({$displayCol}) != ''")
-          ->whereRaw('LOWER(TRIM(' . $displayCol . ')) = ?', [$wantedLower]);
+          ->whereRaw('LOWER(TRIM(' . $displayCol . ')) in ('.implode(',', array_fill(0, count($displayMatches), '?')).')', $displayMatches);
       });
 
       if ($employmentCodes !== []) {

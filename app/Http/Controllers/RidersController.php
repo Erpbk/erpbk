@@ -1322,7 +1322,7 @@ class RidersController extends AppBaseController
     $historyBikesByNumber = collect();
 
     if (Schema::hasTable('rider_histories')) {
-      $statusHistories = RiderHistory::with(['branch', 'customer'])
+      $statusHistories = RiderHistory::with(['branch', 'customer', 'creator'])
         ->where('rider_id', $id)
         ->whereNotIn('event_type', ['sim_assign', 'sim_return'])
         ->orderByDesc('effective_date')

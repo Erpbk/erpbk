@@ -869,34 +869,41 @@ class WhatsAppInboxService
             'Target user cannot receive WhatsApp chats.'
         );
 
+        // Same visibility as the inbox list: own threads + shared unowned (null user_id).
+        // Notification-driven chats (e.g. upcoming rider duty) are stored unowned so every
+        // inbox user can see them; transfer must be able to claim those rows too.
         $latestQuery = WhatsAppMessage::query()
             ->where('company_id', $companyId)
             ->where('peer_phone', $peerPhone)
-            ->where('user_id', $actor->id)
             ->when($connectionId, fn ($q) => $q->where('whatsapp_connection_id', $connectionId));
+        $this->applyInboxOwnerScope($latestQuery, $actor);
         $this->applyParticipantScope($latestQuery, $participantType, $participantId);
         $latest = $latestQuery
             ->orderByDesc('occurred_at')
             ->orderByDesc('id')
             ->first();
 
-        abort_unless($latest, 403);
+        abort_unless($latest, 403, 'Chat not found or not transferable.');
 
         $pType = $participantType ?: $latest?->participant_type;
         $pId = $participantId ?: ($latest?->participant_id ? (int) $latest->participant_id : null);
 
         return DB::transaction(function () use ($actor, $companyId, $peerPhone, $toUserId, $reason, $historyMode, $connectionId, $latest, $pType, $pId) {
             if ($historyMode === 'full') {
+                // Move the actor's history and claim any shared unowned rows.
                 $q = WhatsAppMessage::query()
                     ->where('company_id', $companyId)
-                    ->where('peer_phone', $peerPhone)
-                    ->where('user_id', $actor->id);
+                    ->where('peer_phone', $peerPhone);
+                $this->applyInboxOwnerScope($q, $actor);
                 $this->applyParticipantScope($q, $pType, $pId);
                 if ($connectionId) {
                     $q->where('whatsapp_connection_id', $connectionId);
                 }
                 $q->update(['user_id' => $toUserId]);
             }
+            // from_now: leave existing history (including shared null-owned rows).
+            // Only the system stub below is owned by the target so new inbound /
+            // auto-outbound inherit that owner via continuity / inherit_owner.
 
             $connId = $connectionId ?: ($latest?->whatsapp_connection_id);
             $body = sprintf(

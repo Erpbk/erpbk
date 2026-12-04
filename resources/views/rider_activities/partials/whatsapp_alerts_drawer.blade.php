@@ -4,15 +4,14 @@
   $fleetSupervisors = $fleetSupervisors ?? collect();
   $alertTypes = $demoMode === 'live'
     ? [
+        // Live alerts always use today — no date picker.
         ['key' => 'labs', 'label' => 'Absent today', 'fields' => 'project,supervisor'],
-        ['key' => 'lhrs', 'label' => 'Low hours today', 'fields' => 'project,supervisor,date,hours'],
-        ['key' => 'lord', 'label' => 'Low orders today', 'fields' => 'project,supervisor,date,orders'],
+        ['key' => 'lhrs', 'label' => 'Low hours today', 'fields' => 'project,supervisor,hours'],
+        ['key' => 'lord', 'label' => 'Low orders today', 'fields' => 'project,supervisor,orders'],
       ]
     : ($demoMode === 'summary'
       ? [
-          ['key' => 'off2', 'label' => 'Not working 2–3 days', 'fields' => 'project,supervisor,date'],
-          ['key' => 'off4', 'label' => 'Not working 4–5 days', 'fields' => 'project,supervisor,date'],
-          ['key' => 'off6', 'label' => 'Not working 6+ days', 'fields' => 'project,supervisor,date'],
+          ['key' => 'off', 'label' => 'Not working', 'fields' => 'project,supervisor,date,days'],
           ['key' => 'hrs', 'label' => 'Less than 10 hours', 'fields' => 'project,supervisor,date,hours'],
           ['key' => 'ord', 'label' => 'Less than 15 orders', 'fields' => 'project,supervisor,date,orders'],
         ]
@@ -89,7 +88,7 @@
       <label data-wa-field="date" class="wa-fw">
         <input type="date" id="raWaDate" class="wa-fld date" aria-label="Date"
                value="{{ $waDefaultAlertDate }}"
-               max="{{ $waTodayDate }}"
+               max="{{ $waDefaultAlertDate }}"
                data-default-yesterday="{{ $waDefaultAlertDate }}"
                data-default-today="{{ $waTodayDate }}">
       </label>

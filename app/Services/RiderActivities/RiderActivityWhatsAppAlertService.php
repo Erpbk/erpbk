@@ -59,7 +59,10 @@ class RiderActivityWhatsAppAlertService
         $hoursTarget = (float) ($request->input('hours_target') ?: RiderActivityInsightCardsService::HOURS_TARGET);
         $ordersTarget = (int) ($request->input('orders_target') ?: RiderActivityInsightCardsService::ORDERS_TARGET);
         $daysThreshold = max(1, (int) ($request->input('days_threshold') ?: RiderActivityInsightCardsService::ABSENT_DAYS_THRESHOLD));
-        $alertDate = $this->parseAlertDate($request->input('alert_date'));
+        // Live alerts are always for today; activities/summary date filter max is yesterday.
+        $alertDate = $mode === 'live'
+            ? Carbon::today()->startOfDay()
+            : $this->parseAlertDate($request->input('alert_date'));
 
         $companyId = (int) (CompanyContext::id() ?? 0);
         $companyName = $companyId > 0
@@ -319,15 +322,13 @@ class RiderActivityWhatsAppAlertService
                 ['key' => 'lord', 'label' => 'Low orders today', 'match' => ['low_orders', 'ord']],
             ],
             'summary' => [
-                ['key' => 'off2', 'label' => 'Not working 2–3 days', 'match' => ['off2']],
-                ['key' => 'off4', 'label' => 'Not working 4–5 days', 'match' => ['off4']],
-                ['key' => 'off6', 'label' => 'Not working 6+ days', 'match' => ['off6']],
+                ['key' => 'off', 'label' => 'Not working', 'match' => ['off']],
                 ['key' => 'hrs', 'label' => 'Less than 10 hours', 'match' => ['low_hours', 'hrs']],
                 ['key' => 'ord', 'label' => 'Less than 15 orders', 'match' => ['low_orders', 'ord']],
             ],
             default => [
                 ['key' => 'abs', 'label' => 'Absent', 'match' => ['abs']],
-                ['key' => 'off', 'label' => 'Not working', 'match' => ['off2', 'off4', 'off6']],
+                ['key' => 'off', 'label' => 'Not working', 'match' => ['off']],
                 ['key' => 'hrs', 'label' => 'Duty hours not completed', 'match' => ['low_hours', 'hrs']],
                 ['key' => 'ord', 'label' => 'Daily target not met', 'match' => ['low_orders', 'ord']],
             ],
@@ -359,10 +360,8 @@ class RiderActivityWhatsAppAlertService
         $activeIds = $activeRiders->pluck('id')->map(fn ($id) => (int) $id)->all();
 
         if ($mode === 'live') {
-            // Live hours/orders are always locked to today.
-            $reference = in_array($alertType, ['lhrs', 'lord'], true)
-                ? Carbon::today()->startOfDay()
-                : $this->insights->resolveLiveReferenceDate(request());
+            // Live alerts always use today's live activity rows.
+            $reference = Carbon::today()->startOfDay();
             $byRider = $this->dayActivityByRider($reference, true, $activeIds);
             $refStr = $reference->toDateString();
 
@@ -387,18 +386,24 @@ class RiderActivityWhatsAppAlertService
             };
         }
 
-        $usesAlertDate = in_array($alertType, ['abs', 'off', 'off2', 'off4', 'off6', 'hrs', 'ord'], true);
+        $usesAlertDate = in_array($alertType, ['abs', 'off', 'hrs', 'ord'], true);
         if ($usesAlertDate) {
-            $fallback = in_array($alertType, ['off', 'off2', 'off4', 'off6'], true)
-                ? Carbon::today()->startOfDay()
-                : Carbon::yesterday()->startOfDay();
-            $reference = $alertDate?->copy()->startOfDay() ?: $fallback;
+            // Date filter max is yesterday; never resolve activities alerts against today/future.
+            $yesterday = Carbon::yesterday()->startOfDay();
+            $reference = $alertDate?->copy()->startOfDay() ?: $yesterday;
+            if ($reference->greaterThan($yesterday)) {
+                $reference = $yesterday->copy();
+            }
         } else {
             $reference = $this->insights->resolveReferenceDate(request());
+            $yesterday = Carbon::yesterday()->startOfDay();
+            if ($reference->greaterThan($yesterday)) {
+                $reference = $yesterday->copy();
+            }
         }
         $refStr = $reference->toDateString();
         $byRider = $this->dayActivityByRider($reference, false, $activeIds);
-        $needsLastWorked = in_array($alertType, ['abs', 'off', 'off2', 'off4', 'off6'], true);
+        $needsLastWorked = in_array($alertType, ['abs', 'off'], true);
         $lastWorked = $needsLastWorked
             ? $this->insights->lastWorkedMap($activeIds)
             : collect();
@@ -418,21 +423,13 @@ class RiderActivityWhatsAppAlertService
             return ['reference_date' => $refStr, 'rows' => $rows];
         }
 
-        if (in_array($alertType, ['off', 'off2', 'off4', 'off6'], true)) {
-            [$minDays, $maxDays] = match ($alertType) {
-                'off2' => [2, 3],
-                'off4' => [4, 5],
-                'off6' => [6, null],
-                default => [$daysThreshold, null], // off: user threshold or more
-            };
+        if ($alertType === 'off') {
+            $minDays = $daysThreshold;
             $rows = [];
             foreach ($activeRiders as $rider) {
                 $id = (int) $rider->id;
                 $days = $this->daysOff($lastWorked->get($id), $reference);
                 if ($days < $minDays) {
-                    continue;
-                }
-                if ($maxDays !== null && $days > $maxDays) {
                     continue;
                 }
                 $rows[] = ['id' => $id, 'days_absent' => $days];
@@ -510,8 +507,10 @@ class RiderActivityWhatsAppAlertService
         } catch (\Throwable $e) {
             return null;
         }
-        if ($date->greaterThan(Carbon::today()->startOfDay())) {
-            return Carbon::yesterday()->startOfDay();
+        $yesterday = Carbon::yesterday()->startOfDay();
+        // Activities/summary date filter may not be today or later.
+        if ($date->greaterThan($yesterday)) {
+            return $yesterday;
         }
 
         return $date;

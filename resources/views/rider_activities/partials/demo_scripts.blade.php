@@ -244,27 +244,18 @@
     });
     var dateEl = document.getElementById('raWaDate');
     if (dateEl && allowed.date) {
-      var mode = (waDr && waDr.getAttribute('data-wa-mode')) || 'activities';
-      var lockToday = mode === 'live' && (waType === 'lhrs' || waType === 'lord');
-      var isOff = waType === 'off' || waType === 'off2' || waType === 'off4' || waType === 'off6';
-      var today = dateEl.getAttribute('data-default-today') || dateEl.value;
-      var def = lockToday || isOff
-        ? today
-        : (dateEl.getAttribute('data-default-yesterday') || dateEl.value);
+      // Activities/summary: date filter max is yesterday (never today/future).
+      var yesterday = dateEl.getAttribute('data-default-yesterday') || dateEl.getAttribute('max') || dateEl.value;
+      dateEl.max = yesterday;
       if (!dateEl._waType || dateEl._waType !== waType) {
-        dateEl.value = def;
+        dateEl.value = yesterday;
         dateEl._waType = waType;
+      } else if (dateEl.value && dateEl.max && dateEl.value > dateEl.max) {
+        dateEl.value = dateEl.max;
       }
-      if (lockToday) {
-        dateEl.value = today;
-        dateEl.readOnly = true;
-        dateEl.disabled = true;
-        dateEl.title = 'Live hours/orders are always for today';
-      } else {
-        dateEl.readOnly = false;
-        dateEl.disabled = false;
-        dateEl.removeAttribute('title');
-      }
+      dateEl.readOnly = false;
+      dateEl.disabled = false;
+      dateEl.removeAttribute('title');
     }
   }
 
@@ -369,7 +360,7 @@
       if (noPhone) sub += ' · no phone';
       var chips = '';
       var showDays = r.days_absent != null && r.days_absent !== '' &&
-        (waType === 'off' || waType === 'off2' || waType === 'off4' || waType === 'off6' || waType === 'abs' || waType === 'labs');
+        (waType === 'off' || waType === 'abs' || waType === 'labs');
       if (showDays) chips += '<span class="wa-chip d">' + esc(r.days_absent) + 'd off</span>';
       if (r.hours != null && r.hours !== '') chips += '<span class="wa-chip h">' + esc(r.hours) + 'h</span>';
       if (r.orders != null && r.orders !== '') chips += '<span class="wa-chip o">' + esc(r.orders) + ' orders</span>';
@@ -433,13 +424,17 @@
     body.append('alert_type', waType);
     body.append('project_id', (document.getElementById('raWaProj') || {}).value || '');
     body.append('fleet_supervisor', (document.getElementById('raWaSup') || {}).value || '');
-    if (waType === 'abs' || waType === 'off' || waType === 'off2' || waType === 'off4' || waType === 'off6'
-      || waType === 'hrs' || waType === 'ord' || waType === 'lhrs' || waType === 'lord') {
+    var mode = (waDr && waDr.getAttribute('data-wa-mode')) || 'activities';
+    if (mode === 'live') {
+      // Live alerts always use today; no date picker is shown.
+      var dateElLive = document.getElementById('raWaDate');
+      body.append('alert_date', (dateElLive && dateElLive.getAttribute('data-default-today')) || '');
+    } else if (waType === 'abs' || waType === 'off' || waType === 'hrs' || waType === 'ord') {
       var dateEl = document.getElementById('raWaDate');
-      var mode = (waDr && waDr.getAttribute('data-wa-mode')) || 'activities';
       var alertDate = (dateEl && dateEl.value) || '';
-      if (mode === 'live' && (waType === 'lhrs' || waType === 'lord') && dateEl) {
-        alertDate = dateEl.getAttribute('data-default-today') || alertDate;
+      var maxDate = (dateEl && (dateEl.getAttribute('max') || dateEl.getAttribute('data-default-yesterday'))) || '';
+      if (alertDate && maxDate && alertDate > maxDate) {
+        alertDate = maxDate;
       }
       body.append('alert_date', alertDate);
     }

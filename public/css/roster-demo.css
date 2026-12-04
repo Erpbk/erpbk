@@ -243,7 +243,7 @@
   border-right: 1px solid #e0ecff; border-bottom: 1px solid #e0ecff; background: #fff; vertical-align: middle;
 }
 .az-grid thead th {
-  position: sticky; top: 0; z-index: 5; background: #f8f9fa !important; font-size: 13px; font-weight: 700; padding: 8px 6px;
+  position: sticky; top: 0; z-index: 5; background: #f8f9fa !important; font-size: 12px; font-weight: 700; padding: 4px 4px;
 }
 .az-grid col.c0 { width: 360px; }
 .az-grid thead th.c0,
@@ -255,12 +255,13 @@
   width: 360px;
   min-width: 360px;
   max-width: 360px;
-  padding: 10px 8px;
+  padding: 6px 8px;
   box-sizing: border-box;
 }
 .az-grid thead th.c0 {
   z-index: 7;
   text-align: center !important;
+  padding: 4px 6px;
 }
 .az-grid thead th.cst,
 .az-grid tbody td.stc {
@@ -277,18 +278,9 @@
 .az-grid thead th.dh.we small { color: #dc2626; }
 .az-grid thead th.dh.today { background: #eef4ff !important; }
 .az-grid thead th.dh.today .dn {
-  width: 22px; height: 22px; border-radius: 50%; background: #2563eb; color: #fff;
+  width: 20px; height: 20px; border-radius: 50%; background: #2563eb; color: #fff;
   display: inline-flex; align-items: center; justify-content: center;
-}
-.az-grid thead th.dh.today .az-today-lbl {
-  display: block;
-  margin-top: 2px;
-  font-style: normal;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .02em;
-  color: #2563eb;
-  text-transform: uppercase;
+  font-size: 11px;
 }
 .az-grid thead th.past { background: repeating-linear-gradient(135deg,#f3f4f6 0 4px,#e5e7eb 4px 8px) !important; color: #64748b; }
 .az-grid thead th.dh,
@@ -298,7 +290,7 @@
   max-width: 76px;
   box-sizing: border-box;
 }
-.az-grid tbody td.day { padding: 5px 2px; height: 78px; vertical-align: middle; }
+.az-grid tbody td.day { padding: 3px 2px; height: 64px; vertical-align: middle; }
 .az-grid tbody td.day.past { background: #fbfbfb; }
 .az-grid tbody td.day.tdy { background: #f2f7ff; }
 .az-grid tbody tr[data-id]:nth-child(even) td { background-color: #fafcff; }
@@ -363,8 +355,8 @@
 .az-blk {
   display: flex; flex-direction: column; justify-content: center; gap: 2px;
   width: 100%; max-width: 100%; box-sizing: border-box;
-  min-height: 58px;
-  border: 2px solid #7fd6d6; border-radius: 3px; padding: 7px 3px; font-size: 9.5px; line-height: 1.25;
+  min-height: 48px;
+  border: 2px solid #7fd6d6; border-radius: 3px; padding: 5px 3px; font-size: 9.5px; line-height: 1.2;
   color: #16191f; cursor: pointer; position: relative; text-align: left;
   background: repeating-linear-gradient(135deg, #2958b8 0 6px, #3263c4 6px 12px);
   transition: transform .18s ease, box-shadow .18s ease;
@@ -424,8 +416,8 @@
 .az-empty {
   display: flex; flex-direction: column; justify-content: center; align-items: center;
   width: 100%; max-width: 100%; box-sizing: border-box;
-  min-height: 58px; border: 1px dashed #C3CAD8; border-radius: 3px; cursor: pointer; position: relative;
-  background: #fff; padding: 6px 4px;
+  min-height: 48px; border: 1px dashed #C3CAD8; border-radius: 3px; cursor: pointer; position: relative;
+  background: #fff; padding: 4px 3px;
 }
 .az-empty:hover { border-color: #94a3b8; background: #f8fafc; }
 .az-empty .az-blank {

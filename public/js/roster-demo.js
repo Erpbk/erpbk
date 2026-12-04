@@ -727,7 +727,6 @@
         '" title="' + (isToday ? 'Today · ' : '') + fmt(d, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + '">' +
         '<small>' + fmt(d, { weekday: 'short' }) + ',</small> <span class="mo">' + fmt(d, { month: 'short' }) +
         '</span> <span class="dn">' + d.getDate() + '</span>' +
-        (isToday ? '<em class="az-today-lbl">Today</em>' : '') +
         '</th>';
     });
     html += '</tr></thead><tbody>';

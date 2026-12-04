@@ -849,22 +849,25 @@
   function buildMultiRows(shifts) {
     var max = RO.max_shifts_per_day || 4;
     var rows = (shifts && shifts.length) ? shifts.slice() : [{ start_time: '09:00:00', end_time: '13:00:00', zone: '' }];
-    return rows.map(function (s, idx) {
+    return '<div class="az-ms-list">' + rows.map(function (s, idx) {
       var color = SHIFT_COLORS[idx % SHIFT_COLORS.length];
-      return '<div class="az-ms-row" style="border-left:3px solid ' + color + '" data-idx="' + idx + '">' +
+      return '<div class="az-ms-row" data-idx="' + idx + '">' +
+        '<div class="az-ms-badge" style="background:' + color + '">' + (idx + 1) + '</div>' +
+        '<div class="az-ms-fields">' +
         '<div class="az-ms-times">' +
-        '<select class="az-ms-start">' + hourOptions(minutesOfTime(s.start_time), false) + '</select>' +
-        '<span>–</span>' +
-        '<select class="az-ms-end">' + hourOptions(minutesOfTime(s.end_time), true) + '</select>' +
-        '<button type="button" class="az-ms-rm" title="Remove">×</button>' +
+        '<select class="az-ms-start" aria-label="Start">' + hourOptions(minutesOfTime(s.start_time), false) + '</select>' +
+        '<span class="az-ms-dash">–</span>' +
+        '<select class="az-ms-end" aria-label="End">' + hourOptions(minutesOfTime(s.end_time), true) + '</select>' +
+        '<button type="button" class="az-ms-rm" title="Remove" aria-label="Remove shift"><i class="ti ti-x"></i></button>' +
         '</div>' +
-        '<input type="text" class="az-ms-zone" placeholder="Zone" value="' + esc(s.zone || '') + '">' +
-        '</div>';
-    }).join('') +
-      '<button type="button" class="az-ms-add"' + (rows.length >= max ? ' disabled' : '') + '>+ Add shift' +
-      (rows.length >= max ? ' (max ' + max + ')' : '') + '</button>' +
+        '<input type="text" class="az-ms-zone" placeholder="Zone (optional)" value="' + esc(s.zone || '') + '">' +
+        '</div></div>';
+    }).join('') + '</div>' +
+      '<button type="button" class="az-ms-add"' + (rows.length >= max ? ' disabled' : '') + '>' +
+      '<i class="ti ti-plus"></i> Add shift' +
+      (rows.length >= max ? ' <span class="az-ms-max">(max ' + max + ')</span>' : '') + '</button>' +
       '<div class="az-ms-sum"></div>' +
-      '<button type="button" class="az-ms-save">Save shifts</button>';
+      '<button type="button" class="az-ms-save"><i class="ti ti-device-floppy"></i> Save shifts</button>';
   }
   function refreshMultiSummary() {
     if (!pop || !popState || popState.mode !== 'multi') return;
@@ -891,18 +894,37 @@
     var station = RO.station || '';
     var multi = shiftsOf(r, i);
     var mode = (multi && multi.count > 0) ? 'multi' : 'single';
-    var head = v || (multi && multi.count)
-      ? (mode === 'multi' || isShift(v)
-        ? '<div class="k">WORK BLOCK</div><div class="t">' + esc(r.name) + '</div><div class="s">' + esc(station ? (station + ' • ') : '') + fmt(d, { weekday: 'short', month: 'short', day: 'numeric' }) + '</div>'
-        : '<div class="k">STATUS</div><div class="t">' + esc(v) + '</div><div class="s">' + fmt(d, { weekday: 'short', month: 'short', day: 'numeric' }) + '</div>')
-      : '<div class="k">ADD WORK BLOCK</div><div class="t">' + esc(r.name) + '</div><div class="s">' + fmt(d, { weekday: 'short', month: 'short', day: 'numeric' }) + (station ? (' • ' + esc(station)) : '') + '</div>';
+    var eyebrow = 'ADD WORK BLOCK';
+    var title = r.name;
+    var sub = fmt(d, { weekday: 'short', month: 'short', day: 'numeric' }) + (station ? (' · ' + station) : '');
+    var ico = 'ti-calendar-plus';
+    if (v || (multi && multi.count)) {
+      if (mode === 'multi' || isShift(v)) {
+        eyebrow = 'WORK BLOCK';
+        ico = 'ti-calendar-time';
+        sub = (station ? (station + ' · ') : '') + fmt(d, { weekday: 'short', month: 'short', day: 'numeric' });
+      } else {
+        eyebrow = 'STATUS';
+        title = v;
+        ico = 'ti-flag';
+        sub = fmt(d, { weekday: 'short', month: 'short', day: 'numeric' });
+      }
+    }
+    var head =
+      '<div class="nb-wave-banner__brand">' +
+      '<div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ' + ico + '"></i></div>' +
+      '<div>' +
+      '<div class="nb-wave-banner__kicker">' + esc(eyebrow) + '</div>' +
+      '<h2 class="nb-wave-banner__title">' + esc(title) + '</h2>' +
+      '<p class="nb-wave-banner__sub">' + esc(sub) + '</p>' +
+      '</div></div>';
 
     var parts = isShift(v) ? parseShiftParts(v) : { hour: '', minute: '00', ampm: 'AM' };
     var minuteOpts = ['00', '15', '30', '45'];
     if (parts.minute && minuteOpts.indexOf(parts.minute) < 0) minuteOpts = [parts.minute].concat(minuteOpts);
 
-    var singleBlock = '<div class="az-time" id="azSingleBlock">' +
-      '<div class="az-time-lbl">Shift time</div>' +
+    var singleBlock = '<div class="az-time az-sec" id="azSingleBlock">' +
+      '<div class="az-sec-ttl">Shift time</div>' +
       '<div class="az-time-row">' +
       '<input type="number" class="az-time-h" min="1" max="12" step="1" inputmode="numeric" placeholder="Hr" value="' + esc(parts.hour) + '" aria-label="Hour">' +
       '<span class="az-time-sep">:</span>' +
@@ -915,33 +937,44 @@
       '<button type="button" class="az-ampm-btn' + (parts.ampm === 'AM' ? ' on' : '') + '" data-ampm="AM">AM</button>' +
       '<button type="button" class="az-ampm-btn' + (parts.ampm === 'PM' ? ' on' : '') + '" data-ampm="PM">PM</button>' +
       '</div>' +
-      '<button type="button" class="az-time-add">Add</button>' +
       '</div>' +
-      '<div class="az-time-hint">Enter hour (1–12), pick minutes, then AM/PM</div>' +
+      '<button type="button" class="az-time-add">Save shift time</button>' +
+      '<div class="az-time-hint">Hour 1–12 · minutes · AM/PM</div>' +
       '</div>';
 
-    var multiBlock = '<div class="az-multi" id="azMultiBlock" style="display:none">' +
+    var multiBlock = '<div class="az-multi az-sec" id="azMultiBlock" style="display:none">' +
+      '<div class="az-sec-ttl">Shifts</div>' +
       buildMultiRows(multi && multi.shifts ? multi.shifts : []) +
       '</div>';
 
-    pop.innerHTML = '<div class="hd">' + head + '</div>' +
-      '<div class="az-mode">' +
-      '<button type="button" class="az-mode-btn' + (mode === 'single' ? ' on' : '') + '" data-mode="single">Single shift</button>' +
-      '<button type="button" class="az-mode-btn' + (mode === 'multi' ? ' on' : '') + '" data-mode="multi">Multiple shifts</button>' +
+    pop.innerHTML = '<div class="hd nb-wave-banner nb-wave-modal az-pop-wave" id="azPopWave">' + head + '</div>' +
+      '<div class="az-body">' +
+      '<div class="az-mode" role="tablist" aria-label="Shift mode">' +
+      '<button type="button" class="az-mode-btn' + (mode === 'single' ? ' on' : '') + '" data-mode="single"><i class="ti ti-clock"></i> Single</button>' +
+      '<button type="button" class="az-mode-btn' + (mode === 'multi' ? ' on' : '') + '" data-mode="multi"><i class="ti ti-layers-linked"></i> Multiple</button>' +
       '</div>' +
       singleBlock + multiBlock +
+      '<div class="az-sec az-status-sec">' +
+      '<div class="az-sec-ttl">Status</div>' +
       '<div class="lst">' +
       STATUS_TYPES.map(function (t) {
-        return '<div class="it' + (t[0] === v ? ' on' : '') + '" data-v="' + t[0] + '"><i style="border-color:' + t[2] + '"></i>' + t[0] + '</div>';
+        return '<button type="button" class="it' + (t[0] === v ? ' on' : '') + '" data-v="' + t[0] + '">' +
+          '<i style="border-color:' + t[2] + ';background:' + (t[0] === v ? t[2] : 'transparent') + '"></i>' +
+          '<span>' + t[0] + '</span></button>';
       }).join('') +
-      '</div><div class="ft"><button type="button" class="un"' + ((v || (multi && multi.count)) ? '' : ' disabled') + '>🗑 Unassign work block</button></div>';
+      '</div></div>' +
+      '<div class="ft"><button type="button" class="un"' + ((v || (multi && multi.count)) ? '' : ' disabled') + '><i class="ti ti-trash"></i> Unassign work block</button></div>' +
+      '</div>';
     popState = { r: r, i: i, ampm: parts.ampm || 'AM', mode: mode };
     pop.classList.add('show');
+    if (window.NbWaveBanner && typeof window.NbWaveBanner.refresh === 'function') {
+      window.NbWaveBanner.refresh(document.getElementById('azPopWave'));
+    }
     setPopMode(mode);
     var bb = el.getBoundingClientRect();
-    var left = Math.min(bb.left, innerWidth - 340);
-    var top = bb.bottom + 6;
-    if (top + 480 > innerHeight - 8) top = Math.max(8, bb.top - 480);
+    var left = Math.min(bb.left, innerWidth - 360);
+    var top = bb.bottom + 8;
+    if (top + 520 > innerHeight - 8) top = Math.max(8, bb.top - 520);
     pop.style.left = left + 'px';
     pop.style.top = top + 'px';
     var hourInput = pop.querySelector('.az-time-h');
@@ -1201,7 +1234,7 @@
   });
 
   pop.addEventListener('click', function (e) {
-    if (e.target.closest('.az-multi, .az-mode')) e.stopPropagation();
+    if (e.target.closest('.az-body, .az-multi, .az-mode')) e.stopPropagation();
     var modeBtn = e.target.closest('.az-mode-btn');
     if (modeBtn) {
       e.preventDefault();
@@ -1211,7 +1244,10 @@
     if (e.target.closest('.az-ms-add')) {
       e.preventDefault();
       var max = RO.max_shifts_per_day || 4;
-      var existing = [...pop.querySelectorAll('.az-ms-row')];
+      var wrap = document.getElementById('azMultiBlock');
+      if (!wrap) return;
+      var list = wrap.querySelector('.az-ms-list') || wrap;
+      var existing = [...list.querySelectorAll('.az-ms-row')];
       if (existing.length >= max) return;
       var lastEnd = existing.length
         ? minutesOfTime(existing[existing.length - 1].querySelector('.az-ms-end').value)
@@ -1219,22 +1255,23 @@
       var start = Math.min(22 * 60, lastEnd);
       var end = Math.min(24 * 60, start + 4 * 60);
       var zone = existing.length ? (existing[existing.length - 1].querySelector('.az-ms-zone').value || '') : '';
-      var wrap = document.getElementById('azMultiBlock');
-      if (!wrap) return;
       var addBtn = wrap.querySelector('.az-ms-add');
       var color = SHIFT_COLORS[existing.length % SHIFT_COLORS.length];
+      var idx = existing.length;
       var div = document.createElement('div');
       div.className = 'az-ms-row';
-      div.style.borderLeft = '3px solid ' + color;
-      div.innerHTML = '<div class="az-ms-times">' +
-        '<select class="az-ms-start">' + hourOptions(start, false) + '</select><span>–</span>' +
-        '<select class="az-ms-end">' + hourOptions(end, true) + '</select>' +
-        '<button type="button" class="az-ms-rm" title="Remove">×</button></div>' +
-        '<input type="text" class="az-ms-zone" placeholder="Zone" value="' + esc(zone) + '">';
-      wrap.insertBefore(div, addBtn);
+      div.setAttribute('data-idx', String(idx));
+      div.innerHTML = '<div class="az-ms-badge" style="background:' + color + '">' + (idx + 1) + '</div>' +
+        '<div class="az-ms-fields"><div class="az-ms-times">' +
+        '<select class="az-ms-start" aria-label="Start">' + hourOptions(start, false) + '</select>' +
+        '<span class="az-ms-dash">–</span>' +
+        '<select class="az-ms-end" aria-label="End">' + hourOptions(end, true) + '</select>' +
+        '<button type="button" class="az-ms-rm" title="Remove" aria-label="Remove shift"><i class="ti ti-x"></i></button>' +
+        '</div><input type="text" class="az-ms-zone" placeholder="Zone (optional)" value="' + esc(zone) + '"></div>';
+      list.appendChild(div);
       if (existing.length + 1 >= max) {
         addBtn.disabled = true;
-        addBtn.textContent = '+ Add shift (max ' + max + ')';
+        addBtn.innerHTML = '<i class="ti ti-plus"></i> Add shift <span class="az-ms-max">(max ' + max + ')</span>';
       }
       refreshMultiSummary();
       return;
@@ -1243,6 +1280,25 @@
       e.preventDefault();
       var rmRow = e.target.closest('.az-ms-row');
       if (rmRow) rmRow.remove();
+      var wrapRm = document.getElementById('azMultiBlock');
+      if (wrapRm) {
+        var rowsLeft = wrapRm.querySelectorAll('.az-ms-row');
+        rowsLeft.forEach(function (row, i) {
+          row.setAttribute('data-idx', String(i));
+          var badge = row.querySelector('.az-ms-badge');
+          if (badge) {
+            badge.textContent = String(i + 1);
+            badge.style.background = SHIFT_COLORS[i % SHIFT_COLORS.length];
+          }
+        });
+        var addBtnRm = wrapRm.querySelector('.az-ms-add');
+        var maxRm = RO.max_shifts_per_day || 4;
+        if (addBtnRm) {
+          addBtnRm.disabled = rowsLeft.length >= maxRm;
+          addBtnRm.innerHTML = '<i class="ti ti-plus"></i> Add shift' +
+            (rowsLeft.length >= maxRm ? ' <span class="az-ms-max">(max ' + maxRm + ')</span>' : '');
+        }
+      }
       refreshMultiSummary();
       return;
     }

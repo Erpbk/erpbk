@@ -63,6 +63,28 @@
     return m ? h + ':' + String(m).padStart(2, '0') + ' ' + ap : h + ' ' + ap;
   }
 
+  function dateLabel(ymd) {
+    if (!ymd) return '';
+    var parts = String(ymd).split('-');
+    if (parts.length !== 3) return ymd;
+    var y = parseInt(parts[0], 10), m = parseInt(parts[1], 10) - 1, d = parseInt(parts[2], 10);
+    var dt = new Date(Date.UTC(y, m, d));
+    if (isNaN(dt.getTime())) return ymd;
+    return dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: '2-digit', timeZone: 'UTC' });
+  }
+
+  function addDaysYmd(ymd, days) {
+    var parts = String(ymd || '').split('-');
+    if (parts.length !== 3) return ymd;
+    var dt = new Date(Date.UTC(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10)));
+    if (isNaN(dt.getTime())) return ymd;
+    dt.setUTCDate(dt.getUTCDate() + days);
+    var y = dt.getUTCFullYear();
+    var m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+    var d = String(dt.getUTCDate()).padStart(2, '0');
+    return y + '-' + m + '-' + d;
+  }
+
   function nowMinDubai() {
     try {
       var parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Dubai', hour: 'numeric', minute: '2-digit', hour12: false }).formatToParts(new Date());
@@ -211,12 +233,18 @@
     var r = payload.resolved || {};
     var shifts = r.shifts || [];
     var totalH = r.total_shift_hours != null ? r.total_shift_hours : (r.scheduled_hours || 0);
+    var baseYmd = payload.date || '';
+    var baseLbl = dateLabel(baseYmd);
     var shiftBars = shifts.map(function (s) {
       var ph = shiftPhase(s);
       var op = ph === 'past' ? ' style="opacity:.55"' : '';
       var now = ph === 'current' ? ' lmu-now' : '';
+      var endYmd = s.end_next_day ? addDaysYmd(baseYmd, 1) : baseYmd;
+      var spanLbl = baseLbl && endYmd && endYmd !== baseYmd
+        ? (baseLbl + ' → ' + dateLabel(endYmd))
+        : baseLbl;
       return '<div class="lmu-sbar' + now + '"' + op + '><span>' + esc(displayHm(s.start)) + ' – ' + esc(displayHm(s.end))
-        + (ph === 'current' ? ' <em>NOW</em>' : '') + '</span><span>' + esc(attLabel(s.attendance)) + ' · ' + esc(String(s.hours || shiftHours(s.start, s.end))) + 'h</span></div>';
+        + (ph === 'current' ? ' <em>NOW</em>' : '') + '</span><span>' + esc(spanLbl || '-') + ' · ' + esc(attLabel(s.attendance)) + ' · ' + esc(String(s.hours || shiftHours(s.start, s.end))) + 'h</span></div>';
     }).join('');
 
     var alerts = (r.alerts || []).map(function (a) {
@@ -229,9 +257,10 @@
     hoverPop = document.createElement('div');
     hoverPop.id = 'lmu-hover';
     hoverPop.innerHTML =
-      '<div class="hd"><div class="ic">🗓</div><div class="tx"><span>TODAY’S SHIFTS</span><b>' + esc(payload.name || 'Rider')
+      '<div class="hd"><div class="ic">🗓</div><div class="tx"><span>SHIFT DETAILS</span><b>' + esc(payload.name || 'Rider')
       + '</b></div><span class="pill">Click to edit</span></div>'
       + '<div class="bd">'
+      + (baseLbl ? '<div class="sec row"><span class="lbl">DATE</span><span>' + esc(baseLbl) + '</span></div>' : '')
       + '<div class="sec row"><span class="lbl">STATUS</span><span>● ' + esc(String(r.status || '').replace(/^./, function (c) { return c.toUpperCase(); })) + ' · ' + esc(r.tag || '') + '</span></div>'
       + '<div class="sec row"><span class="lbl">LOGGED IN AT</span><span>' + esc(r.login_display || '—') + '</span></div>'
       + '<div class="sec row"><span class="lbl">ONLINE · ORDERS</span><span>⏱ ' + esc(minutesToHmm(r.online_minutes || 0)) + ' h · 📦 ' + esc(String(r.orders || 0)) + '</span></div>'
@@ -571,8 +600,24 @@
     var tr = open.closest('tr');
     var rid = tr && tr.dataset.riderDbId;
     if (!rid) return;
+    var canEdit = open.dataset.lmuEditable === '1' || (tr && tr.dataset.lmuEditable === '1');
 
     var local = payloadCache[rid] || payloadFromRow(tr);
+    if (!canEdit) {
+      if (local) {
+        if (!local.name) local.name = riderNameFromRow(tr);
+        renderHover(local, open);
+        return;
+      }
+      fetchToday(rid).then(function (payload) {
+        renderHover(payload, open);
+      }).catch(function (err) {
+        if (window.Swal) Swal.fire({ icon: 'error', title: 'Could not open', text: err.message || 'Error' });
+        else alert(err.message || 'Error');
+      });
+      return;
+    }
+
     if (local) {
       if (!local.name) local.name = riderNameFromRow(tr);
       openEdit(tr, local);

@@ -32,7 +32,8 @@ $canEditManual = $canEditManual ?? auth()->user()?->can('riders_live_activities_
             : ['value' => null, 'has_roster' => false, 'label' => '—'];
          $rosterShifts = $rider ? ($rosterShiftsByRider[(int) $rider->id] ?? []) : [];
          $resolved = $manual->resolve($r, $dutyMeta, $rosterShifts, $dubaiNow, $rowIsToday);
-         $clickable = $canEditManual && $rowIsToday && $rider;
+         $viewable = (bool) $rider;
+         $editable = $canEditManual && $rowIsToday && $rider;
       @endphp
       <tr class="text-center"
          data-delivered="{{ $r->delivered_orders ?? 0 }}"
@@ -49,8 +50,9 @@ $canEditManual = $canEditManual ?? auth()->user()?->can('riders_live_activities_
          data-lmu-online-saved="{{ $resolved['online_saved_at'] ?? '' }}"
          data-lmu-sched="{{ $resolved['scheduled_hours'] }}"
          data-lmu-status="{{ $resolved['status'] }}"
-         data-has-manual="{{ !empty($resolved['has_manual']) ? '1' : '0' }}">
-         @if($clickable)
+         data-has-manual="{{ !empty($resolved['has_manual']) ? '1' : '0' }}"
+         data-lmu-editable="{{ $editable ? '1' : '0' }}">
+         @if($viewable)
          <script type="application/json" class="lmu-row-payload">{!! json_encode([
             'rider_id' => (int) $rider->id,
             'name' => $rider->name,
@@ -138,12 +140,13 @@ $canEditManual = $canEditManual ?? auth()->user()?->can('riders_live_activities_
                @endif
             </div>
          </td>
-         <td class="lax-duty{{ $clickable ? ' lmu-open' : '' }}"
-             @if($clickable) data-lmu-open="1" @endif>
+         <td class="lax-duty{{ $editable ? ' lmu-open' : '' }}"
+             @if($editable) data-lmu-open="1" @endif
+             @if($viewable) data-lmu-hover="1" data-lmu-editable="{{ $editable ? '1' : '0' }}" @endif>
             {!! $manual->dutyHtml($resolved) !!}
          </td>
-         <td class="lax-att-cell{{ $clickable ? ' lmu-open' : '' }}"
-             @if($clickable) data-lmu-open="1" data-lmu-hover="1" @endif
+         <td class="lax-att-cell{{ $viewable ? ' lmu-open' : '' }}"
+             @if($viewable) data-lmu-open="1" data-lmu-hover="1" data-lmu-editable="{{ $editable ? '1' : '0' }}" @endif
              style="width:200px;min-width:200px;max-width:200px">
             {!! $manual->cardHtml($resolved) !!}
          </td>

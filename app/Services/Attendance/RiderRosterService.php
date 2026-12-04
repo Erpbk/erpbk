@@ -6,6 +6,7 @@ use App\Models\Attendance;
 use App\Models\Roster;
 use App\Models\RosterFavourite;
 use App\Models\RosterRiderSetting;
+use App\Models\RosterShift;
 use App\Models\Riders;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -145,18 +146,14 @@ class RiderRosterService
     }
 
     /**
-     * Riders shown on the roster grid: Active, plus Cyclist / Walker (no bike).
+     * Riders shown on the roster grid — same rule as attendance summary:
+     * current status label must be Active only (excludes Inactive / Vacation / Absconded / etc.).
      */
     public function isRiderActive(Riders $rider): bool
     {
         $label = strtolower(trim(Riders::currentStatusDisplay($rider)['label'] ?? ''));
-        if (in_array($label, ['active', 'walker', 'cyclist'], true)) {
-            return true;
-        }
 
-        $designation = strtolower(trim((string) ($rider->designation ?? '')));
-
-        return in_array($designation, ['walker', 'cyclist'], true);
+        return $label === 'active';
     }
 
     /**
@@ -568,6 +565,239 @@ class RiderRosterService
     }
 
     /**
+     * Multi-shift map for roster UI.
+     *
+     * @param  array<int>  $riderIds
+     * @return array<int, array<string, array{shifts:list<array>,total_hours:float,under_min:bool,count:int}>>
+     */
+    public function shiftsMap(int $projectId, array $riderIds, Carbon $from, Carbon $to, float $minHours = 11.0): array
+    {
+        if ($riderIds === []) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($riderIds as $id) {
+            $out[(int) $id] = [];
+        }
+
+        RosterShift::query()
+            ->where('project_id', $projectId)
+            ->whereIn('rider_id', $riderIds)
+            ->whereBetween('roster_date', [$from->format('Y-m-d'), $to->format('Y-m-d')])
+            ->orderBy('shift_no')
+            ->get()
+            ->groupBy(function (RosterShift $row) {
+                $ymd = $row->roster_date instanceof Carbon
+                    ? $row->roster_date->format('Y-m-d')
+                    : Carbon::parse($row->roster_date)->format('Y-m-d');
+
+                return ((int) $row->rider_id).'|'.$ymd;
+            })
+            ->each(function ($group, $key) use (&$out, $minHours) {
+                [$riderId, $ymd] = explode('|', (string) $key, 2);
+                $shifts = [];
+                $total = 0.0;
+                foreach ($group as $row) {
+                    /** @var RosterShift $row */
+                    $hours = (float) $row->hours;
+                    $total += $hours;
+                    $start = substr((string) $row->start_time, 0, 8);
+                    $end = substr((string) $row->end_time, 0, 8);
+                    $shifts[] = [
+                        'shift_no' => (int) $row->shift_no,
+                        'start_time' => $start,
+                        'end_time' => $end,
+                        'end_next_day' => (bool) $row->end_next_day,
+                        'hours' => $hours,
+                        'zone' => $row->zone,
+                        'zone_code' => RosterImportMappingService::zoneCode($row->zone),
+                        'status' => $row->status,
+                    ];
+                }
+                $out[(int) $riderId][$ymd] = [
+                    'shifts' => $shifts,
+                    'count' => count($shifts),
+                    'total_hours' => round($total, 2),
+                    'under_min' => $total > 0 && $total < $minHours,
+                    'min_hours' => $minHours,
+                ];
+            });
+
+        return $out;
+    }
+
+    /**
+     * Replace all shifts for a rider+date (manual editor).
+     *
+     * @param  list<array{start_time:string,end_time:string,zone?:?string,end_next_day?:bool}>  $shifts
+     * @return array{shifts:list<array>,total_hours:float,under_min:bool,count:int,min_hours:float}
+     */
+    public function replaceShifts(
+        int $projectId,
+        int $riderId,
+        string $date,
+        array $shifts,
+        float $minHours = 11.0,
+        int $maxShifts = 4,
+        ?int $userId = null
+    ): array {
+        if (count($shifts) > $maxShifts) {
+            throw new InvalidArgumentException('Maximum '.$maxShifts.' shifts per day.');
+        }
+
+        $normalized = [];
+        foreach ($shifts as $i => $s) {
+            $start = $this->normalizeClock((string) ($s['start_time'] ?? ''));
+            $end = $this->normalizeClock((string) ($s['end_time'] ?? ''), true);
+            if ($start === null || $end === null) {
+                throw new InvalidArgumentException('Invalid shift times.');
+            }
+            $startMin = $this->clockToMinutes($start);
+            $endMin = ! empty($s['end_next_day']) || ($s['end_time'] ?? '') === '24:00' || ($s['end_time'] ?? '') === '24:00:00'
+                ? 24 * 60
+                : $this->clockToMinutes($end);
+            if ($endMin !== null && $endMin === 0 && ! empty($s['end_next_day'])) {
+                $endMin = 24 * 60;
+            }
+            if ($endMin === null || $endMin <= $startMin) {
+                throw new InvalidArgumentException('Shift end must be after start.');
+            }
+            $normalized[] = [
+                'start_min' => $startMin,
+                'end_min' => $endMin,
+                'start_time' => $start,
+                'end_time' => $endMin === 24 * 60 ? '23:59:59' : $end,
+                'end_next_day' => $endMin >= 24 * 60,
+                'zone' => isset($s['zone']) ? trim((string) $s['zone']) : null,
+                'hours' => round(($endMin - $startMin) / 60, 2),
+            ];
+        }
+
+        usort($normalized, static fn ($a, $b) => $a['start_min'] <=> $b['start_min']);
+
+        for ($i = 1; $i < count($normalized); $i++) {
+            if ($normalized[$i]['start_min'] < $normalized[$i - 1]['end_min']) {
+                throw new InvalidArgumentException('Shift '.($i + 1).' overlaps shift '.$i);
+            }
+        }
+
+        DB::transaction(function () use ($projectId, $riderId, $date, $normalized, $userId) {
+            RosterShift::query()
+                ->where('rider_id', $riderId)
+                ->where('roster_date', $date)
+                ->delete();
+
+            $n = 1;
+            foreach ($normalized as $s) {
+                RosterShift::create([
+                    'company_id' => \App\Support\CompanyContext::id(),
+                    'project_id' => $projectId,
+                    'rider_id' => $riderId,
+                    'roster_date' => $date,
+                    'shift_no' => $n++,
+                    'start_time' => $s['start_time'],
+                    'end_time' => $s['end_time'],
+                    'end_next_day' => $s['end_next_day'],
+                    'hours' => $s['hours'],
+                    'zone' => $s['zone'] !== '' ? $s['zone'] : null,
+                    'status' => 'Confirmed',
+                    'source' => 'manual',
+                    'created_by' => $userId,
+                ]);
+            }
+
+            if ($normalized !== []) {
+                $first = $normalized[0];
+                $label = $this->minutesTo12h($first['start_min']);
+                Roster::query()->updateOrCreate(
+                    ['rider_id' => $riderId, 'project_id' => $projectId, 'date' => $date],
+                    ['value' => $label]
+                );
+            } else {
+                Roster::query()
+                    ->where('rider_id', $riderId)
+                    ->where('project_id', $projectId)
+                    ->where('date', $date)
+                    ->delete();
+            }
+        });
+
+        $total = array_sum(array_column($normalized, 'hours'));
+        $payloadShifts = [];
+        $n = 1;
+        foreach ($normalized as $s) {
+            $payloadShifts[] = [
+                'shift_no' => $n++,
+                'start_time' => $s['start_time'],
+                'end_time' => $s['end_time'],
+                'end_next_day' => $s['end_next_day'],
+                'hours' => $s['hours'],
+                'zone' => $s['zone'],
+                'zone_code' => RosterImportMappingService::zoneCode($s['zone']),
+                'status' => 'Confirmed',
+            ];
+        }
+
+        return [
+            'shifts' => $payloadShifts,
+            'count' => count($payloadShifts),
+            'total_hours' => round($total, 2),
+            'under_min' => $total > 0 && $total < $minHours,
+            'min_hours' => $minHours,
+        ];
+    }
+
+    public function clearShiftsForDate(int $riderId, string $date): void
+    {
+        RosterShift::query()
+            ->where('rider_id', $riderId)
+            ->where('roster_date', $date)
+            ->delete();
+    }
+
+    protected function normalizeClock(string $value, bool $allowEndOfDay = false): ?string
+    {
+        $value = trim($value);
+        if ($value === '') {
+            return null;
+        }
+        if ($allowEndOfDay && in_array($value, ['24:00', '24:00:00', '12 AM (end)'], true)) {
+            return '23:59:59';
+        }
+        if (preg_match('/^\d{1,2}:\d{2}(:\d{2})?$/', $value)) {
+            $parts = explode(':', $value);
+
+            return sprintf('%02d:%02d:%02d', (int) $parts[0], (int) $parts[1], (int) ($parts[2] ?? 0));
+        }
+
+        return null;
+    }
+
+    protected function clockToMinutes(string $time): ?int
+    {
+        if (! preg_match('/^(\d{1,2}):(\d{2})/', $time, $m)) {
+            return null;
+        }
+
+        return ((int) $m[1]) * 60 + (int) $m[2];
+    }
+
+    protected function minutesTo12h(int $minutes): string
+    {
+        $h = intdiv($minutes, 60) % 24;
+        $i = $minutes % 60;
+        $suffix = $h >= 12 ? 'PM' : 'AM';
+        $h12 = $h % 12;
+        if ($h12 === 0) {
+            $h12 = 12;
+        }
+
+        // Match roster UI / DB duty format: "7:00 AM" (always include minutes).
+        return sprintf('%d:%02d %s', $h12, $i, $suffix);
+    }
+
+    /**
      * @param  array<int>  $riderIds
      * @return array<int, array<string, int|string>> rider_id => [ymd => orders]
      */
@@ -598,7 +828,7 @@ class RiderRosterService
     /**
      * @return Collection<int, Riders>
      */
-    public function projectRiders(?int $projectId): Collection
+    public function projectRiders(?int $projectId, bool $activeOnly = false): Collection
     {
         $query = Riders::query()->select([
             'id',
@@ -617,8 +847,17 @@ class RiderRosterService
             $query->where('customer_id', $projectId);
         }
 
+        // Prefer Active at SQL level; hydrate + isRiderActive still confirm current display label.
+        if ($activeOnly) {
+            Riders::applyCurrentStatusFilter($query, 'Active');
+        }
+
         $riders = $query->orderBy('name')->get();
         Riders::hydrateEmploymentStatusDays($riders);
+
+        if ($activeOnly) {
+            return $riders->filter(fn (Riders $r) => $this->isRiderActive($r))->values();
+        }
 
         return $riders;
     }

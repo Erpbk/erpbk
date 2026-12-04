@@ -347,6 +347,14 @@ Route::prefix('settings-panel')->middleware(['settings.panel', 'company.settings
     Route::post('rider-activity-import-settings/preview', [App\Http\Controllers\RiderActivityImportSettingsController::class, 'preview'])->name('settings-panel.rider-activity-import-settings.preview');
     Route::match(['get', 'post'], 'rider-activity-import-settings/export-template', [App\Http\Controllers\RiderActivityImportSettingsController::class, 'exportTemplate'])->name('settings-panel.rider-activity-import-settings.export-template');
 
+    Route::get('roster-import-settings', [App\Http\Controllers\RosterImportSettingsController::class, 'index'])->name('settings-panel.roster-import-settings.index');
+    Route::post('roster-import-settings', [App\Http\Controllers\RosterImportSettingsController::class, 'store'])->name('settings-panel.roster-import-settings.store');
+    Route::post('roster-import-settings/preview', [App\Http\Controllers\RosterImportSettingsController::class, 'preview'])->name('settings-panel.roster-import-settings.preview');
+    Route::match(['get', 'post'], 'roster-import-settings/export-template', [App\Http\Controllers\RosterImportSettingsController::class, 'exportTemplate'])->name('settings-panel.roster-import-settings.export-template');
+    Route::match(['get', 'post'], 'roster-import-settings/download-sample', [App\Http\Controllers\RosterImportSettingsController::class, 'downloadSample'])->name('settings-panel.roster-import-settings.download-sample');
+    Route::post('roster-import-settings/reset', [App\Http\Controllers\RosterImportSettingsController::class, 'reset'])->name('settings-panel.roster-import-settings.reset');
+    Route::post('roster-import-settings/copy', [App\Http\Controllers\RosterImportSettingsController::class, 'copy'])->name('settings-panel.roster-import-settings.copy');
+
     Route::get('excel-import-mappings/{module}', [App\Http\Controllers\ExcelImportMappingSettingsController::class, 'index'])->name('settings-panel.excel-import-mappings.index')->where('module', '[A-Za-z0-9_-]+');
     Route::post('excel-import-mappings/{module}', [App\Http\Controllers\ExcelImportMappingSettingsController::class, 'store'])->name('settings-panel.excel-import-mappings.store')->where('module', '[A-Za-z0-9_-]+');
 

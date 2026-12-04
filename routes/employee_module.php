@@ -54,6 +54,16 @@ Route::post('attendance/roster/favourite', [RiderRosterController::class, 'toggl
 Route::match(['get', 'post'], 'attendance/roster/import', [RiderRosterController::class, 'import'])->name('attendance.roster.import');
 Route::get('attendance/roster/import/template', [RiderRosterController::class, 'importTemplate'])->name('attendance.roster.import.template');
 
+Route::get('attendance/roster-import/page', [\App\Http\Controllers\RosterImportController::class, 'page'])->name('attendance.roster_import.page');
+Route::post('attendance/roster-import/preview', [\App\Http\Controllers\RosterImportController::class, 'preview'])->name('attendance.roster_import.preview');
+Route::post('attendance/roster-import/start', [\App\Http\Controllers\RosterImportController::class, 'start'])->name('attendance.roster_import.start');
+Route::get('attendance/roster-import/errors', [\App\Http\Controllers\RosterImportController::class, 'errors'])->name('attendance.roster_import.errors');
+Route::get('attendance/roster-import/errors/export', [\App\Http\Controllers\RosterImportController::class, 'errorsExport'])->name('attendance.roster_import.errors_export');
+Route::put('attendance/roster/{rider}/{date}/shifts', [RiderRosterController::class, 'updateShifts'])
+    ->whereNumber('rider')
+    ->where('date', '[0-9]{4}-[0-9]{2}-[0-9]{2}')
+    ->name('attendance.roster.shifts');
+
 Route::resource('attendance', AttendanceController::class)->except(['create']);
 Route::post('attendance/bulk-mark', [AttendanceController::class, 'bulkMark'])->name('attendance.bulk-mark');
 Route::get('attendance/users/{refType}', [AttendanceController::class, 'getUsers'])->name('attendance.users');

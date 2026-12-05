@@ -23,22 +23,6 @@
 @if($vf('status'))
 <x-entity-info-field label="Status" :value="((int) $customers->status === 1) ? 'Active' : 'Inactive'" />
 @endif
-@if($vf('duty_req_orders') || $vf('duty_req_hours') || $vf('duty_req_mode'))
-@php
-    $reqLines = [];
-    if ($vf('duty_req_orders')) {
-        $reqLines[] = 'Orders: '.($customers->dutyReqOrdersDisplay() ?? '—');
-    }
-    if ($vf('duty_req_hours')) {
-        $reqLines[] = 'Hours: '.($customers->dutyReqHoursDisplay() ?? '—');
-    }
-    if ($vf('duty_req_mode')) {
-        $reqLines[] = 'Valid Day: '.($customers->dutyReqModeLabel() ?? '—');
-    }
-    $reqHtml = implode('<br>', array_map('e', $reqLines));
-@endphp
-<x-entity-info-field label="Requirements" :value="$reqHtml" :html="true" />
-@endif
 @if($vf('customer_note'))
 <x-entity-info-field :label="$customers->resolvedCustomerNoteLabel()" :value="$customers->customer_note" />
 @endif

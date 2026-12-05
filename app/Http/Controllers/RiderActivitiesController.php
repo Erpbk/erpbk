@@ -2021,11 +2021,25 @@ class RiderActivitiesController extends AppBaseController
             RiderActivityImportMappingService::TYPE_LIVE => 'Live Activities',
             'roster' => 'Roster',
         ];
+        // Opened from Roster (project/customer in query) → back returns to Roster.
+        // Otherwise fall back to the matching activities list.
+        $fromRoster = $request->filled('customer_id')
+            || $request->filled('project_id')
+            || $request->boolean('from_roster');
         $moduleUrls = [
-            RiderActivityImportMappingService::TYPE_RIDER => route('rider.activities_import_page', ['module' => 'rider']),
-            RiderActivityImportMappingService::TYPE_LIVE => route('rider.activities_import_page', ['module' => 'live']),
+            RiderActivityImportMappingService::TYPE_RIDER => route('rider.activities_import_page', array_filter([
+                'module' => 'rider',
+                'customer_id' => $defaultCustomerId > 0 ? $defaultCustomerId : null,
+            ])),
+            RiderActivityImportMappingService::TYPE_LIVE => route('rider.activities_import_page', array_filter([
+                'module' => 'live',
+                'customer_id' => $defaultCustomerId > 0 ? $defaultCustomerId : null,
+                'from_roster' => $fromRoster ? 1 : null,
+            ])),
             'roster' => route('attendance.roster_import.page', array_filter([
                 'company_slug' => $companySlug,
+                'project_id' => $defaultCustomerId > 0 ? $defaultCustomerId : null,
+                'module' => 'roster',
             ])),
         ];
         $pageTitle = $importType === RiderActivityImportMappingService::TYPE_LIVE
@@ -2034,10 +2048,20 @@ class RiderActivitiesController extends AppBaseController
         $pageSub = $importType === RiderActivityImportMappingService::TYPE_LIVE
             ? 'Bulk import live activities · Excel / CSV'
             : 'Bulk import rider activities · Excel / CSV';
-        $formAction = route('rider.activities_import_page', ['module' => $module]);
-        $backUrl = $importType === RiderActivityImportMappingService::TYPE_LIVE
-            ? route('rider.liveactivities')
-            : route('riderActivities.index');
+        $formAction = route('rider.activities_import_page', array_filter([
+            'module' => $module,
+            'customer_id' => $defaultCustomerId > 0 ? $defaultCustomerId : null,
+            'from_roster' => $fromRoster ? 1 : null,
+        ]));
+        if ($fromRoster) {
+            $backUrl = route('attendance.roster', array_filter([
+                'project_id' => $defaultCustomerId > 0 ? $defaultCustomerId : null,
+            ]));
+        } else {
+            $backUrl = $importType === RiderActivityImportMappingService::TYPE_LIVE
+                ? route('rider.liveactivities')
+                : route('riderActivities.index');
+        }
 
         return view('rider_activities.import_page', compact(
             'summary',
@@ -2055,7 +2079,8 @@ class RiderActivitiesController extends AppBaseController
             'pageSub',
             'formAction',
             'backUrl',
-            'importType'
+            'importType',
+            'fromRoster'
         ));
     }
 
@@ -2067,6 +2092,9 @@ class RiderActivitiesController extends AppBaseController
         return redirect()->route('rider.activities_import_page', array_filter([
             'module' => RiderActivityImportMappingService::TYPE_LIVE,
             'customer_id' => $request->query('customer_id', $request->query('project_id')),
+            'from_roster' => $request->boolean('from_roster') || $request->filled('project_id') || $request->filled('customer_id')
+                ? 1
+                : null,
         ]));
     }
 

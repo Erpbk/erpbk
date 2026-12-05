@@ -182,9 +182,12 @@
       line2 = 'Unavailable';
     }
     var attrs = meta.attrs || '';
+    var shiftAttrs = meta.readonly
+      ? ' class="ro-merge-shift ro-merge-ro" data-i="' + i + '"'
+      : (' class="ro-merge-shift" data-i="' + i + '" data-ro-shift="1"' +
+        (multi && multi.count ? ' data-multi="1"' : ''));
     return '<div class="lmu-card ' + cls + ' ro-merged' + (under ? ' under-min' : '') + '" ' + attrs + '>' +
-      '<div class="ro-merge-shift" data-i="' + i + '" data-ro-shift="1"' +
-      (multi && multi.count ? ' data-multi="1"' : '') + '>' +
+      '<div' + shiftAttrs + '>' +
       (time ? '<b>' + esc(time) + '</b>' : '') +
       (line2 ? '<span class="az-subline">' + line2 + '</span>' : '') +
       '</div></div>';
@@ -376,18 +379,30 @@
         cls: (time ? 'lmu-blue' : 'lmu-none') + ' ro-act-card',
         label: time ? '' : 'No activity',
         showPills: false,
+        readonly: true,
         attrs: 'data-ro-act="1"'
       });
     }
-    var st = act.status || 'absent';
-    var label = st === 'present' ? 'Present' : (st === 'off' ? 'Off' : 'Absent');
-    var cls = st === 'present' ? 'lmu-blue' : (st === 'off' ? 'lmu-grey' : 'lmu-red');
+    var hours = Number(act.hours || 0);
+    var orders = Number(act.orders || 0);
+    var minH = Number(act.min_hours != null ? act.min_hours : (RO.min_hours_per_day || 11));
+    var st = act.status;
+    if (!st) {
+      if (hours <= 0 && orders <= 0) st = 'absent';
+      else if (hours >= minH) st = 'present';
+      else st = 'invalid';
+    }
+    var label = st === 'present' ? 'Present' : (st === 'invalid' ? 'Invalid' : (st === 'off' ? 'Off' : 'Absent'));
+    var cls = st === 'present' ? 'lmu-blue'
+      : (st === 'invalid' ? 'lmu-orange'
+        : (st === 'off' ? 'lmu-grey' : 'lmu-red'));
     return rosterMergedCardHtml(r, i, {
       cls: cls + ' ro-act-card',
       label: label,
       showPills: true,
-      hours: act.hours || 0,
-      orders: act.orders || 0,
+      hours: hours,
+      orders: orders,
+      readonly: true,
       attrs: 'data-ro-act="1" data-ro-status="' + esc(st) + '"'
     });
   }
@@ -1106,6 +1121,13 @@
     if (save) save.disabled = !ok || rows.length < 1;
   }
   function openPop(el, r, i) {
+    // Past days are view-only: show activity detail, never the shift/status editor.
+    if (i < ti) {
+      var pastCard = el && el.closest ? el.closest('.ro-act-card') : null;
+      if (pastCard) openPastActivities(pastCard);
+      else toast('Past days are view only');
+      return;
+    }
     var v = val(r, i);
     var d = dateOf(i);
     var station = RO.station || '';
@@ -1374,6 +1396,7 @@
             uniNav.searchParams.set('customer_id', String(importPid));
             uniNav.searchParams.set('project_id', String(importPid));
           }
+          uniNav.searchParams.set('from_roster', '1');
           if (!uniNav.searchParams.get('module')) {
             uniNav.searchParams.set('module', 'rider');
           }
@@ -1384,7 +1407,7 @@
             impUrl += (impUrl.indexOf('?') > -1 ? '&' : '?') +
               'customer_id=' + encodeURIComponent(importPid) +
               '&project_id=' + encodeURIComponent(importPid) +
-              '&module=rider';
+              '&module=rider&from_roster=1';
           }
         }
       } else {
@@ -1426,7 +1449,7 @@
       return;
     }
 
-    var mergeShift = t.closest('.ro-merge-shift');
+    var mergeShift = t.closest('.ro-merge-shift[data-ro-shift="1"]');
     if (mergeShift) {
       e.preventDefault();
       e.stopPropagation();
@@ -1436,8 +1459,17 @@
 
     var blk = t.closest('.az-blk, .az-empty');
     if (blk) {
+      var dayI = +blk.dataset.i;
+      if (dayI < ti) {
+        e.preventDefault();
+        e.stopPropagation();
+        var pastAct = blk.closest('td.day') && blk.closest('td.day').querySelector('.ro-act-card');
+        if (pastAct) openPastActivities(pastAct);
+        else toast('Past days are view only');
+        return;
+      }
       e.stopPropagation();
-      openPop(blk, riderById(blk.closest('tr').getAttribute('data-id')), +blk.dataset.i);
+      openPop(blk, riderById(blk.closest('tr').getAttribute('data-id')), dayI);
     }
   });
 
@@ -1855,10 +1887,19 @@
       dayLbl = parseYmd(day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase();
     } catch (err) { dayLbl = day || ''; }
     var status = act ? act.status : null;
+    if (act && !status) {
+      var h = Number(act.hours || 0);
+      var o = Number(act.orders || 0);
+      var mh = Number(act.min_hours != null ? act.min_hours : (RO.min_hours_per_day || 11));
+      if (h <= 0 && o <= 0) status = 'absent';
+      else if (h >= mh) status = 'present';
+      else status = 'invalid';
+    }
     var statusHtml = !act
       ? 'No activity imported'
       : (status === 'present' ? '<span class="ok">● Present</span>'
-        : (status === 'off' ? '<span class="off">○ Off</span>' : '<span class="bad">● Absent</span>'));
+        : (status === 'invalid' ? '<span class="warn">● Invalid</span>'
+          : (status === 'off' ? '<span class="off">○ Off</span>' : '<span class="bad">● Absent</span>')));
     var link = (RO.urls && RO.urls.riderActivities)
       ? String(RO.urls.riderActivities).split('__RIDER__').join(encodeURIComponent((rider && rider.rider_id) || rid))
       : '#';
@@ -1899,7 +1940,6 @@
     }, 250);
   });
   panel.addEventListener('click', function (e) {
-    if (e.target.closest('.ro-merge-shift')) return;
     var card = e.target.closest('.ro-act-card');
     if (card && panel.contains(card)) {
       e.preventDefault();

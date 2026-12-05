@@ -575,6 +575,7 @@ $pageTitle = $pageTitle ?? 'Import Rider Activities';
 $pageSub = $pageSub ?? 'Bulk import rider activities · Excel / CSV';
 $formAction = $formAction ?? route('rider.activities_import_page', ['module' => $module]);
 $backUrl = $backUrl ?? route('riderActivities.index');
+$fromRoster = $fromRoster ?? (request()->filled('customer_id') || request()->filled('project_id') || request()->boolean('from_roster'));
 $errorsRoute = $importType === 'live'
   ? route('rider.live_activities_import_errors')
   : route('rider.activities_import_errors', ['type' => 'noon']);
@@ -640,7 +641,7 @@ $errorsRoute = $importType === 'live'
       @endcan
     </div>
 
-    <a href="{{ $backUrl }}" class="ira-back" title="Back">
+    <a href="{{ $backUrl }}" class="ira-back" title="{{ !empty($fromRoster) ? 'Back to Roster' : 'Back' }}">
       <i class="ti ti-arrow-left"></i>
     </a>
   </div>
@@ -758,6 +759,8 @@ $errorsRoute = $importType === 'live'
 
   function navigateModule(module) {
     const customerId = selectEl ? String(selectEl.value || '') : '';
+    const fromRoster = new URLSearchParams(window.location.search).get('from_roster') === '1'
+      || !!customerId;
     let base = moduleUrls[module] || '';
     if (!base) return;
     try {
@@ -768,13 +771,16 @@ $errorsRoute = $importType === 'live'
       } else {
         u.searchParams.set('module', module);
         if (customerId) u.searchParams.set('customer_id', customerId);
+        if (fromRoster) u.searchParams.set('from_roster', '1');
       }
       window.location.href = u.pathname + u.search;
     } catch (err) {
       window.location.href = base + (base.indexOf('?') >= 0 ? '&' : '?') +
         (module === 'roster'
           ? ('project_id=' + encodeURIComponent(customerId) + '&module=roster')
-          : ('module=' + encodeURIComponent(module) + '&customer_id=' + encodeURIComponent(customerId)));
+          : ('module=' + encodeURIComponent(module) +
+            '&customer_id=' + encodeURIComponent(customerId) +
+            (fromRoster ? '&from_roster=1' : '')));
     }
   }
 

@@ -80,6 +80,14 @@
   .lmu-card.lmu-none .ro-merge-shift > b { color: #334155; }
   .lmu-card.lmu-none .ro-merge-shift .az-subline { color: #64748b; }
   .lmu-card.under-min .ro-merge-shift .az-subline { color: #fde68a; }
+  .lmu-card.lmu-orange .ro-merge-shift,
+  .lmu-card.lmu-orange .ro-merge-shift > b,
+  .lmu-card.lmu-orange .ro-merge-shift .az-subline,
+  .lmu-card.lmu-orange .ro-merge-st,
+  .lmu-card.lmu-orange .lmu-dot,
+  .lmu-card.lmu-orange .lmu-pill,
+  .lmu-card.lmu-orange.under-min .ro-merge-shift .az-subline { color: #fff; }
+  .lmu-card.lmu-orange .lmu-pill { background: rgba(255,255,255,.22); }
   .lmu-l1 { display: flex; align-items: center; gap: 4px; font-size: 9px; font-weight: 700; min-height: 0; }
   .lmu-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex: 0 0 5px; opacity: .9; }
   .lmu-tag { display: none !important; }
@@ -136,6 +144,7 @@
   #lmu-hover .lbl, #lmu-edit .lbl, #ro-act-pop .lbl { font-size: 9.5px; font-weight: 700; color: #64748b; letter-spacing: .07em; }
   #ro-act-pop .ok { color: #15803d; font-weight: 700; }
   #ro-act-pop .bad { color: #b91c1c; font-weight: 700; }
+  #ro-act-pop .warn { color: #b45309; font-weight: 700; }
   #ro-act-pop .off { color: #64748b; font-weight: 700; }
   #ro-act-pop .ro-act-link { display: inline-block; margin-top: 4px; font-weight: 700; color: #1d4ed8; text-decoration: none; }
   .ro-act-sbar {

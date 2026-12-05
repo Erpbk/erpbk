@@ -187,6 +187,7 @@ class RiderRosterController extends Controller
                 'unifiedImport' => route('rider.activities_import_page', array_filter([
                     'customer_id' => $projectId,
                     'module' => 'rider',
+                    'from_roster' => 1,
                 ])),
                 'activities' => route('attendance.roster.activities'),
                 'shifts' => route('attendance.roster.shifts', ['rider' => '__RIDER__', 'date' => '__DATE__']),
@@ -297,6 +298,8 @@ class RiderRosterController extends Controller
         foreach ($riderIds as $rid) {
             $activities[(string) $rid] = [];
         }
+        $importSettings = (new \App\Services\Attendance\RosterImportMappingService)->resolve($projectId);
+        $minHours = (float) ($importSettings['min_hours_per_day'] ?? 11);
         if ($riderIds !== [] && $fromDate->lt(Carbon::parse($dubaiToday, 'Asia/Dubai')->startOfDay())) {
             $pastEnd = min(
                 $toDate->copy(),
@@ -314,7 +317,7 @@ class RiderRosterController extends Controller
                     if ($ymd >= $dubaiToday) {
                         continue;
                     }
-                    $dayStatus = $this->resolveRiderActivityDayStatus($row);
+                    $dayStatus = $this->resolveRiderActivityDayStatus($row, $minHours);
                     $ontimeRaw = (float) ($row->ontime_orders_percentage ?? 0);
                     $ontimePct = $ontimeRaw > 0 && $ontimeRaw <= 1
                         ? round($ontimeRaw * 100, 1)
@@ -325,6 +328,7 @@ class RiderRosterController extends Controller
                         'orders' => (int) ($row->delivered_orders ?? 0),
                         'rejected' => (int) ($row->rejected_orders ?? 0),
                         'ontime' => $ontimePct.'%',
+                        'min_hours' => $minHours,
                     ];
                 }
             }
@@ -337,19 +341,23 @@ class RiderRosterController extends Controller
         ]);
     }
 
-    private function resolveRiderActivityDayStatus($activity): string
+    private function resolveRiderActivityDayStatus($activity, float $minHours = 11.0): string
     {
         $orders = (float) ($activity->delivered_orders ?? 0);
         $hours = (float) ($activity->login_hr ?? 0);
 
-        if ($hours == 0) {
-            return 'off';
+        // No login and no orders → Absent
+        if ($hours <= 0 && $orders <= 0) {
+            return 'absent';
         }
-        if (($orders >= 5 && $hours >= 10) || $orders >= 10) {
+
+        // Completed minimum login hours → Present (primary)
+        if ($hours >= $minHours) {
             return 'present';
         }
 
-        return 'absent';
+        // Logged some time/orders but below minimum → Invalid
+        return 'invalid';
     }
 
     public function export(Request $request)

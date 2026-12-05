@@ -2,6 +2,7 @@
 
 namespace App\Services\RiderActivities;
 
+use App\Models\Customers;
 use App\Models\Riders;
 use App\Models\liveactivities;
 use App\Services\Attendance\RiderRosterService;
@@ -126,13 +127,17 @@ class LiveManualUpdateService
      * @param  list<array{start:string,end:string,zone:?string,hours?:float}>  $rosterShifts
      * @return array<string, mixed>
      */
+    /**
+     * @param  array{min_hours?:float,min_orders?:?int,mode?:string,customer?:?Customers}|null  $dutyRequirements
+     */
     public function resolve(
         ?liveactivities $row,
         ?array $dutyMeta,
         array $rosterShifts,
         ?Carbon $now = null,
         bool $rowIsToday = true,
-        ?string $tz = null
+        ?string $tz = null,
+        ?array $dutyRequirements = null
     ): array {
         $tz = AppTimezone::normalize($tz ?? ($now?->getTimezone()->getName()) ?? AppTimezone::FALLBACK);
         $now = $now ?? AppTimezone::now($tz);
@@ -212,6 +217,24 @@ class LiveManualUpdateService
             $tag = ($tag ? $tag.' · ' : '').'manual';
         }
 
+        $minHours = (float) ($dutyRequirements['min_hours'] ?? 11);
+        /** @var Customers|null $customer */
+        $customer = $dutyRequirements['customer'] ?? null;
+        $nowMin = ((int) $now->format('G')) * 60 + (int) $now->format('i');
+        $stillOnDuty = $rowIsToday && $this->runningShift($effective, $nowMin);
+        $dutyValid = true;
+        $underMin = false;
+        if (($onlineHours > 0 || $orders > 0) && ! $stillOnDuty) {
+            $dutyValid = $customer
+                ? $customer->meetsDutyRequirements($onlineHours, (float) $orders, $minHours)
+                : ($onlineHours >= $minHours);
+            $underMin = ! $dutyValid;
+            // Keep Online/Offline labels; warn with orange when customer requirements are not met.
+            if ($underMin && in_array($status, ['present', 'online', 'idle', 'late', 'offline'], true)) {
+                $cardClass = 'lmu-orange';
+            }
+        }
+
         $duty = $this->buildDutyPayload($status, $effective, $rosterLabel, $rosterValue, $changedFromRoster, $now);
 
         return [
@@ -244,6 +267,10 @@ class LiveManualUpdateService
             'imported_orders' => $importedOrders,
             'duty' => $duty,
             'timezone' => $tz,
+            'min_hours' => $minHours,
+            'min_orders' => $dutyRequirements['min_orders'] ?? null,
+            'duty_valid' => $dutyValid,
+            'under_min' => $underMin,
             'show_line2' => ! in_array($status, ['upcoming'], true)
                 && ! ($status === 'absent' && $onlineMinutes <= 0),
         ];

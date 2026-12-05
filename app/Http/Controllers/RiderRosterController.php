@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Attendance;
+use App\Models\Customers;
 use App\Models\RiderActivities;
 use App\Models\Riders;
 use App\Models\liveactivities;
@@ -81,7 +82,8 @@ class RiderRosterController extends Controller
         $importSettings = $projectId
             ? (new \App\Services\Attendance\RosterImportMappingService)->resolve($projectId)
             : \App\Services\Attendance\RosterImportMappingService::defaultsForProject(null);
-        $minHours = (float) ($importSettings['min_hours_per_day'] ?? 11);
+        $duty = $this->projectDutyRequirements((int) $projectId, $importSettings);
+        $minHours = $duty['min_hours'];
         $maxShifts = (int) ($importSettings['max_shifts_per_day'] ?? 4);
         $shifts = $projectId
             ? $this->roster->shiftsMap($projectId, $riderIds, $rangeStart, $rangeEnd, $minHours)
@@ -200,6 +202,8 @@ class RiderRosterController extends Controller
                 'riderActivities' => safe_route('rider.activities', ['id' => '__RIDER__'], 'riders/activities/__RIDER__'),
             ],
             'min_hours_per_day' => $minHours,
+            'min_orders_per_day' => $duty['min_orders'],
+            'duty_req_mode' => $duty['mode'],
             'max_shifts_per_day' => $maxShifts,
             'csrf' => csrf_token(),
             'can_import' => auth()->user()
@@ -260,6 +264,17 @@ class RiderRosterController extends Controller
             $projectMap[(int) $r->id] = $projectId;
         }
 
+        $importSettings = (new \App\Services\Attendance\RosterImportMappingService)->resolve($projectId);
+        $duty = $this->projectDutyRequirements($projectId, $importSettings);
+        $minHours = $duty['min_hours'];
+        $customer = $duty['customer'];
+        $dutyOpts = [
+            'min_hours' => $minHours,
+            'min_orders' => $duty['min_orders'],
+            'mode' => $duty['mode'],
+            'customer' => $customer,
+        ];
+
         $live = [];
         if ($riderIds !== []) {
             $dutyMetaByRider = $this->roster->todayDutyByRider($projectMap);
@@ -281,7 +296,7 @@ class RiderRosterController extends Controller
                     ?? ['value' => null, 'has_roster' => false, 'label' => '—'];
                 $rosterShifts = $rosterShiftsByRider[$rid] ?? [];
                 $liveRow = $liveRows->get($rid);
-                $resolved = $manual->resolve($liveRow, $dutyMeta, $rosterShifts, $dubaiNow, true);
+                $resolved = $manual->resolve($liveRow, $dutyMeta, $rosterShifts, $dubaiNow, true, null, $dutyOpts);
                 $live[(string) $rid] = [
                     'rider_id' => $rid,
                     'name' => (string) $rider->name,
@@ -298,8 +313,6 @@ class RiderRosterController extends Controller
         foreach ($riderIds as $rid) {
             $activities[(string) $rid] = [];
         }
-        $importSettings = (new \App\Services\Attendance\RosterImportMappingService)->resolve($projectId);
-        $minHours = (float) ($importSettings['min_hours_per_day'] ?? 11);
         if ($riderIds !== [] && $fromDate->lt(Carbon::parse($dubaiToday, 'Asia/Dubai')->startOfDay())) {
             $pastEnd = min(
                 $toDate->copy(),
@@ -317,18 +330,24 @@ class RiderRosterController extends Controller
                     if ($ymd >= $dubaiToday) {
                         continue;
                     }
-                    $dayStatus = $this->resolveRiderActivityDayStatus($row, $minHours);
+                    $hours = round((float) ($row->login_hr ?? 0), 1);
+                    $orders = (int) ($row->delivered_orders ?? 0);
+                    $dayStatus = $customer
+                        ? $customer->resolveActivityDayStatus($hours, (float) $orders, $minHours)
+                        : $this->resolveRiderActivityDayStatus($hours, (float) $orders, $minHours);
                     $ontimeRaw = (float) ($row->ontime_orders_percentage ?? 0);
                     $ontimePct = $ontimeRaw > 0 && $ontimeRaw <= 1
                         ? round($ontimeRaw * 100, 1)
                         : round($ontimeRaw, 1);
                     $activities[$rid][$ymd] = [
                         'status' => $dayStatus,
-                        'hours' => round((float) ($row->login_hr ?? 0), 1),
-                        'orders' => (int) ($row->delivered_orders ?? 0),
+                        'hours' => $hours,
+                        'orders' => $orders,
                         'rejected' => (int) ($row->rejected_orders ?? 0),
                         'ontime' => $ontimePct.'%',
                         'min_hours' => $minHours,
+                        'min_orders' => $duty['min_orders'],
+                        'duty_req_mode' => $duty['mode'],
                     ];
                 }
             }
@@ -338,25 +357,47 @@ class RiderRosterController extends Controller
             'today' => $dubaiToday,
             'live' => $live,
             'activities' => $activities,
+            'duty' => [
+                'min_hours' => $minHours,
+                'min_orders' => $duty['min_orders'],
+                'mode' => $duty['mode'],
+            ],
         ]);
     }
 
-    private function resolveRiderActivityDayStatus($activity, float $minHours = 11.0): string
+    /**
+     * @param  array<string, mixed>  $importSettings
+     * @return array{min_hours: float, min_orders: ?int, mode: string, customer: ?Customers}
+     */
+    private function projectDutyRequirements(int $projectId, array $importSettings = []): array
     {
-        $orders = (float) ($activity->delivered_orders ?? 0);
-        $hours = (float) ($activity->login_hr ?? 0);
+        $fallbackHours = (float) ($importSettings['min_hours_per_day'] ?? 11);
+        $customer = $projectId > 0
+            ? Customers::query()->find($projectId)
+            : null;
 
-        // No login and no orders → Absent
+        return [
+            'min_hours' => $customer
+                ? $customer->effectiveDutyReqHours($fallbackHours)
+                : $fallbackHours,
+            'min_orders' => $customer?->effectiveDutyReqOrders(),
+            'mode' => $customer
+                ? $customer->dutyReqModeNormalized()
+                : Customers::DUTY_REQ_MODE_BOTH,
+            'customer' => $customer,
+        ];
+    }
+
+    private function resolveRiderActivityDayStatus(float $hours, float $orders, float $minHours = 11.0): string
+    {
         if ($hours <= 0 && $orders <= 0) {
             return 'absent';
         }
 
-        // Completed minimum login hours → Present (primary)
         if ($hours >= $minHours) {
             return 'present';
         }
 
-        // Logged some time/orders but below minimum → Invalid
         return 'invalid';
     }
 
@@ -557,7 +598,8 @@ class RiderRosterController extends Controller
         $this->assertRiderInProject((int) $data['project_id'], $rider);
 
         $importSettings = (new \App\Services\Attendance\RosterImportMappingService)->resolve((int) $data['project_id']);
-        $minHours = (float) ($importSettings['min_hours_per_day'] ?? 11);
+        $duty = $this->projectDutyRequirements((int) $data['project_id'], $importSettings);
+        $minHours = $duty['min_hours'];
         $maxShifts = (int) ($importSettings['max_shifts_per_day'] ?? 4);
 
         try {

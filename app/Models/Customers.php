@@ -154,6 +154,80 @@ class Customers extends BaseModel
     return implode('<br>', array_map('e', $this->dutyRequirementsLines($includeEmpty)));
   }
 
+  public function dutyReqModeNormalized(): string
+  {
+    $mode = strtolower(trim((string) ($this->duty_req_mode ?? '')));
+
+    return in_array($mode, [self::DUTY_REQ_MODE_BOTH, self::DUTY_REQ_MODE_EITHER], true)
+      ? $mode
+      : self::DUTY_REQ_MODE_BOTH;
+  }
+
+  public function hasDutyRequirements(): bool
+  {
+    return ($this->duty_req_hours !== null && $this->duty_req_hours !== '')
+      || ($this->duty_req_orders !== null && $this->duty_req_orders !== '');
+  }
+
+  /**
+   * Minimum login hours for roster under-min / day validity.
+   * Prefers customer Hours; falls back to roster import default.
+   */
+  public function effectiveDutyReqHours(?float $fallback = 11.0): float
+  {
+    if ($this->duty_req_hours !== null && $this->duty_req_hours !== '') {
+      return max(0.0, (float) $this->duty_req_hours);
+    }
+
+    return max(0.0, (float) ($fallback ?? 11.0));
+  }
+
+  public function effectiveDutyReqOrders(): ?int
+  {
+    if ($this->duty_req_orders === null || $this->duty_req_orders === '') {
+      return null;
+    }
+
+    return max(0, (int) $this->duty_req_orders);
+  }
+
+  /**
+   * Decide if a rider day meets this customer's Orders / Hours / Valid Day rules.
+   * Callers still treat 0h+0 orders as Absent separately.
+   */
+  public function meetsDutyRequirements(float $hours, float $orders, ?float $hoursFallback = 11.0): bool
+  {
+    $hasHours = $this->duty_req_hours !== null && $this->duty_req_hours !== '';
+    $hasOrders = $this->duty_req_orders !== null && $this->duty_req_orders !== '';
+
+    if (! $hasHours && ! $hasOrders) {
+      return $hours >= (float) ($hoursFallback ?? 11.0);
+    }
+
+    $hoursOk = ! $hasHours || $hours >= (float) $this->duty_req_hours;
+    $ordersOk = ! $hasOrders || $orders >= (int) $this->duty_req_orders;
+
+    if ($hasHours && $hasOrders && $this->dutyReqModeNormalized() === self::DUTY_REQ_MODE_EITHER) {
+      return $hoursOk || $ordersOk;
+    }
+
+    return $hoursOk && $ordersOk;
+  }
+
+  /**
+   * Compact status for past activities: absent | present | invalid.
+   */
+  public function resolveActivityDayStatus(float $hours, float $orders, ?float $hoursFallback = 11.0): string
+  {
+    if ($hours <= 0 && $orders <= 0) {
+      return 'absent';
+    }
+
+    return $this->meetsDutyRequirements($hours, $orders, $hoursFallback)
+      ? 'present'
+      : 'invalid';
+  }
+
   public function resolvedCustomerNoteLabel(): string
   {
     $label = trim((string) ($this->customer_note_label ?? ''));

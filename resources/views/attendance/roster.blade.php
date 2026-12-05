@@ -53,8 +53,8 @@ $boot = $boot ?? [];
     text-align: left;
     overflow: hidden;
     border-width: 1px;
-    font-size: 9px;
-    line-height: 1.1;
+    font-size: 11px;
+    line-height: 1.15;
   }
 
   .lmu-card.ro-merged,
@@ -70,7 +70,7 @@ $boot = $boot ?? [];
   .ro-merge-shift {
     position: relative;
     z-index: 1;
-    line-height: 1.15;
+    line-height: 1.2;
     min-width: 0;
     max-width: 100%;
     overflow: hidden;
@@ -78,7 +78,7 @@ $boot = $boot ?? [];
 
   .ro-merge-shift>b {
     display: block;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 700;
     color: inherit;
     white-space: nowrap;
@@ -89,10 +89,10 @@ $boot = $boot ?? [];
   .ro-merge-shift .az-subline {
     display: flex;
     align-items: center;
-    gap: 2px;
-    font-size: 8.5px;
+    gap: 3px;
+    font-size: 10px;
     opacity: .95;
-    line-height: 1.15;
+    line-height: 1.2;
     white-space: nowrap;
     overflow: hidden;
     min-width: 0;
@@ -100,53 +100,38 @@ $boot = $boot ?? [];
 
   .ro-merge-shift .ro-merge-st {
     display: inline;
-    font-size: 8.5px;
+    font-size: 10px;
     font-weight: 700;
     white-space: nowrap;
   }
 
   .lmu-card.lmu-blue .ro-merge-shift,
+  .lmu-card.lmu-blue .ro-merge-shift>b,
+  .lmu-card.lmu-blue .ro-merge-shift .az-subline { color: #1e3a8a; }
   .lmu-card.lmu-teal .ro-merge-shift,
-  .lmu-card.lmu-orange .ro-merge-shift,
-  .lmu-card.lmu-purple .ro-merge-shift {
-    color: #fff;
-  }
-
-  .lmu-card.lmu-green .ro-merge-shift {
-    color: #14532d;
-  }
-
-  .lmu-card.lmu-none .ro-merge-shift>b {
-    color: #334155;
-  }
-
-  .lmu-card.lmu-none .ro-merge-shift .az-subline {
-    color: #64748b;
-  }
-
-  .lmu-card.under-min .ro-merge-shift .az-subline {
-    color: #fde68a;
-  }
-
+  .lmu-card.lmu-teal .ro-merge-shift>b,
+  .lmu-card.lmu-teal .ro-merge-shift .az-subline { color: #115e59; }
   .lmu-card.lmu-orange .ro-merge-shift,
   .lmu-card.lmu-orange .ro-merge-shift>b,
   .lmu-card.lmu-orange .ro-merge-shift .az-subline,
   .lmu-card.lmu-orange .ro-merge-st,
   .lmu-card.lmu-orange .lmu-dot,
   .lmu-card.lmu-orange .lmu-pill,
-  .lmu-card.lmu-orange.under-min .ro-merge-shift .az-subline {
-    color: #fff;
-  }
-
-  .lmu-card.lmu-orange .lmu-pill {
-    background: rgba(255, 255, 255, .22);
-  }
+  .lmu-card.lmu-orange.under-min .ro-merge-shift .az-subline { color: #9a3412; }
+  .lmu-card.lmu-purple .ro-merge-shift,
+  .lmu-card.lmu-purple .ro-merge-shift>b,
+  .lmu-card.lmu-purple .ro-merge-shift .az-subline { color: #5b21b6; }
+  .lmu-card.lmu-green .ro-merge-shift { color: #14532d; }
+  .lmu-card.lmu-none .ro-merge-shift>b { color: #334155; }
+  .lmu-card.lmu-none .ro-merge-shift .az-subline { color: #64748b; }
+  .lmu-card.under-min .ro-merge-shift .az-subline { color: #b45309; }
+  .lmu-card.lmu-orange .lmu-pill { background: rgba(180, 83, 9, .12); }
 
   .lmu-l1 {
     display: flex;
     align-items: center;
     gap: 4px;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 700;
     min-height: 0;
   }
@@ -176,17 +161,17 @@ $boot = $boot ?? [];
 
   .lmu-pill {
     display: inline-block;
-    font-size: 8px;
+    font-size: 9.5px;
     font-weight: 700;
     border-radius: 3px;
-    padding: 0 2px;
+    padding: 0 3px;
     background: rgba(255, 255, 255, .18);
     white-space: nowrap;
     flex: 0 0 auto;
   }
 
   .day.past .lmu-pill {
-    font-size: 8px;
+    font-size: 9.5px;
   }
 
   .az-grid tbody td.day {
@@ -220,65 +205,93 @@ $boot = $boot ?? [];
   }
 
   .lmu-blue {
-    color: #fff;
-    border: 1px solid #5eead4;
-    background: #2f5fd0 repeating-linear-gradient(135deg, rgba(255, 255, 255, .07) 0 6px, transparent 6px 12px);
+    color: #1e3a8a;
+    border: 1px solid #93c5fd;
+    background: repeating-linear-gradient(135deg, #dbeafe 0 8px, #eff6ff 8px 16px);
   }
+
+  .lmu-blue .lmu-pill {
+    background: rgba(37, 99, 235, .12);
+    color: #1e3a8a;
+  }
+
+  .lmu-blue .lmu-dot { background: #2563eb; }
 
   .lmu-green {
     color: #14532d;
     border: 1px solid #86efac;
-    background: #bbf7d0 repeating-linear-gradient(135deg, rgba(255, 255, 255, .35) 0 6px, transparent 6px 12px);
+    background: repeating-linear-gradient(135deg, #bbf7d0 0 8px, #dcfce7 8px 16px);
   }
 
   .lmu-green .lmu-pill {
-    background: rgba(22, 163, 74, .18);
+    background: rgba(22, 163, 74, .14);
     color: #14532d;
   }
 
-  .lmu-green .lmu-dot {
-    background: #16a34a;
-  }
+  .lmu-green .lmu-dot { background: #16a34a; }
 
   .lmu-red {
-    color: #7a1414;
-    border: 1px solid #b42318;
-    background: repeating-linear-gradient(135deg, #fca5a5 0 8px, #fecaca 8px 16px);
+    color: #9f1239;
+    border: 1px solid #fda4af;
+    background: repeating-linear-gradient(135deg, #fecdd3 0 8px, #ffe4e6 8px 16px);
   }
 
   .lmu-red .lmu-pill {
-    background: rgba(255, 255, 255, .55);
-    color: #7a1414;
+    background: rgba(225, 29, 72, .12);
+    color: #9f1239;
   }
 
+  .lmu-red .lmu-dot { background: #e11d48; }
+
   .lmu-grey {
-    color: #334155;
+    color: #475569;
     border: 1px solid #cbd5e1;
-    background: #f1f5f9;
+    background: repeating-linear-gradient(135deg, #f1f5f9 0 8px, #f8fafc 8px 16px);
   }
 
   .lmu-grey .lmu-pill {
     background: #e2e8f0;
-    color: #334155;
+    color: #475569;
   }
 
   .lmu-orange {
-    color: #fff;
-    border: 1px solid #b45309;
-    background: #f59e0b repeating-linear-gradient(135deg, rgba(255, 255, 255, .12) 0 6px, transparent 6px 12px);
+    color: #9a3412;
+    border: 1px solid #fdba74;
+    background: repeating-linear-gradient(135deg, #fed7aa 0 8px, #ffedd5 8px 16px);
   }
+
+  .lmu-orange .lmu-pill {
+    background: rgba(194, 65, 12, .12);
+    color: #9a3412;
+  }
+
+  .lmu-orange .lmu-dot { background: #ea580c; }
 
   .lmu-teal {
-    color: #fff;
-    border: 1px solid #115e59;
-    background: #0d9488 repeating-linear-gradient(135deg, rgba(255, 255, 255, .1) 0 6px, transparent 6px 12px);
+    color: #115e59;
+    border: 1px solid #5eead4;
+    background: repeating-linear-gradient(135deg, #99f6e4 0 8px, #ccfbf1 8px 16px);
   }
 
-  .lmu-purple {
-    color: #fff;
-    border: 1px solid #5b21b6;
-    background: #7c3aed repeating-linear-gradient(135deg, rgba(255, 255, 255, .1) 0 6px, transparent 6px 12px);
+  .lmu-teal .lmu-pill {
+    background: rgba(13, 148, 136, .12);
+    color: #115e59;
   }
+
+  .lmu-teal .lmu-dot { background: #0d9488; }
+
+  .lmu-purple {
+    color: #5b21b6;
+    border: 1px solid #c4b5fd;
+    background: repeating-linear-gradient(135deg, #ddd6fe 0 8px, #ede9fe 8px 16px);
+  }
+
+  .lmu-purple .lmu-pill {
+    background: rgba(124, 58, 237, .12);
+    color: #5b21b6;
+  }
+
+  .lmu-purple .lmu-dot { background: #7c3aed; }
 
   .lmu-upcoming {
     color: #1d4ed8;
@@ -308,6 +321,8 @@ $boot = $boot ?? [];
 
   #lmu-hover {
     pointer-events: none;
+    width: 380px;
+    max-width: calc(100vw - 16px);
   }
 
   #lmu-hover .hd,
@@ -373,6 +388,32 @@ $boot = $boot ?? [];
   #lmu-edit .bd,
   #ro-act-pop .bd {
     padding: 10px;
+  }
+
+  #lmu-hover .bd.lmu-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 8px;
+  }
+
+  #lmu-hover .bd.lmu-grid .sec {
+    margin-bottom: 0;
+    padding: 6px 8px;
+    min-width: 0;
+  }
+
+  #lmu-hover .bd.lmu-grid .lmu-span2 {
+    grid-column: 1 / -1;
+  }
+
+  #lmu-hover .bd.lmu-grid .val {
+    font-size: 12px;
+    font-weight: 600;
+    color: #0f172a;
+    line-height: 1.3;
+    margin-top: 2px;
+    word-break: break-word;
   }
 
   #lmu-hover .sec,
@@ -454,17 +495,27 @@ $boot = $boot ?? [];
     display: flex;
     justify-content: space-between;
     gap: 6px;
-    margin-top: 5px;
-    padding: 6px 8px;
+    margin-top: 4px;
+    padding: 5px 8px;
     border-radius: 6px;
-    color: #fff;
+    color: #1e3a8a;
     font-size: 11px;
     font-weight: 700;
-    background: #2f5fd0 repeating-linear-gradient(135deg, rgba(255, 255, 255, .07) 0 6px, transparent 6px 12px);
+    border: 1px solid #93c5fd;
+    background: repeating-linear-gradient(135deg, #dbeafe 0 8px, #eff6ff 8px 16px);
   }
 
   #lmu-hover .lmu-sbar.lmu-now {
     outline: 2px solid #f5b301;
+  }
+
+  #lmu-hover .lmu-sbar em {
+    font-style: normal;
+    background: #f5b301;
+    color: #1e3a8a;
+    border-radius: 4px;
+    padding: 0 4px;
+    font-size: 9px;
   }
 
   #lmu-hover .lmu-alert {

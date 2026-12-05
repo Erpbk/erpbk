@@ -310,16 +310,16 @@
     hoverPop.innerHTML =
       '<div class="hd"><div class="ic">🗓</div><div class="tx"><span>SHIFT DETAILS</span><b>' + esc(payload.name || 'Rider')
       + '</b></div><span class="pill">Click to edit</span></div>'
-      + '<div class="bd">'
-      + (baseLbl ? '<div class="sec row"><span class="lbl">DATE</span><span>' + esc(baseLbl) + '</span></div>' : '')
-      + '<div class="sec row"><span class="lbl">STATUS</span><span>● ' + esc(liveStatusLabel(r.status)) + ' · ' + esc(r.tag || '') + '</span></div>'
-      + '<div class="sec row"><span class="lbl">LOGGED IN AT</span><span>' + esc(r.login_display || '—') + '</span></div>'
-      + '<div class="sec row"><span class="lbl">ONLINE · ORDERS</span><span>⏱ ' + esc(minutesToHmm(r.online_minutes || 0)) + ' h · 📦 ' + esc(String(r.orders || 0)) + '</span></div>'
-      + '<div class="sec"><div class="row"><span class="lbl">SHIFTS' + (r.changed_from_roster ? ' (changed from roster)' : '') + '</span><span>' + shifts.length + ' blocks · ' + esc(String(totalH)) + 'h</span></div>'
+      + '<div class="bd lmu-grid">'
+      + (baseLbl ? '<div class="sec"><span class="lbl">DATE</span><div class="val">' + esc(baseLbl) + '</div></div>' : '')
+      + '<div class="sec"><span class="lbl">STATUS</span><div class="val">● ' + esc(liveStatusLabel(r.status)) + (r.tag ? ' · ' + esc(r.tag) : '') + '</div></div>'
+      + '<div class="sec"><span class="lbl">LOGGED IN AT</span><div class="val">' + esc(r.login_display || '—') + '</div></div>'
+      + '<div class="sec"><span class="lbl">ONLINE · ORDERS</span><div class="val">⏱ ' + esc(minutesToHmm(r.online_minutes || 0)) + ' h · 📦 ' + esc(String(r.orders || 0)) + '</div></div>'
+      + '<div class="sec lmu-span2"><div class="row"><span class="lbl">SHIFTS' + (r.changed_from_roster ? ' (changed from roster)' : '') + '</span><span class="val">' + shifts.length + ' blocks · ' + esc(String(totalH)) + 'h</span></div>'
       + (shiftBars || '<div class="muted">No shifts</div>') + '</div>'
-      + (r.area ? '<div class="sec"><span class="lbl">AREA</span><div>📍 ' + esc(r.area) + '</div></div>' : '')
-      + (alerts ? '<div class="sec"><span class="lbl">ALERTS</span>' + alerts + '</div>' : '')
-      + (r.note ? '<div class="sec"><span class="lbl">NOTE</span><div>' + esc(r.note) + '</div></div>' : '')
+      + (r.area ? '<div class="sec' + (alerts || r.note ? '' : ' lmu-span2') + '"><span class="lbl">AREA</span><div class="val">📍 ' + esc(r.area) + '</div></div>' : '')
+      + (alerts ? '<div class="sec' + (r.area ? '' : ' lmu-span2') + '"><span class="lbl">ALERTS</span>' + alerts + '</div>' : '')
+      + (r.note ? '<div class="sec lmu-span2"><span class="lbl">NOTE</span><div class="val">' + esc(r.note) + '</div></div>' : '')
       + '</div>';
     document.body.appendChild(hoverPop);
     placePop(hoverPop, anchor);

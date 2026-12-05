@@ -1,6 +1,10 @@
 @extends('layouts.app', ['hideModuleTopBarSlider' => true])
 
-@section('title', 'Import Rider Activities')
+@php
+  $__iraModule = $module ?? request('module', 'rider');
+  $__iraTitle = $pageTitle ?? ($__iraModule === 'live' ? 'Import Live Activities' : 'Import Rider Activities');
+@endphp
+@section('title', $__iraTitle)
 
 @push('third_party_stylesheets')
 <link rel="stylesheet" href="{{ asset('css/nb-wave-banner.css') }}?v={{ @filemtime(public_path('css/nb-wave-banner.css')) ?: time() }}">
@@ -222,9 +226,30 @@
   .ira-ctl-row {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     margin-bottom: 12px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    width: 100%;
+    min-width: 0;
+  }
+  .ira-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+  .ira-module-select {
+    height: var(--ira-ctl-h);
+    min-width: 160px;
+    width: 180px;
+    border: 1px solid #cbd5e1;
+    border-radius: var(--ira-radius);
+    background: #fff;
+    color: var(--ira-slate-900);
+    font: 600 13px inherit;
+    padding: 0 10px;
+    flex: 0 0 auto;
   }
 
   .ira-lbl {
@@ -249,6 +274,38 @@
     flex: 1;
     max-width: 340px;
     min-width: 200px;
+  }
+
+  .ira-pdd-ro {
+    height: var(--ira-ctl-h);
+    width: 220px;
+    min-width: 180px;
+    max-width: 240px;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: var(--ira-radius);
+    background: #f8fafc;
+    color: var(--ira-slate-900);
+    font: 600 13px inherit;
+    cursor: default;
+    user-select: none;
+    box-sizing: border-box;
+  }
+
+  .ira-pdd-ro .nm {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ira-pdd-ro .lock {
+    color: var(--ira-slate-500);
+    font-size: 14px;
   }
 
   .ira-pdd-btn {
@@ -363,7 +420,7 @@
 
   .ira-info {
     height: var(--ira-ctl-h);
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 6px;
     padding: 0 5px 0 12px;
@@ -373,9 +430,17 @@
     color: #1e40af;
     font-size: 12px;
     white-space: nowrap;
-    flex-shrink: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
   }
 
+  .ira-info-txt {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .ira-info a {
     background: var(--ira-blue-600);
     color: #fff;
@@ -385,6 +450,11 @@
     font-weight: 600;
     text-decoration: none;
     margin-left: 4px;
+    flex: 0 0 auto;
+  }
+  @media (max-width: 1100px) {
+    .ira-ctl-row { flex-wrap: wrap; }
+    .ira-info { flex: 1 1 100%; }
   }
 
   .ira-info a:hover {
@@ -402,6 +472,7 @@
     border-radius: var(--ira-radius);
     background: #fff;
     white-space: nowrap;
+    flex: 0 0 auto;
     flex-shrink: 0;
   }
 
@@ -492,7 +563,21 @@
 @php
 $defaultCustomerId = $defaultCustomerId ?? \App\Services\RiderActivities\RiderActivityImportMappingService::DEFAULT_CUSTOMER_ID;
 $selectedCustomerId = (int) old('customer_id', $defaultCustomerId);
-$errorsRoute = route('rider.activities_import_errors', ['type' => 'noon']);
+$module = $module ?? \App\Services\RiderActivities\RiderActivityImportMappingService::TYPE_RIDER;
+$importType = $importType ?? $module;
+$moduleOptions = $moduleOptions ?? [
+  'rider' => 'Rider Activities',
+  'live' => 'Live Activities',
+  'roster' => 'Roster',
+];
+$moduleUrls = $moduleUrls ?? [];
+$pageTitle = $pageTitle ?? 'Import Rider Activities';
+$pageSub = $pageSub ?? 'Bulk import rider activities · Excel / CSV';
+$formAction = $formAction ?? route('rider.activities_import_page', ['module' => $module]);
+$backUrl = $backUrl ?? route('riderActivities.index');
+$errorsRoute = $importType === 'live'
+  ? route('rider.live_activities_import_errors')
+  : route('rider.activities_import_errors', ['type' => 'noon']);
   $configuredCustomerIds = $configuredCustomerIds ?? [];
   $customers = $customers ?? collect();
   $fieldLabels = $fieldLabels ?? \App\Services\RiderActivities\RiderActivityImportMappingService::fieldLabels();
@@ -523,8 +608,8 @@ $errorsRoute = route('rider.activities_import_errors', ['type' => 'noon']);
     <div class="nb-wave-banner__brand">
       <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-file-import"></i></div>
     <div>
-        <h1 class="nb-wave-banner__title">Import Rider Activities</h1>
-        <p class="nb-wave-banner__sub">Bulk import rider activities · Excel / CSV</p>
+        <h1 class="nb-wave-banner__title">{{ $pageTitle }}</h1>
+        <p class="nb-wave-banner__sub">{{ $pageSub }}</p>
       </div>
     </div>
 
@@ -555,58 +640,62 @@ $errorsRoute = route('rider.activities_import_errors', ['type' => 'noon']);
       @endcan
     </div>
 
-    <a href="{{ route('riderActivities.index') }}" class="ira-back" title="Back to Rider Activities">
+    <a href="{{ $backUrl }}" class="ira-back" title="Back">
       <i class="ti ti-arrow-left"></i>
     </a>
   </div>
 
   <div class="ira-card">
     <div class="ira-steps" id="ira-steps">
-      <div class="ira-step" data-s="1"><b>1</b>Select Project</div>
+      <div class="ira-step" data-s="1"><b>1</b>Project</div>
       <div class="ira-step" data-s="2"><b>2</b>Upload File &amp; Preview</div>
       <div class="ira-step" data-s="3"><b>3</b>Start Import</div>
     </div>
 
     <form
-      action="{{ route('rider.activities_import_page') }}"
+      action="{{ $formAction }}"
       method="POST"
       enctype="multipart/form-data"
       id="rider-activities-import-page-form">
       @csrf
+      <input type="hidden" name="module" id="ira-module-hidden" value="{{ $module }}">
 
       <div class="ira-ctl-row">
-        <label class="ira-lbl"><i class="ti ti-briefcase"></i>Project</label>
-
-        <div class="ira-pdd" id="ira-pdd">
-          <button type="button" class="ira-pdd-btn" id="ira-pdd-btn">
-            <span class="nm" id="ira-pdd-label">{{ $selectedCustomer?->name ?? 'Select project' }}</span>
-            <i class="ti ti-chevron-down"></i>
-          </button>
-          <div class="ira-pdd-menu">
-            <input type="search" id="ira-pdd-search" placeholder="Search project..." autocomplete="off">
-            <div class="ira-pdd-list" id="ira-pdd-list"></div>
+        <div class="ira-field">
+          <label class="ira-lbl"><i class="ti ti-briefcase"></i>Project</label>
+          <div class="ira-pdd-ro" id="ira-project-ro" title="Project comes from Roster and cannot be changed here">
+            <span class="nm" id="ira-pdd-label">{{ $selectedCustomer?->name ?? 'No project selected' }}</span>
+            <i class="ti ti-lock lock" aria-hidden="true"></i>
           </div>
+          <select name="customer_id" id="ira-customer-select" class="d-none" required>
+            @php
+              $lockedOpt = $projectOptions->firstWhere('id', $selectedCustomerId)
+                ?: $projectOptions->first()
+                ?: ['id' => $defaultCustomerId, 'name' => 'Default Project', 'short' => 'Default', 'ready' => true];
+            @endphp
+            <option
+              value="{{ $lockedOpt['id'] }}"
+              selected
+              data-ready="{{ !empty($lockedOpt['ready']) ? '1' : '0' }}"
+              data-short="{{ $lockedOpt['short'] ?? '' }}"
+              data-name="{{ $lockedOpt['name'] ?? '' }}">
+              {{ $lockedOpt['name'] ?? 'Project' }}
+            </option>
+          </select>
         </div>
 
-        <select name="customer_id" id="ira-customer-select" class="d-none" required>
-          @forelse($projectOptions as $opt)
-            <option
-              value="{{ $opt['id'] }}"
-              @selected((int) $opt['id'] === $selectedCustomerId)
-              @disabled(!$opt['ready'])
-              data-ready="{{ $opt['ready'] ? '1' : '0' }}"
-              data-short="{{ $opt['short'] }}"
-              data-name="{{ $opt['name'] }}">
-              {{ $opt['name'] }}
-          </option>
-          @empty
-            <option value="{{ $defaultCustomerId }}" selected data-ready="1" data-short="Default" data-name="Default Project">Default Project</option>
-          @endforelse
-        </select>
+        <div class="ira-field">
+          <label class="ira-lbl" for="ira-module-select"><i class="ti ti-boxes"></i>Module</label>
+          <select id="ira-module-select" class="ira-module-select" aria-label="Import module">
+            @foreach($moduleOptions as $modKey => $modLabel)
+              <option value="{{ $modKey }}" @selected($module === $modKey)>{{ $modLabel }}</option>
+            @endforeach
+          </select>
+        </div>
 
         <div class="ira-info">
           <i class="ti ti-info-circle"></i>
-          Mappings load from the selected project.
+          <span class="ira-info-txt">Project is fixed from Roster. Mappings auto-load for the selected module.</span>
           <a href="{{ url('sample/noon_activity_sample.xlsx') }}" download>
             <i class="ti ti-download"></i> Download sample file
           </a>
@@ -647,7 +736,7 @@ $errorsRoute = route('rider.activities_import_errors', ['type' => 'noon']);
   'reloadOnSuccess' => true,
   'confirmWrongRows' => true,
   'previewPrefix' => 'rider-act-import-pg',
-  'successRedirect' => route('riderActivities.index'),
+  'successRedirect' => $backUrl,
 ])
 
 <script src="{{ asset('js/nb-wave-banner.js') }}?v={{ @filemtime(public_path('js/nb-wave-banner.js')) ?: time() }}"></script>
@@ -657,16 +746,45 @@ $errorsRoute = route('rider.activities_import_errors', ['type' => 'noon']);
   const importSettingsBase = @json($importSettingsUrl);
   const fieldLabels = @json($fieldLabels);
   const previewConfigs = @json($previewConfigs);
+  const moduleUrls = @json($moduleUrls);
   const selectEl = document.getElementById('ira-customer-select');
-  const pdd = document.getElementById('ira-pdd');
-  const pddBtn = document.getElementById('ira-pdd-btn');
+  const moduleSelect = document.getElementById('ira-module-select');
+  const moduleHidden = document.getElementById('ira-module-hidden');
   const pddLabel = document.getElementById('ira-pdd-label');
-  const pddList = document.getElementById('ira-pdd-list');
-  const pddSearch = document.getElementById('ira-pdd-search');
   const startBtn = document.getElementById('ira-start-btn');
   const mappingsLink = document.getElementById('ira-mappings-link');
   const steps = Array.from(document.querySelectorAll('#ira-steps .ira-step'));
   const helpBtn = document.getElementById('ira-mapping-help');
+
+  function navigateModule(module) {
+    const customerId = selectEl ? String(selectEl.value || '') : '';
+    let base = moduleUrls[module] || '';
+    if (!base) return;
+    try {
+      const u = new URL(base, window.location.origin);
+      if (module === 'roster') {
+        if (customerId) u.searchParams.set('project_id', customerId);
+        u.searchParams.set('module', 'roster');
+      } else {
+        u.searchParams.set('module', module);
+        if (customerId) u.searchParams.set('customer_id', customerId);
+      }
+      window.location.href = u.pathname + u.search;
+    } catch (err) {
+      window.location.href = base + (base.indexOf('?') >= 0 ? '&' : '?') +
+        (module === 'roster'
+          ? ('project_id=' + encodeURIComponent(customerId) + '&module=roster')
+          : ('module=' + encodeURIComponent(module) + '&customer_id=' + encodeURIComponent(customerId)));
+    }
+  }
+
+  if (moduleSelect) {
+    moduleSelect.addEventListener('change', function () {
+      const next = String(moduleSelect.value || 'rider');
+      if (moduleHidden) moduleHidden.value = next;
+      navigateModule(next);
+    });
+  }
 
   let hasFile = false;
   let lastValidation = { total: 0, bad: 0, ok: 0 };
@@ -676,29 +794,11 @@ $errorsRoute = route('rider.activities_import_errors', ['type' => 'noon']);
     return projects.find((p) => p.id === id) || null;
   };
 
-  const drawPdd = () => {
-    if (!pddList || !selectEl) return;
-    const cur = parseInt(selectEl.value || '0', 10);
-    const q = (pddSearch?.value || '').toLowerCase().trim();
-    const list = projects
-      .filter((p) => !q || p.name.toLowerCase().includes(q))
-      .sort((a, b) => Number(b.ready) - Number(a.ready));
-
-    pddList.innerHTML = list.map((p) => {
-      return '<div class="ira-pdd-it'
-        + (p.id === cur ? ' is-sel' : '')
-        + (p.ready ? '' : ' is-dis')
-        + '" data-id="' + p.id + '"'
-        + (p.ready ? '' : ' title="Mappings not configured yet"')
-        + '>' + p.name + '<span class="ck">✓</span></div>';
-    }).join('') || '<div class="ira-pdd-it is-dis">No project found</div>';
-  };
-
   const updateChrome = () => {
     const project = currentProject();
-    const hasProject = !!(project && project.ready);
-    if (pddLabel) {
-      pddLabel.textContent = project ? project.name : 'Select project';
+    const hasProject = !!(selectEl && selectEl.value);
+    if (pddLabel && project) {
+      pddLabel.textContent = project.name;
     }
     const projectStat = document.getElementById('ira-stat-project');
     if (projectStat) {
@@ -715,43 +815,10 @@ $errorsRoute = route('rider.activities_import_errors', ['type' => 'noon']);
     }
 
     if (startBtn) {
+      // Allow import when project is locked from roster even if mapping "ready" is soft.
       startBtn.disabled = !(hasProject && hasFile);
     }
   };
-
-  pddBtn?.addEventListener('click', function(e) {
-    e.stopPropagation();
-    pdd?.classList.toggle('is-open');
-    if (pdd?.classList.contains('is-open')) {
-      if (pddSearch) pddSearch.value = '';
-      drawPdd();
-      pddSearch?.focus();
-    }
-  });
-
-  pddSearch?.addEventListener('input', drawPdd);
-  pddSearch?.addEventListener('click', (e) => e.stopPropagation());
-
-  pddList?.addEventListener('click', function(e) {
-    const it = e.target.closest('.ira-pdd-it:not(.is-dis)');
-    if (!it || !selectEl) return;
-    selectEl.value = it.dataset.id;
-    selectEl.dispatchEvent(new Event('change', { bubbles: true }));
-    pdd.classList.remove('is-open');
-    drawPdd();
-    updateChrome();
-  });
-
-  document.addEventListener('click', function(e) {
-    if (pdd && !pdd.contains(e.target)) {
-      pdd.classList.remove('is-open');
-    }
-  });
-  document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') pdd?.classList.remove('is-open');
-  });
-
-  selectEl?.addEventListener('change', updateChrome);
 
   document.addEventListener('ira-preview:file', function(e) {
     const detail = e.detail || {};
@@ -807,7 +874,7 @@ $errorsRoute = route('rider.activities_import_errors', ['type' => 'noon']);
 
     const html = '<ol style="text-align:left;margin:0;padding-left:18px;line-height:1.5">'
       + '<li style="margin-bottom:8px">Each project has its own <b>mapping</b>: which Excel column (A, B, C…) fills which FleetValue field.</li>'
-      + '<li style="margin-bottom:8px">Choose the <b>project</b> first — its mapping is loaded automatically.</li>'
+      + '<li style="margin-bottom:8px">The <b>project</b> is fixed from Roster — its mapping is loaded automatically.</li>'
       + '<li style="margin-bottom:8px">Select or drop the file. The preview shows every row; the blue <b>Map</b> row shows the field each column goes to.</li>'
       + '<li style="margin-bottom:8px">Rows with problems turn <b style="color:#b91c1c">red</b>. Hover a red cell to see why.</li>'
       + '<li>Press <b>Start Import</b>. Correct rows are saved; wrong rows are skipped and listed in <b>Last Import Errors</b>.</li>'
@@ -826,7 +893,6 @@ $errorsRoute = route('rider.activities_import_errors', ['type' => 'noon']);
     }
   });
 
-  drawPdd();
   updateChrome();
 })();
 </script>

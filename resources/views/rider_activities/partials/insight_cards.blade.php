@@ -10,7 +10,7 @@
   $bannerTitle = match ($demoMode) {
     'live' => 'Live Activities',
     'summary' => 'Rider Summary',
-    default => 'Rider Activities',
+    default => 'Rider Summary',
   };
   $bannerIcon = match ($demoMode) {
     'live' => 'ti ti-broadcast',

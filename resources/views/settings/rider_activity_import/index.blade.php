@@ -1306,14 +1306,19 @@ $backUrl = route('settings-panel.index', ['company_slug' => $companySlug]);
       .replace(/\s+/g, ' ')
       .trim();
 
-    const guessLiveFieldFromHeader = (header) => {
+    const guessFieldFromHeader = (header, type) => {
       if (!header) return null;
       if (header.includes('courier id') || header === 'rider id' || header === 'rider_id') return 'rider_id';
       if (header === 'date' || header.startsWith('date')) return 'date';
       if (header.includes('courier type') || header.includes('payout')) return 'payout_type';
-      if (header.includes('currently on shift')) return 'currently_on_shift';
-      if (header.includes('on-shift') || header.includes('on shift')) return 'on_shift';
-      if (header.includes('if online') || (header.includes('online') && !header.includes('time') && !header.includes('hour'))) return 'online_status';
+      if (header.includes('currently on shift')) return type === 'live' ? 'currently_on_shift' : null;
+      if (header.includes('valid day')) return type === 'rider' ? 'delivery_rating' : null;
+      if ((header.includes('on-shift') || header.endsWith('on shift') || header === 'on shift')
+        && !header.includes('currently') && !header.includes('summary')) return 'on_shift';
+      if (header.includes('if online') || (header.includes('online') && !header.includes('time') && !header.includes('hour') && !header.includes('valid'))) {
+        return type === 'live' ? 'online_status' : null;
+      }
+      if (type === 'rider' && header.includes('valid online time')) return 'login_hr';
       if (header.includes('courier app online time') || (header.includes('online time') && !header.includes('peak'))) return 'login_hr';
       if (header.includes('delivered tasks') || header.includes('delivered orders')) return 'delivered_orders';
       if (header.includes('cancelled tasks') || header.includes('cancelled orders')) return 'cancelled_orders';
@@ -1322,11 +1327,14 @@ $backUrl = route('settings-panel.index', ['company_slug' => $companySlug]);
       return null;
     };
 
-    const applyLiveHeaderGuess = (headingRow) => {
+    const applyHeaderGuess = (headingRow, type) => {
       const guessed = {};
       (headingRow || []).forEach((raw, index) => {
-        const field = guessLiveFieldFromHeader(normalizeHeaderLabel(raw));
-        if (field && guessed[field] === undefined) {
+        const header = normalizeHeaderLabel(raw);
+        const field = guessFieldFromHeader(header, type);
+        if (!field) return;
+        const preferOverwrite = field === 'login_hr' && type === 'rider' && header.includes('valid online time');
+        if (preferOverwrite || guessed[field] === undefined) {
           guessed[field] = index;
         }
       });
@@ -1336,12 +1344,10 @@ $backUrl = route('settings-panel.index', ['company_slug' => $companySlug]);
         const col = guessed[field];
         const select = document.querySelector('.ais-field-select[data-col="' + col + '"]');
         if (!select) return;
-        // Only overwrite empty or previously wrong live-critical fields from the sheet.
         const current = select.value;
-        const shouldReplace = !current
-          || ['login_hr', 'delivered_orders', 'online_status', 'currently_on_shift', 'on_shift'].includes(field);
+        const critical = ['login_hr', 'delivered_orders', 'online_status', 'currently_on_shift', 'on_shift', 'delivery_rating'];
+        const shouldReplace = !current || critical.includes(field);
         if (!shouldReplace) return;
-        // Clear any other column already mapped to this field.
         document.querySelectorAll('.ais-field-select').forEach((other) => {
           if (other !== select && other.value === field) {
             other.value = '';
@@ -1531,8 +1537,8 @@ $backUrl = route('settings-panel.index', ['company_slug' => $companySlug]);
             if (input) input.value = text;
           }
 
-          if (importType === 'live') {
-            applyLiveHeaderGuess(headingRow);
+          if (importType === 'live' || importType === 'rider') {
+            applyHeaderGuess(headingRow, importType);
           }
 
           if (previewMeta) {

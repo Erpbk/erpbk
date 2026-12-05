@@ -68,23 +68,62 @@ class RiderActivityImportMappingService
             ];
         }
 
+        // Keeta rider activity sheet (0-based):
+        // I=on shift, J=valid day, K=app online time, L=valid online time, P=delivered
         return [
             'date' => 0,
             'rider_id' => 1,
-            'payout_type' => 5,
-            'delivery_rating' => 8,
-            'login_hr' => 10,
-            'delivered_orders' => 14,
-            'cancelled_orders' => 16,
-            'rejected_orders' => 17,
-            'ontime_orders_percentage' => 22,
+            'payout_type' => 6,
+            'on_shift' => 8,
+            'delivery_rating' => 9,
+            'login_hr' => 11,
+            'delivered_orders' => 15,
+            'cancelled_orders' => 17,
+            'rejected_orders' => 18,
+            'ontime_orders_percentage' => 24,
         ];
     }
 
     public static function defaultHeaderRowsToSkip(string $importType = self::TYPE_RIDER): int
     {
-        // Keeta live sheets have a single header row; rider activity exports often have two.
-        return self::normalizeImportType($importType) === self::TYPE_LIVE ? 1 : 2;
+        // Current Keeta rider + live exports use a single header row.
+        return 1;
+    }
+
+    /**
+     * Parse Keeta duration cells like "5 hr, 18 min", "0 sec", or numeric hours.
+     */
+    public static function parseDurationHours(mixed $value): float
+    {
+        if ($value === null || $value === '') {
+            return 0.0;
+        }
+
+        if (is_numeric($value)) {
+            return round((float) $value, 2);
+        }
+
+        $raw = strtolower(trim((string) $value));
+        if ($raw === '' || in_array($raw, ['-', '–', '—', '−', '--', '---'], true)) {
+            return 0.0;
+        }
+
+        $hours = 0.0;
+        if (preg_match('/(\d+)\s*hr/', $raw, $m)) {
+            $hours += (int) $m[1];
+        }
+        if (preg_match('/(\d+)\s*min/', $raw, $m)) {
+            $hours += ((int) $m[1]) / 60;
+        }
+        if (preg_match('/(\d+)\s*sec/', $raw, $m) && ! preg_match('/\bhr\b|\bmin\b/', $raw)) {
+            $hours += ((int) $m[1]) / 3600;
+        }
+
+        if ($hours > 0) {
+            return round($hours, 2);
+        }
+
+        return is_numeric($raw) ? round((float) $raw, 2) : 0.0;
     }
 
     /**
@@ -97,9 +136,9 @@ class RiderActivityImportMappingService
             'rider_id' => 'Rider ID',
             'payout_type' => 'Payout Type',
             'delivery_rating' => 'Delivery Rating / Valid Day',
-            'on_shift' => 'On Shift (H)',
-            'currently_on_shift' => 'Currently On Shift (I)',
-            'online_status' => 'Online Status (J)',
+            'on_shift' => 'On Shift',
+            'currently_on_shift' => 'Currently On Shift',
+            'online_status' => 'Online Status',
             'login_hr' => 'Login Hours',
             'first_login_time' => 'First Login Time',
             'logout_time' => 'Logout Time',
@@ -134,13 +173,14 @@ class RiderActivityImportMappingService
     }
 
     /**
-     * Guess column indexes from Keeta / common live-sheet header labels.
+     * Guess column indexes from Keeta / common sheet header labels.
      *
      * @param  list<mixed>  $headers
      * @return array<string, int>
      */
-    public static function guessLiveMappingsFromHeaders(array $headers): array
+    public static function guessMappingsFromHeaders(array $headers, string $importType = self::TYPE_RIDER): array
     {
+        $importType = self::normalizeImportType($importType);
         $guessed = [];
         foreach ($headers as $index => $raw) {
             $header = self::normalizeHeaderLabel($raw);
@@ -153,22 +193,54 @@ class RiderActivityImportMappingService
                 $header === 'date' || str_starts_with($header, 'date') => 'date',
                 str_contains($header, 'courier type') || str_contains($header, 'payout') => 'payout_type',
                 str_contains($header, 'currently on shift') => 'currently_on_shift',
-                str_contains($header, 'on-shift') || str_contains($header, 'on shift') => 'on_shift',
-                str_contains($header, 'if online') || (str_contains($header, 'online') && ! str_contains($header, 'time') && ! str_contains($header, 'hour')) => 'online_status',
+                str_contains($header, 'valid day') => 'delivery_rating',
+                // Prefer exact on-shift flag over attendance summary text.
+                ($header === 'shift on shift' || str_contains($header, 'shift on shift') || $header === 'on shift' || str_ends_with($header, 'on shift'))
+                    && ! str_contains($header, 'currently')
+                    && ! str_contains($header, 'summary') => 'on_shift',
+                str_contains($header, 'if online') || (str_contains($header, 'online') && ! str_contains($header, 'time') && ! str_contains($header, 'hour') && ! str_contains($header, 'valid')) => 'online_status',
+                // Rider sheets: prefer Valid Online Time; Live sheets: App Online Time.
+                $importType === self::TYPE_RIDER && str_contains($header, 'valid online time') => 'login_hr',
                 str_contains($header, 'courier app online time') || (str_contains($header, 'online time') && ! str_contains($header, 'peak')) => 'login_hr',
                 str_contains($header, 'delivered tasks') || str_contains($header, 'delivered orders') => 'delivered_orders',
                 str_contains($header, 'cancelled tasks') || str_contains($header, 'cancelled orders') => 'cancelled_orders',
-                str_contains($header, 'rejected orders') || str_contains($header, 'rejected tasks') => 'rejected_orders',
+                str_contains($header, 'rejected orders') => 'rejected_orders',
+                str_contains($header, 'rejected tasks') && ! array_key_exists('rejected_orders', $guessed) => 'rejected_orders',
                 str_contains($header, 'over 55') || str_contains($header, 'ontime') || str_contains($header, 'on-time') => 'ontime_orders_percentage',
                 default => null,
             };
 
-            if ($field !== null && ! array_key_exists($field, $guessed)) {
+            if ($field === null) {
+                continue;
+            }
+            if ($importType === self::TYPE_RIDER && in_array($field, ['currently_on_shift', 'online_status'], true)) {
+                continue;
+            }
+            if ($importType === self::TYPE_LIVE && $field === 'delivery_rating') {
+                continue;
+            }
+
+            // Rider sheets: Valid Online Time wins over App Online Time.
+            $preferOverwrite = $field === 'login_hr'
+                && $importType === self::TYPE_RIDER
+                && str_contains($header, 'valid online time');
+
+            if ($preferOverwrite || ! array_key_exists($field, $guessed)) {
                 $guessed[$field] = (int) $index;
             }
         }
 
         return $guessed;
+    }
+
+    /**
+     * @param  list<mixed>  $headers
+     * @return array<string, int>
+     * @deprecated Use guessMappingsFromHeaders()
+     */
+    public static function guessLiveMappingsFromHeaders(array $headers): array
+    {
+        return self::guessMappingsFromHeaders($headers, self::TYPE_LIVE);
     }
 
     public static function normalizeHeaderLabel(mixed $value): string

@@ -66,7 +66,7 @@ class RiderActivityImportSettingsController extends Controller
             : $staticRequired;
 
         $fieldLabels = RiderActivityImportMappingService::fieldLabels();
-        $liveOnlyFields = ['on_shift', 'currently_on_shift', 'online_status'];
+        $liveOnlyFields = ['currently_on_shift', 'online_status'];
         if ($importType !== RiderActivityImportMappingService::TYPE_LIVE) {
             foreach ($liveOnlyFields as $liveField) {
                 unset($fieldLabels[$liveField]);

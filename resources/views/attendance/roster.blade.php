@@ -48,7 +48,7 @@ $boot = $boot ?? [];
     width: 100%;
     max-width: 100%;
     height: 100%;
-    min-height: 36px;
+    min-height: 0;
     box-sizing: border-box;
     text-align: left;
     overflow: hidden;
@@ -70,29 +70,51 @@ $boot = $boot ?? [];
   .ro-merge-shift {
     position: relative;
     z-index: 1;
-    line-height: 1.2;
+    line-height: 1.15;
     min-width: 0;
     max-width: 100%;
     overflow: hidden;
   }
 
-  .ro-merge-shift>b {
+  .ro-merge-top {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 3px;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .ro-merge-shift>b,
+  .ro-merge-top>b {
     display: block;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
     color: inherit;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+
+  .ro-merge-top .lmu-pill,
+  .ro-merge-top .az-ord {
+    flex: 0 0 auto;
+    margin: 0;
+    font-size: 9px;
+    padding: 0 2px;
+    line-height: 1.2;
   }
 
   .ro-merge-shift .az-subline {
     display: flex;
     align-items: center;
-    gap: 3px;
-    font-size: 10px;
+    gap: 2px;
+    font-size: 9px;
     opacity: .95;
-    line-height: 1.2;
+    line-height: 1.15;
     white-space: nowrap;
     overflow: hidden;
     min-width: 0;
@@ -100,32 +122,68 @@ $boot = $boot ?? [];
 
   .ro-merge-shift .ro-merge-st {
     display: inline;
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 700;
     white-space: nowrap;
   }
 
+  .ro-merge-shift .az-subline .lmu-pill {
+    font-size: 9px;
+    padding: 0 2px;
+  }
+
   .lmu-card.lmu-blue .ro-merge-shift,
   .lmu-card.lmu-blue .ro-merge-shift>b,
-  .lmu-card.lmu-blue .ro-merge-shift .az-subline { color: #1e3a8a; }
+  .lmu-card.lmu-blue .ro-merge-top>b,
+  .lmu-card.lmu-blue .ro-merge-shift .az-subline {
+    color: #1e3a8a;
+  }
+
   .lmu-card.lmu-teal .ro-merge-shift,
   .lmu-card.lmu-teal .ro-merge-shift>b,
-  .lmu-card.lmu-teal .ro-merge-shift .az-subline { color: #115e59; }
+  .lmu-card.lmu-teal .ro-merge-top>b,
+  .lmu-card.lmu-teal .ro-merge-shift .az-subline {
+    color: #115e59;
+  }
+
   .lmu-card.lmu-orange .ro-merge-shift,
   .lmu-card.lmu-orange .ro-merge-shift>b,
+  .lmu-card.lmu-orange .ro-merge-top>b,
   .lmu-card.lmu-orange .ro-merge-shift .az-subline,
   .lmu-card.lmu-orange .ro-merge-st,
   .lmu-card.lmu-orange .lmu-dot,
   .lmu-card.lmu-orange .lmu-pill,
-  .lmu-card.lmu-orange.under-min .ro-merge-shift .az-subline { color: #9a3412; }
+  .lmu-card.lmu-orange.under-min .ro-merge-shift .az-subline {
+    color: #9a3412;
+  }
+
   .lmu-card.lmu-purple .ro-merge-shift,
   .lmu-card.lmu-purple .ro-merge-shift>b,
-  .lmu-card.lmu-purple .ro-merge-shift .az-subline { color: #5b21b6; }
-  .lmu-card.lmu-green .ro-merge-shift { color: #14532d; }
-  .lmu-card.lmu-none .ro-merge-shift>b { color: #334155; }
-  .lmu-card.lmu-none .ro-merge-shift .az-subline { color: #64748b; }
-  .lmu-card.under-min .ro-merge-shift .az-subline { color: #b45309; }
-  .lmu-card.lmu-orange .lmu-pill { background: rgba(180, 83, 9, .12); }
+  .lmu-card.lmu-purple .ro-merge-top>b,
+  .lmu-card.lmu-purple .ro-merge-shift .az-subline {
+    color: #5b21b6;
+  }
+
+  .lmu-card.lmu-green .ro-merge-shift {
+    color: #14532d;
+  }
+
+  .lmu-card.lmu-none .ro-merge-shift>b,
+  .lmu-card.lmu-none .ro-merge-top>b {
+    color: #334155;
+  }
+
+  .lmu-card.lmu-none .ro-merge-shift .az-subline {
+    color: #64748b;
+  }
+
+  .lmu-card.under-min .ro-merge-shift .az-subline {
+    color: #b45309;
+  }
+
+  .lmu-card.lmu-orange .lmu-pill {
+    background: rgba(180, 83, 9, .12);
+  }
 
   .lmu-l1 {
     display: flex;
@@ -161,17 +219,18 @@ $boot = $boot ?? [];
 
   .lmu-pill {
     display: inline-block;
-    font-size: 9.5px;
+    font-size: 9px;
     font-weight: 700;
     border-radius: 3px;
-    padding: 0 3px;
+    padding: 0 2px;
     background: rgba(255, 255, 255, .18);
     white-space: nowrap;
     flex: 0 0 auto;
+    line-height: 1.2;
   }
 
   .day.past .lmu-pill {
-    font-size: 9.5px;
+    font-size: 9px;
   }
 
   .az-grid tbody td.day {
@@ -215,7 +274,9 @@ $boot = $boot ?? [];
     color: #1e3a8a;
   }
 
-  .lmu-blue .lmu-dot { background: #2563eb; }
+  .lmu-blue .lmu-dot {
+    background: #2563eb;
+  }
 
   .lmu-green {
     color: #14532d;
@@ -228,7 +289,9 @@ $boot = $boot ?? [];
     color: #14532d;
   }
 
-  .lmu-green .lmu-dot { background: #16a34a; }
+  .lmu-green .lmu-dot {
+    background: #16a34a;
+  }
 
   .lmu-red {
     color: #9f1239;
@@ -241,7 +304,9 @@ $boot = $boot ?? [];
     color: #9f1239;
   }
 
-  .lmu-red .lmu-dot { background: #e11d48; }
+  .lmu-red .lmu-dot {
+    background: #e11d48;
+  }
 
   .lmu-grey {
     color: #475569;
@@ -265,7 +330,9 @@ $boot = $boot ?? [];
     color: #9a3412;
   }
 
-  .lmu-orange .lmu-dot { background: #ea580c; }
+  .lmu-orange .lmu-dot {
+    background: #ea580c;
+  }
 
   .lmu-teal {
     color: #115e59;
@@ -278,7 +345,9 @@ $boot = $boot ?? [];
     color: #115e59;
   }
 
-  .lmu-teal .lmu-dot { background: #0d9488; }
+  .lmu-teal .lmu-dot {
+    background: #0d9488;
+  }
 
   .lmu-purple {
     color: #5b21b6;
@@ -291,7 +360,9 @@ $boot = $boot ?? [];
     color: #5b21b6;
   }
 
-  .lmu-purple .lmu-dot { background: #7c3aed; }
+  .lmu-purple .lmu-dot {
+    background: #7c3aed;
+  }
 
   .lmu-upcoming {
     color: #1d4ed8;

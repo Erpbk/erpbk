@@ -351,11 +351,27 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
     if ($this->isMapped('rejected_orders')) {
       $data['rejected_orders'] = (int) ($this->columnValue($row, 'rejected_orders') ?? 0);
     }
+
+    $loginHours = null;
     if ($this->isMapped('login_hr')) {
-      $data['login_hr'] = (float) ($this->columnValue($row, 'login_hr') ?? 0);
+      $loginHours = RiderActivityImportMappingService::parseDurationHours($this->columnValue($row, 'login_hr'));
+      $data['login_hr'] = $loginHours;
     }
+
     if ($this->isMapped('delivery_rating')) {
-      $data['delivery_rating'] = $this->columnValue($row, 'delivery_rating') ?? '-';
+      $validDay = $this->columnValue($row, 'delivery_rating');
+      if ($validDay === null || $validDay === '' || $validDay === 0 || $validDay === '0') {
+        $data['delivery_rating'] = '-';
+      } else {
+        $normalized = strtolower(trim((string) $validDay));
+        if (in_array($normalized, ['yes', 'y', '1', 'true'], true)) {
+          $data['delivery_rating'] = 'Yes';
+        } elseif (in_array($normalized, ['no', 'n', 'false'], true)) {
+          $data['delivery_rating'] = 'No';
+        } else {
+          $data['delivery_rating'] = (string) $validDay;
+        }
+      }
     }
 
     $result = RiderActivities::updateOrCreate(
@@ -381,8 +397,8 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
     if ($this->isMapped('delivered_orders')) {
       $attendancePayload['total_orders'] = (int) ($this->columnValue($row, 'delivered_orders') ?? 0);
     }
-    if ($this->isMapped('login_hr')) {
-      $attendancePayload['working_hours'] = (float) ($this->columnValue($row, 'login_hr') ?? 0);
+    if ($loginHours !== null) {
+      $attendancePayload['working_hours'] = $loginHours;
     }
     if ($this->isMapped('cancelled_orders')) {
       $attendancePayload['cancelled_orders'] = (int) ($this->columnValue($row, 'cancelled_orders') ?? 0);
@@ -396,7 +412,15 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
     if ($attendancePayload !== []) {
       $hours = (float) ($attendancePayload['working_hours'] ?? 0);
       $orders = (int) ($attendancePayload['total_orders'] ?? 0);
-      $status = ($hours > 0) ? 'present' : null;
+      $onShift = $this->isMapped('on_shift')
+        ? $this->parseYesNo($this->columnValue($row, 'on_shift'))
+        : null;
+      $status = null;
+      if ($hours > 0 || $orders > 0 || $onShift === true) {
+        $status = 'present';
+      } elseif ($onShift === false && $hours <= 0 && $orders <= 0) {
+        $status = null;
+      }
       RiderAttendanceActivitySync::syncAttendanceFromActivity($rider, $date, $attendancePayload, $status);
     }
 
@@ -431,8 +455,11 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
 
     $value = is_string($value) ? trim($value) : $value;
 
-    // Dash placeholders in metric/text cells mean zero (except identity fields).
-    if (! in_array($field, ['date', 'rider_id'], true) && $this->isDashPlaceholder($value)) {
+    // Dash placeholders in metric cells mean zero (except identity / Yes-No fields).
+    if (
+      ! in_array($field, ['date', 'rider_id', 'delivery_rating', 'on_shift', 'payout_type'], true)
+      && $this->isDashPlaceholder($value)
+    ) {
       return 0;
     }
 
@@ -448,5 +475,22 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
     $normalized = trim((string) $value);
 
     return in_array($normalized, ['-', '–', '—', '−', '--', '---'], true);
+  }
+
+  private function parseYesNo(mixed $value): ?bool
+  {
+    if ($value === null || $value === '' || $value === 0 || $value === '0') {
+      return null;
+    }
+
+    $normalized = strtolower(trim((string) $value));
+    if (in_array($normalized, ['yes', 'y', '1', 'true'], true)) {
+      return true;
+    }
+    if (in_array($normalized, ['no', 'n', 'false'], true)) {
+      return false;
+    }
+
+    return null;
   }
 }

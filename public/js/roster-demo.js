@@ -128,14 +128,15 @@
     if (!m) return '';
     return String(parseInt(m[1], 10)).padStart(2, '0');
   }
-  function multiCellHtml(s) {
+  function multiCellHtml(s, ordersHtml) {
     if (!s || !s.count) return '';
     var first = s.shifts[0];
     var line1 = clock12(first.start_time) + ' – ' + clock12(first.end_time, first.end_next_day);
     var under = !!s.under_min;
     var line2 = (under ? '⚠ ' : '') + s.count + ' shift' + (s.count === 1 ? '' : 's') + ' · ' + s.total_hours + 'h' +
       (under ? (' / ' + (s.min_hours || RO.min_hours_per_day || 11) + 'h') : '');
-    return '<b>' + esc(line1) + '</b><span class="az-subline">' + esc(line2) + '</span>';
+    return '<div class="ro-merge-top"><b>' + esc(line1) + '</b>' + (ordersHtml || '') +
+      '</div><span class="az-subline">' + esc(line2) + '</span>';
   }
   function shiftTimeLabel(r, i) {
     var multi = shiftsOf(r, i);
@@ -154,7 +155,7 @@
     if (!st) return 'Offline';
     return st.charAt(0).toUpperCase() + st.slice(1);
   }
-  /** One az-blk-sized card: shift time + status/pills on two lines. */
+  /** One az-blk-sized card: shift time (+ orders) then status/hours on line 2. */
   function rosterMergedCardHtml(r, i, meta) {
     meta = meta || {};
     var multi = shiftsOf(r, i);
@@ -163,12 +164,13 @@
     if (!time && !meta.label) return '';
     var cls = meta.cls || 'lmu-none';
     var line2 = '';
+    var ordersPill = '';
     if (meta.label) {
       var statusTxt = (under ? '⚠ ' : '') + meta.label;
       if (meta.showPills) {
+        ordersPill = '<span class="lmu-pill ro-merge-ord">📦 ' + esc(String(meta.orders != null ? meta.orders : 0)) + '</span>';
         line2 = '<i class="lmu-dot"></i><b class="ro-merge-st">' + esc(statusTxt) + '</b>' +
-          '<span class="lmu-pill">⏱ ' + esc(String(meta.hours != null ? meta.hours : 0)) + 'h</span>' +
-          '<span class="lmu-pill">📦 ' + esc(String(meta.orders != null ? meta.orders : 0)) + '</span>';
+          '<span class="lmu-pill">⏱ ' + esc(String(meta.hours != null ? meta.hours : 0)) + 'h</span>';
       } else {
         line2 = '<i class="lmu-dot"></i><b class="ro-merge-st">' + esc(statusTxt) + '</b>';
       }
@@ -186,9 +188,15 @@
       ? ' class="ro-merge-shift ro-merge-ro" data-i="' + i + '"'
       : (' class="ro-merge-shift" data-i="' + i + '" data-ro-shift="1"' +
         (multi && multi.count ? ' data-multi="1"' : ''));
+    var timeLine = (time || ordersPill)
+      ? ('<div class="ro-merge-top">' +
+        (time ? '<b>' + esc(time) + '</b>' : '') +
+        ordersPill +
+        '</div>')
+      : '';
     return '<div class="lmu-card ' + cls + ' ro-merged' + (under ? ' under-min' : '') + '" ' + attrs + '>' +
       '<div' + shiftAttrs + '>' +
-      (time ? '<b>' + esc(time) + '</b>' : '') +
+      timeLine +
       (line2 ? '<span class="az-subline">' + line2 + '</span>' : '') +
       '</div></div>';
   }
@@ -468,22 +476,23 @@
       return extras;
     }
     if (multi && multi.count > 0) {
+      var ord = o ? '<span class="az-ord">📦 ' + o + '</span>' : '';
       return '<span class="az-blk tshift' + (multi.under_min ? ' under-min' : '') + '" data-i="' + i + '" data-multi="1">' +
-        multiCellHtml(multi) +
-        (o ? '<span class="az-ord">📦 ' + o + ' orders</span>' : '') +
+        multiCellHtml(multi, ord) +
         '</span>' + extras;
     }
     var v = val(r, i);
     if (!v) {
       return '<span class="az-empty" data-i="' + i + '">' +
         '<span class="az-blank">+</span>' +
-        (o ? '<span class="az-ord e">📦 ' + o + ' orders</span>' : '') +
+        (o ? '<span class="az-ord e">📦 ' + o + '</span>' : '') +
         '</span>' + extras;
     }
     return '<span class="az-blk ' + cls(v) + '" data-i="' + i + '">' +
-      '<b>' + esc(isShift(v) ? short(v) : v) + '</b>' +
+      '<div class="ro-merge-top"><b>' + esc(isShift(v) ? short(v) : v) + '</b>' +
+      (o ? '<span class="az-ord">📦 ' + o + '</span>' : '') +
+      '</div>' +
       (v === 'Week off' ? '<span class="az-subline">Unavailable</span>' : '') +
-      (o ? '<span class="az-ord">📦 ' + o + ' orders</span>' : '') +
       '</span>' + extras;
   }
   function fetchActivities(force) {

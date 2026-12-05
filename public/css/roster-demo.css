@@ -459,13 +459,14 @@
   width: 220px;
   min-width: 220px;
   max-width: 220px;
-  padding: 4px 6px;
+  padding: 1px 6px;
   box-sizing: border-box;
+  vertical-align: middle;
 }
 .az-grid thead th.c0 {
   z-index: 7;
   text-align: center !important;
-  padding: 4px 6px;
+  padding: 2px 6px;
 }
 .az-grid thead th.cst,
 .az-grid tbody td.stc {
@@ -506,27 +507,28 @@
 .az-sum th { text-align: left; padding-left: 12px; color: #1e3a8a; }
 .az-sum .bad { color: #b42318; }
 
-.az-who { display: flex; align-items: center; gap: 6px; padding: 0; text-align: left; }
-.az-inf { min-width: 0; flex: 1 1 auto; text-align: left; }
+.az-who { display: flex; align-items: center; gap: 5px; padding: 0; text-align: left; line-height: 1.1; }
+.az-inf { min-width: 0; flex: 1 1 auto; text-align: left; line-height: 1.1; }
 .az-nm {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
-  line-height: 1.2;
+  line-height: 1.1;
   font-size: 12px;
+  margin: 0;
 }
 .az-star {
-  border: 0; background: transparent; color: #cbd5e1; cursor: pointer; font-size: 13px; line-height: 1; padding: 0;
+  border: 0; background: transparent; color: #cbd5e1; cursor: pointer; font-size: 12px; line-height: 1; padding: 0;
 }
 .az-star.on { color: #f5a524; }
 .az-av {
   position: relative;
-  width: 32px; height: 32px; border-radius: 50%; background: #e2e8f0; color: #1e3a8a; font-weight: 700;
+  width: 26px; height: 26px; border-radius: 50%; background: #e2e8f0; color: #1e3a8a; font-weight: 700;
   display: grid; place-items: center; overflow: hidden; flex: 0 0 auto; text-decoration: none;
 }
 .az-av .az-av-ini {
-  font-size: 12px; line-height: 1; letter-spacing: .02em;
+  font-size: 10px; line-height: 1; letter-spacing: .02em;
 }
 .az-av img {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top;
@@ -536,18 +538,18 @@
 .az-nm a, .az-nm .n { color: #1e4b8e; font-weight: 700; text-decoration: none; }
 .az-nm a:hover { color: #1f4fbf; }
 .az-id {
-  font-size: 10.5px; color: #64748b; margin-top: 0; line-height: 1.2;
+  font-size: 10px; color: #64748b; margin: 0; line-height: 1.1;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .az-off {
-  display: flex; align-items: center; gap: 4px; margin-top: 2px;
-  font-size: 10.5px; color: #545b64; line-height: 1.2;
+  display: flex; align-items: center; gap: 3px; margin: 0;
+  font-size: 10px; color: #545b64; line-height: 1.1;
 }
-.az-sub { font-size: 11.5px; color: #545b64; margin-top: 2px; line-height: 1.45; }
+.az-sub { font-size: 11px; color: #545b64; margin: 0; line-height: 1.2; }
 
 .az-wo {
-  border: 1px solid #d5dbdb; border-radius: 3px; font-size: 10px; padding: 0 2px;
-  color: #16191f; background: #fff; cursor: pointer; max-width: 88px;
+  border: 1px solid #d5dbdb; border-radius: 3px; font-size: 10px; padding: 0 2px; height: 16px;
+  color: #16191f; background: #fff; cursor: pointer; max-width: 88px; line-height: 1.1;
 }
 .az-wo.chg { outline: 2px solid #ff9900; }
 .az-wo.over { background: #fdecec !important; border-color: #ef4444 !important; color: #b42318 !important; font-weight: 700; }
@@ -560,7 +562,7 @@
 .az-blk {
   display: flex; flex-direction: column; justify-content: center; gap: 0;
   width: 100%; max-width: 100%; box-sizing: border-box;
-  height: 100%; min-height: 36px;
+  height: 100%; min-height: 0;
   border: 1px solid #93c5fd; border-radius: 3px; padding: 0 3px; font-size: 11px; line-height: 1.15;
   color: #1e3a8a; cursor: pointer; position: relative; text-align: left;
   background: repeating-linear-gradient(135deg, #dbeafe 0 8px, #eff6ff 8px 16px);
@@ -625,7 +627,7 @@
 .az-empty {
   display: flex; flex-direction: column; justify-content: center; align-items: center;
   width: 100%; max-width: 100%; box-sizing: border-box;
-  height: 100%; min-height: 36px;
+  height: 100%; min-height: 0;
   border: 1px dashed #C3CAD8; border-radius: 3px; cursor: pointer; position: relative;
   background: #fff; padding: 0 3px;
 }
@@ -635,13 +637,22 @@
 }
 
 .az-ord {
-  display: inline-block; margin-top: 3px; padding: 1px 7px; border-radius: 9px;
-  background: rgba(255,255,255,.92); color: #1e3a8a; font-size: 10.5px; font-weight: 700; align-self: flex-start;
+  display: inline-block; margin: 0; padding: 0 5px; border-radius: 8px;
+  background: rgba(255,255,255,.92); color: #1e3a8a; font-size: 10px; font-weight: 700; line-height: 1.2;
+  white-space: nowrap; flex: 0 0 auto;
+}
+.az-blk .ro-merge-top,
+.az-empty .ro-merge-top {
+  display: flex; align-items: center; justify-content: flex-start; gap: 3px;
+  min-width: 0; max-width: 100%; overflow: hidden;
+}
+.az-blk .ro-merge-top > b {
+  flex: 0 1 auto; min-width: 0; font-size: 10px;
 }
 .az-blk.off .az-ord, .az-blk.sus .az-ord, .az-blk.abs .az-ord, .az-blk.acc .az-ord {
   background: #fff; border: 1px solid #d5dbdb;
 }
-.az-ord.e { background: #eef4ff; margin: 14px 0 0 6px; }
+.az-ord.e { background: #eef4ff; margin: 0; }
 
 #az-pop {
   --az-pop-navy: #0B2A5B;

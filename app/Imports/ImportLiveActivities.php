@@ -363,7 +363,7 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
       $data['rejected_orders'] = (int) ($this->columnValue($row, 'rejected_orders') ?? 0);
     }
     if ($this->isMapped('login_hr')) {
-      $hours = $this->parseHoursValue($this->columnValue($row, 'login_hr'));
+      $hours = RiderActivityImportMappingService::parseDurationHours($this->columnValue($row, 'login_hr'));
       $data['login_hr'] = $hours;
       $data['online_minutes'] = (int) round($hours * 60);
       $data['online_saved_at'] = null;

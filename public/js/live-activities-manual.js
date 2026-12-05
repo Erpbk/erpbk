@@ -183,7 +183,7 @@
     if (duty && payload.duty_html) duty.innerHTML = payload.duty_html;
     if (att && payload.card_html) {
       var keepShift = att.querySelector('.ro-merge-shift');
-      var timeEl = keepShift && keepShift.querySelector('b');
+      var timeEl = keepShift && (keepShift.querySelector('.ro-merge-top > b') || keepShift.querySelector(':scope > b') || keepShift.querySelector('b'));
       var timeTxt = timeEl ? String(timeEl.textContent || '').trim() : '';
       var dayIdx = keepShift ? keepShift.getAttribute('data-i') : '';
       var multi = keepShift && keepShift.getAttribute('data-multi') === '1';
@@ -194,17 +194,20 @@
         var label = liveStatusLabel(st);
         var cls = resolved.card_class || 'lmu-none';
         var under = keepShift && keepShift.closest('.under-min');
-        var pills = '';
+        var hoursPill = '';
+        var ordersPill = '';
         if (resolved.show_line2) {
-          pills = '<span class="lmu-pill">⏱ ' + esc(String(resolved.online_hours != null ? resolved.online_hours : 0)) + 'h</span>' +
-            '<span class="lmu-pill">📦 ' + esc(String(resolved.orders != null ? resolved.orders : 0)) + '</span>';
+          hoursPill = '<span class="lmu-pill">⏱ ' + esc(String(resolved.online_hours != null ? resolved.online_hours : 0)) + 'h</span>';
+          ordersPill = '<span class="lmu-pill ro-merge-ord">📦 ' + esc(String(resolved.orders != null ? resolved.orders : 0)) + '</span>';
         }
         att.innerHTML =
           '<div class="lmu-card ' + cls + ' ro-merged' + (under ? ' under-min' : '') + '" data-lmu-card="1">' +
           '<div class="ro-merge-shift" data-i="' + esc(String(dayIdx || '')) + '" data-ro-shift="1"' +
           (multi ? ' data-multi="1"' : '') + '>' +
-          (timeTxt ? '<b>' + esc(timeTxt) + '</b>' : '') +
-          '<span class="az-subline"><i class="lmu-dot"></i><b class="ro-merge-st">' + esc(label) + '</b>' + pills + '</span>' +
+          ((timeTxt || ordersPill)
+            ? ('<div class="ro-merge-top">' + (timeTxt ? '<b>' + esc(timeTxt) + '</b>' : '') + ordersPill + '</div>')
+            : '') +
+          '<span class="az-subline"><i class="lmu-dot"></i><b class="ro-merge-st">' + esc(label) + '</b>' + hoursPill + '</span>' +
           '</div></div>';
       } else {
         att.innerHTML = payload.card_html;

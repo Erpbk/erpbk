@@ -384,8 +384,26 @@ $defaultHeaderRowsToSkip = (int) ($defaultHeaderRowsToSkip ?? 2);
     .replace(/"/g, '&quot;');
 
   const fmtCell = (v) => {
-    v = String(v ?? '').trim();
+    if (v === null || v === undefined) return '';
+    // Keep long courier / rider IDs as exact digit strings (JS Number loses precision above 15 digits).
+    if (typeof v === 'bigint') return String(v);
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      if (Number.isInteger(v) && Math.abs(v) >= 1e15) {
+        return v.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 0 });
+      }
+      if (Number.isInteger(v)) return String(v);
+      return String(+v.toFixed(2));
+    }
+    v = String(v).trim();
+    if (/^\d{15,}$/.test(v)) return v;
     if (/^-?\d+(\.\d+)?(e[+-]?\d+)?$/i.test(v)) {
+      if (/e/i.test(v) && Math.abs(+v) >= 1e15) {
+        try {
+          return BigInt(Math.round(+v)).toString();
+        } catch (e) {
+          return v;
+        }
+      }
       const n = +v;
       return Number.isInteger(n) ? String(n) : String(+n.toFixed(2));
     }
@@ -416,6 +434,11 @@ $defaultHeaderRowsToSkip = (int) ($defaultHeaderRowsToSkip ?? 2);
     return key ? parseInt(mappings[key], 10) : -1;
   };
 
+  const looksLikeDuration = (raw) => {
+    const s = String(raw || '').toLowerCase();
+    return /\bhr\b|\bmin\b|\bsec\b/.test(s);
+  };
+
   const validateRows = (table, mappings, skip) => {
     if (!isRedesign || !table) {
       return { total: 0, bad: 0, ok: 0 };
@@ -427,17 +450,10 @@ $defaultHeaderRowsToSkip = (int) ($defaultHeaderRowsToSkip ?? 2);
     const iDate = findMappedIndex(mappings, 'date');
     const iId = findMappedIndex(mappings, 'rider id');
     const iPay = findMappedIndex(mappings, 'payout');
+    // Only force numeric checks on order-count fields — not on-time % text or hour durations.
     const numCols = Object.keys(mappings)
-      .filter((k) => /orders|%/i.test(fieldLabels[k] || k))
+      .filter((k) => /(delivered|cancelled|rejected).*order/i.test(fieldLabels[k] || k) || /^(delivered|cancelled|rejected)_orders$/.test(k))
       .map((k) => parseInt(mappings[k], 10));
-
-    const seen = {};
-    bodyRows.forEach((tr) => {
-      if (iId < 0) return;
-      const cell = tr.cells[iId + 1];
-      const v = (cell?.textContent || '').trim();
-      if (v) seen[v] = (seen[v] || 0) + 1;
-    });
 
     let bad = 0;
     bodyRows.forEach((tr) => {
@@ -467,18 +483,21 @@ $defaultHeaderRowsToSkip = (int) ($defaultHeaderRowsToSkip ?? 2);
         if (!okDate) mark(iDate, 'Wrong date: ' + (d || 'empty'));
       }
 
+      // Same rider may appear on many dates — duplicates are normal for activity sheets.
       if (iId >= 0) {
         const id = (tr.cells[iId + 1]?.textContent || '').trim();
-        if (!/^\d{5,}$/.test(id) && !/^[A-Za-z0-9_-]{3,}$/.test(id)) {
-          mark(iId, 'Wrong Rider ID: ' + (id || 'empty'));
-        } else if (seen[id] > 1) {
-          mark(iId, 'Duplicate Rider ID in file');
+        if (!id) {
+          mark(iId, 'Rider ID empty');
+        } else if (!/^\d{5,}$/.test(id) && !/^[A-Za-z0-9_-]{3,}$/.test(id)) {
+          mark(iId, 'Wrong Rider ID: ' + id);
         }
       }
 
       if (iPay >= 0) {
-        if (!(tr.cells[iPay + 1]?.textContent || '').trim()) {
-          mark(iPay, 'Payout Type empty');
+        // Payout is optional on many Keeta sheets; only flag truly empty when mapped.
+        const pay = (tr.cells[iPay + 1]?.textContent || '').trim();
+        if (!pay || /^[-–—−]+$/.test(pay)) {
+          // soft: do not mark payout empty — import accepts blank/dash payout
         }
       }
 
@@ -487,6 +506,10 @@ $defaultHeaderRowsToSkip = (int) ($defaultHeaderRowsToSkip ?? 2);
         // Dash placeholders are treated as 0 on import.
         if (/^[-–—−]+$/.test(raw)) {
           raw = '0';
+        }
+        // Duration strings belong to login-hours columns, not order counts.
+        if (looksLikeDuration(raw)) {
+          return;
         }
         if (raw === '' || Number.isNaN(+raw)) {
           const field = Object.keys(mappings).find((k) => parseInt(mappings[k], 10) === colIndex);

@@ -2227,6 +2227,9 @@ class RiderActivitiesController extends AppBaseController
             }
         } else {
             $message = "{$label} imported successfully. {$successCount} record(s) saved.";
+            if (! empty($missingRecords)) {
+                $message .= ' ' . count($missingRecords) . ' record(s) skipped (rider not found).';
+            }
         }
 
         $redirectParams = [];

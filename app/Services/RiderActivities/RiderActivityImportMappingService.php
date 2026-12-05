@@ -50,7 +50,25 @@ class RiderActivityImportMappingService
      */
     public static function defaultColumnMappings(string $importType = self::TYPE_RIDER): array
     {
-        $mappings = [
+        if (self::normalizeImportType($importType) === self::TYPE_LIVE) {
+            // Keeta live sheet (0-based):
+            // H=on shift, I=currently on shift, J=online, K=app online time, P=delivered tasks
+            return [
+                'date' => 0,
+                'rider_id' => 1,
+                'payout_type' => 6,
+                'on_shift' => 7,
+                'currently_on_shift' => 8,
+                'online_status' => 9,
+                'login_hr' => 10,
+                'delivered_orders' => 15,
+                'cancelled_orders' => 17,
+                'rejected_orders' => 18,
+                'ontime_orders_percentage' => 22,
+            ];
+        }
+
+        return [
             'date' => 0,
             'rider_id' => 1,
             'payout_type' => 5,
@@ -61,17 +79,12 @@ class RiderActivityImportMappingService
             'rejected_orders' => 17,
             'ontime_orders_percentage' => 22,
         ];
-
-        if (self::normalizeImportType($importType) === self::TYPE_LIVE) {
-            $mappings['login_hr'] = 11;
-        }
-
-        return $mappings;
     }
 
-    public static function defaultHeaderRowsToSkip(): int
+    public static function defaultHeaderRowsToSkip(string $importType = self::TYPE_RIDER): int
     {
-        return 2;
+        // Keeta live sheets have a single header row; rider activity exports often have two.
+        return self::normalizeImportType($importType) === self::TYPE_LIVE ? 1 : 2;
     }
 
     /**
@@ -84,6 +97,9 @@ class RiderActivityImportMappingService
             'rider_id' => 'Rider ID',
             'payout_type' => 'Payout Type',
             'delivery_rating' => 'Delivery Rating / Valid Day',
+            'on_shift' => 'On Shift (H)',
+            'currently_on_shift' => 'Currently On Shift (I)',
+            'online_status' => 'Online Status (J)',
             'login_hr' => 'Login Hours',
             'first_login_time' => 'First Login Time',
             'logout_time' => 'Logout Time',
@@ -104,6 +120,9 @@ class RiderActivityImportMappingService
             'rider_id' => true,
             'payout_type' => false,
             'delivery_rating' => false,
+            'on_shift' => false,
+            'currently_on_shift' => false,
+            'online_status' => false,
             'login_hr' => false,
             'first_login_time' => false,
             'logout_time' => false,
@@ -112,6 +131,53 @@ class RiderActivityImportMappingService
             'rejected_orders' => false,
             'ontime_orders_percentage' => false,
         ];
+    }
+
+    /**
+     * Guess column indexes from Keeta / common live-sheet header labels.
+     *
+     * @param  list<mixed>  $headers
+     * @return array<string, int>
+     */
+    public static function guessLiveMappingsFromHeaders(array $headers): array
+    {
+        $guessed = [];
+        foreach ($headers as $index => $raw) {
+            $header = self::normalizeHeaderLabel($raw);
+            if ($header === '') {
+                continue;
+            }
+
+            $field = match (true) {
+                str_contains($header, 'courier id') || $header === 'rider id' || $header === 'rider_id' => 'rider_id',
+                $header === 'date' || str_starts_with($header, 'date') => 'date',
+                str_contains($header, 'courier type') || str_contains($header, 'payout') => 'payout_type',
+                str_contains($header, 'currently on shift') => 'currently_on_shift',
+                str_contains($header, 'on-shift') || str_contains($header, 'on shift') => 'on_shift',
+                str_contains($header, 'if online') || (str_contains($header, 'online') && ! str_contains($header, 'time') && ! str_contains($header, 'hour')) => 'online_status',
+                str_contains($header, 'courier app online time') || (str_contains($header, 'online time') && ! str_contains($header, 'peak')) => 'login_hr',
+                str_contains($header, 'delivered tasks') || str_contains($header, 'delivered orders') => 'delivered_orders',
+                str_contains($header, 'cancelled tasks') || str_contains($header, 'cancelled orders') => 'cancelled_orders',
+                str_contains($header, 'rejected orders') || str_contains($header, 'rejected tasks') => 'rejected_orders',
+                str_contains($header, 'over 55') || str_contains($header, 'ontime') || str_contains($header, 'on-time') => 'ontime_orders_percentage',
+                default => null,
+            };
+
+            if ($field !== null && ! array_key_exists($field, $guessed)) {
+                $guessed[$field] = (int) $index;
+            }
+        }
+
+        return $guessed;
+    }
+
+    public static function normalizeHeaderLabel(mixed $value): string
+    {
+        $label = strtolower(trim((string) $value));
+        $label = str_replace(['？', '?', '_', '-', '/'], ' ', $label);
+        $label = preg_replace('/\s+/', ' ', $label) ?? $label;
+
+        return trim($label);
     }
 
     public static function columnIndexToLetter(int $index): string
@@ -178,7 +244,7 @@ class RiderActivityImportMappingService
         $defaults = [
             'customer_id' => $customerId,
             'import_type' => $importType,
-            'header_rows_to_skip' => self::defaultHeaderRowsToSkip(),
+            'header_rows_to_skip' => self::defaultHeaderRowsToSkip($importType),
             'column_mappings' => $defaultMappings,
             'ordered_field_keys' => array_keys($defaultMappings),
             'required_fields' => $this->resolveRequiredFields(null, $defaultMappings),
@@ -550,7 +616,7 @@ class RiderActivityImportMappingService
         return [
             'customer_id' => $customerId,
             'import_type' => $importType,
-            'header_rows_to_skip' => max(0, (int) ($stored->header_rows_to_skip ?? self::defaultHeaderRowsToSkip())),
+            'header_rows_to_skip' => max(0, (int) ($stored->header_rows_to_skip ?? self::defaultHeaderRowsToSkip($importType))),
             'column_mappings' => $normalized['column_mappings'],
             'ordered_field_keys' => $normalized['ordered_field_keys'],
             'required_fields' => $this->resolveRequiredFields(

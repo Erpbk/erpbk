@@ -853,9 +853,10 @@ $backUrl = route('settings-panel.index', ['company_slug' => $companySlug]);
   document.addEventListener('DOMContentLoaded', function() {
     const defaultMappings = @json($defaultMappings);
     const fieldLabels = @json($fieldLabels);
+    const importType = @json($importType);
     const staticRequiredFields = @json(\App\Services\RiderActivities\RiderActivityImportMappingService::requiredFields());
     const lockedFields = @json(\App\Services\RiderActivities\RiderActivityImportMappingService::alwaysRequiredFieldKeys());
-    const defaultHeaderRows = {{ (int) \App\Services\RiderActivities\RiderActivityImportMappingService::defaultHeaderRowsToSkip() }};
+    const defaultHeaderRows = {{ (int) \App\Services\RiderActivities\RiderActivityImportMappingService::defaultHeaderRowsToSkip($importType) }};
     const previewUrl = @json($previewUrl);
     const exportUrl = @json($exportUrl);
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
@@ -864,6 +865,9 @@ $backUrl = route('settings-panel.index', ['company_slug' => $companySlug]);
       rider_id: 'RIDER001',
       payout_type: 'Daily',
       delivery_rating: '5',
+      on_shift: 'Yes',
+      currently_on_shift: 'Yes',
+      online_status: 'Yes',
       login_hr: '8',
       delivered_orders: '20',
       cancelled_orders: '1',
@@ -1296,6 +1300,61 @@ $backUrl = route('settings-panel.index', ['company_slug' => $companySlug]);
       }
     };
 
+    const normalizeHeaderLabel = (value) => String(value ?? '')
+      .toLowerCase()
+      .replace(/[？?_\-\/]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    const guessLiveFieldFromHeader = (header) => {
+      if (!header) return null;
+      if (header.includes('courier id') || header === 'rider id' || header === 'rider_id') return 'rider_id';
+      if (header === 'date' || header.startsWith('date')) return 'date';
+      if (header.includes('courier type') || header.includes('payout')) return 'payout_type';
+      if (header.includes('currently on shift')) return 'currently_on_shift';
+      if (header.includes('on-shift') || header.includes('on shift')) return 'on_shift';
+      if (header.includes('if online') || (header.includes('online') && !header.includes('time') && !header.includes('hour'))) return 'online_status';
+      if (header.includes('courier app online time') || (header.includes('online time') && !header.includes('peak'))) return 'login_hr';
+      if (header.includes('delivered tasks') || header.includes('delivered orders')) return 'delivered_orders';
+      if (header.includes('cancelled tasks') || header.includes('cancelled orders')) return 'cancelled_orders';
+      if (header.includes('rejected orders') || header.includes('rejected tasks')) return 'rejected_orders';
+      if (header.includes('over 55') || header.includes('ontime') || header.includes('on-time')) return 'ontime_orders_percentage';
+      return null;
+    };
+
+    const applyLiveHeaderGuess = (headingRow) => {
+      const guessed = {};
+      (headingRow || []).forEach((raw, index) => {
+        const field = guessLiveFieldFromHeader(normalizeHeaderLabel(raw));
+        if (field && guessed[field] === undefined) {
+          guessed[field] = index;
+        }
+      });
+      if (!Object.keys(guessed).length) return;
+
+      Object.keys(guessed).forEach((field) => {
+        const col = guessed[field];
+        const select = document.querySelector('.ais-field-select[data-col="' + col + '"]');
+        if (!select) return;
+        // Only overwrite empty or previously wrong live-critical fields from the sheet.
+        const current = select.value;
+        const shouldReplace = !current
+          || ['login_hr', 'delivered_orders', 'online_status', 'currently_on_shift', 'on_shift'].includes(field);
+        if (!shouldReplace) return;
+        // Clear any other column already mapped to this field.
+        document.querySelectorAll('.ais-field-select').forEach((other) => {
+          if (other !== select && other.value === field) {
+            other.value = '';
+            other.dataset.prev = '';
+            syncRowMappedClass(other);
+          }
+        });
+        select.value = field;
+        select.dataset.prev = field;
+        syncRowMappedClass(select);
+      });
+    };
+
     document.getElementById('reset-defaults-btn')?.addEventListener('click', function() {
       if (headerSkip) headerSkip.value = String(defaultHeaderRows);
       fileHeadings = {};
@@ -1470,6 +1529,10 @@ $backUrl = route('settings-panel.index', ['company_slug' => $companySlug]);
             fileHeadings[c] = text;
             const input = document.querySelector('.ais-heading-input[data-col="' + c + '"]');
             if (input) input.value = text;
+          }
+
+          if (importType === 'live') {
+            applyLiveHeaderGuess(headingRow);
           }
 
           if (previewMeta) {

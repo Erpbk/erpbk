@@ -8,6 +8,7 @@ $fileInputRequired = $fileInputRequired ?? true;
 $previewLayout = $previewLayout ?? 'default';
 $customerSelectSelector = $customerSelectSelector ?? null;
 $isRedesign = $previewLayout === 'redesign';
+$defaultHeaderRowsToSkip = (int) ($defaultHeaderRowsToSkip ?? 2);
 @endphp
 
 @if($isRedesign)
@@ -177,11 +178,6 @@ $isRedesign = $previewLayout === 'redesign';
     color: #94a3b8;
     font-weight: 600;
   }
-  .ira-grid tbody tr.head td {
-    color: #94a3b8;
-    background: #fafafa;
-  }
-  .ira-grid tbody tr.head td.ira-row-h { background: #eef2f7; }
   .ira-grid tbody td.mapped { background: #f5f9ff; }
   .ira-grid tbody tr:hover td { background: #f8fafc; }
   .ira-grid tbody tr:hover td.ira-row-h { background: #e2e8f0; }
@@ -349,6 +345,7 @@ $isRedesign = $previewLayout === 'redesign';
   const fieldLabels = @json($fieldLabels);
   const previewConfigs = @json($previewConfigs);
   const isRedesign = @json($isRedesign);
+  const defaultHeaderRowsToSkip = {{ (int) $defaultHeaderRowsToSkip }};
   const customerSelectSelector = @json($customerSelectSelector);
   const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
   const fileInput = document.getElementById(prefix + '-file');
@@ -405,7 +402,7 @@ $isRedesign = $previewLayout === 'redesign';
   const currentConfig = () => {
     const customerId = customerSelect()?.value;
     return previewConfigs[customerId] || previewConfigs[String(customerId)] || {
-      header_rows_to_skip: 2,
+      header_rows_to_skip: defaultHeaderRowsToSkip,
       column_mappings: {}
     };
   };
@@ -584,13 +581,13 @@ $isRedesign = $previewLayout === 'redesign';
     html += '</tr></thead><tbody>';
 
     paddedRows.forEach((row, rowIndex) => {
+      // Only header_rows_to_skip rows are dimmed — the first data row must stay active.
       const isSkipped = rowIndex < skip;
-      const headClass = isSkipped ? 'skipped-row' : (rowIndex === skip ? 'head' : '');
-      html += '<tr class="' + headClass + '" data-i="' + rowIndex + '"><td class="' + (isRedesign ? 'ira-row-h' : 'row-num') + '">' + (rowIndex + 1) + '</td>';
+      html += '<tr class="' + (isSkipped ? 'skipped-row' : '') + '" data-i="' + rowIndex + '"><td class="' + (isRedesign ? 'ira-row-h' : 'row-num') + '">' + (rowIndex + 1) + '</td>';
       for (let c = 0; c < cols; c++) {
         const mapped = !!indexToField[c];
         const cls = mapped && !isSkipped ? (isRedesign ? 'mapped' : 'mapped-col') : '';
-        html += '<td class="' + cls + '">' + escapeHtml(row[c] ?? '') + '</td>';
+        html += '<td class="' + cls + '">' + escapeHtml(fmtCell(row[c] ?? '')) + '</td>';
       }
       html += '</tr>';
     });

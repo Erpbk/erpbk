@@ -717,6 +717,7 @@ $errorsRoute = $importType === 'live'
         'previewConfigs' => $previewConfigs,
         'previewLayout' => 'redesign',
         'customerSelectSelector' => '#ira-customer-select',
+        'defaultHeaderRowsToSkip' => \App\Services\RiderActivities\RiderActivityImportMappingService::defaultHeaderRowsToSkip($importType ?? $module ?? 'rider'),
       ])
 
       <div class="ira-actions">

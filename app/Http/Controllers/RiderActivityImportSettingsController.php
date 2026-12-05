@@ -66,6 +66,12 @@ class RiderActivityImportSettingsController extends Controller
             : $staticRequired;
 
         $fieldLabels = RiderActivityImportMappingService::fieldLabels();
+        $liveOnlyFields = ['on_shift', 'currently_on_shift', 'online_status'];
+        if ($importType !== RiderActivityImportMappingService::TYPE_LIVE) {
+            foreach ($liveOnlyFields as $liveField) {
+                unset($fieldLabels[$liveField]);
+            }
+        }
         $orderedFieldKeys = $resolved['ordered_field_keys']
             ?? array_keys($resolved['column_mappings']);
         $orderedFieldKeys = array_values(array_filter(
@@ -218,7 +224,9 @@ class RiderActivityImportSettingsController extends Controller
         }
 
         return response()->json(array_merge($preview, [
-            'header_rows_to_skip' => (int) $request->input('header_rows_to_skip', RiderActivityImportMappingService::defaultHeaderRowsToSkip()),
+            'header_rows_to_skip' => (int) $request->input('header_rows_to_skip', RiderActivityImportMappingService::defaultHeaderRowsToSkip(
+                RiderActivityImportMappingService::normalizeImportType($request->input('import_type'))
+            )),
         ]));
     }
 
@@ -235,7 +243,10 @@ class RiderActivityImportSettingsController extends Controller
                 $importType
             );
             $columnMappings = $normalized['column_mappings'];
-            $headerRowsToSkip = max(0, (int) $request->input('header_rows_to_skip', RiderActivityImportMappingService::defaultHeaderRowsToSkip()));
+            $headerRowsToSkip = max(0, (int) $request->input(
+                'header_rows_to_skip',
+                RiderActivityImportMappingService::defaultHeaderRowsToSkip($importType)
+            ));
         } else {
             $resolved = $this->mappingService->resolve($customerId, $importType);
             $columnMappings = $resolved['column_mappings'];

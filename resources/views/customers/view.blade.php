@@ -28,6 +28,14 @@
       <x-entity-profile-info-row icon="ti ti-receipt" label="TRN" :value="$customer->tax_number" />
       <x-entity-profile-info-row icon="ti ti-percentage" label="Tax %" :value="$customer->tax_percentage" />
       <x-entity-profile-info-row icon="ti ti-map-pin" label="Address" :value="$customer->address" />
+      @if(field_visible('customer', 'duty_req_orders') || field_visible('customer', 'duty_req_hours') || field_visible('customer', 'duty_req_mode'))
+      <x-entity-profile-info-row
+        icon="ti ti-checklist"
+        label="Requirements"
+        :value="$customer->dutyRequirementsHtml()"
+        :html="true"
+      />
+      @endif
     </x-entity-profile-card>
     @endisset
   </div>

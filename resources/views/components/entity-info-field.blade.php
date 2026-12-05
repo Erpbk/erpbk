@@ -1,6 +1,7 @@
 @props([
     'label',
     'value' => null,
+    'html' => false,
     'expiry' => false,
     'expiryName' => null,
     'badge' => null,
@@ -20,6 +21,8 @@
             @include('riders._document_expiry_badge', ['badge' => $expiryBadge])
         @elseif ($isEmpty)
             <span class="text-muted">—</span>
+        @elseif ($html)
+            {!! $value !!}
         @else
             {{ $value }}
         @endif

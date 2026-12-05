@@ -20,6 +20,10 @@ class Customers extends BaseModel
 
   public const DEFAULT_TERMS_AND_CONDITIONS_LABEL = 'Terms & Conditions';
 
+  public const DUTY_REQ_MODE_BOTH = 'both';
+
+  public const DUTY_REQ_MODE_EITHER = 'either';
+
   public $fillable = [
     'branch_id',
     'name',
@@ -29,6 +33,9 @@ class Customers extends BaseModel
     'address',
     'tax_number',
     'status',
+    'duty_req_orders',
+    'duty_req_hours',
+    'duty_req_mode',
     'tax_percentage',
     'customer_note',
     'customer_note_label',
@@ -47,6 +54,9 @@ class Customers extends BaseModel
     'address' => 'string',
     'tax_number' => 'string',
     'tax_percentage' => 'decimal:2',
+    'duty_req_orders' => 'integer',
+    'duty_req_hours' => 'decimal:2',
+    'duty_req_mode' => 'string',
     'customer_note' => 'string',
     'customer_note_label' => 'string',
     'terms_and_conditions' => 'string',
@@ -66,11 +76,83 @@ class Customers extends BaseModel
     'created_at' => 'nullable',
     'updated_at' => 'nullable',
     'tax_percentage' => 'required|numeric',
+    'duty_req_orders' => 'nullable|integer|min:0',
+    'duty_req_hours' => 'nullable|numeric|min:0',
+    'duty_req_mode' => 'nullable|in:both,either',
     'customer_note' => 'nullable|string',
     'customer_note_label' => 'nullable|string|max:100',
     'terms_and_conditions' => 'nullable|string',
     'terms_and_conditions_label' => 'nullable|string|max:100',
   ];
+
+  /**
+   * @return array<string, string>
+   */
+  public static function dutyReqModeOptions(): array
+  {
+    return [
+      self::DUTY_REQ_MODE_EITHER => 'Either Orders-Hours',
+      self::DUTY_REQ_MODE_BOTH => 'Both Orders-Hours',
+    ];
+  }
+
+  public function dutyReqModeLabel(): ?string
+  {
+    $mode = strtolower(trim((string) ($this->duty_req_mode ?? '')));
+    if ($mode === '') {
+      return null;
+    }
+
+    return self::dutyReqModeOptions()[$mode] ?? null;
+  }
+
+  public function dutyReqOrdersDisplay(): ?string
+  {
+    if ($this->duty_req_orders === null || $this->duty_req_orders === '') {
+      return null;
+    }
+
+    return (string) (int) $this->duty_req_orders;
+  }
+
+  public function dutyReqHoursDisplay(): ?string
+  {
+    if ($this->duty_req_hours === null || $this->duty_req_hours === '') {
+      return null;
+    }
+
+    return rtrim(rtrim(number_format((float) $this->duty_req_hours, 2, '.', ''), '0'), '.');
+  }
+
+  /**
+   * Lines for profile / information cards: Orders / Hours / Valid Day.
+   *
+   * @return list<string>
+   */
+  public function dutyRequirementsLines(bool $includeEmpty = true): array
+  {
+    $lines = [];
+    $orders = $this->dutyReqOrdersDisplay();
+    $hours = $this->dutyReqHoursDisplay();
+    $mode = $this->dutyReqModeLabel();
+
+    if ($includeEmpty || $orders !== null) {
+      $lines[] = 'Orders: '.($orders ?? '—');
+    }
+    if ($includeEmpty || $hours !== null) {
+      $lines[] = 'Hours: '.($hours ?? '—');
+    }
+    if ($includeEmpty || $mode !== null) {
+      $lines[] = 'Valid Day: '.($mode ?? '—');
+    }
+
+    return $lines;
+  }
+
+  public function dutyRequirementsHtml(bool $includeEmpty = true): string
+  {
+    return implode('<br>', array_map('e', $this->dutyRequirementsLines($includeEmpty)));
+  }
 
   public function resolvedCustomerNoteLabel(): string
   {

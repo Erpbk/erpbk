@@ -24,8 +24,11 @@ class UpdateCustomersRequest extends FormRequest
      */
     public function rules()
     {
-        $rules = Customers::$rules;
-        
-        return $rules;
+        return Customers::$rules;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge(CreateCustomersRequest::normalizeDutyRequirements($this->all()));
     }
 }

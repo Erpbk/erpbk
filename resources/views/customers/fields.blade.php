@@ -82,6 +82,55 @@
 @endfieldVisible
 
 @php
+$showDutyRequirements = field_visible('customer', 'duty_req_orders')
+    || field_visible('customer', 'duty_req_hours')
+    || field_visible('customer', 'duty_req_mode');
+$dutyReqModeOptions = ['' => 'Select'] + \App\Models\Customers::dutyReqModeOptions();
+$dutyReqOrdersVal = old('duty_req_orders', isset($customers) ? $customers->duty_req_orders : null);
+$dutyReqHoursVal = old('duty_req_hours', isset($customers) ? $customers->duty_req_hours : null);
+$dutyReqModeVal = old('duty_req_mode', isset($customers) ? ($customers->duty_req_mode ?? '') : '');
+@endphp
+@if($showDutyRequirements)
+<div class="col-sm-12 mt-2">
+    <div class="border rounded p-3 bg-light">
+        <div class="fw-bold mb-3">Requirements</div>
+        <div class="row">
+            @fieldVisible('customer', 'duty_req_orders')
+            <div class="form-group col-sm-4">
+                {!! Form::label('duty_req_orders', 'Orders:', ['class' => 'fw-bold']) !!}
+                {!! Form::number('duty_req_orders', $dutyReqOrdersVal, [
+                    'class' => 'form-control',
+                    'min' => 0,
+                    'step' => 1,
+                    'placeholder' => 'e.g. 30',
+                ] + field_lock('customer', 'duty_req_orders')) !!}
+            </div>
+            @endfieldVisible
+            @fieldVisible('customer', 'duty_req_hours')
+            <div class="form-group col-sm-4">
+                {!! Form::label('duty_req_hours', 'Hours:', ['class' => 'fw-bold']) !!}
+                {!! Form::number('duty_req_hours', $dutyReqHoursVal, [
+                    'class' => 'form-control',
+                    'min' => 0,
+                    'step' => '0.01',
+                    'placeholder' => 'e.g. 8',
+                ] + field_lock('customer', 'duty_req_hours')) !!}
+            </div>
+            @endfieldVisible
+            @fieldVisible('customer', 'duty_req_mode')
+            <div class="form-group col-sm-4">
+                {!! Form::label('duty_req_mode', 'Valid Day:', ['class' => 'fw-bold']) !!}
+                {!! Form::select('duty_req_mode', $dutyReqModeOptions, $dutyReqModeVal, [
+                    'class' => 'form-select',
+                ] + field_lock('customer', 'duty_req_mode', 'select')) !!}
+            </div>
+            @endfieldVisible
+        </div>
+    </div>
+</div>
+@endif
+
+@php
 $customerInvoiceDefaults = \App\Support\CustomerInvoiceDefaults::all();
 $customerTermsDefault = old('terms_and_conditions', isset($customers) ? ($customers->terms_and_conditions ?? '') : $customerInvoiceDefaults['terms_and_conditions']);
 $customerNotesDefault = old('customer_note', isset($customers) ? ($customers->customer_note ?? '') : $customerInvoiceDefaults['customer_notes']);

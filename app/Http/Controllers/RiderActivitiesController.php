@@ -2030,6 +2030,7 @@ class RiderActivitiesController extends AppBaseController
             RiderActivityImportMappingService::TYPE_RIDER => route('rider.activities_import_page', array_filter([
                 'module' => 'rider',
                 'customer_id' => $defaultCustomerId > 0 ? $defaultCustomerId : null,
+                'from_roster' => $fromRoster ? 1 : null,
             ])),
             RiderActivityImportMappingService::TYPE_LIVE => route('rider.activities_import_page', array_filter([
                 'module' => 'live',
@@ -2378,6 +2379,18 @@ class RiderActivitiesController extends AppBaseController
     {
         $companyId = $companyId ?? ((int) (CompanyContext::id() ?? 0) ?: null);
 
-        return AppTimezone::now(AppTimezone::forCompany($companyId));
+        if (! class_exists(AppTimezone::class, false)) {
+            $path = app_path('Support/AppTimezone.php');
+            if (is_readable($path)) {
+                require_once $path;
+            }
+        }
+
+        if (class_exists(AppTimezone::class, false)) {
+            return AppTimezone::nowForCompany($companyId);
+        }
+
+        // Last resort if the Support class file was not deployed yet.
+        return Carbon::now('Asia/Dubai');
     }
 }

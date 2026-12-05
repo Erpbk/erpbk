@@ -305,20 +305,12 @@ $homeLink = $isAdminLogin
     @endcan
     @can('riders_activities_view')
     <li class="menu-item {{ Route::is('riderActivities*') || Route::is('rider.liveactivities*') ? 'active' : '' }}">
-      <a href="{{ route('riderActivities.index') }}" class="menu-link ">
+      <a href="{{ route('riderActivities.index', ['tab' => 'all']) }}" class="menu-link ">
         @include('layouts.partials.module_menu_icon', ['key' => 'activities'])
-        <div>{{ $menuLabels['activities'] ?? 'Activities' }}</div>
+        <div>Rider Summary</div>
       </a>
     </li>
     @endcan
-    <!-- @can('riders_live_activities_view')
-    <li class="menu-item {{ Route::is('rider.liveactivities*') ? 'active' : '' }}">
-      <a href="{{ route('rider.liveactivities') }}" class="menu-link ">
-        @include('layouts.partials.module_menu_icon', ['key' => 'live_activities'])
-        <div>{{ $menuLabels['live_activities'] ?? 'Live Activities' }}</div>
-      </a>
-    </li>
-    @endcan -->
     @can('riders_report_view')
     <li class="menu-item {{ Route::is('reports*') ? 'active' : '' }}">
       <a href="{{ route('reports.rider_report') }}" class="menu-link ">

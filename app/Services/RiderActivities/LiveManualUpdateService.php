@@ -28,9 +28,24 @@ class LiveManualUpdateService
         'upcoming' => 'Starts',
     ];
 
+    /** Badge display labels (internal status keys stay present/absent for counts). */
+    public const STATUS_LABELS = [
+        'present' => 'Online',
+        'online' => 'Online',
+        'idle' => 'Idle',
+        'offline' => 'Offline',
+        'absent' => 'Offline',
+        'late' => 'Late',
+        'off' => 'Off',
+        'accident' => 'Accident',
+        'suspended' => 'Suspended',
+        'restricted' => 'Restricted',
+        'upcoming' => 'Upcoming',
+    ];
+
     public const CARD_CLASS = [
-        'present' => 'lmu-blue',
-        'online' => 'lmu-blue',
+        'present' => 'lmu-green',
+        'online' => 'lmu-green',
         'idle' => 'lmu-teal',
         'offline' => 'lmu-red',
         'absent' => 'lmu-red',
@@ -244,17 +259,24 @@ class LiveManualUpdateService
         return '<span class="la-blk '.$cls.'">'.$line1.$line2.'</span>';
     }
 
+    public static function statusLabel(?string $status): string
+    {
+        $key = strtolower(trim((string) $status));
+
+        return self::STATUS_LABELS[$key] ?? ($key !== '' ? ucfirst($key) : 'Offline');
+    }
+
     public function cardHtml(array $resolved): string
     {
         $cls = e($resolved['card_class']);
-        $status = e(ucfirst($resolved['status']));
+        $status = e(self::statusLabel($resolved['status'] ?? null));
         $tag = e($resolved['tag'] ?? '');
         $html = '<div class="lmu-card '.$cls.'" data-lmu-card="1">'
             .'<div class="lmu-l1"><i class="lmu-dot"></i><b>'.$status.'</b>'
             .($tag !== '' ? '<span class="lmu-tag">'.$tag.'</span>' : '')
             .'</div>';
 
-        // Always render line 2 so Absent/Upcoming match Online badge height.
+        // Always render line 2 so Offline/Upcoming match Online badge height.
         $html .= '<div class="lmu-l2">';
         if (! empty($resolved['show_line2'])) {
             $oh = e((string) $resolved['online_hours']);

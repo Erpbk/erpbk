@@ -1962,37 +1962,82 @@ class RiderActivitiesController extends AppBaseController
     }
 
     /**
-     * Standalone page for rider activities import.
+     * Unified import page (Rider Activities / Live Activities). Roster redirects.
      */
     public function importPage(Request $request, RiderActivityImportMappingService $importMappingService)
     {
+        $module = strtolower(trim((string) $request->input(
+            'module',
+            $request->query('module', RiderActivityImportMappingService::TYPE_RIDER)
+        )));
+        if ($module === 'roster') {
+            return redirect()->route('attendance.roster_import.page', array_filter([
+                'company_slug' => $request->route('company_slug'),
+                'project_id' => $request->input('customer_id', $request->query('customer_id', $request->query('project_id'))),
+                'module' => 'roster',
+            ]));
+        }
+
+        $importType = $module === RiderActivityImportMappingService::TYPE_LIVE
+            ? RiderActivityImportMappingService::TYPE_LIVE
+            : RiderActivityImportMappingService::TYPE_RIDER;
+        $module = $importType;
+
         $customers = Customers::query()->orderBy('name')->get(['id', 'name']);
-        $configuredCustomerIds = $importMappingService->getConfiguredCustomerIds(RiderActivityImportMappingService::TYPE_RIDER);
+        $configuredCustomerIds = $importMappingService->getConfiguredCustomerIds($importType);
 
         if ($request->isMethod('post')) {
             return $this->processActivityImport(
                 $request,
                 $importMappingService,
-                RiderActivityImportMappingService::TYPE_RIDER,
+                $importType,
                 'rider.activities_import_page'
             );
         }
 
         $summary = session('activities_import_summary');
-        $defaultCustomerId = RiderActivityImportMappingService::DEFAULT_CUSTOMER_ID;
+        $defaultCustomerId = (int) $request->query(
+            'customer_id',
+            $request->query('project_id', RiderActivityImportMappingService::DEFAULT_CUSTOMER_ID)
+        );
+        if ($defaultCustomerId <= 0) {
+            $defaultCustomerId = RiderActivityImportMappingService::DEFAULT_CUSTOMER_ID;
+        }
         $importSettingsUrl = null;
         $companySlug = $request->route('company_slug') ?? session('company_slug');
         // Mappings shortcut is admin/settings-only (gn_settings).
         if ($companySlug && auth()->user()?->can('gn_settings')) {
             $importSettingsUrl = route('settings-panel.rider-activity-import-settings.index', [
                 'company_slug' => $companySlug,
-                'import_type' => RiderActivityImportMappingService::TYPE_RIDER,
+                'import_type' => $importType,
             ]);
         }
 
         $fieldLabels = RiderActivityImportMappingService::fieldLabels();
-        $previewConfigs = $importMappingService->previewConfigsForType(RiderActivityImportMappingService::TYPE_RIDER);
+        $previewConfigs = $importMappingService->previewConfigsForType($importType);
         $previewUrl = route('rider.activities_import_preview');
+        $moduleOptions = [
+            RiderActivityImportMappingService::TYPE_RIDER => 'Rider Activities',
+            RiderActivityImportMappingService::TYPE_LIVE => 'Live Activities',
+            'roster' => 'Roster',
+        ];
+        $moduleUrls = [
+            RiderActivityImportMappingService::TYPE_RIDER => route('rider.activities_import_page', ['module' => 'rider']),
+            RiderActivityImportMappingService::TYPE_LIVE => route('rider.activities_import_page', ['module' => 'live']),
+            'roster' => route('attendance.roster_import.page', array_filter([
+                'company_slug' => $companySlug,
+            ])),
+        ];
+        $pageTitle = $importType === RiderActivityImportMappingService::TYPE_LIVE
+            ? 'Import Live Activities'
+            : 'Import Rider Activities';
+        $pageSub = $importType === RiderActivityImportMappingService::TYPE_LIVE
+            ? 'Bulk import live activities · Excel / CSV'
+            : 'Bulk import rider activities · Excel / CSV';
+        $formAction = route('rider.activities_import_page', ['module' => $module]);
+        $backUrl = $importType === RiderActivityImportMappingService::TYPE_LIVE
+            ? route('rider.liveactivities')
+            : route('riderActivities.index');
 
         return view('rider_activities.import_page', compact(
             'summary',
@@ -2002,56 +2047,27 @@ class RiderActivitiesController extends AppBaseController
             'importSettingsUrl',
             'fieldLabels',
             'previewConfigs',
-            'previewUrl'
+            'previewUrl',
+            'module',
+            'moduleOptions',
+            'moduleUrls',
+            'pageTitle',
+            'pageSub',
+            'formAction',
+            'backUrl',
+            'importType'
         ));
     }
 
     /**
-     * Standalone page for live activities import.
+     * Standalone page for live activities import (unified module entry).
      */
     public function liveImportPage(Request $request, RiderActivityImportMappingService $importMappingService)
     {
-        $customers = Customers::query()->orderBy('name')->get(['id', 'name']);
-        $configuredCustomerIds = $importMappingService->getConfiguredCustomerIds(RiderActivityImportMappingService::TYPE_LIVE);
-
-        if ($request->isMethod('post')) {
-            return $this->processActivityImport(
-                $request,
-                $importMappingService,
-                RiderActivityImportMappingService::TYPE_LIVE,
-                'rider.live_activities_import_page'
-            );
-        }
-
-        $summary = session('activities_import_summary');
-        $defaultCustomerId = (int) $request->query(
-            'customer_id',
-            RiderActivityImportMappingService::DEFAULT_CUSTOMER_ID
-        );
-        $importSettingsUrl = null;
-        $companySlug = $request->route('company_slug') ?? session('company_slug');
-        // Mappings shortcut is admin/settings-only (gn_settings).
-        if ($companySlug && auth()->user()?->can('gn_settings')) {
-            $importSettingsUrl = route('settings-panel.rider-activity-import-settings.index', [
-                'company_slug' => $companySlug,
-                'import_type' => RiderActivityImportMappingService::TYPE_LIVE,
-            ]);
-        }
-
-        $fieldLabels = RiderActivityImportMappingService::fieldLabels();
-        $previewConfigs = $importMappingService->previewConfigsForType(RiderActivityImportMappingService::TYPE_LIVE);
-        $previewUrl = route('rider.activities_import_preview');
-
-        return view('rider_live_activities.import_page', compact(
-            'summary',
-            'customers',
-            'configuredCustomerIds',
-            'defaultCustomerId',
-            'importSettingsUrl',
-            'fieldLabels',
-            'previewConfigs',
-            'previewUrl'
-        ));
+        return redirect()->route('rider.activities_import_page', array_filter([
+            'module' => RiderActivityImportMappingService::TYPE_LIVE,
+            'customer_id' => $request->query('customer_id', $request->query('project_id')),
+        ]));
     }
 
     public function previewImport(Request $request, RiderActivityImportMappingService $importMappingService)

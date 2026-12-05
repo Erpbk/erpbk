@@ -2,7 +2,8 @@
   'use strict';
 
   var boot = window.LMU_BOOT || null;
-  if (!boot || !boot.canEdit) return;
+  if (!boot) return;
+  var canEditBoot = !!boot.canEdit;
 
   var csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
   var hoverPop = null;
@@ -11,6 +12,15 @@
   var state = null;
   var payloadCache = Object.create(null);
   var inflight = Object.create(null);
+
+  function rowHost(el) {
+    if (!el) return null;
+    return el.closest('[data-lmu-row]') || el.closest('tr');
+  }
+  function riderIdFromHost(host) {
+    if (!host) return '';
+    return host.dataset.riderDbId || host.getAttribute('data-rider-db-id') || '';
+  }
 
   function esc(s) {
     return String(s == null ? '' : s)
@@ -33,6 +43,13 @@
     return Math.floor(mins / 60) + ':' + String(mins % 60).padStart(2, '0');
   }
 
+  function liveStatusLabel(st) {
+    st = String(st || '').toLowerCase();
+    if (st === 'present' || st === 'online') return 'Online';
+    if (st === 'absent' || st === 'offline') return 'Offline';
+    if (!st) return 'Offline';
+    return st.charAt(0).toUpperCase() + st.slice(1);
+  }
   function parseOnline(v) {
     v = String(v || '').trim();
     if (!v) return null;
@@ -160,45 +177,75 @@
 
   function applyRow(tr, payload) {
     if (!tr || !payload) return;
-    var duty = tr.querySelector('td.lax-duty');
-    var att = tr.querySelector('td.lax-att-cell');
+    var host = rowHost(tr) || tr;
+    var duty = host.querySelector('td.lax-duty, .lax-duty');
+    var att = host.querySelector('td.lax-att-cell, .lax-att-cell');
     if (duty && payload.duty_html) duty.innerHTML = payload.duty_html;
-    if (att && payload.card_html) att.innerHTML = payload.card_html;
+    if (att && payload.card_html) {
+      var keepShift = att.querySelector('.ro-merge-shift');
+      var timeEl = keepShift && keepShift.querySelector('b');
+      var timeTxt = timeEl ? String(timeEl.textContent || '').trim() : '';
+      var dayIdx = keepShift ? keepShift.getAttribute('data-i') : '';
+      var multi = keepShift && keepShift.getAttribute('data-multi') === '1';
+      var inRoster = !!att.closest('.ro-day-stack, .ro-lmu');
+      var resolved = payload.resolved || {};
+      if (inRoster && (timeTxt || keepShift)) {
+        var st = resolved.status || 'absent';
+        var label = liveStatusLabel(st);
+        var cls = resolved.card_class || 'lmu-none';
+        var under = keepShift && keepShift.closest('.under-min');
+        var pills = '';
+        if (resolved.show_line2) {
+          pills = '<span class="lmu-pill">⏱ ' + esc(String(resolved.online_hours != null ? resolved.online_hours : 0)) + 'h</span>' +
+            '<span class="lmu-pill">📦 ' + esc(String(resolved.orders != null ? resolved.orders : 0)) + '</span>';
+        }
+        att.innerHTML =
+          '<div class="lmu-card ' + cls + ' ro-merged' + (under ? ' under-min' : '') + '" data-lmu-card="1">' +
+          '<div class="ro-merge-shift" data-i="' + esc(String(dayIdx || '')) + '" data-ro-shift="1"' +
+          (multi ? ' data-multi="1"' : '') + '>' +
+          (timeTxt ? '<b>' + esc(timeTxt) + '</b>' : '') +
+          '<span class="az-subline"><i class="lmu-dot"></i><b class="ro-merge-st">' + esc(label) + '</b>' + pills + '</span>' +
+          '</div></div>';
+      } else {
+        att.innerHTML = payload.card_html;
+      }
+    }
     var r = payload.resolved || {};
-    tr.dataset.lmuOnline = r.live_status === 'online' ? '1' : '0';
-    tr.dataset.lmuOnlineMin = String(r.online_minutes || 0);
-    tr.dataset.lmuOnlineSaved = r.online_saved_at || '';
-    tr.dataset.lmuSched = String(r.scheduled_hours || 0);
-    tr.dataset.lmuStatus = r.status || '';
-    tr.dataset.hasManual = r.has_manual ? '1' : '0';
+    host.dataset.lmuOnline = r.live_status === 'online' ? '1' : '0';
+    host.dataset.lmuOnlineMin = String(r.online_minutes || 0);
+    host.dataset.lmuOnlineSaved = r.online_saved_at || '';
+    host.dataset.lmuSched = String(r.scheduled_hours || 0);
+    host.dataset.lmuStatus = r.status || '';
+    host.dataset.hasManual = r.has_manual ? '1' : '0';
     if (payload.rider_id) {
       payloadCache[String(payload.rider_id)] = payload;
-      var bootEl = tr.querySelector('script.lmu-row-payload');
+      var bootJson = JSON.stringify({
+        rider_id: payload.rider_id,
+        name: payload.name,
+        date: payload.date,
+        resolved: payload.resolved
+      });
+      var bootEl = host.querySelector('script.lmu-row-payload, textarea.lmu-row-payload');
       if (bootEl) {
-        try {
-          bootEl.textContent = JSON.stringify({
-            rider_id: payload.rider_id,
-            name: payload.name,
-            date: payload.date,
-            resolved: payload.resolved
-          });
-        } catch (e) { /* ignore */ }
+        try { bootEl.textContent = bootJson; } catch (e) { /* ignore */ }
       }
     }
   }
 
   function payloadFromRow(tr) {
-    var el = tr && tr.querySelector('script.lmu-row-payload');
+    var host = rowHost(tr) || tr;
+    var el = host && host.querySelector('script.lmu-row-payload, textarea.lmu-row-payload');
     if (!el) return null;
     try {
-      return JSON.parse(el.textContent || '');
+      return JSON.parse(el.value || el.textContent || '');
     } catch (e) {
       return null;
     }
   }
 
   function riderNameFromRow(tr) {
-    var nameEl = tr && tr.querySelector('.la-nm-name');
+    var host = rowHost(tr) || tr;
+    var nameEl = host && host.querySelector('.la-nm-name');
     return nameEl ? (nameEl.textContent || '').trim() : 'Rider';
   }
 
@@ -265,7 +312,7 @@
       + '</b></div><span class="pill">Click to edit</span></div>'
       + '<div class="bd">'
       + (baseLbl ? '<div class="sec row"><span class="lbl">DATE</span><span>' + esc(baseLbl) + '</span></div>' : '')
-      + '<div class="sec row"><span class="lbl">STATUS</span><span>● ' + esc(String(r.status || '').replace(/^./, function (c) { return c.toUpperCase(); })) + ' · ' + esc(r.tag || '') + '</span></div>'
+      + '<div class="sec row"><span class="lbl">STATUS</span><span>● ' + esc(liveStatusLabel(r.status)) + ' · ' + esc(r.tag || '') + '</span></div>'
       + '<div class="sec row"><span class="lbl">LOGGED IN AT</span><span>' + esc(r.login_display || '—') + '</span></div>'
       + '<div class="sec row"><span class="lbl">ONLINE · ORDERS</span><span>⏱ ' + esc(minutesToHmm(r.online_minutes || 0)) + ' h · 📦 ' + esc(String(r.orders || 0)) + '</span></div>'
       + '<div class="sec"><div class="row"><span class="lbl">SHIFTS' + (r.changed_from_roster ? ' (changed from roster)' : '') + '</span><span>' + shifts.length + ' blocks · ' + esc(String(totalH)) + 'h</span></div>'
@@ -396,12 +443,12 @@
 
     var statuses = [
       ['', 'Auto', '#0ea5e9'],
-      ['present', 'Present', '#2563eb'],
-      ['online', 'Online', '#16a34a'],
+      ['present', 'Online', '#86efac'],
+      ['online', 'Online', '#4ade80'],
       ['idle', 'Idle', '#0d9488'],
       ['offline', 'Offline', '#dc2626'],
       ['late', 'Late', '#f59e0b'],
-      ['absent', 'Absent', '#b91c1c'],
+      ['absent', 'Offline', '#b91c1c'],
       ['off', 'Off', '#64748b'],
       ['accident', 'Accident', '#991b1b'],
       ['suspended', 'Suspended', '#7f1d1d'],
@@ -571,11 +618,11 @@
   document.addEventListener('mouseover', function (e) {
     var cell = e.target.closest('[data-lmu-hover]');
     if (!cell || editPop) return;
-    var tr = cell.closest('tr');
-    var rid = tr && tr.dataset.riderDbId;
+    var host = rowHost(cell);
+    var rid = riderIdFromHost(host);
     if (!rid) return;
     clearTimeout(hoverTimer);
-    var local = payloadCache[rid] || payloadFromRow(tr);
+    var local = payloadCache[rid] || payloadFromRow(host);
     if (local) {
       hoverTimer = setTimeout(function () {
         if (!editPop) renderHover(local, cell);
@@ -599,18 +646,23 @@
   });
 
   document.addEventListener('click', function (e) {
+    // Roster merged cards: shift header opens roster editor, not live modal.
+    if (e.target.closest('.ro-merge-shift')) return;
     var open = e.target.closest('[data-lmu-open]');
     if (!open) return;
     e.preventDefault();
-    var tr = open.closest('tr');
-    var rid = tr && tr.dataset.riderDbId;
+    var host = rowHost(open);
+    var rid = riderIdFromHost(host);
     if (!rid) return;
-    var canEdit = open.dataset.lmuEditable === '1' || (tr && tr.dataset.lmuEditable === '1');
+    var canEdit = canEditBoot && (
+      open.dataset.lmuEditable === '1' ||
+      (host && host.dataset.lmuEditable === '1')
+    );
 
-    var local = payloadCache[rid] || payloadFromRow(tr);
+    var local = payloadCache[rid] || payloadFromRow(host);
     if (!canEdit) {
       if (local) {
-        if (!local.name) local.name = riderNameFromRow(tr);
+        if (!local.name) local.name = riderNameFromRow(host);
         renderHover(local, open);
         return;
       }
@@ -624,18 +676,18 @@
     }
 
     if (local) {
-      if (!local.name) local.name = riderNameFromRow(tr);
-      openEdit(tr, local);
+      if (!local.name) local.name = riderNameFromRow(host);
+      openEdit(host, local);
       // Soft refresh in background; don't reopen if user already editing.
       fetchToday(rid, true).then(function (fresh) {
         payloadCache[rid] = fresh;
-        applyRow(tr, fresh);
+        applyRow(host, fresh);
       }).catch(function () { /* keep local modal */ });
       return;
     }
 
     fetchToday(rid).then(function (payload) {
-      openEdit(tr, payload);
+      openEdit(host, payload);
     }).catch(function (err) {
       if (window.Swal) Swal.fire({ icon: 'error', title: 'Could not open', text: err.message || 'Error' });
       else alert(err.message || 'Error');

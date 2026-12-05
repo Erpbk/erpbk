@@ -57,6 +57,9 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
     max-width: 100%; overflow: hidden; text-overflow: ellipsis;
   }
   .lmu-blue { color: #fff; border: 1px solid #5eead4; background: #2f5fd0 repeating-linear-gradient(135deg, rgba(255,255,255,.07) 0 6px, transparent 6px 12px); }
+  .lmu-green { color: #14532d; border: 1px solid #86efac; background: #bbf7d0 repeating-linear-gradient(135deg, rgba(255,255,255,.35) 0 6px, transparent 6px 12px); }
+  .lmu-green .lmu-pill { background: rgba(22, 163, 74, .18); color: #14532d; }
+  .lmu-green .lmu-dot { background: #16a34a; }
   .lmu-red { color: #7a1414; border: 1px solid #b42318; background: repeating-linear-gradient(135deg, #fca5a5 0 8px, #fecaca 8px 16px); }
   .lmu-red .lmu-pill { background: rgba(255,255,255,.55); color: #7a1414; }
   .lmu-grey { color: #334155; border: 1px solid #94a3b8; background: #f1f5f9 repeating-linear-gradient(135deg, rgba(0,0,0,.03) 0 6px, transparent 6px 12px); }

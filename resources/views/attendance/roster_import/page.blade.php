@@ -1,6 +1,15 @@
 @extends('layouts.app', ['hideModuleTopBarSlider' => true])
 
 @section('title', 'Import Roster')
+@php
+  $importModule = request('module', 'roster');
+  $moduleOptions = [
+    'rider' => 'Rider Activities',
+    'live' => 'Live Activities',
+    'roster' => 'Roster',
+  ];
+  $activitiesImportUrl = route('rider.activities_import_page');
+@endphp
 
 @push('third_party_stylesheets')
 <link rel="stylesheet" href="{{ asset('css/nb-wave-banner.css') }}?v={{ @filemtime(public_path('css/nb-wave-banner.css')) ?: time() }}">
@@ -88,6 +97,11 @@
     border: 1px solid #cbd5e1; border-radius: var(--ira-radius);
     background: #f8fafc; color: var(--ira-slate-900); font: 600 13px inherit;
     cursor: default; user-select: none;
+  }
+  .ira-module-select {
+    height: var(--ira-ctl-h); min-width: 180px; max-width: 240px;
+    border: 1px solid #cbd5e1; border-radius: var(--ira-radius);
+    background: #fff; color: var(--ira-slate-900); font: 600 13px inherit; padding: 0 10px;
   }
   .ira-pdd-ro .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ira-pdd-ro .lock { color: var(--ira-slate-500); font-size: 14px; }
@@ -249,9 +263,16 @@
         <input type="hidden" id="rir-project-id" value="{{ $primaryId }}">
       </div>
 
+      <label class="ira-lbl" for="rir-module-select"><i class="ti ti-boxes"></i>Module</label>
+      <select id="rir-module-select" class="ira-module-select" aria-label="Import module">
+        @foreach($moduleOptions as $modKey => $modLabel)
+          <option value="{{ $modKey }}" @selected($importModule === $modKey)>{{ $modLabel }}</option>
+        @endforeach
+      </select>
+
       <div class="ira-info">
         <i class="ti ti-info-circle"></i>
-        Project is fixed from Roster. Mappings load from this project.
+        Mappings auto-load for the selected module &amp; project.
         <a href="{{ $sampleUrl }}" id="rir-sample-link">
           <i class="ti ti-download"></i> Download sample file
         </a>
@@ -578,6 +599,27 @@
     if (data.errors_url) window.location.href = data.errors_url;
     else window.location.href = @json($rosterUrl);
   });
+
+  const moduleSelect = document.getElementById('rir-module-select');
+  const activitiesImportUrl = @json($activitiesImportUrl);
+  if (moduleSelect) {
+    moduleSelect.addEventListener('change', function () {
+      const next = String(moduleSelect.value || 'roster');
+      const pid = String(fixedProjectId || '');
+      if (next === 'roster') return;
+      try {
+        const u = new URL(activitiesImportUrl, window.location.origin);
+        u.searchParams.set('module', next);
+        if (pid) u.searchParams.set('customer_id', pid);
+        window.location.href = u.pathname + u.search;
+      } catch (err) {
+        window.location.href = activitiesImportUrl +
+          (activitiesImportUrl.indexOf('?') >= 0 ? '&' : '?') +
+          'module=' + encodeURIComponent(next) +
+          (pid ? ('&customer_id=' + encodeURIComponent(pid)) : '');
+      }
+    });
+  }
 
   syncSteps();
   if (window.NbWaveBanner) window.NbWaveBanner.refresh(document.getElementById('rirHdr'));

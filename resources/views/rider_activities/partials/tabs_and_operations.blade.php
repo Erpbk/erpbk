@@ -91,22 +91,8 @@ $activeActivitiesTab = $activeActivitiesTab
   <ul class="nav nav-tabs rider-activities-tabs" role="tablist">
     @can('riders_activities_view')
     <li class="nav-item" role="presentation">
-      <a class="nav-link {{ $activeActivitiesTab === 'activities' ? 'active' : '' }}" href="{{ route('riderActivities.index') }}">
-        Rider Activities
-      </a>
-    </li>
-    @endcan
-    @can('riders_activities_view')
-    <li class="nav-item" role="presentation">
       <a class="nav-link {{ $activeActivitiesTab === 'summary' ? 'active' : '' }}" href="{{ route('riderActivities.index', ['tab' => 'all']) }}">
         Rider Summary
-      </a>
-    </li>
-    @endcan
-    @can('riders_live_activities_view')
-    <li class="nav-item" role="presentation">
-      <a class="nav-link {{ $activeActivitiesTab === 'live' ? 'active' : '' }}" href="{{ route('rider.liveactivities') }}">
-        Live Activities
       </a>
     </li>
     @endcan

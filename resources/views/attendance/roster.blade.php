@@ -19,6 +19,177 @@
   #roFilterSidebar .select2-container { width: 100% !important; }
   body > .select2-container { z-index: 12050 !important; }
   body > .select2-container .select2-dropdown { z-index: 12051 !important; }
+  .lmu-open { cursor: pointer; }
+  .lmu-open:hover .lmu-card { outline: 2px solid #f5b301; outline-offset: 1px; }
+  .lmu-card {
+    display: flex; flex-direction: column; justify-content: center; gap: 1px;
+    padding: 2px 3px; border-radius: 3px; cursor: pointer;
+    width: 100%; max-width: 100%;
+    height: 36px; min-height: 36px; max-height: 36px;
+    box-sizing: border-box; text-align: left; overflow: hidden;
+    border-width: 1px;
+    font-size: 9px; line-height: 1.15;
+  }
+  .lmu-card.ro-merged,
+  .lmu-card:has(.ro-merge-shift) {
+    height: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+    gap: 1px;
+    padding: 2px 3px;
+  }
+  .ro-merge-shift {
+    position: relative;
+    z-index: 1;
+    line-height: 1.15;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .ro-merge-shift > b {
+    display: block;
+    font-size: 9px;
+    font-weight: 700;
+    color: inherit;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ro-merge-shift .az-subline {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 8.5px;
+    opacity: .95;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    min-width: 0;
+  }
+  .ro-merge-shift .ro-merge-st {
+    display: inline;
+    font-size: 8.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .lmu-card.lmu-blue .ro-merge-shift,
+  .lmu-card.lmu-teal .ro-merge-shift,
+  .lmu-card.lmu-orange .ro-merge-shift,
+  .lmu-card.lmu-purple .ro-merge-shift { color: #fff; }
+  .lmu-card.lmu-green .ro-merge-shift { color: #14532d; }
+  .lmu-card.lmu-none .ro-merge-shift > b { color: #334155; }
+  .lmu-card.lmu-none .ro-merge-shift .az-subline { color: #64748b; }
+  .lmu-card.under-min .ro-merge-shift .az-subline { color: #fde68a; }
+  .lmu-l1 { display: flex; align-items: center; gap: 4px; font-size: 9px; font-weight: 700; min-height: 0; }
+  .lmu-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex: 0 0 5px; opacity: .9; }
+  .lmu-tag { display: none !important; }
+  .lmu-l2 { display: flex; flex-wrap: nowrap; align-items: center; gap: 2px; min-height: 0; height: auto; overflow: hidden; }
+  .lmu-pill { display: inline-block; font-size: 8px; font-weight: 700; border-radius: 3px; padding: 0 2px; background: rgba(255,255,255,.18); white-space: nowrap; flex: 0 0 auto; }
+  .day.past .lmu-pill { font-size: 8px; }
+  .az-grid td.day .lmu-card,
+  .az-grid td.day .az-blk,
+  .az-grid td.day .az-empty {
+    width: 100%;
+    max-width: 100%;
+    height: 36px;
+    min-height: 36px;
+    max-height: 36px;
+  }
+  .az-grid tbody td.day {
+    height: 48px;
+    max-height: 48px;
+    overflow: hidden;
+  }
+  .lmu-blue { color: #fff; border: 1px solid #5eead4; background: #2f5fd0 repeating-linear-gradient(135deg, rgba(255,255,255,.07) 0 6px, transparent 6px 12px); }
+  .lmu-green { color: #14532d; border: 1px solid #86efac; background: #bbf7d0 repeating-linear-gradient(135deg, rgba(255,255,255,.35) 0 6px, transparent 6px 12px); }
+  .lmu-green .lmu-pill { background: rgba(22, 163, 74, .18); color: #14532d; }
+  .lmu-green .lmu-dot { background: #16a34a; }
+  .lmu-red { color: #7a1414; border: 1px solid #b42318; background: repeating-linear-gradient(135deg, #fca5a5 0 8px, #fecaca 8px 16px); }
+  .lmu-red .lmu-pill { background: rgba(255,255,255,.55); color: #7a1414; }
+  .lmu-grey { color: #334155; border: 1px solid #cbd5e1; background: #f1f5f9; }
+  .lmu-grey .lmu-pill { background: #e2e8f0; color: #334155; }
+  .lmu-orange { color: #fff; border: 1px solid #b45309; background: #f59e0b repeating-linear-gradient(135deg, rgba(255,255,255,.12) 0 6px, transparent 6px 12px); }
+  .lmu-teal { color: #fff; border: 1px solid #115e59; background: #0d9488 repeating-linear-gradient(135deg, rgba(255,255,255,.1) 0 6px, transparent 6px 12px); }
+  .lmu-purple { color: #fff; border: 1px solid #5b21b6; background: #7c3aed repeating-linear-gradient(135deg, rgba(255,255,255,.1) 0 6px, transparent 6px 12px); }
+  .lmu-upcoming { color: #1d4ed8; border: 1px dashed #93c5fd; background: #fff; }
+  .lmu-none { color: #64748b; border: 1px dashed #cbd5e1; background: #fff; }
+  #lmu-hover, #lmu-edit, #ro-act-pop {
+    position: fixed; z-index: 99999; width: 300px; background: #fff; border-radius: 16px;
+    box-shadow: 0 16px 40px rgba(15,35,90,.3); max-height: calc(100vh - 16px); overflow: auto; font-family: inherit;
+  }
+  #lmu-hover { pointer-events: none; }
+  #lmu-hover .hd, #lmu-edit .hd, #ro-act-pop .hd {
+    background: linear-gradient(135deg,#1e40af,#3b82f6); color: #fff; padding: 10px 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  #lmu-hover .ic, #lmu-edit .ic, #ro-act-pop .ic {
+    width: 28px; height: 28px; border-radius: 999px; background: #f5b301; display: flex; align-items: center; justify-content: center;
+  }
+  #lmu-hover .tx span, #lmu-edit .tx span, #ro-act-pop .tx span { display: block; font-size: 9.5px; letter-spacing: .06em; opacity: .85; }
+  #lmu-hover .tx b, #lmu-edit .tx b, #ro-act-pop .tx b { display: block; font-size: 12.5px; }
+  #lmu-hover .pill { margin-left: auto; background: rgba(255,255,255,.2); border-radius: 999px; padding: 2px 8px; font-size: 9.5px; font-weight: 700; }
+  #lmu-edit .x, #ro-act-pop .x { margin-left: auto; border: 0; background: transparent; color: #fff; font-size: 20px; cursor: pointer; line-height: 1; }
+  #lmu-hover .bd, #lmu-edit .bd, #ro-act-pop .bd { padding: 10px; }
+  #lmu-hover .sec, #lmu-edit .sec, #ro-act-pop .sec {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; margin-bottom: 8px;
+  }
+  #lmu-hover .lbl, #lmu-edit .lbl, #ro-act-pop .lbl { font-size: 9.5px; font-weight: 700; color: #64748b; letter-spacing: .07em; }
+  #ro-act-pop .ok { color: #15803d; font-weight: 700; }
+  #ro-act-pop .bad { color: #b91c1c; font-weight: 700; }
+  #ro-act-pop .off { color: #64748b; font-weight: 700; }
+  #ro-act-pop .ro-act-link { display: inline-block; margin-top: 4px; font-weight: 700; color: #1d4ed8; text-decoration: none; }
+  .ro-act-sbar {
+    display: flex; justify-content: space-between; gap: 8px; margin-top: 5px; padding: 6px 8px;
+    border-radius: 8px; color: #fff; font-size: 12px; font-weight: 700;
+    background: #2f5fd0 repeating-linear-gradient(135deg, rgba(255,255,255,.08) 0 6px, transparent 6px 12px);
+  }
+  .ro-act-muted { font-size: 12px; color: #64748b; margin-top: 4px; }
+  #lmu-hover .row, #lmu-edit .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
+  #lmu-hover .lmu-sbar {
+    display: flex; justify-content: space-between; gap: 6px; margin-top: 5px; padding: 6px 8px; border-radius: 6px;
+    color: #fff; font-size: 11px; font-weight: 700;
+    background: #2f5fd0 repeating-linear-gradient(135deg, rgba(255,255,255,.07) 0 6px, transparent 6px 12px);
+  }
+  #lmu-hover .lmu-sbar.lmu-now { outline: 2px solid #f5b301; }
+  #lmu-hover .lmu-alert { background: #fef2f2; border-left: 3px solid #dc2626; padding: 5px 7px; margin-top: 4px; font-size: 11px; color: #991b1b; }
+  #lmu-edit .livebtns { display: flex; gap: 6px; margin: 6px 0; }
+  #lmu-edit .livebtns button { flex: 1; height: 32px; border-radius: 8px; border: 1px solid #e2e8f0; background: #fff; font-weight: 700; font-size: 12px; cursor: pointer; }
+  #lmu-edit .livebtns button.on.g { background: #16a34a; color: #fff; border-color: #15803d; }
+  #lmu-edit .livebtns button.on.r { background: #dc2626; color: #fff; border-color: #b91c1c; }
+  #lmu-edit .livebtns button.on.gy { background: #64748b; color: #fff; border-color: #475569; }
+  #lmu-edit .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #lmu-edit label { display: block; font-size: 10px; font-weight: 600; color: #64748b; }
+  #lmu-edit input, #lmu-edit select, #lmu-edit textarea {
+    width: 100%; box-sizing: border-box; margin-top: 3px; height: 32px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 8px; font-size: 12.5px; font-weight: 600;
+  }
+  #lmu-edit textarea { height: 44px; padding: 6px 8px; resize: none; }
+  #lmu-edit .calc { margin-top: 6px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 7px 8px; font-size: 11.5px; color: #1e3a8a; }
+  #lmu-edit .snote { font-size: 11px; margin: 4px 0 6px; }
+  #lmu-edit .snote .ok { color: #166534; }
+  #lmu-edit .snote .chg { color: #b45309; }
+  #lmu-edit .snote .link { border: 0; background: transparent; color: #2563eb; font-weight: 700; cursor: pointer; }
+  #lmu-edit .scard { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 7px; margin-bottom: 6px; }
+  #lmu-edit .scard.current { border-color: #f5b301; box-shadow: 0 0 0 1px #f5b301; }
+  #lmu-edit .scard .top { display: flex; align-items: center; gap: 5px; }
+  #lmu-edit .scard select { width: auto; flex: 1; }
+  #lmu-edit .scard .badge { font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; background: #e2e8f0; color: #475569; }
+  #lmu-edit .scard.current .badge { background: #f5b301; color: #1e3a8a; }
+  #lmu-edit .atts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  #lmu-edit .atts .att { border: 1px solid #e2e8f0; background: #fff; border-radius: 6px; padding: 3px 6px; font-size: 10.5px; font-weight: 700; cursor: pointer; }
+  #lmu-edit .atts .att.on { background: #1e40af; color: #fff; border-color: #1e3a8a; }
+  #lmu-edit .add { width: 100%; height: 32px; border: 1px dashed #93c5fd; background: #f8fbff; color: #1d4ed8; border-radius: 8px; font-weight: 700; cursor: pointer; margin-top: 4px; }
+  #lmu-edit .chips { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; margin-top: 6px; }
+  #lmu-edit .chip { border: 1px solid #e2e8f0; background: #fff; border-radius: 7px; padding: 6px 4px; font-size: 11px; font-weight: 700; cursor: pointer; color: #334155; }
+  #lmu-edit .chip.on { border-color: var(--c); color: var(--c); background: #f8fafc; box-shadow: inset 0 0 0 1px var(--c); }
+  #lmu-edit .hint { font-size: 10.5px; color: #64748b; margin: 5px 0; }
+  #lmu-edit .al { display: flex; justify-content: space-between; align-items: center; background: #fff; border: 1px solid #fecaca; border-radius: 6px; padding: 4px 7px; margin-bottom: 4px; font-size: 11.5px; }
+  #lmu-edit .al button { border: 0; background: transparent; color: #dc2626; cursor: pointer; }
+  #lmu-edit .addrow { display: flex; gap: 5px; }
+  #lmu-edit .addrow button { width: 34px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; font-weight: 800; cursor: pointer; }
+  #lmu-edit .ft { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  #lmu-edit .ft .cancel { flex: 1; height: 36px; border: 1px solid #e2e8f0; border-radius: 9px; background: #fff; font-weight: 700; cursor: pointer; }
+  #lmu-edit .ft .save { flex: 1.4; height: 36px; border: 0; border-radius: 9px; background: linear-gradient(135deg,#1e3a8a,#2563eb); color: #fff; font-weight: 700; cursor: pointer; }
+  #lmu-edit .ft .rst { width: 100%; height: 32px; border: 1px solid #fecaca; border-radius: 9px; background: #fff; color: #dc2626; font-weight: 600; font-size: 12px; cursor: pointer; }
 </style>
 @endpush
 
@@ -318,6 +489,22 @@
 
 @push('third_party_scripts')
 @can('riders_attendance_view')
+@php
+  $lmuCanEdit = (bool) ($canEditManual ?? false);
+  $lmuTodayUrl = route('rider.live_activities_manual_today', ['rider' => '__RIDER__']);
+  $lmuSaveUrl = route('rider.live_activities_manual_save', ['rider' => '__RIDER__']);
+  $lmuResetUrl = route('rider.live_activities_manual_reset', ['rider' => '__RIDER__']);
+@endphp
+<script type="text/javascript">
+  window.LMU_BOOT = {
+    canEdit: @json($lmuCanEdit),
+    todayUrl: @json($lmuTodayUrl),
+    saveUrl: @json($lmuSaveUrl),
+    resetUrl: @json($lmuResetUrl),
+  };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="{{ asset('js/live-activities-manual.js') }}?v={{ @filemtime(public_path('js/live-activities-manual.js')) ?: time() }}"></script>
 <script src="{{ asset('js/roster-demo.js') }}?v={{ @filemtime(public_path('js/roster-demo.js')) ?: time() }}"></script>
 <script>
 (function () {

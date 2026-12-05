@@ -137,6 +137,58 @@
       (under ? (' / ' + (s.min_hours || RO.min_hours_per_day || 11) + 'h') : '');
     return '<b>' + esc(line1) + '</b><span class="az-subline">' + esc(line2) + '</span>';
   }
+  function shiftTimeLabel(r, i) {
+    var multi = shiftsOf(r, i);
+    if (multi && multi.count > 0) {
+      var first = multi.shifts[0];
+      return clock12(first.start_time) + ' – ' + clock12(first.end_time, first.end_next_day);
+    }
+    var v = val(r, i);
+    if (!v) return '';
+    return isShift(v) ? short(v) : v;
+  }
+  function liveStatusLabel(st) {
+    st = String(st || '').toLowerCase();
+    if (st === 'present' || st === 'online') return 'Online';
+    if (st === 'absent' || st === 'offline') return 'Offline';
+    if (!st) return 'Offline';
+    return st.charAt(0).toUpperCase() + st.slice(1);
+  }
+  /** One az-blk-sized card: shift time + status/pills on two lines. */
+  function rosterMergedCardHtml(r, i, meta) {
+    meta = meta || {};
+    var multi = shiftsOf(r, i);
+    var under = !!(multi && multi.under_min);
+    var time = shiftTimeLabel(r, i);
+    if (!time && !meta.label) return '';
+    var cls = meta.cls || 'lmu-none';
+    var line2 = '';
+    if (meta.label) {
+      var statusTxt = (under ? '⚠ ' : '') + meta.label;
+      if (meta.showPills) {
+        line2 = '<i class="lmu-dot"></i><b class="ro-merge-st">' + esc(statusTxt) + '</b>' +
+          '<span class="lmu-pill">⏱ ' + esc(String(meta.hours != null ? meta.hours : 0)) + 'h</span>' +
+          '<span class="lmu-pill">📦 ' + esc(String(meta.orders != null ? meta.orders : 0)) + '</span>';
+      } else {
+        line2 = '<i class="lmu-dot"></i><b class="ro-merge-st">' + esc(statusTxt) + '</b>';
+      }
+    } else if (multi && multi.count) {
+      line2 = esc(
+        (under ? '⚠ ' : '') + multi.count + ' shift' + (multi.count === 1 ? '' : 's') +
+        ' · ' + multi.total_hours + 'h' +
+        (under ? (' / ' + (multi.min_hours || RO.min_hours_per_day || 11) + 'h') : '')
+      );
+    } else if (val(r, i) === 'Week off') {
+      line2 = 'Unavailable';
+    }
+    var attrs = meta.attrs || '';
+    return '<div class="lmu-card ' + cls + ' ro-merged' + (under ? ' under-min' : '') + '" ' + attrs + '>' +
+      '<div class="ro-merge-shift" data-i="' + i + '" data-ro-shift="1"' +
+      (multi && multi.count ? ' data-multi="1"' : '') + '>' +
+      (time ? '<b>' + esc(time) + '</b>' : '') +
+      (line2 ? '<span class="az-subline">' + line2 + '</span>' : '') +
+      '</div></div>';
+  }
   function underMinCount(i) {
     return activeRiders().filter(function (r) {
       var s = shiftsOf(r, i);
@@ -169,8 +221,8 @@
 
   var d0 = parseYmd(RO.range_start);
   var nDays = Math.round((parseYmd(RO.range_end) - d0) / 864e5) + 1;
-  // Use the browser's local calendar day so the grid "today" column matches what the user sees.
-  var today = new Date();
+  // Prefer Dubai "today" from boot so Live Activities cards align with roster.
+  var today = RO.today ? parseYmd(RO.today) : new Date();
   today.setHours(0, 0, 0, 0);
   var ti = Math.round(
     (Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) -
@@ -197,12 +249,27 @@
         Date.UTC(d0.getFullYear(), d0.getMonth(), d0.getDate())) / 864e5
     );
   }
-  // Window anchor: boot date (from ?date=) so previous weeks stay open after reload; default = today.
+  // Window anchor: boot date (from ?date=) so previous weeks stay open after reload; default = today centred.
   var anchor = RO.date ? parseYmd(RO.date) : new Date(today.getTime());
   anchor.setHours(0, 0, 0, 0);
   var ai = dayIndex(anchor);
-  var start = Math.max(0, Math.min(nDays - 1, ai));
-  if (view === 'm') start = monthStart(Math.max(0, Math.min(nDays - 1, ai)));
+  function centeredStart(todayIdx) {
+    if (view === 'm') return monthStart(Math.max(0, Math.min(nDays - 1, todayIdx)));
+    var back = view === 'w' ? 3 : 4;
+    var len = view === 'w' ? 7 : 10;
+    return Math.max(0, Math.min(Math.max(0, nDays - len), todayIdx - back));
+  }
+  var start;
+  if (view === 'm') {
+    start = monthStart(Math.max(0, Math.min(nDays - 1, ai)));
+  } else if (!RO.date || ymd(anchor) === ymd(today)) {
+    start = centeredStart(ti);
+  } else {
+    start = Math.max(0, Math.min(nDays - 1, ai));
+  }
+  var actCache = { key: '', live: {}, activities: {}, today: RO.today || ymd(today) };
+  var actPop = null;
+  var actHoverTimer = null;
 
   function viewModeParam() {
     return view === '10' ? 'ten_days' : (view === 'm' ? 'month' : 'week');
@@ -276,6 +343,148 @@
     id = +id;
     for (var i = 0; i < RO.riders.length; i++) if (+RO.riders[i].id === id) return RO.riders[i];
     return null;
+  }
+  function closeActPop() {
+    if (actPop) { actPop.remove(); actPop = null; }
+  }
+  function placeActPop(el, anchor) {
+    var rc = anchor.getBoundingClientRect();
+    var h = el.offsetHeight || 280;
+    var w = 300;
+    var top = rc.top;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, window.innerHeight - h - 8);
+    var left = rc.right + 8;
+    if (left + w > window.innerWidth - 8) left = Math.max(8, rc.left - w - 8);
+    el.style.top = top + 'px';
+    el.style.left = left + 'px';
+  }
+  function formatShiftBars(shifts) {
+    shifts = shifts || [];
+    if (!shifts.length) return '<div class="ro-act-muted">No shift</div>';
+    return shifts.map(function (s) {
+      var st = clockShort(s.start_time || s.start, false);
+      var en = clockShort(s.end_time || s.end, !!(s.end_next_day));
+      return '<div class="ro-act-sbar"><span>' + esc(st) + ' – ' + esc(en) + '</span><span>' +
+        esc(String(s.hours != null ? s.hours : '')) + (s.hours != null ? 'h' : '') + '</span></div>';
+    }).join('');
+  }
+  function pastCardHtml(act, r, i) {
+    var time = shiftTimeLabel(r, i);
+    if (!act && !time) return '';
+    if (!act) {
+      return rosterMergedCardHtml(r, i, {
+        cls: (time ? 'lmu-blue' : 'lmu-none') + ' ro-act-card',
+        label: time ? '' : 'No activity',
+        showPills: false,
+        attrs: 'data-ro-act="1"'
+      });
+    }
+    var st = act.status || 'absent';
+    var label = st === 'present' ? 'Present' : (st === 'off' ? 'Off' : 'Absent');
+    var cls = st === 'present' ? 'lmu-blue' : (st === 'off' ? 'lmu-grey' : 'lmu-red');
+    return rosterMergedCardHtml(r, i, {
+      cls: cls + ' ro-act-card',
+      label: label,
+      showPills: true,
+      hours: act.hours || 0,
+      orders: act.orders || 0,
+      attrs: 'data-ro-act="1" data-ro-status="' + esc(st) + '"'
+    });
+  }
+  function todayLiveCardHtml(r) {
+    var riderId = r && r.id;
+    var payload = actCache.live && actCache.live[String(riderId)];
+    if (!payload || payload.has_live_row === false) {
+      // Fall back to roster block only until live data exists.
+      return '';
+    }
+    var editable = RO.can_edit_live_manual ? '1' : '0';
+    var bootJson = JSON.stringify({
+      rider_id: payload.rider_id,
+      name: payload.name,
+      date: payload.date,
+      resolved: payload.resolved
+    });
+    var resolved = payload.resolved || {};
+    var st = resolved.status || 'absent';
+    var label = liveStatusLabel(st);
+    var cls = resolved.card_class || 'lmu-none';
+    var card = rosterMergedCardHtml(r, ti, {
+      cls: cls,
+      label: label,
+      showPills: !!resolved.show_line2,
+      hours: resolved.online_hours != null ? resolved.online_hours : 0,
+      orders: resolved.orders != null ? resolved.orders : 0,
+      attrs: 'data-lmu-card="1"'
+    });
+    if (!card) {
+      card = payload.card_html || '<div class="lmu-card lmu-none ro-merged"><b>No live data</b></div>';
+    }
+    return '<div class="ro-lmu" data-lmu-row="1" data-rider-db-id="' + riderId + '" data-lmu-editable="' + editable + '">' +
+      '<textarea class="lmu-row-payload" hidden>' + esc(bootJson) + '</textarea>' +
+      '<div class="lax-att-cell lmu-open" data-lmu-open="1" data-lmu-hover="1" data-lmu-editable="' + editable + '">' +
+      card +
+      '</div></div>';
+  }
+  function activityExtrasHtml(r, i) {
+    var key = ymd(dateOf(i));
+    if (i === ti) return todayLiveCardHtml(r);
+    if (i < ti) {
+      var act = (actCache.activities[String(r.id)] || {})[key] || null;
+      return pastCardHtml(act, r, i);
+    }
+    return '';
+  }
+  function dayStackInnerHtml(r, i) {
+    var o = i < ti ? '' : ordersOf(r, i);
+    var multi = shiftsOf(r, i);
+    var extras = activityExtrasHtml(r, i);
+    // Past / today with activity card: single merged card (shift + status).
+    if (extras && (extras.indexOf('lmu-card') >= 0 || extras.indexOf('ro-lmu') >= 0)) {
+      return extras;
+    }
+    if (multi && multi.count > 0) {
+      return '<span class="az-blk tshift' + (multi.under_min ? ' under-min' : '') + '" data-i="' + i + '" data-multi="1">' +
+        multiCellHtml(multi) +
+        (o ? '<span class="az-ord">📦 ' + o + ' orders</span>' : '') +
+        '</span>' + extras;
+    }
+    var v = val(r, i);
+    if (!v) {
+      return '<span class="az-empty" data-i="' + i + '">' +
+        '<span class="az-blank">+</span>' +
+        (o ? '<span class="az-ord e">📦 ' + o + ' orders</span>' : '') +
+        '</span>' + extras;
+    }
+    return '<span class="az-blk ' + cls(v) + '" data-i="' + i + '">' +
+      '<b>' + esc(isShift(v) ? short(v) : v) + '</b>' +
+      (v === 'Week off' ? '<span class="az-subline">Unavailable</span>' : '') +
+      (o ? '<span class="az-ord">📦 ' + o + ' orders</span>' : '') +
+      '</span>' + extras;
+  }
+  function fetchActivities(force) {
+    if (!RO.project_id || !RO.urls || !RO.urls.activities) return Promise.resolve();
+    var days = rangeDays();
+    if (!days.length) return Promise.resolve();
+    var from = ymd(dateOf(days[0]));
+    var to = ymd(dateOf(days[days.length - 1]));
+    var key = RO.project_id + '|' + from + '|' + to;
+    if (!force && actCache.key === key) return Promise.resolve(actCache);
+    var url = RO.urls.activities + (RO.urls.activities.indexOf('?') >= 0 ? '&' : '?') +
+      'project_id=' + encodeURIComponent(RO.project_id) +
+      '&from=' + encodeURIComponent(from) +
+      '&to=' + encodeURIComponent(to);
+    return fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (res) { return res.json().then(function (json) { return { ok: res.ok, json: json }; }); })
+      .then(function (pack) {
+        if (!pack.ok) return;
+        actCache.key = key;
+        actCache.today = pack.json.today || actCache.today;
+        actCache.live = pack.json.live || {};
+        actCache.activities = pack.json.activities || {};
+        return actCache;
+      })
+      .catch(function () { /* keep prior cache */ });
   }
   function val(r, i) {
     var key = ymd(dateOf(i));
@@ -635,11 +844,11 @@
       }).join('') +
       '</div></div>';
 
-    var todayLbl = fmt(today, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    var todayLbl = fmt(today, { weekday: 'short', day: 'numeric', month: 'short' });
     var rangeLbl = view === 'm'
       ? (fmt(a, { month: 'short', year: 'numeric' }))
-      : (fmt(a, { day: 'numeric', month: 'short' }) + ' – ' + fmt(b, { day: 'numeric', month: 'short' }));
-    var lbl = 'Today · ' + todayLbl + (view === 'm' ? '' : (' · ' + rangeLbl));
+      : (fmt(a, { day: 'numeric', month: 'short' }) + '–' + fmt(b, { day: 'numeric', month: 'short' }));
+    var lbl = todayLbl + (view === 'm' ? '' : (' · ' + rangeLbl));
     var statusLegend = STATUS_TYPES.filter(function (t) {
       return t[0] !== 'Week off';
     });
@@ -656,18 +865,8 @@
         var row = '<div class="pjrow' + (selected ? ' on' : '') + '">' +
           '<a class="pji" href="#" data-p="' + p.id + '">' + esc(p.name) +
           ' <small>' + (p.has_roster ? 'roster' : 'no roster') + '</small></a>';
-        if (RO.can_import && RO.urls && RO.urls.advancedImport) {
-          var adv = String(RO.urls.advancedImport).split('#')[0];
-          // Always rebuild query so the clicked project is the one preselected on the import page.
-          try {
-            var advUrl = new URL(adv, window.location.origin);
-            advUrl.searchParams.set('project_id', String(p.id));
-            adv = advUrl.pathname + advUrl.search;
-          } catch (err) {
-            adv = adv.replace(/([?&])project_id=[^&]*/g, '').replace(/\?&/, '?').replace(/[?&]$/, '');
-            adv += (adv.indexOf('?') > -1 ? '&' : '?') + 'project_id=' + encodeURIComponent(p.id);
-          }
-          row += '<a class="mimp" href="' + esc(adv) + '" data-import-p="' + p.id + '" title="Import roster for ' + esc(p.name) + '">' +
+        if (RO.can_import && RO.urls && (RO.urls.unifiedImport || RO.urls.advancedImport || RO.urls.liveImport)) {
+          row += '<a class="mimp" href="#" data-import-p="' + p.id + '" title="Import for ' + esc(p.name) + '">' +
             '<i class="ti ti-upload"></i> Import</a>';
         }
         return row + '</div>';
@@ -697,7 +896,9 @@
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg></button>' +
       '<button type="button" class="nav month nm" title="Next month">' +
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m13 17 5-5-5-5"/><path d="m6 17 5-5-5-5"/></svg></button>' +
-      '</div></div>';
+      '</div>' +
+      '<span class="ro-live" id="roDubaiClock" title="Asia/Dubai"><i class="ro-live-dot"></i> Live <b>—:—</b></span>' +
+      '</div>';
 
     if (!RO.project_id) {
       html += '<div class="ro-empty">Select a project to view its roster.</div></section></div>';
@@ -717,8 +918,12 @@
       return;
     }
 
-    html += '<div class="az-grid"><table style="min-width:' + (452 + days.length * (view === 'm' ? 76 : 78)) + 'px">' +
-      '<colgroup><col class="c0"><col class="cst">' + days.map(function () { return '<col>'; }).join('') + '</colgroup>' +
+    var otherDayW = view === 'm' ? 76 : 78;
+    var tableMin = 452 + days.reduce(function (sum, i) { return sum + (i === ti ? 170 : otherDayW); }, 0);
+    html += '<div class="az-grid"><table style="min-width:' + tableMin + 'px">' +
+      '<colgroup><col class="c0"><col class="cst">' + days.map(function (i) {
+        return i === ti ? '<col class="col-tdy">' : '<col>';
+      }).join('') + '</colgroup>' +
       '<thead><tr><th class="c0">Rider</th><th class="cst">Status</th>';
     days.forEach(function (i) {
       var d = dateOf(i), w = d.getDay();
@@ -743,13 +948,13 @@
         (r.photo
           ? '<img src="' + esc(r.photo) + '" alt="" loading="lazy" data-rider-photo="' + r.id + '">'
           : '');
-      html += '<tr data-id="' + r.id + '"><td class="c0"><div class="az-who">' +
+      html += '<tr data-id="' + r.id + '" data-rider-db-id="' + r.id + '"><td class="c0"><div class="az-who">' +
         '<button class="az-star' + (r.favourite ? ' on' : '') + '" type="button" title="Favourite">★</button>' +
         (r.profile_url
           ? '<a class="az-av" href="' + esc(r.profile_url) + '" data-ini="' + initials + '">' + avInner + '</a>'
           : '<span class="az-av" data-ini="' + initials + '">' + avInner + '</span>') +
         '<div class="az-inf"><div class="az-nm">' +
-        (r.profile_url ? '<a href="' + esc(r.profile_url) + '" class="hn">' + esc(r.name) + '</a>' : '<span class="n hn">' + esc(r.name) + '</span>') +
+        (r.profile_url ? '<a href="' + esc(r.profile_url) + '" class="hn la-nm-name">' + esc(r.name) + '</a>' : '<span class="n hn la-nm-name">' + esc(r.name) + '</span>') +
         '</div><div class="az-id">' + esc(r.rider_id) + '</div>' +
         '<div class="az-off">Off day: <select class="az-wo' + (r.week_off_day && woCount(r.week_off_day) > MX ? ' over' : '') +
         '" title="' + (r.week_off_day ? (woCount(r.week_off_day) + ' of ' + MX + ' riders off on ' + r.week_off_day) : '') + '">' +
@@ -759,32 +964,9 @@
         '<td class="stc"><span class="az-st on">' + esc(r.status_label || 'Active') + '</span></td>';
 
       days.forEach(function (i) {
-        var v = val(r, i);
         var past = i < ti;
-        var o = ordersOf(r, i);
-        var multi = shiftsOf(r, i);
-        if (multi && multi.count > 0) {
-          html += '<td class="day' + (past ? ' past' : '') + (i === ti ? ' tdy' : '') + '">' +
-            '<span class="az-blk tshift' + (multi.under_min ? ' under-min' : '') + '" data-i="' + i + '" data-multi="1">' +
-            multiCellHtml(multi) +
-            (o ? '<span class="az-ord">📦 ' + o + ' orders</span>' : '') +
-            '</span></td>';
-          return;
-        }
-        if (!v) {
-          html += '<td class="day' + (past ? ' past' : '') + (i === ti ? ' tdy' : '') + '">' +
-            '<span class="az-empty" data-i="' + i + '">' +
-            '<span class="az-blank">+</span>' +
-            (o ? '<span class="az-ord e">📦 ' + o + ' orders</span>' : '') +
-            '</span></td>';
-          return;
-        }
-        html += '<td class="day' + (past ? ' past' : '') + (i === ti ? ' tdy' : '') + '">' +
-          '<span class="az-blk ' + cls(v) + '" data-i="' + i + '">' +
-          '<b>' + esc(isShift(v) ? short(v) : v) + '</b>' +
-          (v === 'Week off' ? '<span class="az-subline">Unavailable</span>' : '') +
-          (o ? '<span class="az-ord">📦 ' + o + ' orders</span>' : '') +
-          '</span></td>';
+        var cellOpen = '<td class="day' + (past ? ' past' : '') + (i === ti ? ' tdy' : '') + '" data-day="' + ymd(dateOf(i)) + '">';
+        html += cellOpen + '<div class="ro-day-stack">' + dayStackInnerHtml(r, i) + '</div></td>';
       });
       html += '</tr>';
     });
@@ -801,10 +983,45 @@
     }
     bindAvatarFallbacks(panel);
     updateFilterBadge();
+    tickRoClock();
     if (projOpen) {
       var pjOpenEl = panel.querySelector('.ro-pj.open');
       if (pjOpenEl) placeProjMenu(pjOpenEl);
     }
+    fetchActivities(false).then(function () {
+      var daysNow = rangeDays();
+      var from = daysNow.length ? ymd(dateOf(daysNow[0])) : '';
+      var to = daysNow.length ? ymd(dateOf(daysNow[daysNow.length - 1])) : '';
+      var key = RO.project_id + '|' + from + '|' + to;
+      if (actCache.key !== key) return;
+      panel.querySelectorAll('tr[data-id]').forEach(function (tr) {
+        var rid = tr.getAttribute('data-id');
+        var rider = riderById(rid) || { id: rid };
+        tr.querySelectorAll('td.day').forEach(function (td) {
+          var day = td.getAttribute('data-day');
+          if (!day) return;
+          var idx = dayIndex(parseYmd(day));
+          var host = td.querySelector('.ro-day-stack');
+          if (!host) return;
+          host.innerHTML = dayStackInnerHtml(rider, idx);
+        });
+      });
+    });
+  }
+
+  function tickRoClock() {
+    var el = document.getElementById('roDubaiClock');
+    if (!el) return;
+    try {
+      var parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Dubai', hour: 'numeric', minute: '2-digit', hour12: true
+      }).formatToParts(new Date());
+      var get = function (t) {
+        return (parts.find(function (p) { return p.type === t; }) || {}).value || '';
+      };
+      var b = el.querySelector('b');
+      if (b) b.textContent = get('hour') + ':' + get('minute') + ' ' + get('dayPeriod');
+    } catch (err) {}
   }
 
   function clearRiderPhoto(riderId) {
@@ -1089,7 +1306,8 @@
     }
     if (t.closest('.ro-seg button, .seg.ro-seg button')) {
       view = t.closest('button').dataset.v;
-      if (view === 'm') start = monthStart(Math.max(0, Math.min(nDays - 1, start)));
+      if (view === 'm') start = monthStart(Math.max(0, Math.min(nDays - 1, ti >= 0 && ti < nDays ? ti : start)));
+      else start = centeredStart(ti >= 0 && ti < nDays ? ti : start);
       syncUrl(dateOf(Math.max(0, Math.min(nDays - 1, start))));
       render();
       return;
@@ -1124,7 +1342,7 @@
         reloadAt(today);
         return;
       }
-      start = view === 'm' ? monthStart(ti) : ti;
+      start = centeredStart(ti);
       syncUrl(today);
       render();
       return;
@@ -1144,21 +1362,32 @@
     if (imp) {
       e.preventDefault();
       e.stopPropagation();
-      var importPid = imp.getAttribute('data-import-p');
-      if (!importPid) return;
-      var advBase = (RO.urls && RO.urls.advancedImport) ? String(RO.urls.advancedImport).split('#')[0] : '';
+      var importPid = imp.getAttribute('data-import-p') || String(RO.project_id || '');
+      var unifiedBase = (RO.urls && (RO.urls.unifiedImport || RO.urls.liveImport || RO.urls.advancedImport))
+        ? String(RO.urls.unifiedImport || RO.urls.liveImport || RO.urls.advancedImport).split('#')[0]
+        : '';
       var impUrl;
-      if (advBase) {
+      if (unifiedBase) {
         try {
-          var advNav = new URL(advBase, window.location.origin);
-          advNav.searchParams.set('project_id', String(importPid));
-          impUrl = advNav.pathname + advNav.search;
+          var uniNav = new URL(unifiedBase, window.location.origin);
+          if (importPid) {
+            uniNav.searchParams.set('customer_id', String(importPid));
+            uniNav.searchParams.set('project_id', String(importPid));
+          }
+          if (!uniNav.searchParams.get('module')) {
+            uniNav.searchParams.set('module', 'rider');
+          }
+          impUrl = uniNav.pathname + uniNav.search;
         } catch (err) {
-          impUrl = advBase.replace(/([?&])project_id=[^&]*/g, '').replace(/\?&/, '?').replace(/[?&]$/, '');
-          impUrl += (impUrl.indexOf('?') > -1 ? '&' : '?') + 'project_id=' + encodeURIComponent(importPid);
+          impUrl = unifiedBase;
+          if (importPid) {
+            impUrl += (impUrl.indexOf('?') > -1 ? '&' : '?') +
+              'customer_id=' + encodeURIComponent(importPid) +
+              '&project_id=' + encodeURIComponent(importPid) +
+              '&module=rider';
+          }
         }
       } else {
-        // Fallback: legacy modal only if advanced import route is unavailable
         if (+importPid === +RO.project_id) {
           projOpen = false;
           var pjClose = panel.querySelector('.ro-pj');
@@ -1194,6 +1423,14 @@
       }).catch(function (err) {
         toast(err.message || 'Could not save favourite', true);
       }).finally(function () { busy = false; });
+      return;
+    }
+
+    var mergeShift = t.closest('.ro-merge-shift');
+    if (mergeShift) {
+      e.preventDefault();
+      e.stopPropagation();
+      openPop(mergeShift, riderById(mergeShift.closest('tr').getAttribute('data-id')), +mergeShift.dataset.i);
       return;
     }
 
@@ -1601,6 +1838,96 @@
   if (location.hash === '#roster') {
     try { history.replaceState(null, '', location.pathname + location.search + '#roster'); } catch (e) {}
   }
+
+  function openPastActivities(card) {
+    var td = card.closest('td.day');
+    var tr = card.closest('tr[data-id]');
+    if (!td || !tr) return;
+    var rid = tr.getAttribute('data-id');
+    var day = td.getAttribute('data-day');
+    var rider = riderById(rid);
+    var act = ((actCache.activities || {})[String(rid)] || {})[day] || null;
+    var shifts = ((rider && rider.shifts) || {})[day];
+    var shiftList = (shifts && shifts.shifts) ? shifts.shifts : [];
+    var name = (rider && rider.name) || 'Rider';
+    var dayLbl = '';
+    try {
+      dayLbl = parseYmd(day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase();
+    } catch (err) { dayLbl = day || ''; }
+    var status = act ? act.status : null;
+    var statusHtml = !act
+      ? 'No activity imported'
+      : (status === 'present' ? '<span class="ok">● Present</span>'
+        : (status === 'off' ? '<span class="off">○ Off</span>' : '<span class="bad">● Absent</span>'));
+    var link = (RO.urls && RO.urls.riderActivities)
+      ? String(RO.urls.riderActivities).split('__RIDER__').join(encodeURIComponent((rider && rider.rider_id) || rid))
+      : '#';
+    closeActPop();
+    actPop = document.createElement('div');
+    actPop.id = 'ro-act-pop';
+    actPop.innerHTML =
+      '<div class="hd"><div class="ic">🗓</div><div class="tx"><span>' + esc(dayLbl) + ' · ACTIVITIES</span><b>' + esc(name) +
+      '</b></div><button type="button" class="x" data-ro-act-close="1">×</button></div>' +
+      '<div class="bd">' +
+      '<div class="sec"><div class="lbl">STATUS</div><div>' + statusHtml + '</div></div>' +
+      '<div class="sec"><div class="lbl">ONLINE · ORDERS</div><div>⏱ ' + esc(String(act ? act.hours : 0)) + ' h · 📦 ' + esc(String(act ? act.orders : 0)) + '</div></div>' +
+      '<div class="sec"><div class="lbl">ON-TIME · REJECTED</div><div>' + esc(act ? act.ontime : '—') + ' · ✖ ' + esc(String(act ? act.rejected : 0)) + '</div></div>' +
+      '<div class="sec"><div class="lbl">SHIFTS (ROSTER)</div>' + formatShiftBars(shiftList) + '</div>' +
+      '<a class="ro-act-link" href="' + esc(link) + '" target="_blank" rel="noopener">Open rider activities →</a>' +
+      '</div>';
+    document.body.appendChild(actPop);
+    placeActPop(actPop, card);
+    var closeBtn = actPop.querySelector('[data-ro-act-close]');
+    if (closeBtn) closeBtn.addEventListener('click', closeActPop);
+  }
+
+  panel.addEventListener('mouseover', function (e) {
+    var card = e.target.closest('.ro-act-card');
+    if (!card || !panel.contains(card)) return;
+    clearTimeout(actHoverTimer);
+    actHoverTimer = setTimeout(function () { openPastActivities(card); }, 180);
+  });
+  panel.addEventListener('mouseout', function (e) {
+    var card = e.target.closest('.ro-act-card');
+    if (!card) return;
+    clearTimeout(actHoverTimer);
+    setTimeout(function () {
+      if (!actPop) return;
+      var to = e.relatedTarget;
+      if (to && (card.contains(to) || actPop.contains(to))) return;
+      closeActPop();
+    }, 250);
+  });
+  panel.addEventListener('click', function (e) {
+    if (e.target.closest('.ro-merge-shift')) return;
+    var card = e.target.closest('.ro-act-card');
+    if (card && panel.contains(card)) {
+      e.preventDefault();
+      e.stopPropagation();
+      openPastActivities(card);
+      return;
+    }
+    if (actPop && !actPop.contains(e.target)) closeActPop();
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeActPop();
+  });
+
+  setInterval(tickRoClock, 15000);
+  setInterval(function () {
+    fetchActivities(true).then(function () {
+      if (!panel) return;
+      panel.querySelectorAll('tr[data-id]').forEach(function (tr) {
+        var rid = tr.getAttribute('data-id');
+        var rider = riderById(rid) || { id: rid };
+        var td = tr.querySelector('td.day.tdy');
+        if (!td) return;
+        var host = td.querySelector('.ro-day-stack');
+        if (!host) return;
+        host.innerHTML = dayStackInnerHtml(rider, ti);
+      });
+    });
+  }, 5 * 60 * 1000);
 
   render();
 })();

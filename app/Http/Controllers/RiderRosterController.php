@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Attendance;
+use App\Models\RiderActivities;
 use App\Models\Riders;
+use App\Models\liveactivities;
 use App\Services\Attendance\RiderRosterService;
+use App\Services\RiderActivities\LiveManualUpdateService;
 use App\Support\ExcelDate;
 use App\Support\ExcelSlashDateFormat;
 use App\Support\CompanyGlobalPreferences;
@@ -19,7 +22,7 @@ class RiderRosterController extends Controller
         private RiderRosterService $roster
     ) {
         $this->middleware('auth');
-        $this->middleware('permission:riders_attendance_view')->only(['index', 'export']);
+        $this->middleware('permission:riders_attendance_view')->only(['index', 'export', 'activities']);
         $this->middleware('permission:riders_attendance_create|riders_attendance_edit')->only([
             'updateCell',
             'updateWeekOff',
@@ -144,7 +147,7 @@ class RiderRosterController extends Controller
             ];
         })->values();
 
-        $todayKey = now()->format('Y-m-d');
+        $todayKey = Carbon::now('Asia/Dubai')->toDateString();
         $projectAttendanceCards = $this->buildProjectAttendanceCards($projects, $projectId, $todayKey);
 
         $boot = [
@@ -180,6 +183,12 @@ class RiderRosterController extends Controller
                 'advancedImport' => route('attendance.roster_import.page', array_filter([
                     'project_id' => $projectId,
                 ])),
+                'liveImport' => route('rider.live_activities_import_page'),
+                'unifiedImport' => route('rider.activities_import_page', array_filter([
+                    'customer_id' => $projectId,
+                    'module' => 'rider',
+                ])),
+                'activities' => route('attendance.roster.activities'),
                 'shifts' => route('attendance.roster.shifts', ['rider' => '__RIDER__', 'date' => '__DATE__']),
                 'export' => route('attendance.roster.export', array_filter([
                     'project_id' => $projectId,
@@ -187,12 +196,14 @@ class RiderRosterController extends Controller
                 ])),
                 'summary' => route('attendance.summary', ['user_type' => 'rider']),
                 'report' => route('attendance.index', ['ref_type' => 'rider']),
+                'riderActivities' => safe_route('rider.activities', ['id' => '__RIDER__'], 'riders/activities/__RIDER__'),
             ],
             'min_hours_per_day' => $minHours,
             'max_shifts_per_day' => $maxShifts,
             'csrf' => csrf_token(),
             'can_import' => auth()->user()
                 && (auth()->user()->can('riders_attendance_create') || auth()->user()->can('riders_attendance_edit')),
+            'can_edit_live_manual' => (bool) auth()->user()?->can('riders_live_activities_create'),
         ];
 
         return view('attendance.roster', [
@@ -210,7 +221,135 @@ class RiderRosterController extends Controller
                 'project_id' => $projectId,
                 'date' => $date->format('Y-m-d'),
             ])),
+            'canEditManual' => (bool) auth()->user()?->can('riders_live_activities_create'),
         ]);
+    }
+
+    /**
+     * Bulk Live Activities (today) + Rider Activities (past) for the roster window.
+     */
+    public function activities(Request $request, LiveManualUpdateService $manual)
+    {
+        if (! \App\Support\RoleFieldAccess::canAccessModule('attendance')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $projectId = (int) $request->get('project_id');
+        if ($projectId <= 0) {
+            return response()->json(['message' => 'project_id is required.'], 422);
+        }
+
+        $dubaiToday = Carbon::now('Asia/Dubai')->toDateString();
+        $from = trim((string) $request->get('from', $dubaiToday));
+        $to = trim((string) $request->get('to', $dubaiToday));
+        try {
+            $fromDate = Carbon::parse($from, 'Asia/Dubai')->startOfDay();
+            $toDate = Carbon::parse($to, 'Asia/Dubai')->startOfDay();
+        } catch (\Throwable $e) {
+            return response()->json(['message' => 'Invalid from/to date.'], 422);
+        }
+        if ($fromDate->gt($toDate)) {
+            [$fromDate, $toDate] = [$toDate, $fromDate];
+        }
+
+        $riders = $this->roster->projectRiders($projectId, true);
+        $riderIds = $riders->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $projectMap = [];
+        foreach ($riders as $r) {
+            $projectMap[(int) $r->id] = $projectId;
+        }
+
+        $live = [];
+        if ($riderIds !== []) {
+            $dutyMetaByRider = $this->roster->todayDutyByRider($projectMap);
+            $rosterShiftsByRider = $manual->rosterShiftsForRiders(
+                $riderIds,
+                $projectMap,
+                Carbon::parse($dubaiToday, 'Asia/Dubai')->startOfDay()
+            );
+            $liveRows = liveactivities::query()
+                ->whereIn('rider_id', $riderIds)
+                ->whereDate('date', $dubaiToday)
+                ->get()
+                ->keyBy(fn ($row) => (int) $row->rider_id);
+            $dubaiNow = Carbon::now('Asia/Dubai');
+
+            foreach ($riders as $rider) {
+                $rid = (int) $rider->id;
+                $dutyMeta = $dutyMetaByRider[$rid]
+                    ?? ['value' => null, 'has_roster' => false, 'label' => '—'];
+                $rosterShifts = $rosterShiftsByRider[$rid] ?? [];
+                $liveRow = $liveRows->get($rid);
+                $resolved = $manual->resolve($liveRow, $dutyMeta, $rosterShifts, $dubaiNow, true);
+                $live[(string) $rid] = [
+                    'rider_id' => $rid,
+                    'name' => (string) $rider->name,
+                    'date' => $dubaiToday,
+                    'resolved' => $resolved,
+                    'duty_html' => $manual->dutyHtml($resolved),
+                    'card_html' => $manual->cardHtml($resolved),
+                    'has_live_row' => $liveRow !== null,
+                ];
+            }
+        }
+
+        $activities = [];
+        foreach ($riderIds as $rid) {
+            $activities[(string) $rid] = [];
+        }
+        if ($riderIds !== [] && $fromDate->lt(Carbon::parse($dubaiToday, 'Asia/Dubai')->startOfDay())) {
+            $pastEnd = min(
+                $toDate->copy(),
+                Carbon::parse($dubaiToday, 'Asia/Dubai')->subDay()->startOfDay()
+            );
+            if ($fromDate->lte($pastEnd)) {
+                $rows = RiderActivities::query()
+                    ->whereIn('rider_id', $riderIds)
+                    ->whereDate('date', '>=', $fromDate->toDateString())
+                    ->whereDate('date', '<=', $pastEnd->toDateString())
+                    ->get();
+                foreach ($rows as $row) {
+                    $rid = (string) ((int) $row->rider_id);
+                    $ymd = Carbon::parse($row->date)->toDateString();
+                    if ($ymd >= $dubaiToday) {
+                        continue;
+                    }
+                    $dayStatus = $this->resolveRiderActivityDayStatus($row);
+                    $ontimeRaw = (float) ($row->ontime_orders_percentage ?? 0);
+                    $ontimePct = $ontimeRaw > 0 && $ontimeRaw <= 1
+                        ? round($ontimeRaw * 100, 1)
+                        : round($ontimeRaw, 1);
+                    $activities[$rid][$ymd] = [
+                        'status' => $dayStatus,
+                        'hours' => round((float) ($row->login_hr ?? 0), 1),
+                        'orders' => (int) ($row->delivered_orders ?? 0),
+                        'rejected' => (int) ($row->rejected_orders ?? 0),
+                        'ontime' => $ontimePct.'%',
+                    ];
+                }
+            }
+        }
+
+        return response()->json([
+            'today' => $dubaiToday,
+            'live' => $live,
+            'activities' => $activities,
+        ]);
+    }
+
+    private function resolveRiderActivityDayStatus($activity): string
+    {
+        $orders = (float) ($activity->delivered_orders ?? 0);
+        $hours = (float) ($activity->login_hr ?? 0);
+
+        if ($hours == 0) {
+            return 'off';
+        }
+        if (($orders >= 5 && $hours >= 10) || $orders >= 10) {
+            return 'present';
+        }
+
+        return 'absent';
     }
 
     public function export(Request $request)

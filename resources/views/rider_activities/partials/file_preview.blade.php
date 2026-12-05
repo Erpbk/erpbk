@@ -214,7 +214,7 @@ $isRedesign = $previewLayout === 'redesign';
     name="{{ $fileInputName }}"
     id="{{ $previewPrefix }}-file"
     class="d-none"
-    accept=".csv,.xlsx,.xls"
+    accept=".csv,.xlsx,.xls,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
     @if($fileInputRequired) required @endif>
   <div class="ira-dz" id="{{ $previewPrefix }}-empty">
     <div class="ira-dz-ic"><i class="ti ti-cloud-upload"></i></div>
@@ -332,7 +332,7 @@ $isRedesign = $previewLayout === 'redesign';
       name="{{ $fileInputName }}"
       id="{{ $previewPrefix }}-file"
       class="d-none"
-      accept=".csv,.xlsx,.xls"
+      accept=".csv,.xlsx,.xls,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
       @if($fileInputRequired) required @endif>
     <div id="{{ $previewPrefix }}-empty" class="ais-file-preview-empty">
       Select a File to Preview

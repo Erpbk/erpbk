@@ -19,6 +19,9 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
   private array $missingRecords = [];
   private int $successCount = 0;
   private int $skippedCount = 0;
+  private int $updatedCount = 0;
+  private int $addedCount = 0;
+  private int $removedCount = 0;
   private ?string $importedDateFrom = null;
   private ?string $importedDateTo = null;
   private int $headerRowsToSkip;
@@ -28,6 +31,8 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
   private array $requiredFields;
   /** @var array<string, string> */
   private array $fieldLabels;
+  /** @var array<string, array<int, true>> date => [rider_id => true] */
+  private array $importedRiderIdsByDate = [];
 
   public function __construct(
     private readonly int $customerId = RiderActivityImportMappingService::DEFAULT_CUSTOMER_ID,
@@ -173,10 +178,19 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
         throw ValidationException::withMessages(['file' => $errorMessages]);
       }
 
+      // Full project replace for this upload:
+      // 1) within imported dates, drop riders not in the file
+      // 2) drop other (previous) dates for this project entirely
+      // Does NOT touch rider_shift_changes or roster.
+      $this->removedCount = $this->replaceProjectLiveRows();
+
       DB::commit();
 
       Log::info('Live Activity Import Successful', [
         'success_count' => $this->successCount,
+        'updated_count' => $this->updatedCount,
+        'added_count' => $this->addedCount,
+        'removed_count' => $this->removedCount,
         'skipped_count' => $this->skippedCount,
         'missing_records_count' => count($this->missingRecords),
         'customer_id' => $this->customerId,
@@ -223,6 +237,9 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
     session([
       'activities_import_summary' => [
         'success' => $this->successCount,
+        'updated' => $this->updatedCount,
+        'added' => $this->addedCount,
+        'removed' => $this->removedCount,
         'skipped' => $this->skippedCount,
         'errors'  => $this->importErrors,
         'missing_records' => $this->missingRecords,
@@ -342,10 +359,23 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
     if ($this->isMapped('delivery_rating')) {
       $data['delivery_rating'] = $this->columnValue($row, 'delivery_rating') ?? '-';
     }
+    if ($this->isMapped('first_login_time')) {
+      $data['first_login_at'] = $this->parseTimeValue($this->columnValue($row, 'first_login_time'));
+    }
+    if ($this->isMapped('logout_time')) {
+      $data['logout_at'] = $this->parseTimeValue($this->columnValue($row, 'logout_time'));
+    }
 
+    $existing = liveactivities::query()
+      ->where('rider_id', $rider->id)
+      ->whereDate('date', $date)
+      ->first();
+
+    // Only imported metrics are in $data — manual Keeta columns are never overwritten.
     $result = liveactivities::updateOrCreate(
       [
         'rider_id' => $rider->id,
+        'date' => $date,
       ],
       $data
     );
@@ -353,6 +383,14 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
     if (!$result || !$result->id) {
       throw new \Exception('Failed to save live activity for Rider ID: ' . $riderIdValue . ', Date: ' . $date);
     }
+
+    if ($existing) {
+      $this->updatedCount++;
+    } else {
+      $this->addedCount++;
+    }
+
+    $this->importedRiderIdsByDate[$date][(int) $rider->id] = true;
 
     if ($this->importedDateFrom === null || $date < $this->importedDateFrom) {
       $this->importedDateFrom = $date;
@@ -362,6 +400,100 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
     }
 
     return $result;
+  }
+
+  /**
+   * Replace this project's live data with the uploaded file:
+   * - For each date in the file: delete project riders missing from that date
+   * - Delete all other dates for this project's riders (previous uploads)
+   * Never touches rider_shift_changes or roster.
+   */
+  private function replaceProjectLiveRows(): int
+  {
+    if ($this->importedRiderIdsByDate === []) {
+      return 0;
+    }
+
+    $projectRiderIds = Riders::query()
+      ->where('customer_id', $this->customerId)
+      ->pluck('id')
+      ->map(fn ($id) => (int) $id)
+      ->all();
+
+    if ($projectRiderIds === []) {
+      return 0;
+    }
+
+    $importedDates = array_keys($this->importedRiderIdsByDate);
+    $removed = 0;
+
+    foreach ($this->importedRiderIdsByDate as $date => $keepMap) {
+      $keepIds = array_map('intval', array_keys($keepMap));
+      $query = liveactivities::query()
+        ->whereDate('date', $date)
+        ->whereIn('rider_id', $projectRiderIds);
+
+      if ($keepIds !== []) {
+        $query->whereNotIn('rider_id', $keepIds);
+      }
+
+      $removed += (int) $query->delete();
+    }
+
+    // Remove previous (and any other) dates for this project that are not in the new file.
+    $removed += (int) liveactivities::query()
+      ->whereIn('rider_id', $projectRiderIds)
+      ->whereNotIn('date', $importedDates)
+      ->delete();
+
+    return $removed;
+  }
+
+  /**
+   * Normalize Excel/time cell to H:i:s for TIME column, or null.
+   */
+  private function parseTimeValue(mixed $value): ?string
+  {
+    if ($value === null || $value === '' || $value === 0 || $value === '0') {
+      return null;
+    }
+
+    if (is_numeric($value)) {
+      // Excel serial fraction of a day
+      $seconds = (int) round(((float) $value - floor((float) $value)) * 86400);
+      $seconds = max(0, min(86399, $seconds));
+
+      return sprintf('%02d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds % 3600, 60), $seconds % 60);
+    }
+
+    $raw = trim((string) $value);
+    if ($raw === '' || $this->isDashPlaceholder($raw)) {
+      return null;
+    }
+
+    if (preg_match('/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i', $raw, $m)) {
+      $h = (int) $m[1];
+      $min = (int) $m[2];
+      $sec = isset($m[3]) && $m[3] !== '' ? (int) $m[3] : 0;
+      $ap = isset($m[4]) ? strtoupper($m[4]) : null;
+      if ($ap === 'PM' && $h < 12) {
+        $h += 12;
+      }
+      if ($ap === 'AM' && $h === 12) {
+        $h = 0;
+      }
+      if ($h > 23 || $min > 59) {
+        return null;
+      }
+
+      return sprintf('%02d:%02d:%02d', $h, $min, $sec);
+    }
+
+    try {
+      return \Carbon\Carbon::parse($raw, 'Asia/Dubai')->format('H:i:s');
+    } catch (\Throwable $e) {
+      return null;
+    }
   }
 
   private function isMapped(string $field): bool
@@ -392,8 +524,8 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
 
     $value = is_string($value) ? trim($value) : $value;
 
-    // Dash placeholders in metric/text cells mean zero (except identity fields).
-    if (! in_array($field, ['date', 'rider_id'], true) && $this->isDashPlaceholder($value)) {
+    // Dash placeholders in metric/text cells mean zero (except identity/time fields).
+    if (! in_array($field, ['date', 'rider_id', 'first_login_time', 'logout_time'], true) && $this->isDashPlaceholder($value)) {
       return 0;
     }
 

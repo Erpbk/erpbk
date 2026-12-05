@@ -1,9 +1,11 @@
 @php
 $favoriteIds = collect(auth()->user()->favorite_rider_ids ?? [])->map(fn ($id) => (int) $id)->all();
 $rosterDutyByRider = $rosterDutyByRider ?? [];
-$rosterService = app(\App\Services\Attendance\RiderRosterService::class);
+$rosterShiftsByRider = $rosterShiftsByRider ?? [];
+$manual = $liveManualService ?? app(\App\Services\RiderActivities\LiveManualUpdateService::class);
 $dubaiNow = $dubaiNow ?? now('Asia/Dubai');
-$nowMinutes = ((int) $dubaiNow->format('G')) * 60 + (int) $dubaiNow->format('i');
+$todayYmd = $dubaiNow->toDateString();
+$canEditManual = $canEditManual ?? auth()->user()?->can('riders_live_activities_create');
 @endphp
 <table class="table table-striped dataTable no-footer la-table" id="dataTableBuilder">
    <thead class="text-center">
@@ -13,8 +15,8 @@ $nowMinutes = ((int) $dubaiNow->format('G')) * 60 + (int) $dubaiNow->format('i')
          <th title="Fleet Supr">Fleet Supr</th>
          <th title="Project">Project</th>
          <th title="Status">Status</th>
-         <th title="Today Duty">Today Duty</th>
-         <th title="Attendance">Attendance</th>
+         <th title="Today Duty" style="width:130px;min-width:130px">Today Duty</th>
+         <th title="Attendance" style="width:200px;min-width:200px;max-width:200px">Attendance</th>
       </tr>
    </thead>
    <tbody>
@@ -22,84 +24,42 @@ $nowMinutes = ((int) $dubaiNow->format('G')) * 60 + (int) $dubaiNow->format('i')
       @php
          $rider = $r->rider ?? null;
          $hours = (float) ($r->login_hr ?? 0);
-         $isPresent = $hours > 0;
-         $attendance = $isPresent ? 'Present' : 'Absent';
          $date = \Carbon\Carbon::parse($r->date);
+         $rowYmd = $date->toDateString();
+         $rowIsToday = $rowYmd === $todayYmd;
          $dutyMeta = $rider
             ? ($rosterDutyByRider[(int) $rider->id] ?? ['value' => null, 'has_roster' => false, 'label' => '—'])
             : ['value' => null, 'has_roster' => false, 'label' => '—'];
-         $dutyValue = $dutyMeta['value'] ?? null;
-         $hasRoster = !empty($dutyMeta['has_roster']);
-         $dutyLabel = $dutyMeta['label'] ?? '—';
-         $dutyMinutes = $rosterService->dutyStartMinutes(is_string($dutyValue) ? $dutyValue : null);
-         $isShift = $rosterService->isShift(is_string($dutyValue) ? $dutyValue : null);
-         $isWeekOff = is_string($dutyValue) && strcasecmp($dutyValue, 'Week off') === 0;
-         $isSpecial = is_string($dutyValue) && in_array($dutyValue, ['Accident', 'Suspended', 'Absent', 'Extra work'], true);
-
-         // Today Duty block class
-         if (! $hasRoster) {
-            $dutyClass = 'none';
-            $dutyText = '—';
-         } elseif ($dutyValue === null) {
-            $dutyClass = 'none';
-            $dutyText = 'Not rostered';
-         } elseif ($isWeekOff) {
-            $dutyClass = 'off';
-            $dutyText = 'Week off';
-         } elseif ($isSpecial) {
-            $dutyClass = $dutyValue === 'Extra work' ? 'extra' : 'late';
-            $dutyText = $dutyValue;
-         } elseif ($isShift) {
-            $dutyClass = 'sh';
-            $dutyText = $dutyLabel;
-         } else {
-            $dutyClass = 'off';
-            $dutyText = $dutyLabel;
-         }
-
-         // Attendance cell rules
-         $attClass = 'ok';
-         $attText = '';
-         $attTitle = $attendance;
-         if (! $hasRoster) {
-            $attClass = $isPresent ? 'ok' : 'late';
-            $attText = '';
-            $attTitle = $isPresent ? 'Present (no roster)' : 'Absent (no roster)';
-         } elseif ($isWeekOff) {
-            $attClass = 'off';
-            $attText = 'Week off';
-            $attTitle = 'Week off';
-         } elseif ($isSpecial) {
-            $attClass = $dutyValue === 'Extra work' ? 'extra' : 'late';
-            $attText = $dutyValue;
-            $attTitle = $dutyValue;
-         } elseif ($isShift) {
-            $attText = $dutyLabel;
-            if ($isPresent) {
-               $attClass = 'ok';
-               $attTitle = 'Logged in · ' . $dutyLabel;
-            } elseif ($dutyMinutes !== null && $nowMinutes < $dutyMinutes) {
-               $attClass = 'wait';
-               $attTitle = 'Shift not started yet · ' . $dutyLabel;
-            } else {
-               $attClass = 'late';
-               $attTitle = 'Shift time passed · not logged in · ' . $dutyLabel;
-            }
-         } else {
-            // Rostered project but no shift today
-            $attClass = $isPresent ? 'ok' : 'late';
-            $attText = '';
-            $attTitle = $isPresent ? 'Present' : 'Absent';
-         }
+         $rosterShifts = $rider ? ($rosterShiftsByRider[(int) $rider->id] ?? []) : [];
+         $resolved = $manual->resolve($r, $dutyMeta, $rosterShifts, $dubaiNow, $rowIsToday);
+         $viewable = (bool) $rider;
+         $editable = $canEditManual && $rowIsToday && $rider;
       @endphp
       <tr class="text-center"
          data-delivered="{{ $r->delivered_orders ?? 0 }}"
          data-rejected="{{ $r->rejected_orders ?? 0 }}"
          data-hours="{{ $hours }}"
          data-ontime="{{ $r->ontime_orders_percentage ?? 0 }}"
-         data-valid="{{ $isPresent ? 1 : 0 }}"
+         data-valid="{{ $hours > 0 ? 1 : 0 }}"
          data-invalid="0"
-         data-off="{{ $isPresent ? 0 : 1 }}">
+         data-off="{{ $hours > 0 ? 0 : 1 }}"
+         data-rider-db-id="{{ $rider->id ?? $r->rider_id ?? '' }}"
+         data-row-date="{{ $rowYmd }}"
+         data-lmu-online="{{ $resolved['live_status'] === 'online' ? '1' : '0' }}"
+         data-lmu-online-min="{{ $resolved['online_minutes'] }}"
+         data-lmu-online-saved="{{ $resolved['online_saved_at'] ?? '' }}"
+         data-lmu-sched="{{ $resolved['scheduled_hours'] }}"
+         data-lmu-status="{{ $resolved['status'] }}"
+         data-has-manual="{{ !empty($resolved['has_manual']) ? '1' : '0' }}"
+         data-lmu-editable="{{ $editable ? '1' : '0' }}">
+         @if($viewable)
+         <script type="application/json" class="lmu-row-payload">{!! json_encode([
+            'rider_id' => (int) $rider->id,
+            'name' => $rider->name,
+            'date' => $rowYmd,
+            'resolved' => $resolved,
+         ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS) !!}</script>
+         @endif
          <td class="ra-date">
             <span>{{ $date->format('d M Y') }}</span>
             <small>{{ $date->format('l') }}</small>
@@ -180,21 +140,15 @@ $nowMinutes = ((int) $dubaiNow->format('G')) * 60 + (int) $dubaiNow->format('i')
                @endif
             </div>
          </td>
-         <td>
-            @if($dutyClass === 'none')
-              <span class="la-none">{{ $dutyText }}</span>
-            @else
-              <span class="la-blk {{ $dutyClass }}">{{ $dutyText }}</span>
-            @endif
+         <td class="lax-duty{{ $editable ? ' lmu-open' : '' }}"
+             @if($editable) data-lmu-open="1" @endif
+             @if($viewable) data-lmu-hover="1" data-lmu-editable="{{ $editable ? '1' : '0' }}" @endif>
+            {!! $manual->dutyHtml($resolved) !!}
          </td>
-         <td>
-            <span
-              class="la-blk la-att {{ $attClass }}"
-              title="{{ $attTitle }}"
-              data-present="{{ $isPresent ? '1' : '0' }}"
-              data-duty-min="{{ $dutyMinutes ?? '' }}"
-              data-duty-label="{{ $attText }}"
-              data-mode="{{ $isShift && $hasRoster && ! $isPresent ? 'shift' : 'static' }}">@if($attText !== ''){{ $attText }}@else&nbsp;@endif</span>
+         <td class="lax-att-cell{{ $viewable ? ' lmu-open' : '' }}"
+             @if($viewable) data-lmu-open="1" data-lmu-hover="1" data-lmu-editable="{{ $editable ? '1' : '0' }}" @endif
+             style="width:200px;min-width:200px;max-width:200px">
+            {!! $manual->cardHtml($resolved) !!}
          </td>
       </tr>
       @endforeach

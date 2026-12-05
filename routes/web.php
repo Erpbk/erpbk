@@ -832,6 +832,11 @@ Route::prefix('app/{company_slug}')->middleware(['web', 'tenant', 'company.route
     Route::any('rider/live-activities-import', [RiderActivitiesController::class, 'liveimportactivities'])->name('rider.live_activities_import');
     Route::any('rider/live-activities-import/page', [RiderActivitiesController::class, 'liveImportPage'])->name('rider.live_activities_import_page');
     Route::get('rider/live-activities-import/errors', [RiderActivitiesController::class, 'liveimportErrors'])->name('rider.live_activities_import_errors');
+    Route::post('rider/live-activities/shift-change', [RiderActivitiesController::class, 'saveLiveShiftChange'])->name('rider.live_activities_shift_change');
+    Route::delete('rider/live-activities/shift-change/{rider}/{date}', [RiderActivitiesController::class, 'resetLiveShiftChange'])->name('rider.live_activities_shift_change_reset');
+    Route::get('rider/live-activities/{rider}/today', [RiderActivitiesController::class, 'liveManualToday'])->name('rider.live_activities_manual_today');
+    Route::post('rider/live-activities/{rider}/manual', [RiderActivitiesController::class, 'saveLiveManual'])->name('rider.live_activities_manual_save');
+    Route::delete('rider/live-activities/{rider}/manual', [RiderActivitiesController::class, 'resetLiveManual'])->name('rider.live_activities_manual_reset');
     /* Rider section end here */
 
     Route::resource('supplier_invoices', SupplierInvoicesController::class);

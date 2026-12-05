@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\Customers;
 use App\Models\NotificationRule;
 use App\Models\Roster;
+use App\Models\RosterShift;
 use App\Models\Riders;
 use App\Models\WhatsAppTemplate;
 use App\Services\Attendance\RiderRosterService;
@@ -15,9 +16,11 @@ use App\Services\Notifications\Types\Contracts\ScheduledEvaluator;
 use App\Services\Notifications\WhatsAppOutbound;
 use App\Services\WhatsApp\WhatsAppTemplateBindingService;
 use App\Services\WhatsApp\WhatsAppTemplateInjector;
+use App\Support\AppTimezone;
 use App\Support\PhoneNumber;
 use App\Support\WhatsApp\WhatsAppSendContext;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
 class UpcomingDutyEvaluator implements ScheduledEvaluator
@@ -214,19 +217,21 @@ class UpcomingDutyEvaluator implements ScheduledEvaluator
             $connectionId = null;
         }
 
-        $tz = (string) config('app.timezone', 'UTC');
-        $now = Carbon::now($tz);
-        $windowEnd = $now->copy()->addHours($hoursBefore);
-        $fromDate = $now->toDateString();
-        $toDate = $windowEnd->toDateString();
+        // Report metadata uses HO tz; per-row matching uses project-branch tz.
+        $hoTz = AppTimezone::forCompany($companyId);
+        $hoNow = AppTimezone::now($hoTz);
+        // Padded calendar window so midnight-skewed branches still enter the query.
+        $padDays = max(1, (int) ceil($hoursBefore / 24) + 1);
+        $fromDate = $hoNow->copy()->subDays($padDays)->toDateString();
+        $toDate = $hoNow->copy()->addDays($padDays)->toDateString();
 
         $base = [
-            'timezone' => $tz,
-            'now' => $now->toDateTimeString(),
+            'timezone' => $hoTz,
+            'now' => $hoNow->toDateTimeString(),
             'hours_before' => $hoursBefore,
             'from_date' => $fromDate,
             'to_date' => $toDate,
-            'window_end' => $windowEnd->toDateTimeString(),
+            'window_end' => $hoNow->copy()->addHours($hoursBefore)->toDateTimeString(),
             'send_whatsapp' => $sendWhatsApp,
             'send_email' => $sendEmail,
             'whatsapp_connection_id' => $connectionId,
@@ -255,6 +260,7 @@ class UpcomingDutyEvaluator implements ScheduledEvaluator
                 $q->select([
                     'id',
                     'company_id',
+                    'branch_id',
                     'name',
                     'rider_id',
                     'status',
@@ -266,7 +272,22 @@ class UpcomingDutyEvaluator implements ScheduledEvaluator
                     'email',
                 ]);
             }]);
-        $query = $this->roster->scopeTimedShifts($query);
+
+        // Timed roster.value OR any roster_shifts in window (value may be stale).
+        $query->where(function ($q) use ($fromDate, $toDate, $companyId) {
+            $this->roster->scopeTimedShifts($q);
+            $q->orWhereExists(function ($sub) use ($fromDate, $toDate, $companyId) {
+                $sub->selectRaw('1')
+                    ->from('roster_shifts')
+                    ->whereColumn('roster_shifts.rider_id', 'roster.rider_id')
+                    ->whereColumn('roster_shifts.project_id', 'roster.project_id')
+                    ->whereColumn('roster_shifts.roster_date', 'roster.date')
+                    ->where('roster_shifts.company_id', $companyId)
+                    ->whereDate('roster_shifts.roster_date', '>=', $fromDate)
+                    ->whereDate('roster_shifts.roster_date', '<=', $toDate)
+                    ->whereRaw("LOWER(roster_shifts.status) = 'confirmed'");
+            });
+        });
 
         if ($projectIds !== []) {
             $query->whereIn('project_id', $projectIds);
@@ -280,11 +301,15 @@ class UpcomingDutyEvaluator implements ScheduledEvaluator
             return $base;
         }
 
-        $projectNames = Customers::query()
-            ->whereIn('id', $rows->pluck('project_id')->unique()->filter()->all())
-            ->pluck('name', 'id');
+        $projectIdsInRows = $rows->pluck('project_id')->unique()->filter()->map(fn ($id) => (int) $id)->all();
+        $projects = Customers::query()
+            ->whereIn('id', $projectIdsInRows)
+            ->get(['id', 'name', 'branch_id', 'company_id'])
+            ->keyBy('id');
 
-        /** @var array<int, array{roster: Roster, duty: Carbon}> $firstByRider */
+        $shiftsByKey = $this->loadConfirmedShifts($companyId, $rows, $fromDate, $toDate);
+
+        /** @var array<int, array{roster: Roster, duty: Carbon, tz: string}> $firstByRider */
         $firstByRider = [];
         foreach ($rows as $row) {
             $rider = $row->rider;
@@ -295,11 +320,18 @@ class UpcomingDutyEvaluator implements ScheduledEvaluator
                 continue;
             }
 
+            $projectId = (int) $row->project_id;
+            $riderBranchId = $rider->branch_id !== null && $rider->branch_id !== ''
+                ? (int) $rider->branch_id
+                : null;
+            $tz = AppTimezone::forProject($projectId, $companyId, $riderBranchId);
+
             $rosterDate = $row->date instanceof Carbon
                 ? $row->date->toDateString()
                 : (string) $row->date;
-            $duty = $this->parseDutyDateTime($rosterDate, (string) $row->value, $tz);
-            // Ignore past cells from "today" so tomorrow's early open hours can win.
+            $duty = $this->resolveDutyStart($rosterDate, $row, $shiftsByKey, $tz);
+            $now = AppTimezone::now($tz);
+            // Ignore past cells so tomorrow's early open hours can win.
             if ($duty === null || $duty->lte($now)) {
                 continue;
             }
@@ -309,6 +341,7 @@ class UpcomingDutyEvaluator implements ScheduledEvaluator
                 $firstByRider[$riderId] = [
                     'roster' => $row,
                     'duty' => $duty,
+                    'tz' => $tz,
                 ];
             }
         }
@@ -321,6 +354,8 @@ class UpcomingDutyEvaluator implements ScheduledEvaluator
             /** @var Roster $rosterRow */
             $rosterRow = $match['roster'];
             $duty = $match['duty'];
+            $tz = $match['tz'];
+            $now = AppTimezone::now($tz);
             $seconds = $duty->getTimestamp() - $now->getTimestamp();
             if ($seconds <= 0) {
                 continue;
@@ -338,7 +373,7 @@ class UpcomingDutyEvaluator implements ScheduledEvaluator
             }
 
             $projectId = (int) $rosterRow->project_id;
-            $projectName = (string) ($projectNames[$projectId] ?? '');
+            $projectName = (string) ($projects->get($projectId)?->name ?? '');
             $dutyDate = $duty->format('d M Y');
             $dutyTime = $duty->format('g:i A');
 
@@ -404,7 +439,7 @@ class UpcomingDutyEvaluator implements ScheduledEvaluator
                 'dedupe' => implode('|', [
                     'riders.upcoming_duty',
                     (string) $riderId,
-                    $duty->toDateString(),
+                    $duty->format('Y-m-d H:i'),
                     (string) $projectId,
                 ]),
             ];
@@ -413,6 +448,67 @@ class UpcomingDutyEvaluator implements ScheduledEvaluator
         $base['matches'] = $matches;
 
         return $base;
+    }
+
+    /**
+     * @param  Collection<int, Roster>  $rows
+     * @return Collection<string, Collection<int, RosterShift>>
+     */
+    private function loadConfirmedShifts(int $companyId, Collection $rows, string $fromDate, string $toDate): Collection
+    {
+        $riderIds = $rows->pluck('rider_id')->unique()->filter()->all();
+        if ($riderIds === []) {
+            return collect();
+        }
+
+        return RosterShift::query()
+            ->where('company_id', $companyId)
+            ->whereIn('rider_id', $riderIds)
+            ->whereDate('roster_date', '>=', $fromDate)
+            ->whereDate('roster_date', '<=', $toDate)
+            ->whereRaw("LOWER(status) = 'confirmed'")
+            ->whereNotNull('start_time')
+            ->orderBy('start_time')
+            ->get()
+            ->groupBy(function (RosterShift $shift) {
+                $date = $shift->roster_date instanceof Carbon
+                    ? $shift->roster_date->toDateString()
+                    : (string) $shift->roster_date;
+
+                return (int) $shift->rider_id.'|'.(int) $shift->project_id.'|'.$date;
+            });
+    }
+
+    /**
+     * Prefer earliest confirmed roster_shifts.start_time; fallback to roster.value.
+     *
+     * @param  Collection<string, Collection<int, RosterShift>>  $shiftsByKey
+     */
+    private function resolveDutyStart(string $rosterDate, Roster $row, Collection $shiftsByKey, string $tz): ?Carbon
+    {
+        $key = (int) $row->rider_id.'|'.(int) $row->project_id.'|'.$rosterDate;
+        $shifts = $shiftsByKey->get($key);
+        if ($shifts instanceof Collection && $shifts->isNotEmpty()) {
+            $earliest = null;
+            foreach ($shifts as $shift) {
+                $start = trim((string) ($shift->start_time ?? ''));
+                if ($start === '') {
+                    continue;
+                }
+                $duty = AppTimezone::parseLocalDateTime($rosterDate, $start, $tz);
+                if ($duty === null) {
+                    continue;
+                }
+                if ($earliest === null || $duty->lt($earliest)) {
+                    $earliest = $duty;
+                }
+            }
+            if ($earliest !== null) {
+                return $earliest;
+            }
+        }
+
+        return $this->parseDutyDateTime($rosterDate, (string) $row->value, $tz);
     }
 
     /**
@@ -462,10 +558,6 @@ class UpcomingDutyEvaluator implements ScheduledEvaluator
             return null;
         }
 
-        try {
-            return Carbon::parse($dateYmd.' '.$shiftLabel, $tz);
-        } catch (\Throwable $e) {
-            return null;
-        }
+        return AppTimezone::parseLocalDateTime($dateYmd, $shiftLabel, $tz);
     }
 }

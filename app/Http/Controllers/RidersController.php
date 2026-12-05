@@ -288,8 +288,8 @@ class RidersController extends AppBaseController
 
   private function buildRidersIndexQuery(Request $request, array $favoriteIds = [])
   {
-    $currentMonthStart = Carbon::now()->startOfMonth()->toDateString();
-    $currentMonthEnd = Carbon::now()->endOfMonth()->toDateString();
+    $currentMonthStart = \App\Support\AppTimezone::nowForCompany()->startOfMonth()->toDateString();
+    $currentMonthEnd = \App\Support\AppTimezone::nowForCompany()->endOfMonth()->toDateString();
 
     $indexSelect = array_merge(
       [
@@ -3255,7 +3255,9 @@ class RidersController extends AppBaseController
       }
 
       $returnDate = $request->input('return_date');
-      $returnDate = $returnDate ? Carbon::parse($returnDate)->toDateString() : Carbon::now()->toDateString();
+      $returnDate = $returnDate
+        ? Carbon::parse($returnDate)->toDateString()
+        : \App\Support\AppTimezone::nowForPerson($rider)->toDateString();
       $notes = $request->input('notes');
       $riderBeforeReturn = RiderHistoryLogger::riderSnapshot($rider);
       $previousBikeWarehouse = (string) ($bike->warehouse ?? '');

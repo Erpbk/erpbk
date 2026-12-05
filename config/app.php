@@ -70,7 +70,8 @@ return [
     |
     */
 
-  'timezone' => 'Asia/Dubai',
+  // Absolute timestamps (created_at, etc.). Company/branch wall clocks use AppTimezone.
+  'timezone' => 'UTC',
 
   /*
     |--------------------------------------------------------------------------

@@ -169,8 +169,8 @@ class BanksController extends AppBaseController
     $fundsOut = (float) Transactions::whereIn('account_id', $accountIds)->sum('credit');
     $netBalance = $fundsIn - $fundsOut;
 
-    $monthStart = Carbon::now()->startOfMonth()->toDateString();
-    $monthEnd = Carbon::now()->endOfMonth()->toDateString();
+    $monthStart = \App\Support\AppTimezone::nowForCompany()->startOfMonth()->toDateString();
+    $monthEnd = \App\Support\AppTimezone::nowForCompany()->endOfMonth()->toDateString();
     $receiptsMtd = (int) Receipt::query()
       ->whereBetween('date_of_receipt', [$monthStart, $monthEnd])
       ->count();

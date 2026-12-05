@@ -874,14 +874,15 @@
     tip.addEventListener('mouseleave', hide);
   })();
 
-  // Projects strip + Dubai clock (shared Live / Rider Activities chrome)
+  // Projects strip + ops clock (shared Live / Rider Activities chrome)
   (function () {
     var clockEl = document.getElementById('laDubaiClock');
     var pad = function (n) { return String(n).padStart(2, '0'); };
+    var opsTz = @json(($dubaiNow ?? null)?->timezoneName ?? \App\Support\AppTimezone::forCompany((int) (\App\Support\CompanyContext::id() ?? 0) ?: null));
     var dubaiParts = function () {
       try {
         var parts = new Intl.DateTimeFormat('en-US', {
-          timeZone: 'Asia/Dubai', hour: 'numeric', minute: '2-digit', hour12: true
+          timeZone: opsTz, hour: 'numeric', minute: '2-digit', hour12: true
         }).formatToParts(new Date());
         var get = function (t) {
           var hit = parts.find(function (p) { return p.type === t; });

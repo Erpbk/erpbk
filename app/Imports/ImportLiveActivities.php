@@ -490,7 +490,9 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
     }
 
     try {
-      return \Carbon\Carbon::parse($raw, 'Asia/Dubai')->format('H:i:s');
+      return \Carbon\Carbon::parse($raw, \App\Support\AppTimezone::forCompany(
+          (int) (\App\Support\CompanyContext::id() ?? 0) ?: null
+      ))->format('H:i:s');
     } catch (\Throwable $e) {
       return null;
     }

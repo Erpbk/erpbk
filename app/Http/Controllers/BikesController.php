@@ -20,6 +20,7 @@ use App\Services\BikeConditionAttachmentService;
 use App\Services\BikeHistoryLogger;
 use App\Services\Rider\RiderEmploymentStatusService;
 use App\Services\RiderHistoryLogger;
+use App\Support\AppTimezone;
 use App\Support\CompanyModuleVisibility;
 use App\Support\PublicStorageDisk;
 use App\Support\CompanyQuery;
@@ -947,7 +948,9 @@ class BikesController extends AppBaseController
                 } else {
                     $message .= "*Return Date:* {$returnDateFormatted}\n";
                 }
-                $message .= '*Time:* ' . now()->setTimezone('Asia/Dubai')->format('h:i a') . "\n";
+                $message .= '*Time:* ' . AppTimezone::nowForSubject(
+                    RiderHistoryLogger::resolveBranchId($rider instanceof Riders ? $rider : null, $bike)
+                )->format('h:i a') . "\n";
                 if ($rider) {
                     $message .= "*Project:* {$bike->customer->name}\n";
                 }
@@ -1329,7 +1332,9 @@ class BikesController extends AppBaseController
                 }
 
                 $historyMessage .= '*Assign Date:* ' . Carbon::parse($request->note_date)->format('d-m-Y') . "\n";
-                $historyMessage .= '*Time:* ' . now()->setTimezone('Asia/Dubai')->format('h:i a') . "\n";
+                $historyMessage .= '*Time:* ' . AppTimezone::nowForSubject(
+                    RiderHistoryLogger::resolveBranchId($rider instanceof Riders ? $rider : null, $bike)
+                )->format('h:i a') . "\n";
                 if ($assignType == 'rider') {
                     $project = CompanyQuery::table('customers')->where('id', $customer_id)->first();
                     $historyMessage .= "*Project:* {$project->name}\n";
@@ -1534,7 +1539,9 @@ class BikesController extends AppBaseController
             $historyNotes .= "*Bike Plate:* {$bike->plate}\n";
             $historyNotes .= '*Returned To:* ' . ($leasingCompany?->name ?? 'N/A') . "\n";
             $historyNotes .= "*Return Date:* {$returnDateFormatted}\n";
-            $historyNotes .= '*Time:* ' . now()->setTimezone('Asia/Dubai')->format('h:i a') . "\n";
+            $historyNotes .= '*Time:* ' . AppTimezone::nowForSubject(
+                RiderHistoryLogger::resolveBranchId(null, $bike)
+            )->format('h:i a') . "\n";
             if ($note !== null) {
                 $historyNotes .= "*Note:* {$note}\n";
             }
@@ -1623,7 +1630,10 @@ class BikesController extends AppBaseController
             $returnMessage .= "*ID:* {$rider->rider_id}\n";
             $returnMessage .= "*Name:* {$rider->name}\n";
             $returnMessage .= "*Return Date:* {$changeDateFormatted}\n";
-            $returnMessage .= '*Time:* ' . now()->setTimezone('Asia/Dubai')->format('h:i a') . "\n";
+            $opsTime = AppTimezone::nowForSubject(
+                RiderHistoryLogger::resolveBranchId($rider, $bike)
+            )->format('h:i a');
+            $returnMessage .= '*Time:* ' . $opsTime . "\n";
             $returnMessage .= '*Project:* ' . ($oldProject->name ?? '—') . "\n";
             $returnMessage .= "*Emirates:* {$bike->emirates}\n";
             $returnMessage .= "*Reason:* Project change\n";
@@ -1634,7 +1644,7 @@ class BikesController extends AppBaseController
             $assignMessage .= "*ID:* {$rider->rider_id}\n";
             $assignMessage .= "*Name:* {$rider->name}\n";
             $assignMessage .= "*Assign Date:* {$changeDateFormatted}\n";
-            $assignMessage .= '*Time:* ' . now()->setTimezone('Asia/Dubai')->format('h:i a') . "\n";
+            $assignMessage .= '*Time:* ' . $opsTime . "\n";
             $assignMessage .= '*Project:* ' . ($newProject->name ?? '—') . "\n";
             $assignMessage .= "*Emirates:* {$bike->emirates}\n";
             $assignMessage .= "*Reason:* Project change\n";
@@ -1698,7 +1708,9 @@ class BikesController extends AppBaseController
 
         $projects = Customers::orderBy('name')->pluck('name', 'id')->prepend('Select', '');
         $currentProjectId = (string) ($bike->customer_id ?? '');
-        $defaultChangeDate = now()->setTimezone('Asia/Dubai')->toDateString();
+        $defaultChangeDate = AppTimezone::nowForSubject(
+            RiderHistoryLogger::resolveBranchId($bike->rider, $bike)
+        )->toDateString();
 
         return view('bikes.change_project_modal', compact('bike', 'id', 'projects', 'currentProjectId', 'defaultChangeDate'));
     }

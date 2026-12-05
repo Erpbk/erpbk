@@ -47,7 +47,7 @@ class ReportController extends Controller
     $normalizeMonth = static function ($value) {
       $value = trim((string) $value);
       if ($value === '') {
-        return Carbon::now()->startOfMonth()->format('Y-m-01');
+        return \App\Support\AppTimezone::nowForCompany()->startOfMonth()->format('Y-m-01');
       }
       if (preg_match('/^\d{4}-\d{2}-01$/', $value)) {
         return $value;
@@ -808,7 +808,7 @@ class ReportController extends Controller
     $normalizeMonth = static function ($value) {
       $value = trim((string) $value);
       if ($value === '') {
-        return Carbon::now()->startOfMonth()->format('Y-m-01');
+        return \App\Support\AppTimezone::nowForCompany()->startOfMonth()->format('Y-m-01');
       }
       if (preg_match('/^\d{4}-\d{2}-01$/', $value)) {
         return $value;

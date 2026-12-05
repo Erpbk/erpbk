@@ -144,7 +144,7 @@ class AccountsReportController extends Controller
 
         $month = trim((string) $request->input('month'));
         if ($month === '' || ! preg_match('/^\d{4}-\d{2}$/', $month)) {
-            $month = Carbon::now()->format('Y-m');
+            $month = \App\Support\AppTimezone::nowForCompany()->format('Y-m');
         }
 
         return [

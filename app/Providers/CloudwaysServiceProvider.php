@@ -25,9 +25,6 @@ class CloudwaysServiceProvider extends ServiceProvider
 
         // Configure cache settings
         $this->configureCacheForCloudways();
-
-        // Set proper timezone
-        $this->configureTimezone();
     }
 
     /**
@@ -60,15 +57,4 @@ class CloudwaysServiceProvider extends ServiceProvider
         }
     }
 
-    /**
-     * Configure timezone for Cloudways server
-     */
-    protected function configureTimezone()
-    {
-        $timezone = config('cloudways.server_timezone', 'UTC');
-        if ($timezone) {
-            Config::set('app.timezone', $timezone);
-            date_default_timezone_set($timezone);
-        }
-    }
 }

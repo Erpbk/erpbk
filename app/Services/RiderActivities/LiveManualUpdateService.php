@@ -5,6 +5,7 @@ namespace App\Services\RiderActivities;
 use App\Models\Riders;
 use App\Models\liveactivities;
 use App\Services\Attendance\RiderRosterService;
+use App\Support\AppTimezone;
 use Carbon\Carbon;
 use Illuminate\Validation\ValidationException;
 
@@ -51,9 +52,13 @@ class LiveManualUpdateService
      * @param  list<int>  $riderIds
      * @return array<int, list<array{start:string,end:string,zone:?string,hours:float,end_next_day:bool}>>
      */
-    public function rosterShiftsForRiders(array $riderIds, array $riderProjectMap, Carbon $date): array
+    /**
+     * @param  array<int, int|null>  $riderProjectMap
+     * @return array<int, list<array{start:string,end:string,zone:?string,hours:float,end_next_day:bool}>>
+     */
+    public function rosterShiftsForRiders(array $riderIds, array $riderProjectMap, ?Carbon $date = null, ?int $companyId = null): array
     {
-        $ymd = $date->toDateString();
+        $fixedDate = $date?->copy()->startOfDay();
         $byProject = [];
         foreach ($riderIds as $rid) {
             $pid = (int) ($riderProjectMap[(int) $rid] ?? 0);
@@ -68,7 +73,15 @@ class LiveManualUpdateService
         }
 
         foreach ($byProject as $projectId => $ids) {
-            $map = $this->rosterService->shiftsMap((int) $projectId, array_values(array_unique($ids)), $date->copy()->startOfDay(), $date->copy()->startOfDay());
+            $projectDate = $fixedDate
+                ?? AppTimezone::now(AppTimezone::forProject((int) $projectId, $companyId))->copy()->startOfDay();
+            $ymd = $projectDate->toDateString();
+            $map = $this->rosterService->shiftsMap(
+                (int) $projectId,
+                array_values(array_unique($ids)),
+                $projectDate,
+                $projectDate
+            );
             foreach ($ids as $rid) {
                 $raw = $map[$rid][$ymd]['shifts'] ?? [];
                 $out[$rid] = array_map(function (array $s) {
@@ -103,9 +116,11 @@ class LiveManualUpdateService
         ?array $dutyMeta,
         array $rosterShifts,
         ?Carbon $now = null,
-        bool $rowIsToday = true
+        bool $rowIsToday = true,
+        ?string $tz = null
     ): array {
-        $now = $now ?? Carbon::now('Asia/Dubai');
+        $tz = AppTimezone::normalize($tz ?? ($now?->getTimezone()->getName()) ?? AppTimezone::FALLBACK);
+        $now = $now ?? AppTimezone::now($tz);
         $rosterLabel = (string) ($dutyMeta['label'] ?? '—');
         $rosterValue = is_string($dutyMeta['value'] ?? null) ? trim((string) $dutyMeta['value']) : null;
         if ($rosterValue === '') {
@@ -153,7 +168,7 @@ class LiveManualUpdateService
         $note = $row?->note;
 
         $loginAt = $row?->login_at;
-        $loginDisplay = $loginAt ? Carbon::parse($loginAt)->timezone('Asia/Dubai')->format('g:i A') : null;
+        $loginDisplay = $loginAt ? Carbon::parse($loginAt)->timezone($tz)->format('g:i A') : null;
 
         [$status, $tag, $cardClass, $countsPresent, $countsAbsent] = $this->resolveStatus(
             $row,
@@ -213,6 +228,7 @@ class LiveManualUpdateService
             'imported_hours' => $importedHours,
             'imported_orders' => $importedOrders,
             'duty' => $duty,
+            'timezone' => $tz,
             'show_line2' => ! in_array($status, ['upcoming'], true)
                 && ! ($status === 'absent' && $onlineMinutes <= 0),
         ];
@@ -260,7 +276,8 @@ class LiveManualUpdateService
      */
     public function save(Riders $rider, string $date, array $payload, ?int $userId = null): liveactivities
     {
-        $today = Carbon::now('Asia/Dubai')->toDateString();
+        $tz = AppTimezone::forRiderDuty($rider);
+        $today = AppTimezone::now($tz)->toDateString();
         if ($date !== $today) {
             throw ValidationException::withMessages(['date' => 'Manual updates are only allowed for today.']);
         }
@@ -313,7 +330,7 @@ class LiveManualUpdateService
             );
         }
 
-        $now = Carbon::now('Asia/Dubai');
+        $now = AppTimezone::now($tz);
         $loginAt = $this->calculateLoginAt($liveStatus, $onlineMinutes, $wentOffline, $now);
 
         $alerts = is_array($payload['alerts'] ?? null)
@@ -377,9 +394,9 @@ class LiveManualUpdateService
         return $row->fresh();
     }
 
-    public function liveOnlineMinutes(?liveactivities $row, ?Carbon $now = null): int
+    public function liveOnlineMinutes(?liveactivities $row, ?Carbon $now = null, ?string $tz = null): int
     {
-        $now = $now ?? Carbon::now('Asia/Dubai');
+        $now = $now ?? AppTimezone::now($tz);
         if (! $row) {
             return 0;
         }

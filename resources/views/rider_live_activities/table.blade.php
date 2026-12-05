@@ -3,7 +3,7 @@ $favoriteIds = collect(auth()->user()->favorite_rider_ids ?? [])->map(fn ($id) =
 $rosterDutyByRider = $rosterDutyByRider ?? [];
 $rosterShiftsByRider = $rosterShiftsByRider ?? [];
 $manual = $liveManualService ?? app(\App\Services\RiderActivities\LiveManualUpdateService::class);
-$dubaiNow = $dubaiNow ?? now('Asia/Dubai');
+$dubaiNow = $dubaiNow ?? \App\Support\AppTimezone::now(\App\Support\AppTimezone::forCompany((int) (\App\Support\CompanyContext::id() ?? 0) ?: null));
 $todayYmd = $dubaiNow->toDateString();
 $canEditManual = $canEditManual ?? auth()->user()?->can('riders_live_activities_create');
 @endphp
@@ -26,12 +26,16 @@ $canEditManual = $canEditManual ?? auth()->user()?->can('riders_live_activities_
          $hours = (float) ($r->login_hr ?? 0);
          $date = \Carbon\Carbon::parse($r->date);
          $rowYmd = $date->toDateString();
-         $rowIsToday = $rowYmd === $todayYmd;
+         $rowTz = $rider
+            ? \App\Support\AppTimezone::forRiderDuty($rider)
+            : \App\Support\AppTimezone::FALLBACK;
+         $rowNow = \App\Support\AppTimezone::now($rowTz);
+         $rowIsToday = $rowYmd === $rowNow->toDateString() || $rowYmd === $todayYmd;
          $dutyMeta = $rider
             ? ($rosterDutyByRider[(int) $rider->id] ?? ['value' => null, 'has_roster' => false, 'label' => '—'])
             : ['value' => null, 'has_roster' => false, 'label' => '—'];
          $rosterShifts = $rider ? ($rosterShiftsByRider[(int) $rider->id] ?? []) : [];
-         $resolved = $manual->resolve($r, $dutyMeta, $rosterShifts, $dubaiNow, $rowIsToday);
+         $resolved = $manual->resolve($r, $dutyMeta, $rosterShifts, $rowNow, $rowIsToday, $rowTz);
          $viewable = (bool) $rider;
          $editable = $canEditManual && $rowIsToday && $rider;
       @endphp

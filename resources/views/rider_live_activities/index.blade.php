@@ -311,7 +311,7 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
 
     @include('rider_live_activities.partials.live_strip', [
       'projects' => $projects ?? collect(),
-      'dubaiNow' => $dubaiNow ?? now('Asia/Dubai'),
+      'dubaiNow' => $dubaiNow ?? \App\Support\AppTimezone::now(\App\Support\AppTimezone::forCompany((int) (\App\Support\CompanyContext::id() ?? 0) ?: null)),
       'liveImportPageUrl' => $liveImportPageUrl ?? route('rider.live_activities_import_page'),
     ])
 
@@ -323,7 +323,7 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
         'rosterShiftsByRider' => $rosterShiftsByRider ?? [],
         'liveManualService' => $liveManualService ?? null,
         'canEditManual' => $canEditManual ?? false,
-        'dubaiNow' => $dubaiNow ?? now('Asia/Dubai'),
+        'dubaiNow' => $dubaiNow ?? \App\Support\AppTimezone::now(\App\Support\AppTimezone::forCompany((int) (\App\Support\CompanyContext::id() ?? 0) ?: null)),
       ])
     </div>
   </div>
@@ -361,6 +361,7 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
     todayUrl: @json($lmuTodayUrl),
     saveUrl: @json($lmuSaveUrl),
     resetUrl: @json($lmuResetUrl),
+    timezone: @json(($dubaiNow ?? null)?->timezoneName ?? \App\Support\AppTimezone::forCompany((int) (\App\Support\CompanyContext::id() ?? 0) ?: null)),
   };
 </script>
 <script src="{{ asset('js/live-activities-manual.js') }}?v={{ @filemtime(public_path('js/live-activities-manual.js')) ?: time() }}"></script>

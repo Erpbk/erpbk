@@ -3,7 +3,7 @@
   $selectedCustomerId = request('customer_id');
   $selectedProject = $projects->firstWhere('id', (int) $selectedCustomerId);
   $selectedProjectName = $selectedProject->name ?? 'Projects';
-  $dubaiNow = $dubaiNow ?? now('Asia/Dubai');
+  $dubaiNow = $dubaiNow ?? \App\Support\AppTimezone::now(\App\Support\AppTimezone::forCompany((int) (\App\Support\CompanyContext::id() ?? 0) ?: null));
   $listRoute = $listRoute ?? 'rider.liveactivities';
   $listRouteParams = $listRouteParams ?? [];
   $importPageUrl = $importPageUrl ?? route('rider.live_activities_import_page');

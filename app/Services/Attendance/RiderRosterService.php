@@ -8,6 +8,7 @@ use App\Models\RosterFavourite;
 use App\Models\RosterRiderSetting;
 use App\Models\RosterShift;
 use App\Models\Riders;
+use App\Support\AppTimezone;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -906,14 +907,14 @@ class RiderRosterService
 
     /**
      * Today's roster value per rider for Live Activities duty/attendance cells.
+     * When $today is null, each project's "today" uses that project's branch location tz.
      *
      * @param  array<int, int|null>  $riderProjectMap  rider_id => project_id
      * @return array<int, array{value: ?string, has_roster: bool, label: string}>
      */
-    public function todayDutyByRider(array $riderProjectMap, ?Carbon $today = null): array
+    public function todayDutyByRider(array $riderProjectMap, ?Carbon $today = null, ?int $companyId = null): array
     {
-        $today = ($today ?? Carbon::now('Asia/Dubai'))->copy()->startOfDay();
-        $ymd = $today->format('Y-m-d');
+        $fixedToday = $today?->copy()->startOfDay();
         $out = [];
 
         $byProject = [];
@@ -936,6 +937,10 @@ class RiderRosterService
 
         foreach ($byProject as $projectId => $riderIds) {
             $riderIds = array_values(array_unique(array_map('intval', $riderIds)));
+            $projectToday = $fixedToday
+                ?? AppTimezone::now(AppTimezone::forProject((int) $projectId, $companyId))->copy()->startOfDay();
+            $ymd = $projectToday->format('Y-m-d');
+
             $hasRoster = $this->projectHasRoster((int) $projectId);
             if (! $hasRoster) {
                 foreach ($riderIds as $riderId) {
@@ -948,7 +953,7 @@ class RiderRosterService
                 continue;
             }
 
-            $cells = $this->cellsMap((int) $projectId, $riderIds, $today, $today);
+            $cells = $this->cellsMap((int) $projectId, $riderIds, $projectToday, $projectToday);
             foreach ($riderIds as $riderId) {
                 $value = $cells[$riderId][$ymd] ?? null;
                 $value = is_string($value) ? trim($value) : $value;
@@ -981,7 +986,8 @@ class RiderRosterService
     }
 
     /**
-     * Minutes from midnight in Asia/Dubai for a shift label, or null if not a timed shift.
+     * Minutes from midnight for a wall-clock shift label, or null if not a timed shift.
+     * Timezone does not change the minute-of-day of a naive g:i A label.
      */
     public function dutyStartMinutes(?string $value): ?int
     {
@@ -990,7 +996,7 @@ class RiderRosterService
         }
 
         try {
-            $dt = Carbon::createFromFormat('g:i A', (string) $value, 'Asia/Dubai');
+            $dt = Carbon::createFromFormat('g:i A', (string) $value, AppTimezone::FALLBACK);
             if (! $dt) {
                 return null;
             }

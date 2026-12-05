@@ -8,6 +8,8 @@ use App\Models\Riders;
 use App\Models\liveactivities;
 use App\Services\Attendance\RiderRosterService;
 use App\Services\Module\TopBarListingService;
+use App\Support\AppTimezone;
+use App\Support\CompanyContext;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -403,8 +405,9 @@ class RiderActivityInsightCardsService
         $activeRiders = $this->activeRidersScoped($projectId, $supervisor !== '' ? $supervisor : null, $request);
         $riderIds = $activeRiders->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
         $refYmd = $referenceDate->toDateString();
-        $dubaiNow = Carbon::now('Asia/Dubai');
-        $rowIsToday = $refYmd === $dubaiNow->toDateString();
+        $companyId = (int) (CompanyContext::id() ?? 0) ?: null;
+        $companyNow = AppTimezone::now(AppTimezone::forCompany($companyId));
+        $rowIsTodayDefault = $refYmd === $companyNow->toDateString();
 
         $liveRows = liveactivities::query()
             ->whereDate('date', $refYmd)
@@ -421,23 +424,32 @@ class RiderActivityInsightCardsService
         foreach ($activeRiders as $rider) {
             $riderProjectMap[(int) $rider->id] = $rider->customer_id ? (int) $rider->customer_id : null;
         }
-        $dutyByRider = $rosterService->todayDutyByRider($riderProjectMap, $referenceDate->copy()->startOfDay());
+        $dutyByRider = $rosterService->todayDutyByRider(
+            $riderProjectMap,
+            $referenceDate->copy()->startOfDay(),
+            $companyId
+        );
         $rosterShiftsByRider = $manual->rosterShiftsForRiders(
             $riderIds,
             $riderProjectMap,
-            $referenceDate->copy()->startOfDay()
+            $referenceDate->copy()->startOfDay(),
+            $companyId
         );
 
         $presentIds = [];
         $absentIds = [];
         foreach ($activeRiders as $rider) {
             $rid = (int) $rider->id;
+            $tz = AppTimezone::forRiderDuty($rider);
+            $riderNow = AppTimezone::now($tz);
+            $rowIsToday = $rowIsTodayDefault || $refYmd === $riderNow->toDateString();
             $resolved = $manual->resolve(
                 $liveByRider->get($rid),
                 $dutyByRider[$rid] ?? ['value' => null, 'has_roster' => false, 'label' => '—'],
                 $rosterShiftsByRider[$rid] ?? [],
-                $dubaiNow,
-                $rowIsToday
+                $riderNow,
+                $rowIsToday,
+                $tz
             );
             if (! empty($resolved['counts_present'])) {
                 $presentIds[] = $rid;

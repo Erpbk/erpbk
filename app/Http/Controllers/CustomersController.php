@@ -401,8 +401,8 @@ class CustomersController extends AppBaseController
 
   private function getDetails($accountId)
   {
-    $currentMonthStart = \Carbon\Carbon::now()->startOfMonth()->format('Y-m-d');
-    $currentMonthEnd = \Carbon\Carbon::now()->endOfMonth()->format('Y-m-d');
+    $currentMonthStart = \App\Support\AppTimezone::nowForCompany()->startOfMonth()->format('Y-m-d');
+    $currentMonthEnd = \App\Support\AppTimezone::nowForCompany()->endOfMonth()->format('Y-m-d');
     $transactions = Transactions::where('account_id', $accountId)->get();
     $currentMonthCredit = $transactions->whereBetween('trans_date', [$currentMonthStart, $currentMonthEnd])->sum('credit');
     $currentMonthDebit = $transactions->whereBetween('trans_date', [$currentMonthStart, $currentMonthEnd])->sum('debit');

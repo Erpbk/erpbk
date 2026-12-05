@@ -6,6 +6,7 @@ use App\Models\Employee;
 use App\Models\FuelCards;
 use App\Models\Riders;
 use App\Models\Sims;
+use App\Support\AppTimezone;
 use Carbon\Carbon;
 
 class AssignmentClipboardNote
@@ -45,7 +46,7 @@ class AssignmentClipboardNote
         }
 
         $lines[] = '*Assign Date:* ' . self::formatDate($assignDate);
-        $lines[] = '*Time:* ' . self::dubaiTime();
+        $lines[] = '*Time:* ' . self::opsTime($person);
         self::pushUserNote($lines, $userNote);
 
         return implode("\n", $lines) . "\n";
@@ -73,7 +74,7 @@ class AssignmentClipboardNote
             $lines[] = '*Project:* ' . $project;
         }
         $lines[] = '*Assign Date:* ' . self::formatDate($assignDate);
-        $lines[] = '*Time:* ' . self::dubaiTime();
+        $lines[] = '*Time:* ' . self::opsTime($rider);
         self::pushUserNote($lines, $userNote);
 
         return implode("\n", $lines) . "\n";
@@ -83,7 +84,7 @@ class AssignmentClipboardNote
     {
         $existing = trim((string) $existing);
         $block = '*Return Date:* ' . self::formatDate($returnDate) . "\n"
-            . '*Time:* ' . self::dubaiTime();
+            . '*Time:* ' . self::opsTime();
         $userNote = trim((string) $userNote);
         if ($userNote !== '') {
             $block .= "\n*Notes:* " . $userNote;
@@ -138,14 +139,19 @@ class AssignmentClipboardNote
     private static function formatDate($date): string
     {
         if (!$date) {
-            return now()->setTimezone('Asia/Dubai')->format('d-m-Y');
+            return AppTimezone::nowForCompany()->format('d-m-Y');
         }
 
         return Carbon::parse($date)->format('d-m-Y');
     }
 
-    private static function dubaiTime(): string
+    private static function opsTime(Employee|Riders|null $person = null): string
     {
-        return now()->setTimezone('Asia/Dubai')->format('h:i a');
+        // Display/assignment clock: person branch → HO (not duty/project TZ, not finance HO-only).
+        if ($person !== null) {
+            return AppTimezone::nowForPerson($person)->format('h:i a');
+        }
+
+        return AppTimezone::nowForCompany()->format('h:i a');
     }
 }

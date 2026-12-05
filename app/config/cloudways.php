@@ -18,8 +18,6 @@ return [
         'extend_session_lifetime' => env('CLOUDWAYS_EXTEND_SESSION', true),
     ],
 
-    'server_timezone' => env('CLOUDWAYS_TIMEZONE', 'UTC'),
-
     'cache_prefix' => env('CLOUDWAYS_CACHE_PREFIX', 'cloudways_'),
 
     'trusted_proxies' => env('CLOUDWAYS_TRUSTED_PROXIES', '*'),

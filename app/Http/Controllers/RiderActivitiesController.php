@@ -18,6 +18,8 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use App\Services\RiderActivities\RiderActivityImportMappingService;
 use App\Services\RiderActivities\RiderActivityInsightCardsService;
 use App\Repositories\RiderActivitiesRepository;
+use App\Support\AppTimezone;
+use App\Support\CompanyContext;
 use App\Traits\GlobalPagination;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -501,7 +503,7 @@ class RiderActivitiesController extends AppBaseController
             ]);
         }
 
-        $dubaiNow = \Carbon\Carbon::now('Asia/Dubai');
+        $dubaiNow = $this->companyOpsNow();
 
         return view('rider_activities.index', array_merge(compact(
             'data',
@@ -750,7 +752,7 @@ class RiderActivitiesController extends AppBaseController
             ]);
         }
 
-        $dubaiNow = \Carbon\Carbon::now('Asia/Dubai');
+        $dubaiNow = $this->companyOpsNow();
 
         return view('rider_activities.index', array_merge(compact(
             'data',
@@ -1547,12 +1549,14 @@ class RiderActivitiesController extends AppBaseController
             }
             $riderProjectMap[(int) $rider->id] = $rider->customer_id ? (int) $rider->customer_id : null;
         }
-        $rosterDutyByRider = $rosterService->todayDutyByRider($riderProjectMap);
-        $dubaiNow = \Carbon\Carbon::now('Asia/Dubai');
+        $companyId = (int) (CompanyContext::id() ?? 0) ?: null;
+        $rosterDutyByRider = $rosterService->todayDutyByRider($riderProjectMap, null, $companyId);
+        $dubaiNow = $this->companyOpsNow($companyId);
         $rosterShiftsByRider = $manualService->rosterShiftsForRiders(
             array_keys($riderProjectMap),
             $riderProjectMap,
-            $dubaiNow->copy()->startOfDay()
+            null,
+            $companyId
         );
         $canEditManual = auth()->user()?->can('riders_live_activities_create') ?? false;
         $liveImportPageUrl = route('rider.live_activities_import_page');
@@ -1708,7 +1712,7 @@ class RiderActivitiesController extends AppBaseController
             return response()->json(['message' => 'Rider not found.'], 404);
         }
 
-        $date = (string) $request->input('date', Carbon::now('Asia/Dubai')->toDateString());
+        $date = (string) $request->input('date', AppTimezone::nowForRiderDuty($riderModel)->toDateString());
         $manual->reset($riderModel, $date);
 
         return response()->json($this->liveManualPayload($riderModel, $manual, $request));
@@ -1719,11 +1723,12 @@ class RiderActivitiesController extends AppBaseController
      */
     private function liveManualPayload(Riders $rider, LiveManualUpdateService $manual, Request $request, bool $includeCounts = true): array
     {
-        $dubaiNow = Carbon::now('Asia/Dubai');
+        $tz = AppTimezone::forRiderDuty($rider);
+        $dubaiNow = AppTimezone::now($tz);
         $today = $dubaiNow->toDateString();
         $rosterService = app(\App\Services\Attendance\RiderRosterService::class);
         $projectMap = [(int) $rider->id => $rider->customer_id ? (int) $rider->customer_id : null];
-        $dutyMeta = $rosterService->todayDutyByRider($projectMap)[(int) $rider->id]
+        $dutyMeta = $rosterService->todayDutyByRider($projectMap, null, (int) ($rider->company_id ?? 0) ?: null)[(int) $rider->id]
             ?? ['value' => null, 'has_roster' => false, 'label' => '—'];
         $rosterShifts = $manual->rosterShiftsForRiders([(int) $rider->id], $projectMap, $dubaiNow->copy()->startOfDay())[(int) $rider->id] ?? [];
 
@@ -1732,7 +1737,7 @@ class RiderActivitiesController extends AppBaseController
             ->whereDate('date', $today)
             ->first();
 
-        $resolved = $manual->resolve($liveRow, $dutyMeta, $rosterShifts, $dubaiNow, true);
+        $resolved = $manual->resolve($liveRow, $dutyMeta, $rosterShifts, $dubaiNow, true, $tz);
 
         $payload = [
             'rider_id' => (int) $rider->id,
@@ -1790,14 +1795,14 @@ class RiderActivitiesController extends AppBaseController
             'note' => 'nullable|string|max:2000',
         ]);
 
-        $today = Carbon::now('Asia/Dubai')->toDateString();
-        if ($validated['date'] !== $today) {
-            return response()->json(['message' => 'Shift changes are only allowed for today.'], 422);
-        }
-
         $rider = Riders::query()->find((int) $validated['rider_id']);
         if (! $rider) {
             return response()->json(['message' => 'Rider not found.'], 404);
+        }
+
+        $today = AppTimezone::nowForRiderDuty($rider)->toDateString();
+        if ($validated['date'] !== $today) {
+            return response()->json(['message' => 'Shift changes are only allowed for today.'], 422);
         }
 
         $status = $validated['status'] ?: RiderShiftChange::STATUS_CHANGED;
@@ -1829,14 +1834,14 @@ class RiderActivitiesController extends AppBaseController
      */
     public function resetLiveShiftChange(Request $request, LiveAttendanceResolver $resolver, int $rider, string $date)
     {
-        $today = Carbon::now('Asia/Dubai')->toDateString();
-        if ($date !== $today) {
-            return response()->json(['message' => 'Shift changes are only allowed for today.'], 422);
-        }
-
         $riderModel = Riders::query()->find($rider);
         if (! $riderModel) {
             return response()->json(['message' => 'Rider not found.'], 404);
+        }
+
+        $today = AppTimezone::nowForRiderDuty($riderModel)->toDateString();
+        if ($date !== $today) {
+            return response()->json(['message' => 'Shift changes are only allowed for today.'], 422);
         }
 
         RiderShiftChange::query()
@@ -1856,12 +1861,13 @@ class RiderActivitiesController extends AppBaseController
         LiveAttendanceResolver $resolver,
         Request $request
     ): array {
-        $dubaiNow = Carbon::now('Asia/Dubai');
+        $tz = AppTimezone::forRiderDuty($rider);
+        $dubaiNow = AppTimezone::now($tz);
         $today = $dubaiNow->toDateString();
         $rosterService = app(\App\Services\Attendance\RiderRosterService::class);
         $dutyMap = $rosterService->todayDutyByRider([
             (int) $rider->id => $rider->customer_id ? (int) $rider->customer_id : null,
-        ]);
+        ], null, (int) ($rider->company_id ?? 0) ?: null);
         $dutyMeta = $dutyMap[(int) $rider->id] ?? ['value' => null, 'has_roster' => false, 'label' => '—'];
 
         $liveRow = liveactivities::query()
@@ -1869,7 +1875,7 @@ class RiderActivitiesController extends AppBaseController
             ->whereDate('date', $today)
             ->first();
 
-        $resolved = $resolver->resolve($liveRow, $dutyMeta, $change, $dubaiNow, true);
+        $resolved = $resolver->resolve($liveRow, $dutyMeta, $change, $dubaiNow, true, $tz);
 
         $insightService = app(RiderActivityInsightCardsService::class);
         $insightCards = $insightService->liveCards($request);
@@ -2322,5 +2328,12 @@ class RiderActivitiesController extends AppBaseController
         $flat = collect($errors)->flatten()->filter()->values()->all();
 
         return 'Import failed: ' . (! empty($flat) ? implode(' | ', $flat) : 'Import validation failed');
+    }
+
+    private function companyOpsNow(?int $companyId = null): Carbon
+    {
+        $companyId = $companyId ?? ((int) (CompanyContext::id() ?? 0) ?: null);
+
+        return AppTimezone::now(AppTimezone::forCompany($companyId));
     }
 }

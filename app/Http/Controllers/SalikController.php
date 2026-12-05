@@ -563,7 +563,7 @@ class SalikController extends AppBaseController
             ->filter();
 
         if ($dates->isEmpty()) {
-            return Carbon::now()->format('d M Y');
+            return \App\Support\AppTimezone::nowForCompany()->format('d M Y');
         }
 
         $min = $dates->min();

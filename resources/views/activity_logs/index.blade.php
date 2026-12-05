@@ -166,7 +166,7 @@
                                         <small class="text-muted">{{ $log->ip_address ?? '-' }}</small>
                                     </td>
                                     <td>
-                                        <small class="text-muted">{{ $log->created_at->timezone('Asia/Dubai')->format('M d, Y H:i:s') }}</small>
+                                        <small class="text-muted">{{ $log->created_at->timezone(\App\Support\AppTimezone::forCompany((int) (\App\Support\CompanyContext::id() ?? 0) ?: null))->format('M d, Y H:i:s') }}</small>
                                     </td>
                                     <td>
                                         <a href="{{ route($activityLogsRoute . '.show', $log) }}" class="btn btn-sm btn-outline-primary">

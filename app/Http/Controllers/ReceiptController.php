@@ -54,8 +54,8 @@ class ReceiptController extends Controller
             ->applyListFilters($request);
 
         if ($filter === 'month' || $request->input('period') === 'month') {
-            $monthStart = Carbon::now()->startOfMonth()->toDateString();
-            $monthEnd = Carbon::now()->endOfMonth()->toDateString();
+            $monthStart = \App\Support\AppTimezone::nowForCompany()->startOfMonth()->toDateString();
+            $monthEnd = \App\Support\AppTimezone::nowForCompany()->endOfMonth()->toDateString();
             $query->whereBetween('date_of_receipt', [$monthStart, $monthEnd]);
         }
 
@@ -95,8 +95,8 @@ class ReceiptController extends Controller
      */
     protected function buildReceiptsListTotals(): array
     {
-        $monthStart = Carbon::now()->startOfMonth()->toDateString();
-        $monthEnd = Carbon::now()->endOfMonth()->toDateString();
+        $monthStart = \App\Support\AppTimezone::nowForCompany()->startOfMonth()->toDateString();
+        $monthEnd = \App\Support\AppTimezone::nowForCompany()->endOfMonth()->toDateString();
         $monthQuery = Receipt::query()->whereBetween('date_of_receipt', [$monthStart, $monthEnd]);
 
         $amount = (float) Receipt::sum('amount');

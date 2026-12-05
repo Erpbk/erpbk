@@ -5,6 +5,7 @@ namespace App\Services\RiderActivities;
 use App\Models\RiderShiftChange;
 use App\Models\liveactivities;
 use App\Services\Attendance\RiderRosterService;
+use App\Support\AppTimezone;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -59,9 +60,11 @@ class LiveAttendanceResolver
         ?array $dutyMeta,
         ?RiderShiftChange $change,
         ?Carbon $now = null,
-        bool $rowIsToday = true
+        bool $rowIsToday = true,
+        ?string $tz = null
     ): array {
-        $now = $now ?? Carbon::now('Asia/Dubai');
+        $tz = AppTimezone::normalize($tz ?? ($now?->getTimezone()->getName()) ?? AppTimezone::FALLBACK);
+        $now = $now ?? AppTimezone::now($tz);
         $nowMinutes = ((int) $now->format('G')) * 60 + (int) $now->format('i');
 
         $hasRoster = ! empty($dutyMeta['has_roster']);
@@ -270,7 +273,7 @@ class LiveAttendanceResolver
                     : sprintf('%d:%02d %s', $h12, $min, $ap);
             }
 
-            $dt = Carbon::parse($raw, 'Asia/Dubai');
+            $dt = Carbon::parse($raw, AppTimezone::FALLBACK);
 
             return $dt->format('g:i A');
         } catch (\Throwable $e) {

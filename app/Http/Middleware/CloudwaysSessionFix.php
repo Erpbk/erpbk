@@ -23,9 +23,6 @@ class CloudwaysSessionFix
         // Ensure proper session configuration
         $this->ensureSessionConfiguration();
 
-        // Fix timezone issues
-        $this->fixTimezone();
-
         $response = $next($request);
 
         // Add security headers for Cloudways
@@ -81,17 +78,6 @@ class CloudwaysSessionFix
             if ($domain) {
                 ini_set('session.cookie_domain', $domain);
             }
-        }
-    }
-
-    /**
-     * Fix timezone issues
-     */
-    protected function fixTimezone()
-    {
-        $timezone = config('cloudways.server_timezone', 'UTC');
-        if (!date_default_timezone_get() || date_default_timezone_get() !== $timezone) {
-            date_default_timezone_set($timezone);
         }
     }
 

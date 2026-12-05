@@ -1284,13 +1284,13 @@ class BikeMaintenanceController extends Controller
             'active' => Bikes::where('status', 1)->count(),
             'total' => $maintenances->count(),
             'current' => $maintenances->whereBetween('maintenance_date', [
-                Carbon::now()->startOfMonth(),
-                Carbon::now()->endOfMonth(),
+                \App\Support\AppTimezone::nowForCompany()->startOfMonth(),
+                \App\Support\AppTimezone::nowForCompany()->endOfMonth(),
             ])->count(),
             'total_overdue' => $maintenances->where('overdue_km', '>', 0)->count(),
             'current_overdue' => $maintenances->whereBetween('maintenance_date', [
-                Carbon::now()->startOfMonth(),
-                Carbon::now()->endOfMonth(),
+                \App\Support\AppTimezone::nowForCompany()->startOfMonth(),
+                \App\Support\AppTimezone::nowForCompany()->endOfMonth(),
             ])
                 ->where('overdue_km', '>', 0)
                 ->count(),

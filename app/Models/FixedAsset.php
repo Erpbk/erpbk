@@ -94,12 +94,12 @@ class FixedAsset extends BaseModel
 
     public static function lastMonthStartDate(): Carbon
     {
-        return Carbon::now()->startOfMonth()->subMonth();
+        return \App\Support\AppTimezone::nowForCompany()->startOfMonth()->subMonth();
     }
 
     public static function endOfLastMonthDate(): Carbon
     {
-        return Carbon::now()->startOfMonth()->subDay();
+        return \App\Support\AppTimezone::nowForCompany()->startOfMonth()->subDay();
     }
 
     public function requiresPastDepreciationHandling(): bool

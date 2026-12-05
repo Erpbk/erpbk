@@ -161,8 +161,8 @@ class LoansController extends AppBaseController
             abort(403, 'Unauthorized action.');
         }
 
-        $from = $request->get('from_date', Carbon::now()->startOfYear()->format('Y-m-d'));
-        $to = $request->get('to_date', Carbon::now()->format('Y-m-d'));
+        $from = $request->get('from_date', \App\Support\AppTimezone::nowForCompany()->startOfYear()->format('Y-m-d'));
+        $to = $request->get('to_date', \App\Support\AppTimezone::nowForCompany()->format('Y-m-d'));
 
         $rows = LoanInstallment::query()
             ->with('loan')

@@ -300,7 +300,7 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
 
     @include('rider_activities.partials.activities_strip', [
       'projects' => $projects ?? collect(),
-      'dubaiNow' => $dubaiNow ?? now('Asia/Dubai'),
+      'dubaiNow' => $dubaiNow ?? \App\Support\AppTimezone::now(\App\Support\AppTimezone::forCompany((int) (\App\Support\CompanyContext::id() ?? 0) ?: null)),
       'listRoute' => 'riderActivities.index',
       'listRouteParams' => $isAllTab ? ['tab' => 'all'] : [],
       'importPageUrl' => route('rider.activities_import_page'),

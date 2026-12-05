@@ -85,9 +85,13 @@
     return y + '-' + m + '-' + d;
   }
 
-  function nowMinDubai() {
+  function opsTimezone() {
+    return (state && state.timezone) || (boot && boot.timezone) || 'Asia/Dubai';
+  }
+
+  function nowMinOps() {
     try {
-      var parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Dubai', hour: 'numeric', minute: '2-digit', hour12: false }).formatToParts(new Date());
+      var parts = new Intl.DateTimeFormat('en-US', { timeZone: opsTimezone(), hour: 'numeric', minute: '2-digit', hour12: false }).formatToParts(new Date());
       var get = function (t) { return (parts.find(function (p) { return p.type === t; }) || {}).value || '0'; };
       return parseInt(get('hour'), 10) * 60 + parseInt(get('minute'), 10);
     } catch (e) {
@@ -97,7 +101,7 @@
   }
 
   function shiftPhase(s) {
-    var now = nowMinDubai();
+    var now = nowMinOps();
     var a = hmToMin(s.start), b = hmToMin(s.end);
     if (a == null || b == null) return 'next';
     var end = b <= a ? b + 1440 : b;
@@ -283,7 +287,7 @@
     var off = editPop.querySelector('#lmu-went')?.value;
     if (live === 'online' && mins != null) {
       var login = new Date(Date.now() - mins * 60000);
-      box.innerHTML = '🕒 Now − ' + esc(minutesToHmm(mins)) + ' h online = logged in at <b>' + esc(login.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dubai' })) + '</b>';
+      box.innerHTML = '🕒 Now − ' + esc(minutesToHmm(mins)) + ' h online = logged in at <b>' + esc(login.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: opsTimezone() })) + '</b>';
     } else if (live === 'offline' && mins != null && off) {
       box.innerHTML = '🕒 Offline at ' + esc(displayHm(off)) + ' − ' + esc(minutesToHmm(mins)) + ' h online = logged in calculated on save';
     } else {
@@ -378,6 +382,7 @@
     state = {
       riderId: payload.rider_id,
       date: payload.date,
+      timezone: r.timezone || (boot && boot.timezone) || 'Asia/Dubai',
       live_status: r.live_status || null,
       status_manual: r.status_manual || null,
       shifts: JSON.parse(JSON.stringify(r.shifts && r.shifts.length ? r.shifts : (r.roster_shifts || []))),

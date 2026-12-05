@@ -71,8 +71,8 @@ class PaymentController extends Controller
             ->applyListFilters($request);
 
         if ($filter === 'month' || $request->input('period') === 'month') {
-            $monthStart = Carbon::now()->startOfMonth()->toDateString();
-            $monthEnd = Carbon::now()->endOfMonth()->toDateString();
+            $monthStart = \App\Support\AppTimezone::nowForCompany()->startOfMonth()->toDateString();
+            $monthEnd = \App\Support\AppTimezone::nowForCompany()->endOfMonth()->toDateString();
             $query->whereBetween('date_of_payment', [$monthStart, $monthEnd]);
         }
 
@@ -112,8 +112,8 @@ class PaymentController extends Controller
      */
     protected function buildPaymentsListTotals(): array
     {
-        $monthStart = Carbon::now()->startOfMonth()->toDateString();
-        $monthEnd = Carbon::now()->endOfMonth()->toDateString();
+        $monthStart = \App\Support\AppTimezone::nowForCompany()->startOfMonth()->toDateString();
+        $monthEnd = \App\Support\AppTimezone::nowForCompany()->endOfMonth()->toDateString();
         $monthQuery = Payment::query()->whereBetween('date_of_payment', [$monthStart, $monthEnd]);
 
         $amount = (float) Payment::sum('amount');

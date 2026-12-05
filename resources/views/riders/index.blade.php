@@ -301,6 +301,17 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
                   @endforeach
                 </select>
               </div>
+              <div class="rider-info-field">
+                <label for="filter_designation">Job</label>
+                <select class="form-control form-select" id="filter_designation" name="designation">
+                  <option value="">Select</option>
+                  @foreach(($riderJobFilterOptions ?? []) as $jobOption)
+                  <option value="{{ $jobOption['value'] }}" {{ request('designation') == $jobOption['value'] ? 'selected' : '' }}>
+                    {{ $jobOption['label'] }}
+                  </option>
+                  @endforeach
+                </select>
+              </div>
               @fieldVisible('rider', 'fleet_supervisor')
               <div class="rider-info-field">
                 <label for="fleet_supervisor">Supervisor</label>
@@ -471,7 +482,7 @@ $favoriteRiderIds = auth()->user()->favorite_rider_ids ?? [];
       // Select2 for filter fields
       if (window.jQuery) {
         jQuery(function($) {
-          $('#customer_id,#bike_assignment_status,#attendance,#fleet_supervisor').each(function() {
+          $('#customer_id,#bike_assignment_status,#filter_designation,#attendance,#fleet_supervisor').each(function() {
             if ($(this).length) {
               $(this).select2({
                 dropdownParent: $('#searchTopbody'),

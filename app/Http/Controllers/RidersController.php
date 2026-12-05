@@ -103,6 +103,52 @@ class RidersController extends AppBaseController
   }
 
   /**
+   * Job (designation) options for the riders list filter.
+   *
+   * @return list<array{value: string, label: string}>
+   */
+  private function riderJobFilterOptions(): array
+  {
+    $seen = [];
+    $options = [];
+
+    foreach (RiderEmploymentStatusService::ACTIVE_DESIGNATIONS as $job) {
+      $job = trim((string) $job);
+      if ($job === '') {
+        continue;
+      }
+      $key = strtolower($job);
+      if (isset($seen[$key])) {
+        continue;
+      }
+      $seen[$key] = true;
+      $options[] = ['value' => $job, 'label' => $job];
+    }
+
+    $fromDb = Riders::query()
+      ->whereNotNull('designation')
+      ->where('designation', '!=', '')
+      ->distinct()
+      ->orderBy('designation')
+      ->pluck('designation');
+
+    foreach ($fromDb as $job) {
+      $job = trim((string) $job);
+      if ($job === '') {
+        continue;
+      }
+      $key = strtolower($job);
+      if (isset($seen[$key])) {
+        continue;
+      }
+      $seen[$key] = true;
+      $options[] = ['value' => $job, 'label' => $job];
+    }
+
+    return $options;
+  }
+
+  /**
    * Sidebar "Filter by Status": exact display_status (or employment label fallback).
    */
   private function applyBikeAssignmentStatusFilter($query, Request $request): void
@@ -286,6 +332,9 @@ class RidersController extends AppBaseController
     }
     if ($request->filled('customer_id')) {
       $query->where('riders.customer_id', $request->customer_id);
+    }
+    if ($request->filled('designation')) {
+      $query->where('riders.designation', trim((string) $request->designation));
     }
     $this->applyModuleTopBarFilters($query, $request, 'riders');
     if ($request->filled('attendance')) {
@@ -690,6 +739,7 @@ class RidersController extends AppBaseController
       'data' => $data,
       'tableColumns' => $this->buildRidersIndexTableColumns(),
       'riderTopStatusFilterOptions' => $this->riderTopStatusFilterOptions(),
+      'riderJobFilterOptions' => $this->riderJobFilterOptions(),
       'hideModuleTopBarSlider' => true,
       'favoriteRiderIds' => $favoriteIds,
     ], $this->moduleTopBarListingData($request, 'riders')));

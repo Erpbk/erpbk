@@ -229,6 +229,15 @@
                 <span><b>New Bank Account</b><small>Add a new bank account</small></span>
               </a>
               @endcan
+              @can('vouchers_create')
+              @php $bankActCount++; @endphp
+              <a role="menuitem" class="mi show-modal" href="javascript:void(0);" data-size="xl" data-title="Funds Transfer" data-action="{{ route('vouchers.create', ['vt' => 'TRF']) }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M7 16V4m0 0L3 8m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4"/>
+                </svg>
+                <span><b>Funds Transfer</b><small>Transfer funds between bank accounts</small></span>
+              </a>
+              @endcan
               @php $bankActCount++; @endphp
               <button type="button" role="menuitem" class="mi" id="bankExportBtn">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

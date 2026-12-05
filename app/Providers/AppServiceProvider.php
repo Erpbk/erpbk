@@ -37,6 +37,15 @@ class AppServiceProvider extends ServiceProvider
     Fortify::ignoreRoutes();
 
     $this->app->singleton(GlobalAccountResolver::class);
+
+    // Ensure AppTimezone is loadable even when production uses a stale
+    // authoritative Composer classmap that was generated before this class existed.
+    if (! class_exists(\App\Support\AppTimezone::class, false)) {
+      $appTimezone = app_path('Support/AppTimezone.php');
+      if (is_readable($appTimezone)) {
+        require_once $appTimezone;
+      }
+    }
   }
 
   /**

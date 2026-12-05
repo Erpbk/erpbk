@@ -610,12 +610,14 @@
       try {
         const u = new URL(activitiesImportUrl, window.location.origin);
         u.searchParams.set('module', next);
+        u.searchParams.set('from_roster', '1');
         if (pid) u.searchParams.set('customer_id', pid);
         window.location.href = u.pathname + u.search;
       } catch (err) {
         window.location.href = activitiesImportUrl +
           (activitiesImportUrl.indexOf('?') >= 0 ? '&' : '?') +
           'module=' + encodeURIComponent(next) +
+          '&from_roster=1' +
           (pid ? ('&customer_id=' + encodeURIComponent(pid)) : '');
       }
     });

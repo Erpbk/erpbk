@@ -75,9 +75,10 @@ class RosterImportController extends Controller
             'settingsUrl' => route('settings-panel.roster-import-settings.index', [
                 'company_slug' => $request->route('company_slug'),
             ]),
-            'rosterUrl' => route('attendance.roster', [
+            'rosterUrl' => route('attendance.roster', array_filter([
                 'company_slug' => $request->route('company_slug'),
-            ]),
+                'project_id' => $preselected[0] ?? null,
+            ])),
             'sampleUrl' => route('settings-panel.roster-import-settings.download-sample', [
                 'company_slug' => $request->route('company_slug'),
                 'project_id' => $preselected[0] ?? ($projects->first()->id ?? 0),

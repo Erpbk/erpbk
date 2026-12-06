@@ -468,18 +468,21 @@
   text-align: center !important;
   padding: 2px 6px;
 }
+.az-grid col.cst { width: 54px; }
 .az-grid thead th.cst,
 .az-grid tbody td.stc {
   position: sticky;
   left: 220px;
   z-index: 6;
   background: #fff;
-  width: 78px;
-  min-width: 78px;
-  max-width: 78px;
+  width: 54px;
+  min-width: 54px;
+  max-width: 54px;
   text-align: center;
+  padding: 1px 2px;
+  box-sizing: border-box;
 }
-.az-grid thead th.cst { z-index: 7; }
+.az-grid thead th.cst { z-index: 7; font-size: 11px; padding: 2px; }
 .az-grid thead th.dh.we small { color: #dc2626; }
 .az-grid thead th.dh.today { background: #eef4ff !important; }
 .az-grid thead th.dh.today .dn {
@@ -554,7 +557,7 @@
 .az-wo.chg { outline: 2px solid #ff9900; }
 .az-wo.over { background: #fdecec !important; border-color: #ef4444 !important; color: #b42318 !important; font-weight: 700; }
 
-.az-st { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 3px 8px; }
+.az-st { display: inline-flex; align-items: center; gap: 2px; font-size: 10px; font-weight: 700; border-radius: 999px; padding: 1px 6px; line-height: 1.2; max-width: 100%; }
 .az-st.on { background: #e7f6ec; color: #1e8e4e; }
 .az-st.off { background: #fdecec; color: #c0362c; }
 .az-st.ld { background: #f1f5f9; color: #64748b; }

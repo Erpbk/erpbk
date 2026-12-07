@@ -678,14 +678,18 @@ class Riders extends BaseModel
       }
     }
 
-    if (str_contains($name, 'bike')) {
-      return 'Rider';
+    if (str_contains($name, 'cyclist')) {
+      return 'Cyclist';
     }
     if (str_contains($name, 'car') || str_contains($name, 'van')) {
       return 'Driver';
     }
-    if (str_contains($name, 'cyclist')) {
-      return 'Cyclist';
+    if (str_contains($name, 'walk')) {
+      return 'Walker';
+    }
+    // Motorcycle brands / models (Honda, Bajaj, etc.) and any other assigned vehicle → Rider
+    if ($name !== '') {
+      return 'Rider';
     }
 
     return null;

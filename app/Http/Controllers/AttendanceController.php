@@ -40,6 +40,32 @@ class AttendanceController extends Controller
             return redirect()->route('attendance.import', ['ref_type' => $refType]);
         }
 
+        $viewMode = $request->get('view_mode', 'month') ?: 'month';
+        if (! in_array($viewMode, ['week', 'ten_days', 'month'], true)) {
+            $viewMode = 'month';
+        }
+        $forceCalendar = $request->boolean('force_calendar') && in_array($viewMode, ['week', 'ten_days', 'month'], true);
+        if ($forceCalendar) {
+            $anchor = $request->filled('date') && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->get('date'))
+                ? Carbon::parse($request->get('date'))
+                : now();
+            if ($viewMode === 'week') {
+                $windowStart = $anchor->copy()->startOfWeek(Carbon::MONDAY)->startOfDay();
+                $windowEnd = $anchor->copy()->endOfWeek(Carbon::SUNDAY)->endOfDay();
+            } elseif ($viewMode === 'ten_days') {
+                $windowStart = $anchor->copy()->subDays(9)->startOfDay();
+                $windowEnd = $anchor->copy()->endOfDay();
+            } else {
+                $windowStart = $anchor->copy()->startOfMonth()->startOfDay();
+                $windowEnd = $anchor->copy()->endOfMonth()->endOfDay();
+            }
+            $request->merge([
+                'from_date' => $windowStart->format('Y-m-d'),
+                'to_date' => $windowEnd->format('Y-m-d'),
+                'billing_month' => $windowStart->format('Y-m'),
+            ]);
+        }
+
         $billingMonth = $this->applyBillingMonthFilter($request);
 
         $query = Attendance::with('user');
@@ -63,6 +89,7 @@ class AttendanceController extends Controller
             'leave' => $attendances->where('status', 'on leave')->count(),
             'half' => $attendances->where('status', 'half day')->count(),
             'weekend' => $attendances->where('status', 'weekend')->count(),
+            'accident' => $attendances->where('status', 'accident')->count(),
         ];
 
         $monthStart = $request->filled('from_date')
@@ -72,18 +99,30 @@ class AttendanceController extends Controller
             ? Carbon::parse($request->get('to_date'))->endOfDay()
             : Carbon::createFromFormat('Y-m', $billingMonth)->endOfMonth();
         if ($request->filled('date') && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->get('date'))) {
-            $monthStart = Carbon::parse($request->get('date'))->startOfMonth();
-            $monthEnd = Carbon::parse($request->get('date'))->endOfMonth();
+            if ($viewMode === 'month' && ! $forceCalendar && ! $request->filled('from_date')) {
+                $monthStart = Carbon::parse($request->get('date'))->startOfMonth();
+                $monthEnd = Carbon::parse($request->get('date'))->endOfMonth();
+            }
         }
 
         $refIdFilter = $request->get('ref_id', $request->get('user_id', 'all')) ?: 'all';
         $projectId = $request->get('project_id');
         $fleetSupervisor = $request->get('fleet_supervisor');
-        $users = $this->getUsersForSummary($refType, $refIdFilter, $projectId, $fleetSupervisor);
+        $users = $this->getUsersForSummary($refType, $refIdFilter, $projectId, $fleetSupervisor, $refType === 'rider');
 
         $attendancesByUser = $attendances
             ->where('ref_type', $refType)
             ->groupBy('ref_id');
+
+        $ordersByRider = collect();
+        if ($refType === 'rider' && $users->isNotEmpty()) {
+            $ordersByRider = RiderActivities::query()
+                ->whereIn('rider_id', $users->pluck('id'))
+                ->whereBetween('date', [$monthStart->format('Y-m-d'), $monthEnd->format('Y-m-d')])
+                ->selectRaw('rider_id, SUM(COALESCE(delivered_orders, 0)) as orders_total')
+                ->groupBy('rider_id')
+                ->pluck('orders_total', 'rider_id');
+        }
 
         $personSheets = [];
         foreach ($users as $user) {
@@ -101,18 +140,35 @@ class AttendanceController extends Controller
             $absentCount = $group->where('status', 'absent')->count();
             $leaveCount = $group->where('status', 'on leave')->count();
             $weekendCount = $group->where('status', 'weekend')->count();
-            $totalDays = $presentCount + $lateCount + $halfCount + $absentCount + $leaveCount + $weekendCount;
+            $accidentCount = $group->where('status', 'accident')->count();
+            $totalDays = $presentCount + $lateCount + $halfCount + $absentCount + $leaveCount + $weekendCount + $accidentCount;
             if ($totalDays < 1) {
                 continue;
             }
             $credited = $presentCount + $lateCount + ($halfCount * 0.5);
             $workingDays = max(0, $totalDays - $weekendCount);
             $pct = $workingDays > 0 ? (int) round(($credited / $workingDays) * 100) : 0;
+            $attOrders = (int) $group->sum(fn ($row) => (int) ($row->total_orders ?? 0));
+            $actOrders = $refType === 'rider' ? (int) ($ordersByRider[$user->id] ?? 0) : 0;
+            $orders = $actOrders > 0 ? $actOrders : $attOrders;
             $photo = null;
-            if ($refType === 'employee' && method_exists($user, 'getProfileImageUrlAttribute')) {
+            if ($refType === 'rider') {
+                $imageName = trim((string) ($user->image_name ?? ''));
+                if ($imageName !== '' && ! in_array(strtolower($imageName), ['default.png', 'default.jpg'], true)) {
+                    $photo = storage_url('profile/' . $imageName) ?: null;
+                }
+            } elseif ($refType === 'employee' && method_exists($user, 'getProfileImageUrlAttribute')) {
                 $photo = $user->profile_image_url;
             } elseif (! empty($user->profile_image)) {
                 $photo = url('/storage/' . ltrim(str_replace('\\', '/', (string) $user->profile_image), '/'));
+            }
+
+            $supervisor = $refType === 'rider' ? trim((string) ($user->fleet_supervisor ?? '')) : '';
+            if ($refType === 'rider' && method_exists($user, 'resolvedDesignation')) {
+                $desigRaw = trim((string) $user->resolvedDesignation());
+                $designation = ($desigRaw !== '' && $desigRaw !== '-') ? $desigRaw : '';
+            } else {
+                $designation = trim((string) ($user->designation ?? ''));
             }
 
             $personSheets[] = [
@@ -120,14 +176,21 @@ class AttendanceController extends Controller
                 'ref_id' => $user->id,
                 'name' => $user->name,
                 'code' => $user->employee_id ?? $user->rider_id ?? '',
-                'designation' => $user->designation ?? '',
+                'fleet_supervisor' => $supervisor,
+                'designation' => $designation,
                 'photo' => $photo,
+                'status' => $user->status ?? null,
+                'display_status' => $user->display_status ?? null,
+                'employment_status_days' => $user->employment_status_days ?? null,
+                'last_employment_status_change_date' => $user->last_employment_status_change_date ?? null,
                 'present' => $presentCount,
                 'late' => $lateCount,
                 'absent' => $absentCount,
                 'leave' => $leaveCount,
                 'half' => $halfCount,
                 'weekend' => $weekendCount,
+                'accident' => $accidentCount,
+                'orders' => $orders,
                 'total' => $totalDays,
                 'pct' => $pct,
                 'by_date' => $byDate,
@@ -136,6 +199,17 @@ class AttendanceController extends Controller
 
         // Keep name order stable for the report table
         usort($personSheets, fn($a, $b) => strcasecmp((string) $a['name'], (string) $b['name']));
+
+        $activeRiderCount = 0;
+        if ($refType === 'rider') {
+            $activeRiderCount = $users->filter(function ($rider) {
+                $label = strtolower(trim((string) (Riders::currentStatusDisplay($rider)['label'] ?? '')));
+
+                return str_contains($label, 'active') && ! str_contains($label, 'inactive');
+            })->count();
+        }
+        $maxOffPerDay = max(0, (int) ceil($activeRiderCount / 7));
+        $onlineCapacity = max(0, $activeRiderCount - $maxOffPerDay);
 
         return view('attendance.index', compact(
             'attendances',
@@ -146,7 +220,11 @@ class AttendanceController extends Controller
             'monthStart',
             'monthEnd',
             'billingMonth',
-            'refType'
+            'refType',
+            'viewMode',
+            'maxOffPerDay',
+            'onlineCapacity',
+            'activeRiderCount'
         ));
     }
 
@@ -175,7 +253,7 @@ class AttendanceController extends Controller
             'date' => 'required|date',
             'check_in' => 'nullable',
             'check_out' => 'nullable|after:check_in',
-            'status' => 'required|in:present,absent,late,half day,weekend,on leave',
+            'status' => 'required|in:present,absent,late,half day,weekend,on leave,accident',
             'notes' => 'nullable|string|max:500'
         ];
         if ($request->ref_type === 'employee') {
@@ -279,7 +357,7 @@ class AttendanceController extends Controller
             'ref_id' => 'required|integer',
             'date' => 'required|date',
             'check_out' => 'nullable|after:check_in',
-            'status' => 'required|in:present,absent,late,half day,weekend,on leave',
+            'status' => 'required|in:present,absent,late,half day,weekend,on leave,accident',
             'notes' => 'nullable|string|max:500'
         ];
         if ($request->status === 'present' || $request->status === 'late' || $request->status === 'half day') {
@@ -397,7 +475,7 @@ class AttendanceController extends Controller
                 'attendances' => 'required|array|min:1',
                 'attendances.*.ref_id' => 'required|integer',
                 'attendances.*.ref_type' => 'required|in:employee,rider',
-                'attendances.*.status' => 'required|in:present,absent,late,half day,on leave,weekend',
+                'attendances.*.status' => 'required|in:present,absent,late,half day,on leave,weekend,accident',
                 'attendances.*.check_in' => 'nullable',
                 'attendances.*.check_out' => 'nullable',
                 'attendances.*.notes' => 'nullable|string|max:500',
@@ -1030,6 +1108,9 @@ class AttendanceController extends Controller
                         case 'on leave':
                             $user->total_leave++;
                             break;
+                        case 'accident':
+                            $user->total_absent++;
+                            break;
                     }
                 } else {
                     $attendance_data[$dateString] = [
@@ -1253,7 +1334,7 @@ class AttendanceController extends Controller
             'ref_type' => 'required|in:employee,rider',
             'ref_id' => 'required|integer',
             'date' => 'required|date',
-            'status' => 'required|in:present,absent,late,half day,weekend,on leave',
+            'status' => 'required|in:present,absent,late,half day,weekend,on leave,accident',
             'check_in' => 'nullable|string',
             'check_out' => 'nullable|string',
             'notes' => 'nullable|string|max:500',
@@ -1328,6 +1409,7 @@ class AttendanceController extends Controller
                 'status' => $attendance->status,
                 'check_in' => $attendance->check_in ? Carbon::parse($attendance->check_in)->format('H:i') : null,
                 'check_out' => $attendance->check_out ? Carbon::parse($attendance->check_out)->format('H:i') : null,
+                'notes' => $attendance->notes,
                 'total_orders' => $attendance->total_orders,
                 'working_hours' => $attendance->working_hours,
                 'cancelled_orders' => $attendance->cancelled_orders,
@@ -1388,7 +1470,7 @@ class AttendanceController extends Controller
         }
 
         if ($userType === 'rider') {
-            $riderQuery = Riders::with('branch');
+            $riderQuery = Riders::with(['branch', 'bikes:id,rider_id,vehicle_type']);
 
             if (!empty($projectId)) {
                 $riderQuery->where('customer_id', $projectId);
@@ -1404,6 +1486,7 @@ class AttendanceController extends Controller
                 'rider_id',
                 'status',
                 'rider_status',
+                'display_status',
                 'image_name',
                 'branch_id',
                 'designation',
@@ -1578,6 +1661,10 @@ class AttendanceController extends Controller
                                 $row[] = 'On Leave';
                                 break;
 
+                            case 'accident':
+                                $row[] = 'Accident';
+                                break;
+
                             default:
                                 $row[] = '-';
                         }
@@ -1706,6 +1793,8 @@ class AttendanceController extends Controller
             'w' => 'weekend',
             'weekend' => 'weekend',
             'off' => 'weekend',
+            'x' => 'accident',
+            'accident' => 'accident',
         ];
 
         return $map[$raw] ?? 'present';

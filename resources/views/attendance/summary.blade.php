@@ -14,6 +14,7 @@
           'on leave' => 'V',
           'half day' => 'H',
           'weekend' => 'W',
+          'accident' => 'X',
           default => '',
       };
   };
@@ -25,6 +26,7 @@
           'on leave' => 'Leave',
           'half day' => 'Half day',
           'weekend' => 'Weekend',
+          'accident' => 'Accident',
           default => 'Not marked',
       };
   };
@@ -191,40 +193,6 @@
   <div class="emp-hv" id="riderHv" role="tooltip" aria-hidden="true"></div>
 
   <div class="rl-wrap">
-    @if($userType === 'rider' && $projectAttendanceCards->isNotEmpty())
-    <div class="rl-ticker" id="rlTicker" aria-label="Project attendance cards">
-      <div class="rl-track" id="rlTrack">
-        @php
-          $cardIco = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>';
-        @endphp
-        @foreach($projectAttendanceCards as $c)
-        <div class="rl-card{{ !empty($c['sel']) ? ' sel' : '' }}" data-project-id="{{ $c['id'] }}" title="{{ $c['name'] }}">
-          <div class="rl-card-hd">
-            <h4>{{ $c['name'] }}</h4>
-            <small>Project</small>
-          </div>
-          <div class="rl-boxes">
-            <div class="rl-box a">{!! $cardIco !!}<span>PRESENT</span><b>{{ $c['present'] }}</b></div>
-            <div class="rl-box i">{!! $cardIco !!}<span>ABSENT</span><b>{{ $c['absent'] }}</b></div>
-          </div>
-        </div>
-        @endforeach
-        @foreach($projectAttendanceCards as $c)
-        <div class="rl-card{{ !empty($c['sel']) ? ' sel' : '' }}" data-project-id="{{ $c['id'] }}" title="{{ $c['name'] }}" aria-hidden="true">
-          <div class="rl-card-hd">
-            <h4>{{ $c['name'] }}</h4>
-            <small>Project</small>
-          </div>
-          <div class="rl-boxes">
-            <div class="rl-box a">{!! $cardIco !!}<span>PRESENT</span><b>{{ $c['present'] }}</b></div>
-            <div class="rl-box i">{!! $cardIco !!}<span>ABSENT</span><b>{{ $c['absent'] }}</b></div>
-          </div>
-        </div>
-        @endforeach
-      </div>
-    </div>
-    @endif
-
     <div class="rl-toolbar">
       <div class="rl-tb-left">
         @if(($userType ?? 'employee') === 'rider')
@@ -258,15 +226,6 @@
         @endif
       </div>
       <div class="rl-tb-right">
-        <input type="month" class="rl-month" id="attExportMonth" value="{{ $date->format('Y-m') }}" aria-label="Export month" title="Export month">
-        <a class="rl-btn" id="attExportBtn" href="{{ $attSummaryExportUrl }}" title="Export attendance sheet">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <path d="M7 10l5 5 5-5" />
-            <path d="M12 15V3" />
-          </svg>
-          Export
-        </a>
         <input class="rl-search" id="attQuickSearch" type="search" placeholder="Quick Search..." aria-label="Quick search" value="{{ request('quick_search') }}">
         <button type="button" class="rl-btn" id="attFilterBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
@@ -364,38 +323,51 @@
         <a class="{{ $viewMode === 'month' ? 'on' : '' }}" href="{{ route('attendance.summary') }}?{{ $qWindow('month') }}">Full Month</a>
       </div>
 
-      <div class="legend" aria-label="Status legend">
-        <span title="Present"><i style="background:var(--p-bg);border:1px solid var(--p-bd)"></i>Present</span>
-        <span title="Late in"><i style="background:var(--l-bg);border:1px solid var(--l-bd)"></i>Late</span>
-        <span title="Absent"><i style="background:var(--a-bg);border:1px solid var(--a-bd)"></i>Absent</span>
-        <span title="Leave"><i style="background:var(--v-bg);border:1px solid var(--v-bd)"></i>Leave</span>
-        <span title="Half day"><i style="background:var(--h-bg);border:1px solid var(--h-bd)"></i>Half</span>
-        <span title="Weekend"><i style="background:var(--w-bg);border:1px solid var(--w-bd)"></i>WE</span>
-        <span title="Not marked"><i style="background:#fff;border:1px dashed #C3CAD8"></i>Blank</span>
-      </div>
-
-      <div class="range" aria-label="Date window navigation">
-        <a class="nav prev{{ ! $hasPrevWindow ? ' disabled' : '' }}" href="{{ route('attendance.summary') }}?{{ $qWindow($viewMode === 'range' ? 'ten_days' : $viewMode, (int) $prevStart) }}" aria-label="Previous window" title="Previous">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      <div class="att-sheet-actions" aria-label="Sheet actions">
+        <a class="rl-btn" id="attExportBtn" href="{{ $attSummaryExportUrl }}" title="Export attendance sheet">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <path d="M7 10l5 5 5-5" />
+            <path d="M12 15V3" />
+          </svg>
+          Export
         </a>
-        <a class="pill" href="{{ route('attendance.summary') }}?{{ $q(['date' => $date->format('Y-m-d'), 'view_start' => $viewStart > 1 ? $viewStart : null]) }}" title="Current window">
-          @if(count($days) > 0 && !empty($isCustomRange))
-            {{ \Carbon\Carbon::parse($days[0]['date'])->format('d M') }} – {{ \Carbon\Carbon::parse($days[count($days)-1]['date'])->format('d M') }}
-          @elseif(count($days) > 0)
-            {{ $days[0]['number'] }}–{{ $days[count($days)-1]['number'] }} of {{ $monthTotalDays }} · {{ $date->format('M Y') }}
-          @else
-            {{ $date->format('M Y') }}
+        @php
+          $attTodayLbl = now()->format('D, M j');
+          if (count($days) > 0) {
+            $attRangeStart = \Carbon\Carbon::parse($days[0]['date']);
+            $attRangeEnd = \Carbon\Carbon::parse($days[count($days) - 1]['date']);
+            $attRangeLbl = $viewMode === 'month'
+              ? $attRangeStart->format('M Y')
+              : ($attRangeStart->format('M j') . '–' . $attRangeEnd->format('M j'));
+            $attPillLbl = $viewMode === 'month'
+              ? $attTodayLbl
+              : ($attTodayLbl . ' · ' . $attRangeLbl);
+          } else {
+            $attPillLbl = $date->format('M Y');
+          }
+          $attPrevTitle = $viewMode === 'week' ? 'Previous week' : ($viewMode === 'ten_days' ? 'Previous 10 days' : 'Previous');
+          $attNextTitle = $viewMode === 'week' ? 'Next week' : ($viewMode === 'ten_days' ? 'Next 10 days' : 'Next');
+        @endphp
+        <div class="range" aria-label="Date window navigation">
+          <a class="nav prev{{ ! $hasPrevWindow ? ' disabled' : '' }}" href="{{ route('attendance.summary') }}?{{ $qWindow($viewMode === 'range' ? 'ten_days' : $viewMode, (int) $prevStart) }}" aria-label="{{ $attPrevTitle }}" title="{{ $attPrevTitle }}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          </a>
+          <a class="pill go" href="{{ route('attendance.summary') }}?{{ $q(['date' => now()->format('Y-m-d'), 'view_start' => null, 'from_date' => null, 'to_date' => null, 'filter_date' => null]) }}" title="Go to today">
+            {{ $attPillLbl }}
+          </a>
+          <a class="nav next{{ ! $hasNextWindow ? ' disabled' : '' }}" href="{{ route('attendance.summary') }}?{{ $qWindow($viewMode === 'range' ? 'ten_days' : $viewMode, (int) $nextStart) }}" aria-label="{{ $attNextTitle }}" title="{{ $attNextTitle }}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </a>
+          @if($viewMode === 'month')
+          <a class="nav month" href="{{ route('attendance.summary') }}?{{ $q(['date' => $prevMonth, 'view_start' => 1, 'from_date' => null, 'to_date' => null, 'filter_date' => null, 'user_id' => (($usersId ?? 'all') !== 'all' ? (string) $usersId : null)]) }}" title="Previous month" aria-label="Previous month">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>
+          </a>
+          <a class="nav month" href="{{ route('attendance.summary') }}?{{ $q(['date' => $nextMonth, 'view_start' => 1, 'from_date' => null, 'to_date' => null, 'filter_date' => null, 'user_id' => (($usersId ?? 'all') !== 'all' ? (string) $usersId : null)]) }}" title="Next month" aria-label="Next month">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m13 17 5-5-5-5"/><path d="m6 17 5-5-5-5"/></svg>
+          </a>
           @endif
-        </a>
-        <a class="nav next{{ ! $hasNextWindow ? ' disabled' : '' }}" href="{{ route('attendance.summary') }}?{{ $qWindow($viewMode === 'range' ? 'ten_days' : $viewMode, (int) $nextStart) }}" aria-label="Next window" title="Next">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-        </a>
-        <a class="nav month" href="{{ route('attendance.summary') }}?{{ $q(['date' => $prevMonth, 'view_start' => 1, 'from_date' => null, 'to_date' => null, 'filter_date' => null, 'user_id' => (($usersId ?? 'all') !== 'all' ? (string) $usersId : null)]) }}" title="Previous month" aria-label="Previous month">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>
-        </a>
-        <a class="nav month" href="{{ route('attendance.summary') }}?{{ $q(['date' => $nextMonth, 'view_start' => 1, 'from_date' => null, 'to_date' => null, 'filter_date' => null, 'user_id' => (($usersId ?? 'all') !== 'all' ? (string) $usersId : null)]) }}" title="Next month" aria-label="Next month">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m13 17 5-5-5-5"/><path d="m6 17 5-5-5-5"/></svg>
-        </a>
+        </div>
       </div>
     </div>
 
@@ -437,6 +409,17 @@
                 ? (storage_url('profile/' . $imageName) ?: null)
                 : null;
               $isFav = $userType === 'rider' && in_array((int) $user->id, $favoriteIds, true);
+              $supervisor = $userType === 'rider'
+                ? trim((string) ($user->fleet_supervisor ?? ''))
+                : '';
+              if ($userType === 'rider') {
+                $desigRaw = method_exists($user, 'resolvedDesignation')
+                  ? trim((string) $user->resolvedDesignation())
+                  : trim((string) ($user->designation ?? ''));
+                $designation = ($desigRaw !== '' && $desigRaw !== '-') ? $desigRaw : '';
+              } else {
+                $designation = trim((string) ($user->designation ?? ''));
+              }
             @endphp
             <tr data-name="{{ strtolower($user->name) }}" data-code="{{ strtolower($personCode) }}">
               <td class="stick">
@@ -456,12 +439,24 @@
                     @endif
                   </a>
                   <div class="emp-inf">
-                    <a class="nm emp-name-link"
-                       href="{{ $profileUrl }}"
-                       data-hv-id="{{ $personCode }}"
-                       data-hv-name="{{ $user->name }}"
-                       data-hv-photo="{{ $photoUrl ?? '' }}"
-                       data-hv-initials="{{ $initials }}">{{ $user->name }}</a>
+                    <div class="emp-nm">
+                      <a class="nm emp-name-link"
+                         href="{{ $profileUrl }}"
+                         data-hv-id="{{ $personCode }}"
+                         data-hv-name="{{ $user->name }}"
+                         data-hv-photo="{{ $photoUrl ?? '' }}"
+                         data-hv-initials="{{ $initials }}">{{ $user->name }}</a>
+                      @if($supervisor !== '' || $designation !== '')
+                        <div class="emp-meta-right">
+                          @if($supervisor !== '')
+                            <span class="emp-fs" title="Fleet supervisor">{{ $supervisor }}</span>
+                          @endif
+                          @if($designation !== '')
+                            <span class="emp-desig" title="Designation">{{ $designation }}</span>
+                          @endif
+                        </div>
+                      @endif
+                    </div>
                     @if($personCode !== '')
                       <div class="emp-id">{{ $personCode }}</div>
                     @endif
@@ -510,6 +505,7 @@
                   $cancelledOrders = $exists ? ($att['cancelled_orders'] ?? 0) : 0;
                   $rejectedOrders = $exists ? ($att['rejected_orders'] ?? 0) : 0;
                   $ontimePct = $exists ? ($att['ontime_orders_percentage'] ?? '') : '';
+                  $notes = $exists ? (string) ($att['notes'] ?? '') : '';
                 @endphp
                 <td class="{{ !empty($day['is_today']) ? 'today' : '' }}">
                   <button type="button"
@@ -519,6 +515,7 @@
                     data-date="{{ $day['date'] }}"
                     data-name="{{ $user->name }}"
                     data-status="{{ $exists ? $rawStatus : '' }}"
+                    data-notes="{{ $notes }}"
                     data-check-in="{{ $in ? \Carbon\Carbon::parse($day['date'].' '.$in)->format('H:i') : '' }}"
                     data-check-out="{{ $out ? \Carbon\Carbon::parse($day['date'].' '.$out)->format('H:i') : '' }}"
                     data-total-orders="{{ $totalOrders }}"
@@ -526,7 +523,7 @@
                     data-cancelled-orders="{{ $cancelledOrders }}"
                     data-rejected-orders="{{ $rejectedOrders }}"
                     data-ontime-pct="{{ $ontimePct }}"
-                    title="{{ $label }}{{ $in ? ' · In '.$in : '' }}{{ $out ? ' · Out '.$out : '' }}{{ ($userType === 'rider' && $totalOrders !== '' && $totalOrders !== null) ? ' · '.(int) $totalOrders.' orders' : '' }}">
+                    title="{{ $label }}{{ $in ? ' · In '.$in : '' }}{{ $out ? ' · Out '.$out : '' }}{{ ($userType === 'rider' && $totalOrders !== '' && $totalOrders !== null) ? ' · '.(int) $totalOrders.' orders' : '' }}{{ $notes !== '' ? ' · '.$notes : '' }}">
                     @if($letter)
                       <b>{{ $label }}</b>
                       @if($in || $out)
@@ -563,8 +560,11 @@
 
   {{-- Mark modal --}}
   <div class="att-dlg-ov" id="markOv">
-    <div class="att-dlg{{ $userType === 'rider' ? ' wide' : '' }}" id="markDlg" role="dialog" aria-labelledby="markTitle">
-      <div class="hd"><h3 id="markTitle">Mark Attendance</h3><button type="button" class="x" id="markClose" aria-label="Close">&times;</button></div>
+    <div class="att-dlg att-dlg--wave{{ $userType === 'rider' ? ' wide' : '' }}" id="markDlg" role="dialog" aria-labelledby="markTitle">
+      <div class="hd nb-wave-modal nb-wave-modal--plus">
+        <h3 class="modal-title" id="markTitle">Mark Attendance</h3>
+        <button type="button" class="btn-close" id="markClose" aria-label="Close"></button>
+      </div>
       <div class="bd">
         <div class="mhead" id="markSub"></div>
         <div class="chips" id="markChips">
@@ -575,6 +575,7 @@
             ['on leave','Leave'],
             ['half day','Half day'],
             ['weekend','Weekend'],
+            ['accident','Accident'],
           ] as [$val, $lab])
             <button type="button" class="chip" data-status="{{ $val }}">{{ $lab }}</button>
           @endforeach
@@ -622,10 +623,21 @@
             <input type="number" id="markOntime" min="0" max="100" step="0.01" placeholder="0">
           </div>
         </div>
+        <div class="fld mark-note-wrap" id="markNoteWrap" hidden>
+          <label for="markNotes">Note</label>
+          <textarea id="markNotes" rows="3" maxlength="500" placeholder="Add a note for this status…"></textarea>
+        </div>
       </div>
       <div class="ft">
-        <button type="button" class="btn reset" id="markClear">Clear</button>
-        <button type="button" class="btn blue" id="markSave">Save</button>
+        <button type="button" class="rl-btn ghost" id="markClear">Clear</button>
+        <button type="button" class="rl-btn" id="markSave">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+            <path d="M17 21v-8H7v8"/>
+            <path d="M7 3v5h8"/>
+          </svg>
+          Save
+        </button>
       </div>
     </div>
   </div>
@@ -730,7 +742,7 @@
                 <label for="fStatus">Mark status</label>
                 <select id="fStatus" name="status" class="form-control form-select att-filter-select" data-placeholder="All statuses">
                   <option value="">All</option>
-                  @foreach(['present'=>'Present','late'=>'Late','absent'=>'Absent','on leave'=>'Leave','half day'=>'Half day','weekend'=>'Weekend','unmarked'=>'Not marked'] as $val => $lab)
+                  @foreach(['present'=>'Present','late'=>'Late','absent'=>'Absent','on leave'=>'Leave','half day'=>'Half day','weekend'=>'Weekend','accident'=>'Accident','unmarked'=>'Not marked'] as $val => $lab)
                     <option value="{{ $val }}" {{ $statusFilter === $val ? 'selected' : '' }}>{{ $lab }}</option>
                   @endforeach
                 </select>
@@ -766,108 +778,6 @@
     el.classList.add('show');
     setTimeout(() => el.classList.remove('show'), 2200);
   };
-
-  // Export month → refresh export href (YYYY-MM → YYYY-MM-01)
-  const exportBtn = document.getElementById('attExportBtn');
-  const exportMonth = document.getElementById('attExportMonth');
-  if (exportBtn && exportMonth) {
-    const syncExportHref = () => {
-      const month = (exportMonth.value || '').trim();
-      if (!/^\d{4}-\d{2}$/.test(month)) return;
-      try {
-        const url = new URL(exportBtn.href, window.location.origin);
-        url.searchParams.set('date', month + '-01');
-        exportBtn.href = url.pathname + url.search;
-      } catch (err) { /* keep original href */ }
-    };
-    exportMonth.addEventListener('change', syncExportHref);
-    syncExportHref();
-  }
-
-  // Project ticker: drag / wheel + click to filter
-  const tk = document.getElementById('rlTicker');
-  const track = document.getElementById('rlTrack');
-  if (tk && track && track.querySelector('.rl-card')) {
-    // Fill viewport with cloned cards so the slider never shows empty space
-    if (window.RlTicker && typeof window.RlTicker.fill === 'function') {
-      window.RlTicker.fill(tk, track);
-    }
-    let down = false, moved = false, sx = 0, baseX = 0, half = 0;
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const measure = () => { half = track.scrollWidth / 2; };
-    measure();
-    window.addEventListener('resize', () => {
-      if (window.RlTicker && typeof window.RlTicker.fill === 'function') {
-        window.RlTicker.fill(tk, track);
-      }
-      measure();
-    });
-    const readX = () => {
-      const t = getComputedStyle(track).transform;
-      if (!t || t === 'none') return 0;
-      try { return new DOMMatrixReadOnly(t).m41; } catch (err) { return 0; }
-    };
-    const wrapX = (x) => {
-      if (half <= 0) return x;
-      while (x <= -half) x += half;
-      while (x > 0) x -= half;
-      return x;
-    };
-    const applyX = (x) => { track.style.transform = 'translate3d(' + wrapX(x) + 'px,0,0)'; };
-    const enterManual = () => {
-      baseX = readX();
-      tk.classList.add('is-manual');
-      applyX(baseX);
-    };
-    const exitManual = () => {
-      tk.classList.remove('is-manual', 'dragging');
-      if (!reduce) track.style.removeProperty('transform');
-    };
-    tk.addEventListener('mouseleave', () => { if (!down && !reduce) exitManual(); });
-    tk.addEventListener('pointerdown', e => {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      down = true; moved = false; sx = e.clientX;
-      enterManual(); baseX = readX();
-      tk.classList.add('dragging');
-      try { tk.setPointerCapture(e.pointerId); } catch (err) {}
-    });
-    tk.addEventListener('pointermove', e => {
-      if (!down) return;
-      const dx = e.clientX - sx;
-      if (Math.abs(dx) > 4) moved = true;
-      applyX(baseX + dx);
-    });
-    const endDrag = e => {
-      if (!down) return;
-      down = false;
-      tk.classList.remove('dragging');
-      try { if (e && e.pointerId != null) tk.releasePointerCapture(e.pointerId); } catch (err) {}
-    };
-    tk.addEventListener('pointerup', endDrag);
-    tk.addEventListener('pointercancel', endDrag);
-    tk.addEventListener('wheel', e => {
-      e.preventDefault();
-      enterManual();
-      baseX = wrapX(readX() - (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY));
-      applyX(baseX);
-    }, { passive: false });
-    tk.addEventListener('click', e => {
-      if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; return; }
-      const c = e.target.closest('.rl-card');
-      if (!c) return;
-      const projectId = c.dataset.projectId;
-      if (projectId == null || projectId === '') return;
-      const url = new URL(window.location.href);
-      if (url.searchParams.get('project_id') === String(projectId)) {
-        url.searchParams.delete('project_id');
-      } else {
-        url.searchParams.set('project_id', String(projectId));
-      }
-      url.searchParams.set('user_type', 'rider');
-      url.searchParams.delete('page');
-      window.location.href = url.toString();
-    }, true);
-  }
 
   // Quick search
   document.getElementById('attQuickSearch')?.addEventListener('input', function () {
@@ -1093,6 +1003,15 @@
     };
   };
 
+  const markNotes = document.getElementById('markNotes');
+  const markNoteWrap = document.getElementById('markNoteWrap');
+
+  const syncMarkNoteVisibility = (status) => {
+    const show = !!status && status !== 'present';
+    if (markNoteWrap) markNoteWrap.hidden = !show;
+    if (!show && markNotes) markNotes.value = '';
+  };
+
   const openMark = (btn) => {
     cur = {
       btn,
@@ -1106,9 +1025,11 @@
     if (markIn) markIn.value = btn.dataset.checkIn || '';
     if (markOut) markOut.value = btn.dataset.checkOut || '';
     if (markAutoTiming) markAutoTiming.value = '';
+    if (markNotes) markNotes.value = btn.dataset.notes || '';
     document.querySelectorAll('#markChips .chip').forEach(c => {
       c.classList.toggle('on', c.dataset.status === cur.status);
     });
+    syncMarkNoteVisibility(cur.status);
     fillRiderFields(btn);
     markOv.classList.add('show');
   };
@@ -1127,24 +1048,29 @@
     if (!chip || !cur) return;
     cur.status = chip.dataset.status;
     document.querySelectorAll('#markChips .chip').forEach(c => c.classList.toggle('on', c === chip));
+    syncMarkNoteVisibility(cur.status);
   });
 
   const letterFor = (status) => ({
-    present: 'P', late: 'L', absent: 'A', 'on leave': 'V', 'half day': 'H', weekend: 'W'
+    present: 'P', late: 'L', absent: 'A', 'on leave': 'V', 'half day': 'H', weekend: 'W', accident: 'X'
   })[status] || '';
   const labelFor = (status) => ({
-    present: 'Present', late: 'Late in', absent: 'Absent', 'on leave': 'Leave', 'half day': 'Half day', weekend: 'Weekend'
+    present: 'Present', late: 'Late in', absent: 'Absent', 'on leave': 'Leave', 'half day': 'Half day', weekend: 'Weekend', accident: 'Accident'
   })[status] || 'Not marked';
 
   const paintCell = (btn, attendance) => {
     const status = attendance?.status || '';
     const checkIn = attendance?.check_in || '';
     const checkOut = attendance?.check_out || '';
+    const notes = attendance && Object.prototype.hasOwnProperty.call(attendance, 'notes')
+      ? (attendance.notes || '')
+      : (btn.dataset.notes || '');
     const letter = letterFor(status);
     const label = labelFor(status);
     btn.dataset.status = status;
     btn.dataset.checkIn = checkIn;
     btn.dataset.checkOut = checkOut;
+    btn.dataset.notes = status ? notes : '';
     if (attendance && Object.prototype.hasOwnProperty.call(attendance, 'total_orders')) {
       btn.dataset.totalOrders = attendance.total_orders ?? '';
       btn.dataset.workingHours = attendance.working_hours ?? '';
@@ -1158,15 +1084,18 @@
       btn.dataset.cancelledOrders = '0';
       btn.dataset.rejectedOrders = '0';
       btn.dataset.ontimePct = '';
+      btn.dataset.notes = '';
     }
     btn.className = 'cell att-blk ' + (letter || 'blank');
     const ordersVal = btn.dataset.totalOrders;
     const ordersN = ordersVal !== '' && ordersVal != null ? (parseInt(ordersVal, 10) || 0) : null;
     const showOrders = btn.dataset.refType === 'rider' && ordersN !== null;
+    const noteText = btn.dataset.notes || '';
     btn.title = label
       + (checkIn ? ' · In ' + checkIn : '')
       + (checkOut ? ' · Out ' + checkOut : '')
-      + (showOrders ? (' · ' + ordersN + ' orders') : '');
+      + (showOrders ? (' · ' + ordersN + ' orders') : '')
+      + (noteText ? (' · ' + noteText) : '');
     if (!status) {
       btn.innerHTML = '<span class="att-blank">+</span>'
         + (showOrders ? ('<span class="att-ord e">📦 ' + ordersN + ' orders</span>') : '');
@@ -1185,6 +1114,7 @@
   document.getElementById('markSave')?.addEventListener('click', async () => {
     if (!cur) return;
     let status = cur.status || 'present';
+    const noteVal = (status !== 'present' && markNotes) ? (markNotes.value || '').trim() : '';
     const body = {
       ref_type: cur.refType,
       ref_id: cur.refId,
@@ -1192,6 +1122,7 @@
       status,
       check_in: markIn?.value || null,
       check_out: markOut?.value || null,
+      notes: noteVal || null,
     };
     try {
       if (isRiderMark(cur.refType)) {

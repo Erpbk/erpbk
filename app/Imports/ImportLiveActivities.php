@@ -4,8 +4,11 @@ namespace App\Imports;
 
 use App\Models\Riders;
 use App\Models\liveactivities;
+use App\Services\RiderActivities\LiveManualUpdateService;
 use App\Services\RiderActivities\RiderActivityImportMappingService;
+use App\Support\AppTimezone;
 use App\Support\ExcelDate;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -33,6 +36,8 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
   private array $fieldLabels;
   /** @var array<string, array<int, true>> date => [rider_id => true] */
   private array $importedRiderIdsByDate = [];
+  /** @var array<int, list<array{start:string,end:string,zone:?string,hours?:float}>> */
+  private array $rosterShiftsByRider = [];
 
   public function __construct(
     private readonly int $customerId = RiderActivityImportMappingService::DEFAULT_CUSTOMER_ID,
@@ -128,6 +133,8 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
 
       throw ValidationException::withMessages(['file' => ['No valid rows found to import. All rows were empty or skipped.']]);
     }
+
+    $this->warmRosterShiftsCache($validRows);
 
     DB::beginTransaction();
     try {
@@ -345,6 +352,8 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
     }
     if ($this->isMapped('delivered_orders')) {
       $data['delivered_orders'] = (int) ($this->columnValue($row, 'delivered_orders') ?? 0);
+      // Sheet values win over any previous manual order override.
+      $data['orders_manual'] = null;
     }
     if ($this->isMapped('ontime_orders_percentage')) {
       $ontimePercentage = $this->columnValue($row, 'ontime_orders_percentage');
@@ -354,7 +363,10 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
       $data['rejected_orders'] = (int) ($this->columnValue($row, 'rejected_orders') ?? 0);
     }
     if ($this->isMapped('login_hr')) {
-      $data['login_hr'] = (float) ($this->columnValue($row, 'login_hr') ?? 0);
+      $hours = RiderActivityImportMappingService::parseDurationHours($this->columnValue($row, 'login_hr'));
+      $data['login_hr'] = $hours;
+      $data['online_minutes'] = (int) round($hours * 60);
+      $data['online_saved_at'] = null;
     }
     if ($this->isMapped('delivery_rating')) {
       $data['delivery_rating'] = $this->columnValue($row, 'delivery_rating') ?? '-';
@@ -366,12 +378,38 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
       $data['logout_at'] = $this->parseTimeValue($this->columnValue($row, 'logout_time'));
     }
 
+    $onlineFlag = $this->isMapped('online_status')
+      ? $this->parseYesNo($this->columnValue($row, 'online_status'))
+      : null;
+    if ($onlineFlag !== null) {
+      $data['live_status'] = $onlineFlag ? 'online' : 'offline';
+    }
+
+    $currentlyOnShift = $this->isMapped('currently_on_shift')
+      ? $this->parseYesNo($this->columnValue($row, 'currently_on_shift'))
+      : null;
+    $onShift = $this->isMapped('on_shift')
+      ? $this->parseYesNo($this->columnValue($row, 'on_shift'))
+      : null;
+
+    if ($currentlyOnShift !== null || $onShift !== null) {
+      $attendance = $this->buildShiftAttendance(
+        (int) $rider->id,
+        $date,
+        $currentlyOnShift,
+        $onShift
+      );
+      if ($attendance !== null) {
+        $data['shift_attendance'] = $attendance;
+      }
+    }
+
     $existing = liveactivities::query()
       ->where('rider_id', $rider->id)
       ->whereDate('date', $date)
       ->first();
 
-    // Only imported metrics are in $data — manual Keeta columns are never overwritten.
+    // Imported sheet metrics overwrite mapped columns; other manual fields stay unless mapped above.
     $result = liveactivities::updateOrCreate(
       [
         'rider_id' => $rider->id,
@@ -509,6 +547,167 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
   private function parseDateValue($value): ?string
   {
     return ExcelDate::format($value, 'Y-m-d');
+  }
+
+  /**
+   * Parse Keeta duration cells like "5 hr, 18 min", "0 sec", or numeric hours.
+   */
+  private function parseHoursValue(mixed $value): float
+  {
+    if ($value === null || $value === '') {
+      return 0.0;
+    }
+
+    if (is_numeric($value)) {
+      return round((float) $value, 2);
+    }
+
+    $raw = strtolower(trim((string) $value));
+    if ($raw === '' || $this->isDashPlaceholder($raw)) {
+      return 0.0;
+    }
+
+    $hours = 0.0;
+    if (preg_match('/(\d+)\s*hr/', $raw, $m)) {
+      $hours += (int) $m[1];
+    }
+    if (preg_match('/(\d+)\s*min/', $raw, $m)) {
+      $hours += ((int) $m[1]) / 60;
+    }
+    if (preg_match('/(\d+)\s*sec/', $raw, $m) && ! preg_match('/\bhr\b|\bmin\b/', $raw)) {
+      $hours += ((int) $m[1]) / 3600;
+    }
+
+    if ($hours > 0) {
+      return round($hours, 2);
+    }
+
+    return is_numeric($raw) ? round((float) $raw, 2) : 0.0;
+  }
+
+  private function parseYesNo(mixed $value): ?bool
+  {
+    if ($value === null || $value === '') {
+      return null;
+    }
+
+    $normalized = strtolower(trim((string) $value));
+    if (in_array($normalized, ['yes', 'y', '1', 'true', 'online'], true)) {
+      return true;
+    }
+    if (in_array($normalized, ['no', 'n', '0', 'false', 'offline'], true)) {
+      return false;
+    }
+
+    return null;
+  }
+
+  /**
+   * @param  list<array{row:mixed,rowNumber:int}>  $validRows
+   */
+  private function warmRosterShiftsCache(array $validRows): void
+  {
+    if (! $this->isMapped('currently_on_shift') && ! $this->isMapped('on_shift')) {
+      return;
+    }
+
+    $riderIds = [];
+    $projectMap = [];
+    $date = null;
+
+    foreach ($validRows as $validRowData) {
+      $riderIdValue = trim((string) ($this->columnValue($validRowData['row'], 'rider_id') ?? ''));
+      if ($riderIdValue === '') {
+        continue;
+      }
+      $rider = Riders::where('rider_id', $riderIdValue)->first();
+      if (! $rider) {
+        continue;
+      }
+      $rid = (int) $rider->id;
+      $riderIds[$rid] = $rid;
+      $projectMap[$rid] = (int) ($rider->customer_id ?? $this->customerId);
+      $date ??= $this->parseDateValue($this->columnValue($validRowData['row'], 'date'));
+    }
+
+    if ($riderIds === [] || $date === null) {
+      return;
+    }
+
+    $manual = app(LiveManualUpdateService::class);
+    $this->rosterShiftsByRider = $manual->rosterShiftsForRiders(
+      array_values($riderIds),
+      $projectMap,
+      Carbon::parse($date, AppTimezone::forProject($this->customerId))->startOfDay()
+    );
+  }
+
+  /**
+   * @return list<string>|null
+   */
+  private function buildShiftAttendance(
+    int $riderId,
+    string $date,
+    ?bool $currentlyOnShift,
+    ?bool $onShift
+  ): ?array {
+    $shifts = $this->rosterShiftsByRider[$riderId] ?? [];
+    if ($shifts === []) {
+      return null;
+    }
+
+    $tz = AppTimezone::forProject($this->customerId);
+    $now = AppTimezone::now($tz);
+    $rowDate = Carbon::parse($date, $tz)->toDateString();
+    $nowMin = $now->toDateString() === $rowDate
+      ? (((int) $now->format('G')) * 60 + (int) $now->format('i'))
+      : (24 * 60);
+
+    $attendance = [];
+    foreach ($shifts as $i => $shift) {
+      $start = $this->hmToMinutes((string) ($shift['start'] ?? ''));
+      $end = $this->hmToMinutes((string) ($shift['end'] ?? ''));
+      $isRunning = false;
+      if ($start !== null && $end !== null) {
+        $endMin = $end;
+        $cursor = $nowMin;
+        if ($end <= $start) {
+          $endMin = $end + 24 * 60;
+          if ($cursor < $start) {
+            $cursor += 24 * 60;
+          }
+        }
+        $isRunning = $cursor >= $start && $cursor < $endMin;
+      }
+
+      if ($onShift === false) {
+        $attendance[$i] = 'no';
+        continue;
+      }
+
+      if ($isRunning && $currentlyOnShift !== null) {
+        $attendance[$i] = $currentlyOnShift ? 'yes' : 'no';
+        continue;
+      }
+
+      $attendance[$i] = 'auto';
+    }
+
+    return array_values($attendance);
+  }
+
+  private function hmToMinutes(string $hm): ?int
+  {
+    if (! preg_match('/^(\d{1,2}):(\d{2})$/', trim($hm), $m)) {
+      return null;
+    }
+    $h = (int) $m[1];
+    $min = (int) $m[2];
+    if ($h > 23 || $min > 59) {
+      return null;
+    }
+
+    return $h * 60 + $min;
   }
 
   private function columnValue($row, string $field)

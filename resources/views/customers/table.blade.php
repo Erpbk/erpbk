@@ -7,6 +7,9 @@
          @fieldVisible('customer', 'contact_number')<th title="Contact Number" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Contact Number: activate to sort column ascending">Contact Number</th>@endfieldVisible
          <th title="Balance" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Balance: activate to sort column ascending">Balance</th>
          @fieldVisible('customer', 'status')<th title="Status" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Status: activate to sort column ascending">Status</th>@endfieldVisible
+         @if(field_visible('customer', 'duty_req_orders') || field_visible('customer', 'duty_req_hours') || field_visible('customer', 'duty_req_mode'))
+         <th title="Requirements" class="sorting_disabled" rowspan="1" colspan="1" aria-label="Requirements">Requirements</th>
+         @endif
          <th title="Action" width="120px" class="sorting_disabled" rowspan="1" colspan="1" aria-label="Action"> Actions</th>
       </tr>
    </thead>
@@ -40,6 +43,11 @@
             @endif
          </td>
          @endfieldVisible
+         @if(field_visible('customer', 'duty_req_orders') || field_visible('customer', 'duty_req_hours') || field_visible('customer', 'duty_req_mode'))
+         <td class="text-start" style="font-size:12px;line-height:1.35">
+            {!! $r->dutyRequirementsHtml(false) ?: '<span class="text-muted">—</span>' !!}
+         </td>
+         @endif
          
          <td style="position: relative;">
             <div class="dropdown">

@@ -62,25 +62,35 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
 
       $error = $this->validateRow($row, $rowNumber);
       if ($error) {
-        $this->importErrors[] = $error;
-        $this->skippedCount++;
-
+        // Missing riders are skipped so admins can still import the rest of the sheet.
         if (($error['error_type'] ?? '') === 'Rider Not Found') {
           $this->missingRecords[] = [
             'row'        => $rowNumber,
             'rider_id'   => $error['rider_id'] ?? 'N/A',
             'date'       => $this->columnValue($row, 'date') ?? 'N/A',
             'error_type' => 'Rider Not Found',
-            'message'    => $error['message'],
+            'message'    => $error['message'] ?? 'Rider ID does not exist in system',
+            'raw_data'   => [
+              'rider_id' => $this->columnValue($row, 'rider_id'),
+              'date' => $this->columnValue($row, 'date'),
+              'payout_type' => $this->columnValue($row, 'payout_type'),
+              'delivered_orders' => $this->columnValue($row, 'delivered_orders'),
+            ],
           ];
+          $this->skippedCount++;
+          continue;
         }
 
+        $this->importErrors[] = $error;
+        $this->skippedCount++;
         continue;
       }
 
       $validRows[] = ['row' => $row, 'rowNumber' => $rowNumber];
     }
 
+    // Hard validation errors (bad dates, empty IDs, required fields) still fail the import.
+    // Rider-not-found rows are never hard errors — they stay in missing_records only.
     if (!empty($this->importErrors)) {
       $errorMessages = $this->buildImportErrorMessages();
 
@@ -92,6 +102,7 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
           'missing_records' => $this->missingRecords,
           'unmatched_rider_ids' => $this->uniqueUnmatchedRiderIds(),
           'customer_id' => $this->customerId,
+          'import_type' => RiderActivityImportMappingService::TYPE_RIDER,
         ]
       ]);
       session()->save();
@@ -106,10 +117,23 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
           'skipped' => $this->skippedCount,
           'errors'  => $this->importErrors,
           'missing_records' => $this->missingRecords,
+          'unmatched_rider_ids' => $this->uniqueUnmatchedRiderIds(),
           'customer_id' => $this->customerId,
+          'import_type' => RiderActivityImportMappingService::TYPE_RIDER,
         ]
       ]);
       session()->save();
+
+      // Only missing riders in the file — treat as soft failure with details, not a crash dump of IDs.
+      if (! empty($this->missingRecords)) {
+        throw ValidationException::withMessages([
+          'file' => [
+            'No matching riders found to import. '
+            . count($this->uniqueUnmatchedRiderIds())
+            . ' rider ID(s) from the sheet are not in the system. See Last Import Errors for details.',
+          ],
+        ]);
+      }
 
       throw ValidationException::withMessages(['file' => ['No valid rows found to import. All rows were empty or skipped.']]);
     }
@@ -134,17 +158,13 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
             'message'    => 'Failed to save row: ' . $rowError->getMessage(),
             'rider_id'   => $this->columnValue($validRowData['row'], 'rider_id') ?? 'N/A',
           ];
+          $this->skippedCount++;
         }
       }
 
-      if (!empty($this->importErrors)) {
+      // Keep successful rows; only abort/rollback when every valid row failed to save.
+      if (!empty($this->importErrors) && $this->successCount === 0) {
         DB::rollBack();
-
-        $errorMessages = [];
-        foreach ($this->importErrors as $error) {
-          $riderId = $error['rider_id'] ?? 'N/A';
-          $errorMessages[] = 'Row(' . $error['row'] . ') - ' . $error['error_type'] . ': ' . $error['message'] . ($riderId !== 'N/A' ? ' (Rider ID: ' . $riderId . ')' : '');
-        }
 
         session([
           'activities_import_summary' => [
@@ -152,12 +172,14 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
             'skipped' => $this->skippedCount,
             'errors'  => $this->importErrors,
             'missing_records' => $this->missingRecords,
+            'unmatched_rider_ids' => $this->uniqueUnmatchedRiderIds(),
             'customer_id' => $this->customerId,
+            'import_type' => RiderActivityImportMappingService::TYPE_RIDER,
           ]
         ]);
         session()->save();
 
-        throw ValidationException::withMessages(['file' => $errorMessages]);
+        throw ValidationException::withMessages(['file' => $this->buildImportErrorMessages()]);
       }
 
       DB::commit();
@@ -166,6 +188,7 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
         'success_count' => $this->successCount,
         'skipped_count' => $this->skippedCount,
         'missing_records_count' => count($this->missingRecords),
+        'processing_errors' => count($this->importErrors),
         'customer_id' => $this->customerId,
       ]);
     } catch (ValidationException $ve) {
@@ -186,33 +209,33 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
         'trace' => $e->getTraceAsString(),
       ]);
 
-      $errorMessages = [];
-      foreach ($this->importErrors as $error) {
-        $riderId = $error['rider_id'] ?? 'N/A';
-        $errorMessages[] = 'Row(' . $error['row'] . ') - ' . $error['error_type'] . ': ' . $error['message'] . ($riderId !== 'N/A' ? ' (Rider ID: ' . $riderId . ')' : '');
-      }
-
       session([
         'activities_import_summary' => [
           'success' => 0,
           'skipped' => $this->skippedCount,
           'errors'  => $this->importErrors,
           'missing_records' => $this->missingRecords,
+          'unmatched_rider_ids' => $this->uniqueUnmatchedRiderIds(),
           'customer_id' => $this->customerId,
+          'import_type' => RiderActivityImportMappingService::TYPE_RIDER,
         ]
       ]);
       session()->save();
 
-      throw ValidationException::withMessages(['file' => $errorMessages]);
+      throw ValidationException::withMessages(['file' => $this->buildImportErrorMessages()]);
     }
 
+    // Soft row errors (if any) stay in the summary for Last Import Errors, but do not fail the import.
     session([
       'activities_import_summary' => [
         'success' => $this->successCount,
         'skipped' => $this->skippedCount,
-        'errors'  => $this->importErrors,
+        'errors'  => [],
+        'row_warnings' => $this->importErrors,
         'missing_records' => $this->missingRecords,
+        'unmatched_rider_ids' => $this->uniqueUnmatchedRiderIds(),
         'customer_id' => $this->customerId,
+        'import_type' => RiderActivityImportMappingService::TYPE_RIDER,
         'date_from' => $this->importedDateFrom,
         'date_to' => $this->importedDateTo,
       ]
@@ -223,7 +246,7 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
   private function uniqueUnmatchedRiderIds(): array
   {
     $ids = [];
-    foreach ($this->importErrors as $error) {
+    foreach ($this->missingRecords as $error) {
       if (($error['error_type'] ?? '') !== 'Rider Not Found') {
         continue;
       }
@@ -240,23 +263,15 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
   private function buildImportErrorMessages(): array
   {
     $errorMessages = [];
-    $unmatchedRiderIds = $this->uniqueUnmatchedRiderIds();
-
-    if (!empty($unmatchedRiderIds)) {
-      $listedIds = implode(', ', array_map(fn ($id) => "'{$id}'", $unmatchedRiderIds));
-      $errorMessages[] = 'The following rider_id(s) from the sheet do not exist or do not match any rider: ' . $listedIds . '.';
-    }
 
     foreach ($this->importErrors as $error) {
-      if (($error['error_type'] ?? '') === 'Rider Not Found') {
-        continue;
-      }
-
       $riderId = $error['rider_id'] ?? 'N/A';
-      $errorMessages[] = 'Row(' . $error['row'] . ') - ' . $error['error_type'] . ': ' . $error['message'] . ($riderId !== 'N/A' ? ' (Rider ID: ' . $riderId . ')' : '');
+      $errorMessages[] = 'Row(' . $error['row'] . ') - ' . ($error['error_type'] ?? 'Error') . ': '
+        . ($error['message'] ?? '')
+        . ($riderId !== 'N/A' ? ' (Rider ID: ' . $riderId . ')' : '');
     }
 
-    return $errorMessages;
+    return $errorMessages !== [] ? $errorMessages : ['Import failed.'];
   }
 
   private function validateRow($row, $rowNumber)
@@ -351,11 +366,27 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
     if ($this->isMapped('rejected_orders')) {
       $data['rejected_orders'] = (int) ($this->columnValue($row, 'rejected_orders') ?? 0);
     }
+
+    $loginHours = null;
     if ($this->isMapped('login_hr')) {
-      $data['login_hr'] = (float) ($this->columnValue($row, 'login_hr') ?? 0);
+      $loginHours = RiderActivityImportMappingService::parseDurationHours($this->columnValue($row, 'login_hr'));
+      $data['login_hr'] = $loginHours;
     }
+
     if ($this->isMapped('delivery_rating')) {
-      $data['delivery_rating'] = $this->columnValue($row, 'delivery_rating') ?? '-';
+      $validDay = $this->columnValue($row, 'delivery_rating');
+      if ($validDay === null || $validDay === '' || $validDay === 0 || $validDay === '0') {
+        $data['delivery_rating'] = '-';
+      } else {
+        $normalized = strtolower(trim((string) $validDay));
+        if (in_array($normalized, ['yes', 'y', '1', 'true'], true)) {
+          $data['delivery_rating'] = 'Yes';
+        } elseif (in_array($normalized, ['no', 'n', 'false'], true)) {
+          $data['delivery_rating'] = 'No';
+        } else {
+          $data['delivery_rating'] = (string) $validDay;
+        }
+      }
     }
 
     $result = RiderActivities::updateOrCreate(
@@ -381,8 +412,8 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
     if ($this->isMapped('delivered_orders')) {
       $attendancePayload['total_orders'] = (int) ($this->columnValue($row, 'delivered_orders') ?? 0);
     }
-    if ($this->isMapped('login_hr')) {
-      $attendancePayload['working_hours'] = (float) ($this->columnValue($row, 'login_hr') ?? 0);
+    if ($loginHours !== null) {
+      $attendancePayload['working_hours'] = $loginHours;
     }
     if ($this->isMapped('cancelled_orders')) {
       $attendancePayload['cancelled_orders'] = (int) ($this->columnValue($row, 'cancelled_orders') ?? 0);
@@ -396,7 +427,15 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
     if ($attendancePayload !== []) {
       $hours = (float) ($attendancePayload['working_hours'] ?? 0);
       $orders = (int) ($attendancePayload['total_orders'] ?? 0);
-      $status = ($hours > 0) ? 'present' : null;
+      $onShift = $this->isMapped('on_shift')
+        ? $this->parseYesNo($this->columnValue($row, 'on_shift'))
+        : null;
+      $status = null;
+      if ($hours > 0 || $orders > 0 || $onShift === true) {
+        $status = 'present';
+      } elseif ($onShift === false && $hours <= 0 && $orders <= 0) {
+        $status = null;
+      }
       RiderAttendanceActivitySync::syncAttendanceFromActivity($rider, $date, $attendancePayload, $status);
     }
 
@@ -431,8 +470,11 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
 
     $value = is_string($value) ? trim($value) : $value;
 
-    // Dash placeholders in metric/text cells mean zero (except identity fields).
-    if (! in_array($field, ['date', 'rider_id'], true) && $this->isDashPlaceholder($value)) {
+    // Dash placeholders in metric cells mean zero (except identity / Yes-No fields).
+    if (
+      ! in_array($field, ['date', 'rider_id', 'delivery_rating', 'on_shift', 'payout_type'], true)
+      && $this->isDashPlaceholder($value)
+    ) {
       return 0;
     }
 
@@ -448,5 +490,22 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
     $normalized = trim((string) $value);
 
     return in_array($normalized, ['-', '–', '—', '−', '--', '---'], true);
+  }
+
+  private function parseYesNo(mixed $value): ?bool
+  {
+    if ($value === null || $value === '' || $value === 0 || $value === '0') {
+      return null;
+    }
+
+    $normalized = strtolower(trim((string) $value));
+    if (in_array($normalized, ['yes', 'y', '1', 'true'], true)) {
+      return true;
+    }
+    if (in_array($normalized, ['no', 'n', 'false'], true)) {
+      return false;
+    }
+
+    return null;
   }
 }

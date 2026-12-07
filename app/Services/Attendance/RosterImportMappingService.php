@@ -242,39 +242,50 @@ class RosterImportMappingService
             ->first();
 
         if (! $stored) {
-            return array_merge($defaults, [
+            $out = array_merge($defaults, [
                 'project_id' => $projectId,
                 'project_name' => $project?->name,
                 'stored' => false,
             ]);
+        } else {
+            $out = [
+                'project_id' => $projectId,
+                'project_name' => $project?->name,
+                'stored' => true,
+                'enabled' => (bool) $stored->enabled,
+                'format' => (string) ($stored->format ?: $defaults['format']),
+                'header_rows_skip' => (int) $stored->header_rows_skip,
+                'date_format' => (string) ($stored->date_format ?: $defaults['date_format']),
+                'match_key' => (string) ($stored->match_key ?: $defaults['match_key']),
+                'column_map' => is_array($stored->column_map) && count($stored->column_map)
+                    ? $stored->column_map
+                    : $defaults['column_map'],
+                'slot_rules' => is_array($stored->slot_rules) && count($stored->slot_rules)
+                    ? array_merge(self::defaultSlotRules(), $stored->slot_rules)
+                    : $defaults['slot_rules'],
+                'accepted_statuses' => is_array($stored->accepted_statuses) && count($stored->accepted_statuses)
+                    ? $stored->accepted_statuses
+                    : $defaults['accepted_statuses'],
+                'merge_adjacent' => (bool) $stored->merge_adjacent,
+                'merge_same_zone_only' => (bool) $stored->merge_same_zone_only,
+                'max_shifts_per_day' => (int) ($stored->max_shifts_per_day ?: 4),
+                'min_hours_per_day' => (float) ($stored->min_hours_per_day ?: 11),
+                'overnight_mode' => (string) ($stored->overnight_mode ?: self::OVERNIGHT_KEEP_SPLIT),
+                'existing_mode' => (string) ($stored->existing_mode ?: self::EXISTING_REPLACE),
+                'missing_riders_mode' => (string) ($stored->missing_riders_mode ?: self::MISSING_LEAVE),
+            ];
         }
 
-        return [
-            'project_id' => $projectId,
-            'project_name' => $project?->name,
-            'stored' => true,
-            'enabled' => (bool) $stored->enabled,
-            'format' => (string) ($stored->format ?: $defaults['format']),
-            'header_rows_skip' => (int) $stored->header_rows_skip,
-            'date_format' => (string) ($stored->date_format ?: $defaults['date_format']),
-            'match_key' => (string) ($stored->match_key ?: $defaults['match_key']),
-            'column_map' => is_array($stored->column_map) && count($stored->column_map)
-                ? $stored->column_map
-                : $defaults['column_map'],
-            'slot_rules' => is_array($stored->slot_rules) && count($stored->slot_rules)
-                ? array_merge(self::defaultSlotRules(), $stored->slot_rules)
-                : $defaults['slot_rules'],
-            'accepted_statuses' => is_array($stored->accepted_statuses) && count($stored->accepted_statuses)
-                ? $stored->accepted_statuses
-                : $defaults['accepted_statuses'],
-            'merge_adjacent' => (bool) $stored->merge_adjacent,
-            'merge_same_zone_only' => (bool) $stored->merge_same_zone_only,
-            'max_shifts_per_day' => (int) ($stored->max_shifts_per_day ?: 4),
-            'min_hours_per_day' => (float) ($stored->min_hours_per_day ?: 11),
-            'overnight_mode' => (string) ($stored->overnight_mode ?: self::OVERNIGHT_KEEP_SPLIT),
-            'existing_mode' => (string) ($stored->existing_mode ?: self::EXISTING_REPLACE),
-            'missing_riders_mode' => (string) ($stored->missing_riders_mode ?: self::MISSING_LEAVE),
-        ];
+        // Customer Hours requirement wins for under-min / valid-day checks (e.g. "8h / 11h").
+        if ($project) {
+            $out['min_hours_per_day'] = $project->effectiveDutyReqHours(
+                (float) ($out['min_hours_per_day'] ?? 11)
+            );
+            $out['min_orders_per_day'] = $project->effectiveDutyReqOrders();
+            $out['duty_req_mode'] = $project->dutyReqModeNormalized();
+        }
+
+        return $out;
     }
 
     public function isImportReady(int $projectId): bool

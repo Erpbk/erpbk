@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title','Rider Live Activities')
 
@@ -72,7 +72,7 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
     position: fixed; z-index: 99999; width: 300px; background: #fff; border-radius: 12px;
     box-shadow: 0 16px 40px rgba(15,35,90,.3); max-height: calc(100vh - 16px); overflow: auto; font-family: inherit;
   }
-  #lmu-hover { pointer-events: none; }
+  #lmu-hover { pointer-events: none; width: 380px; max-width: calc(100vw - 16px); }
   #lmu-hover .hd, #lmu-edit .hd {
     background: linear-gradient(135deg,#1e40af,#3b82f6); color: #fff; padding: 10px 12px;
     display: flex; gap: 8px; align-items: center; border-left: 4px solid #f5b301; position: sticky; top: 0; z-index: 1;
@@ -85,15 +85,23 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
   #lmu-hover .pill { margin-left: auto; background: rgba(255,255,255,.2); border-radius: 999px; padding: 2px 8px; font-size: 9.5px; font-weight: 700; }
   #lmu-edit .x { margin-left: auto; border: 0; background: transparent; color: #fff; font-size: 20px; cursor: pointer; line-height: 1; }
   #lmu-hover .bd, #lmu-edit .bd { padding: 10px; }
+  #lmu-hover .bd.lmu-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px;
+  }
+  #lmu-hover .bd.lmu-grid .sec { margin-bottom: 0; padding: 6px 8px; min-width: 0; }
+  #lmu-hover .bd.lmu-grid .lmu-span2 { grid-column: 1 / -1; }
+  #lmu-hover .bd.lmu-grid .val {
+    font-size: 12px; font-weight: 600; color: #0f172a; line-height: 1.3; margin-top: 2px; word-break: break-word;
+  }
   #lmu-hover .sec, #lmu-edit .sec {
     background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 7px; margin-bottom: 8px;
   }
   #lmu-hover .lbl, #lmu-edit .lbl { font-size: 9.5px; font-weight: 700; color: #64748b; letter-spacing: .07em; }
   #lmu-hover .row, #lmu-edit .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
   #lmu-hover .lmu-sbar {
-    display: flex; justify-content: space-between; gap: 6px; margin-top: 5px; padding: 6px 8px; border-radius: 6px;
-    color: #fff; font-size: 11px; font-weight: 700;
-    background: #2f5fd0 repeating-linear-gradient(135deg, rgba(255,255,255,.07) 0 6px, transparent 6px 12px);
+    display: flex; justify-content: space-between; gap: 6px; margin-top: 4px; padding: 5px 8px; border-radius: 6px;
+    color: #1e3a8a; font-size: 11px; font-weight: 700; border: 1px solid #93c5fd;
+    background: repeating-linear-gradient(135deg, #dbeafe 0 8px, #eff6ff 8px 16px);
   }
   #lmu-hover .lmu-sbar.lmu-now { outline: 2px solid #f5b301; }
   #lmu-hover .lmu-sbar em { font-style: normal; background: #f5b301; color: #1e3a8a; border-radius: 4px; padding: 0 4px; font-size: 9px; }

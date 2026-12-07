@@ -8,6 +8,7 @@ $fileInputRequired = $fileInputRequired ?? true;
 $previewLayout = $previewLayout ?? 'default';
 $customerSelectSelector = $customerSelectSelector ?? null;
 $isRedesign = $previewLayout === 'redesign';
+$defaultHeaderRowsToSkip = (int) ($defaultHeaderRowsToSkip ?? 2);
 @endphp
 
 @if($isRedesign)
@@ -177,11 +178,6 @@ $isRedesign = $previewLayout === 'redesign';
     color: #94a3b8;
     font-weight: 600;
   }
-  .ira-grid tbody tr.head td {
-    color: #94a3b8;
-    background: #fafafa;
-  }
-  .ira-grid tbody tr.head td.ira-row-h { background: #eef2f7; }
   .ira-grid tbody td.mapped { background: #f5f9ff; }
   .ira-grid tbody tr:hover td { background: #f8fafc; }
   .ira-grid tbody tr:hover td.ira-row-h { background: #e2e8f0; }
@@ -349,6 +345,7 @@ $isRedesign = $previewLayout === 'redesign';
   const fieldLabels = @json($fieldLabels);
   const previewConfigs = @json($previewConfigs);
   const isRedesign = @json($isRedesign);
+  const defaultHeaderRowsToSkip = {{ (int) $defaultHeaderRowsToSkip }};
   const customerSelectSelector = @json($customerSelectSelector);
   const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
   const fileInput = document.getElementById(prefix + '-file');
@@ -387,8 +384,26 @@ $isRedesign = $previewLayout === 'redesign';
     .replace(/"/g, '&quot;');
 
   const fmtCell = (v) => {
-    v = String(v ?? '').trim();
+    if (v === null || v === undefined) return '';
+    // Keep long courier / rider IDs as exact digit strings (JS Number loses precision above 15 digits).
+    if (typeof v === 'bigint') return String(v);
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      if (Number.isInteger(v) && Math.abs(v) >= 1e15) {
+        return v.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 0 });
+      }
+      if (Number.isInteger(v)) return String(v);
+      return String(+v.toFixed(2));
+    }
+    v = String(v).trim();
+    if (/^\d{15,}$/.test(v)) return v;
     if (/^-?\d+(\.\d+)?(e[+-]?\d+)?$/i.test(v)) {
+      if (/e/i.test(v) && Math.abs(+v) >= 1e15) {
+        try {
+          return BigInt(Math.round(+v)).toString();
+        } catch (e) {
+          return v;
+        }
+      }
       const n = +v;
       return Number.isInteger(n) ? String(n) : String(+n.toFixed(2));
     }
@@ -405,7 +420,7 @@ $isRedesign = $previewLayout === 'redesign';
   const currentConfig = () => {
     const customerId = customerSelect()?.value;
     return previewConfigs[customerId] || previewConfigs[String(customerId)] || {
-      header_rows_to_skip: 2,
+      header_rows_to_skip: defaultHeaderRowsToSkip,
       column_mappings: {}
     };
   };
@@ -419,6 +434,11 @@ $isRedesign = $previewLayout === 'redesign';
     return key ? parseInt(mappings[key], 10) : -1;
   };
 
+  const looksLikeDuration = (raw) => {
+    const s = String(raw || '').toLowerCase();
+    return /\bhr\b|\bmin\b|\bsec\b/.test(s);
+  };
+
   const validateRows = (table, mappings, skip) => {
     if (!isRedesign || !table) {
       return { total: 0, bad: 0, ok: 0 };
@@ -430,17 +450,10 @@ $isRedesign = $previewLayout === 'redesign';
     const iDate = findMappedIndex(mappings, 'date');
     const iId = findMappedIndex(mappings, 'rider id');
     const iPay = findMappedIndex(mappings, 'payout');
+    // Only force numeric checks on order-count fields — not on-time % text or hour durations.
     const numCols = Object.keys(mappings)
-      .filter((k) => /orders|%/i.test(fieldLabels[k] || k))
+      .filter((k) => /(delivered|cancelled|rejected).*order/i.test(fieldLabels[k] || k) || /^(delivered|cancelled|rejected)_orders$/.test(k))
       .map((k) => parseInt(mappings[k], 10));
-
-    const seen = {};
-    bodyRows.forEach((tr) => {
-      if (iId < 0) return;
-      const cell = tr.cells[iId + 1];
-      const v = (cell?.textContent || '').trim();
-      if (v) seen[v] = (seen[v] || 0) + 1;
-    });
 
     let bad = 0;
     bodyRows.forEach((tr) => {
@@ -470,18 +483,21 @@ $isRedesign = $previewLayout === 'redesign';
         if (!okDate) mark(iDate, 'Wrong date: ' + (d || 'empty'));
       }
 
+      // Same rider may appear on many dates — duplicates are normal for activity sheets.
       if (iId >= 0) {
         const id = (tr.cells[iId + 1]?.textContent || '').trim();
-        if (!/^\d{5,}$/.test(id) && !/^[A-Za-z0-9_-]{3,}$/.test(id)) {
-          mark(iId, 'Wrong Rider ID: ' + (id || 'empty'));
-        } else if (seen[id] > 1) {
-          mark(iId, 'Duplicate Rider ID in file');
+        if (!id) {
+          mark(iId, 'Rider ID empty');
+        } else if (!/^\d{5,}$/.test(id) && !/^[A-Za-z0-9_-]{3,}$/.test(id)) {
+          mark(iId, 'Wrong Rider ID: ' + id);
         }
       }
 
       if (iPay >= 0) {
-        if (!(tr.cells[iPay + 1]?.textContent || '').trim()) {
-          mark(iPay, 'Payout Type empty');
+        // Payout is optional on many Keeta sheets; only flag truly empty when mapped.
+        const pay = (tr.cells[iPay + 1]?.textContent || '').trim();
+        if (!pay || /^[-–—−]+$/.test(pay)) {
+          // soft: do not mark payout empty — import accepts blank/dash payout
         }
       }
 
@@ -490,6 +506,10 @@ $isRedesign = $previewLayout === 'redesign';
         // Dash placeholders are treated as 0 on import.
         if (/^[-–—−]+$/.test(raw)) {
           raw = '0';
+        }
+        // Duration strings belong to login-hours columns, not order counts.
+        if (looksLikeDuration(raw)) {
+          return;
         }
         if (raw === '' || Number.isNaN(+raw)) {
           const field = Object.keys(mappings).find((k) => parseInt(mappings[k], 10) === colIndex);
@@ -584,13 +604,13 @@ $isRedesign = $previewLayout === 'redesign';
     html += '</tr></thead><tbody>';
 
     paddedRows.forEach((row, rowIndex) => {
+      // Only header_rows_to_skip rows are dimmed — the first data row must stay active.
       const isSkipped = rowIndex < skip;
-      const headClass = isSkipped ? 'skipped-row' : (rowIndex === skip ? 'head' : '');
-      html += '<tr class="' + headClass + '" data-i="' + rowIndex + '"><td class="' + (isRedesign ? 'ira-row-h' : 'row-num') + '">' + (rowIndex + 1) + '</td>';
+      html += '<tr class="' + (isSkipped ? 'skipped-row' : '') + '" data-i="' + rowIndex + '"><td class="' + (isRedesign ? 'ira-row-h' : 'row-num') + '">' + (rowIndex + 1) + '</td>';
       for (let c = 0; c < cols; c++) {
         const mapped = !!indexToField[c];
         const cls = mapped && !isSkipped ? (isRedesign ? 'mapped' : 'mapped-col') : '';
-        html += '<td class="' + cls + '">' + escapeHtml(row[c] ?? '') + '</td>';
+        html += '<td class="' + cls + '">' + escapeHtml(fmtCell(row[c] ?? '')) + '</td>';
       }
       html += '</tr>';
     });

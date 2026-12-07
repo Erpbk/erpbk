@@ -128,14 +128,15 @@
     if (!m) return '';
     return String(parseInt(m[1], 10)).padStart(2, '0');
   }
-  function multiCellHtml(s) {
+  function multiCellHtml(s, ordersHtml) {
     if (!s || !s.count) return '';
     var first = s.shifts[0];
     var line1 = clock12(first.start_time) + ' – ' + clock12(first.end_time, first.end_next_day);
     var under = !!s.under_min;
     var line2 = (under ? '⚠ ' : '') + s.count + ' shift' + (s.count === 1 ? '' : 's') + ' · ' + s.total_hours + 'h' +
       (under ? (' / ' + (s.min_hours || RO.min_hours_per_day || 11) + 'h') : '');
-    return '<b>' + esc(line1) + '</b><span class="az-subline">' + esc(line2) + '</span>';
+    return '<div class="ro-merge-top"><b>' + esc(line1) + '</b>' + (ordersHtml || '') +
+      '</div><span class="az-subline">' + esc(line2) + '</span>';
   }
   function shiftTimeLabel(r, i) {
     var multi = shiftsOf(r, i);
@@ -154,7 +155,7 @@
     if (!st) return 'Offline';
     return st.charAt(0).toUpperCase() + st.slice(1);
   }
-  /** One az-blk-sized card: shift time + status/pills on two lines. */
+  /** One az-blk-sized card: shift time (+ orders) then status/hours on line 2. */
   function rosterMergedCardHtml(r, i, meta) {
     meta = meta || {};
     var multi = shiftsOf(r, i);
@@ -163,12 +164,13 @@
     if (!time && !meta.label) return '';
     var cls = meta.cls || 'lmu-none';
     var line2 = '';
+    var ordersPill = '';
     if (meta.label) {
       var statusTxt = (under ? '⚠ ' : '') + meta.label;
       if (meta.showPills) {
+        ordersPill = '<span class="lmu-pill ro-merge-ord">📦 ' + esc(String(meta.orders != null ? meta.orders : 0)) + '</span>';
         line2 = '<i class="lmu-dot"></i><b class="ro-merge-st">' + esc(statusTxt) + '</b>' +
-          '<span class="lmu-pill">⏱ ' + esc(String(meta.hours != null ? meta.hours : 0)) + 'h</span>' +
-          '<span class="lmu-pill">📦 ' + esc(String(meta.orders != null ? meta.orders : 0)) + '</span>';
+          '<span class="lmu-pill">⏱ ' + esc(String(meta.hours != null ? meta.hours : 0)) + 'h</span>';
       } else {
         line2 = '<i class="lmu-dot"></i><b class="ro-merge-st">' + esc(statusTxt) + '</b>';
       }
@@ -186,9 +188,15 @@
       ? ' class="ro-merge-shift ro-merge-ro" data-i="' + i + '"'
       : (' class="ro-merge-shift" data-i="' + i + '" data-ro-shift="1"' +
         (multi && multi.count ? ' data-multi="1"' : ''));
+    var timeLine = (time || ordersPill)
+      ? ('<div class="ro-merge-top">' +
+        (time ? '<b>' + esc(time) + '</b>' : '') +
+        ordersPill +
+        '</div>')
+      : '';
     return '<div class="lmu-card ' + cls + ' ro-merged' + (under ? ' under-min' : '') + '" ' + attrs + '>' +
       '<div' + shiftAttrs + '>' +
-      (time ? '<b>' + esc(time) + '</b>' : '') +
+      timeLine +
       (line2 ? '<span class="az-subline">' + line2 + '</span>' : '') +
       '</div></div>';
   }
@@ -386,11 +394,20 @@
     var hours = Number(act.hours || 0);
     var orders = Number(act.orders || 0);
     var minH = Number(act.min_hours != null ? act.min_hours : (RO.min_hours_per_day || 11));
+    var minO = act.min_orders != null ? Number(act.min_orders) : (RO.min_orders_per_day != null ? Number(RO.min_orders_per_day) : null);
+    var mode = String(act.duty_req_mode || RO.duty_req_mode || 'both').toLowerCase();
     var st = act.status;
     if (!st) {
       if (hours <= 0 && orders <= 0) st = 'absent';
-      else if (hours >= minH) st = 'present';
-      else st = 'invalid';
+      else {
+        var hasH = !(act.min_hours == null && RO.min_hours_per_day == null) || minH > 0;
+        var hasO = minO != null && !isNaN(minO);
+        var hoursOk = !hasH || hours >= minH;
+        var ordersOk = !hasO || orders >= minO;
+        var ok = (hasH && hasO && mode === 'either') ? (hoursOk || ordersOk) : (hoursOk && ordersOk);
+        if (!hasH && !hasO) ok = hours >= minH;
+        st = ok ? 'present' : 'invalid';
+      }
     }
     var label = st === 'present' ? 'Present' : (st === 'invalid' ? 'Invalid' : (st === 'off' ? 'Off' : 'Absent'));
     var cls = st === 'present' ? 'lmu-blue'
@@ -459,22 +476,23 @@
       return extras;
     }
     if (multi && multi.count > 0) {
+      var ord = o ? '<span class="az-ord">📦 ' + o + '</span>' : '';
       return '<span class="az-blk tshift' + (multi.under_min ? ' under-min' : '') + '" data-i="' + i + '" data-multi="1">' +
-        multiCellHtml(multi) +
-        (o ? '<span class="az-ord">📦 ' + o + ' orders</span>' : '') +
+        multiCellHtml(multi, ord) +
         '</span>' + extras;
     }
     var v = val(r, i);
     if (!v) {
       return '<span class="az-empty" data-i="' + i + '">' +
         '<span class="az-blank">+</span>' +
-        (o ? '<span class="az-ord e">📦 ' + o + ' orders</span>' : '') +
+        (o ? '<span class="az-ord e">📦 ' + o + '</span>' : '') +
         '</span>' + extras;
     }
     return '<span class="az-blk ' + cls(v) + '" data-i="' + i + '">' +
-      '<b>' + esc(isShift(v) ? short(v) : v) + '</b>' +
+      '<div class="ro-merge-top"><b>' + esc(isShift(v) ? short(v) : v) + '</b>' +
+      (o ? '<span class="az-ord">📦 ' + o + '</span>' : '') +
+      '</div>' +
       (v === 'Week off' ? '<span class="az-subline">Unavailable</span>' : '') +
-      (o ? '<span class="az-ord">📦 ' + o + ' orders</span>' : '') +
       '</span>' + extras;
   }
   function fetchActivities(force) {
@@ -963,11 +981,12 @@
         (r.photo
           ? '<img src="' + esc(r.photo) + '" alt="" loading="lazy" data-rider-photo="' + r.id + '">'
           : '');
+      var avCls = 'az-av' + (r.photo ? ' has-img' : '');
       html += '<tr data-id="' + r.id + '" data-rider-db-id="' + r.id + '"><td class="c0"><div class="az-who">' +
         '<button class="az-star' + (r.favourite ? ' on' : '') + '" type="button" title="Favourite">★</button>' +
         (r.profile_url
-          ? '<a class="az-av" href="' + esc(r.profile_url) + '" data-ini="' + initials + '">' + avInner + '</a>'
-          : '<span class="az-av" data-ini="' + initials + '">' + avInner + '</span>') +
+          ? '<a class="' + avCls + '" href="' + esc(r.profile_url) + '" data-ini="' + initials + '">' + avInner + '</a>'
+          : '<span class="' + avCls + '" data-ini="' + initials + '">' + avInner + '</span>') +
         '<div class="az-inf"><div class="az-nm">' +
         (r.profile_url ? '<a href="' + esc(r.profile_url) + '" class="hn la-nm-name">' + esc(r.name) + '</a>' : '<span class="n hn la-nm-name">' + esc(r.name) + '</span>') +
         '</div><div class="az-id">' + esc(r.rider_id) + '</div>' +
@@ -1740,19 +1759,21 @@
   function hideHoverCard() {
     clearTimeout(tm);
     cur = null;
+    if (!hc) return;
     hc.classList.remove('show');
+    hc.setAttribute('aria-hidden', 'true');
   }
   function placeHoverCard(tr) {
     var r = riderById(tr.getAttribute('data-id'));
-    if (!r) return;
-    var nameEl = hc.querySelector('.n');
-    var idEl = hc.querySelector('.id');
+    if (!r || !hc) return;
+    var nameEl = hc.querySelector('.bd .n');
+    var idEl = hc.querySelector('.bd .id');
     var ph = hc.querySelector('.ph');
-    if (nameEl) nameEl.textContent = r.name || '';
+    if (nameEl) nameEl.textContent = r.name || '—';
     if (idEl) idEl.textContent = r.rider_id || '—';
     var initials = esc(ini(r.name) || 'R');
     ph.innerHTML = '<div class="in">' + initials + '</div>' +
-      (r.photo ? '<img src="' + esc(r.photo) + '" alt="' + esc(r.name || '') + '">' : '');
+      (r.photo ? '<img src="' + esc(r.photo) + '" alt="">' : '');
     ph.classList.toggle('has-img', !!r.photo);
     var img = ph.querySelector('img');
     if (img) {
@@ -1771,19 +1792,24 @@
       img.addEventListener('load', function () { ph.classList.add('has-img'); }, { once: true });
       if (img.complete && img.naturalWidth === 0) fail();
     }
-    // Anchor over the rider name (not off to the side of the row).
-    var anchor = tr.querySelector('.az-nm, .hn, .az-av, .az-who') || tr;
+    // Anchor beside the avatar so the card does not cover the name row awkwardly.
+    var anchor = tr.querySelector('.az-av') || tr.querySelector('.az-who') || tr;
     var bb = anchor.getBoundingClientRect();
-    var cardW = 240;
-    var cardH = 280;
-    var left = Math.min(Math.max(8, bb.left), Math.max(8, innerWidth - cardW - 8));
-    var top = bb.bottom + 6;
-    if (top + cardH > innerHeight - 8) {
-      top = Math.max(8, bb.top - cardH - 6);
-    }
-    hc.style.left = left + 'px';
-    hc.style.top = top + 'px';
     hc.classList.add('show');
+    hc.setAttribute('aria-hidden', 'false');
+    var cardW = hc.offsetWidth || 220;
+    var cardH = hc.offsetHeight || 280;
+    var left = bb.right + 10;
+    if (left + cardW > innerWidth - 8) {
+      left = Math.max(8, bb.left - cardW - 10);
+    }
+    var top = bb.top;
+    if (top + cardH > innerHeight - 8) {
+      top = Math.max(8, innerHeight - cardH - 8);
+    }
+    if (top < 8) top = 8;
+    hc.style.left = Math.round(left) + 'px';
+    hc.style.top = Math.round(top) + 'px';
   }
   panel.addEventListener('mouseover', function (e) {
     var who = e.target.closest('.az-who');

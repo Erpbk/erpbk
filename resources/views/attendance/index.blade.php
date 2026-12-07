@@ -3,15 +3,65 @@
 
 @php
   $refType = $refType ?? request('ref_type', 'employee');
-  $reportKpis = $reportKpis ?? ['total'=>0,'present'=>0,'late'=>0,'absent'=>0,'leave'=>0,'half'=>0,'weekend'=>0];
+  $personLabel = $refType === 'rider' ? 'Rider' : 'Employee';
+  $projectId = request('project_id');
+  $fleetSupervisor = request('fleet_supervisor');
+  $statusFilter = trim((string) request('status', ''));
+  $viewMode = $viewMode ?? request('view_mode', 'month') ?: 'month';
+  if (! in_array($viewMode, ['week', 'ten_days', 'month'], true)) {
+    $viewMode = 'month';
+  }
+  $reportKpis = $reportKpis ?? ['total'=>0,'present'=>0,'late'=>0,'absent'=>0,'leave'=>0,'half'=>0,'weekend'=>0,'accident'=>0];
   $personSheets = $personSheets ?? [];
   $monthStart = $monthStart ?? now()->startOfMonth();
   $monthEnd = $monthEnd ?? now()->endOfMonth();
   $billingMonth = $billingMonth ?? ($monthStart instanceof \Carbon\Carbon ? $monthStart->format('Y-m') : now()->format('Y-m'));
   $filterFrom = request('from_date', $monthStart->format('Y-m-d'));
   $filterTo = request('to_date', $monthEnd->format('Y-m-d'));
+  $billingCarbon = \Carbon\Carbon::createFromFormat('Y-m', $billingMonth)->startOfMonth();
+  $rangeStart = \Carbon\Carbon::parse($filterFrom)->startOfDay();
+  $rangeEnd = \Carbon\Carbon::parse($filterTo)->endOfDay();
+  $prevWindowDate = match ($viewMode) {
+    'week' => $rangeStart->copy()->subWeek()->format('Y-m-d'),
+    'ten_days' => $rangeEnd->copy()->subDays(10)->format('Y-m-d'),
+    default => $billingCarbon->copy()->subMonth()->format('Y-m-d'),
+  };
+  $nextWindowDate = match ($viewMode) {
+    'week' => $rangeStart->copy()->addWeek()->format('Y-m-d'),
+    'ten_days' => $rangeEnd->copy()->addDays(10)->format('Y-m-d'),
+    default => $billingCarbon->copy()->addMonth()->format('Y-m-d'),
+  };
+  $rangePillLbl = $viewMode === 'month'
+    ? $rangeStart->format('M Y')
+    : ($rangeStart->format('D, M j') . ' – ' . $rangeEnd->format('D, M j'));
+  $maxOffPerDay = (int) ($maxOffPerDay ?? 0);
+  $onlineCapacity = (int) ($onlineCapacity ?? 0);
+  $baseQuery = array_filter([
+      'ref_type' => $refType,
+      'project_id' => $projectId ?: null,
+      'fleet_supervisor' => $fleetSupervisor ?: null,
+      'billing_month' => $viewMode === 'month' ? $billingMonth : null,
+      'from_date' => $filterFrom,
+      'to_date' => $filterTo,
+      'status' => $statusFilter !== '' ? $statusFilter : null,
+      'view_mode' => $viewMode,
+  ], fn ($v) => $v !== null && $v !== '');
+  $q = function (array $overrides = []) use ($baseQuery) {
+      $merged = array_merge($baseQuery, $overrides);
+      return http_build_query(array_filter($merged, fn ($v) => $v !== null && $v !== ''));
+  };
+  $qWindow = function (string $mode, ?string $date = null) use ($q) {
+      return $q([
+          'view_mode' => $mode,
+          'date' => $date ?: now()->format('Y-m-d'),
+          'from_date' => null,
+          'to_date' => null,
+          'billing_month' => null,
+          'force_calendar' => 1,
+      ]);
+  };
   $statusLetter = fn (?string $s) => match ($s) {
-      'present' => 'P', 'late' => 'L', 'absent' => 'A', 'on leave' => 'V', 'half day' => 'H', 'weekend' => 'W', default => '',
+      'present' => 'P', 'late' => 'L', 'absent' => 'A', 'on leave' => 'V', 'half day' => 'H', 'weekend' => 'W', 'accident' => 'X', default => '',
   };
   $sheetDays = [];
   for ($d = $monthStart->copy(); $d->lte($monthEnd); $d->addDay()) {
@@ -22,269 +72,538 @@
           'weekend' => $d->isWeekend(),
       ];
   }
+  $pill = function (int $n, string $bg, string $fg): string {
+      if ($n < 1) {
+          return '<span class="z">0</span>';
+      }
+      return '<span class="n" style="background:'.$bg.';color:'.$fg.'">'.$n.'</span>';
+  };
+  $foot = [
+    'present' => collect($personSheets)->sum('present'),
+    'late' => collect($personSheets)->sum('late'),
+    'absent' => collect($personSheets)->sum('absent'),
+    'leave' => collect($personSheets)->sum('leave'),
+    'half' => collect($personSheets)->sum('half'),
+    'weekend' => collect($personSheets)->sum('weekend'),
+    'accident' => collect($personSheets)->sum('accident'),
+    'orders' => collect($personSheets)->sum('orders'),
+    'total' => collect($personSheets)->sum('total'),
+  ];
+  $rptFc = collect([
+    $statusFilter !== '' ? $statusFilter : null,
+    $projectId ?: null,
+    $fleetSupervisor ?: null,
+    request('from_date') ?: null,
+    request('to_date') ?: null,
+    request('billing_month') ?: null,
+  ])->filter()->count();
+  $selectedProjectName = null;
+  if ($refType === 'rider' && $projectId) {
+    $selectedProjectName = optional(($projects ?? collect())->firstWhere('id', (int) $projectId))->name
+      ?: ('Project #' . $projectId);
+  }
+  $bannerStats = [
+    ['key' => '', 'label' => 'Total records', 'n' => (int) ($reportKpis['total'] ?? 0), 'class' => 'is-warning'],
+    ['key' => 'present', 'label' => 'Present', 'n' => (int) ($reportKpis['present'] ?? 0), 'class' => 'is-success'],
+    ['key' => 'late', 'label' => 'Late', 'n' => (int) ($reportKpis['late'] ?? 0), 'class' => 'is-warning'],
+    ['key' => 'absent', 'label' => 'Absent', 'n' => (int) ($reportKpis['absent'] ?? 0), 'class' => 'is-danger'],
+    ['key' => 'on leave', 'label' => 'On leave', 'n' => (int) ($reportKpis['leave'] ?? 0), 'class' => 'is-info'],
+    ['key' => 'weekend', 'label' => 'Weekend', 'n' => (int) ($reportKpis['weekend'] ?? 0), 'class' => 'is-info'],
+  ];
+  $exportUrl = safe_route('attendance.export', $baseQuery, 'attendance/export');
+  $favoriteIds = collect(auth()->user()->favorite_rider_ids ?? [])->map(fn ($id) => (int) $id)->all();
+  $toggleFavoriteBase = $refType === 'rider'
+    ? preg_replace('#/0$#', '', route('riders.toggleFavorite', ['id' => 0]))
+    : '';
+  if ($refType === 'rider' && ! empty($favoriteIds)) {
+    usort($personSheets, function ($a, $b) use ($favoriteIds) {
+      $af = in_array((int) ($a['ref_id'] ?? 0), $favoriteIds, true) ? 1 : 0;
+      $bf = in_array((int) ($b['ref_id'] ?? 0), $favoriteIds, true) ? 1 : 0;
+      if ($af !== $bf) {
+        return $bf <=> $af;
+      }
+      return strcasecmp((string) ($a['name'] ?? ''), (string) ($b['name'] ?? ''));
+    });
+  }
 @endphp
 
 @push('third_party_stylesheets')
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
 <link rel="stylesheet" href="{{ asset('css/employees-demo.css') }}?v={{ @filemtime(public_path('css/employees-demo.css')) ?: time() }}">
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}?v={{ @filemtime(public_path('css/riders-styles.css')) ?: time() }}">
 <link rel="stylesheet" href="{{ asset('css/attendance-demo.css') }}?v={{ @filemtime(public_path('css/attendance-demo.css')) ?: time() }}">
+<style>
+  .att-demo.module-list .rl-wrap { gap: 12px; }
+  .att-demo #attStatsBanner .nb-wave-banner__stat { text-decoration: none; color: #fff; }
+  .att-demo.module-list a.rl-btn.is-active,
+  .att-demo.module-list a.rl-btn.is-active:link,
+  .att-demo.module-list a.rl-btn.is-active:visited {
+    background: linear-gradient(90deg, #1E4B8E 0%, #2F5FCF 55%, #4A84E8 100%) !important;
+    border-color: #1E4B8E !important;
+    color: #fff !important;
+    box-shadow: 0 4px 12px rgba(30, 75, 142, 0.28);
+  }
+  .att-demo.module-list a.rl-btn.is-active svg { color: #fff !important; }
+  .att-demo.module-list a.rl-btn.is-active::after {
+    border-bottom-color: #F2A900;
+    border-left-color: #1E4B8E;
+    border-right-color: #1E4B8E;
+  }
+  .att-demo .rl-btn .cnt {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 18px; height: 18px; padding: 0 5px; margin-left: 4px;
+    border-radius: 999px; background: #1f4fbf; color: #fff;
+    font-size: 11px; font-weight: 700; line-height: 1;
+  }
+  .att-demo .rl-chip a {
+    border: 0; background: transparent; color: inherit;
+    font-size: 16px; line-height: 1; padding: 0 2px; text-decoration: none; cursor: pointer;
+  }
+  .att-demo .nb-wave-stack > .sheet { margin-top: 0 !important; border-top: 0; }
+  .att-demo .rpt-viewbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    padding: 10px 14px; border-bottom: 1px solid var(--line2, #e8eef8);
+    position: relative; z-index: 40; overflow: visible;
+  }
+  .att-demo .rpt-viewbar .att-sheet-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .att-demo .rpt-lim {
+    font: 600 11.5px "Public Sans", system-ui, sans-serif; color: #475569;
+    background: #fff; border: 1px solid #dbe5f3; border-radius: 8px; padding: 6px 10px; white-space: nowrap;
+  }
+  .att-demo .rpt-lim b { color: #1e3a8a; }
+  body > .select2-container { z-index: 12000 !important; }
+  body > .select2-container .select2-dropdown { z-index: 12001 !important; }
+  #attReportFilterSidebar .select2-container { width: 100% !important; }
+  #attReportFilterOv.filter-overlay { z-index: 11050; }
+  #attReportFilterSidebar .riders-filter-ft button.rider-btn[type="submit"] {
+    background: linear-gradient(90deg, #2F5FCF 0%, #3B7BE6 55%, #5B93F0 100%);
+    border-color: #2F5FCF; color: #fff !important;
+  }
+  #attReportFilterSidebar .riders-filter-ft button.rider-btn[type="submit"]::after {
+    border-bottom-color: #1E4B8E; border-left-color: #1E4B8E; border-right-color: #1E4B8E;
+  }
+</style>
 @endpush
 
 @section('content')
 @canany(['employees_attendance_view', 'riders_attendance_view'])
-<div class="att-demo" id="attReportDemo">
+<div class="module-list att-demo"
+     id="attReportDemo"
+     data-csrf="{{ csrf_token() }}"
+     data-toggle-favorite="{{ $toggleFavoriteBase }}">
   <div class="emp-hv" id="riderHv" role="tooltip" aria-hidden="true"></div>
 
-  <div class="tabrow">
-    <div class="ptabs">
-      @if(($refType ?? 'employee') === 'rider')
-      <a class="ptab" href="{{ route('attendance.roster', array_filter(['project_id' => request('project_id')])) }}#roster">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6"/></svg>
-        Activities
-      </a>
-      @endif
-      <a class="ptab" href="{{ route('attendance.summary', array_filter(['user_type' => $refType, 'project_id' => request('project_id')])) }}">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-        Attendance
-      </a>
-      <a class="ptab on" href="{{ route('attendance.index', array_filter(['ref_type' => $refType, 'project_id' => request('project_id')])) }}" aria-current="page">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
-        Report
-      </a>
+  <div class="rl-wrap">
+    <div class="rl-toolbar">
+      <div class="rl-tb-left">
+        @if($refType === 'rider')
+        <a class="rl-btn" href="{{ route('attendance.roster', array_filter(['project_id' => $projectId])) }}#roster">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6" />
+          </svg>
+          Activities
+        </a>
+        @endif
+        <a class="rl-btn" href="{{ route('attendance.summary', array_filter(['user_type' => $refType, 'project_id' => $projectId])) }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <path d="M16 2v4M8 2v4M3 10h18" />
+          </svg>
+          Attendance
+        </a>
+        <a class="rl-btn is-active" href="{{ route('attendance.index', array_filter(['ref_type' => $refType, 'project_id' => $projectId])) }}" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 3v18h18" />
+            <path d="M7 15l4-4 3 3 5-6" />
+          </svg>
+          Report
+        </a>
+        @if($selectedProjectName)
+        <span class="rl-chip">
+          <span>{{ $selectedProjectName }}</span>
+          <a href="{{ route('attendance.index') }}?{{ $q(['project_id' => null]) }}" aria-label="Clear project filter">×</a>
+        </span>
+        @endif
+      </div>
+      <div class="rl-tb-right">
+        <input class="rl-search" id="reportQuickSearch" type="search" placeholder="Quick Search..." aria-label="Quick search">
+        @canany(['employees_attendance_create', 'riders_attendance_create'])
+        <a class="rl-btn" href="{{ route('attendance.import', array_filter(['ref_type' => $refType, 'project_id' => $projectId])) }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <path d="M17 8l-5-5-5 5" />
+            <path d="M12 3v12" />
+          </svg>
+          Import
+        </a>
+        @endcanany
+        <button type="button" class="rl-btn" id="attReportFilterBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          Filter
+          <span class="cnt" @if($rptFc < 1) hidden @endif>{{ $rptFc }}</span>
+        </button>
+      </div>
     </div>
-    <div class="actions">
-      @canany(['employees_attendance_create', 'riders_attendance_create'])
-      <a class="btn outline" href="{{ route('attendance.import', ['ref_type' => $refType]) }}">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="M17 8l-5-5-5 5"></path><path d="M12 3v12"></path></svg>
-        Import
-      </a>
-      @endcanany
-      <a class="btn green" href="{{ safe_route('attendance.export', array_filter([
-          'ref_type' => $refType,
-          'billing_month' => $billingMonth,
-          'from_date' => $filterFrom,
-          'to_date' => $filterTo,
-          'status' => request('status'),
-        ]), 'attendance/export') }}">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="M7 10l5 5 5-5"></path><path d="M12 15V3"></path></svg>
-        Export
-      </a>
-      <button type="button" class="btn blue" id="attReportFilterBtn">Filter</button>
+
+    <div class="nb-wave-stack">
+      <div class="nb-wave-banner" id="attStatsBanner" aria-label="{{ $personLabel }} attendance report">
+        <div class="nb-wave-banner__brand">
+          <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-chart-bar"></i></div>
+          <div>
+            <h2 class="nb-wave-banner__title">{{ $personLabel }} Attendance Report</h2>
+            <p class="nb-wave-banner__sub">{{ $rangePillLbl }} · {{ $filterFrom }} → {{ $filterTo }}</p>
+          </div>
+        </div>
+        <div class="nb-wave-banner__stats">
+          @foreach($bannerStats as $stat)
+            @php
+              $isOn = ($stat['key'] === '' && $statusFilter === '') || ($stat['key'] !== '' && $statusFilter === $stat['key']);
+              $href = ($stat['key'] === '' || $isOn)
+                ? route('attendance.index') . '?' . $q(['status' => null])
+                : route('attendance.index') . '?' . $q(['status' => $stat['key']]);
+            @endphp
+            <a class="nb-wave-banner__stat {{ $stat['class'] }}{{ $isOn ? ' is-on' : '' }}" href="{{ $href }}" title="{{ $stat['label'] }}">
+              <div class="nb-wave-banner__stat-value">{{ number_format($stat['n']) }}</div>
+              <div class="nb-wave-banner__stat-label">{{ $stat['label'] }}</div>
+            </a>
+          @endforeach
+        </div>
+      </div>
+
+      <section class="sheet">
+        <div class="rpt-viewbar viewbar">
+          @if($refType === 'rider' && ($projects ?? collect())->isNotEmpty())
+          <div class="att-pj" id="rptPj">
+            <button type="button" class="pjb" id="rptPjBtn" aria-haspopup="true" aria-expanded="false">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/></svg>
+              {{ $selectedProjectName ?: 'Projects' }}
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="pjm" id="rptPjMenu" hidden>
+              <div class="pjh">Projects</div>
+              <div class="pjrow{{ empty($projectId) ? ' on' : '' }}">
+                <a class="pji" href="{{ route('attendance.index') }}?{{ $q(['project_id' => null]) }}">
+                  Projects <small>all</small>
+                </a>
+              </div>
+              @foreach(($projects ?? collect()) as $project)
+              @php
+                $isSel = (string) ($projectId ?? '') === (string) $project->id;
+                $importUrl = route('attendance.import', array_filter([
+                  'ref_type' => 'rider',
+                  'project_id' => $project->id,
+                ]));
+              @endphp
+              <div class="pjrow{{ $isSel ? ' on' : '' }}">
+                <a class="pji" href="{{ route('attendance.index') }}?{{ $q(['project_id' => $project->id]) }}">
+                  {{ $project->name }}
+                </a>
+                @canany(['employees_attendance_create', 'riders_attendance_create'])
+                <a class="mimp" href="{{ $importUrl }}" title="Import attendance for {{ $project->name }}">
+                  <i class="ti ti-upload"></i> Import
+                </a>
+                @endcanany
+              </div>
+              @endforeach
+            </div>
+          </div>
+          <span class="rpt-lim" title="Max riders off on any one day = active riders ÷ 7, rounded up">
+            Max off/day: <b>{{ $maxOffPerDay }}</b> · Online: <b>{{ $onlineCapacity }}</b>
+          </span>
+          @endif
+          <div class="seg" role="tablist" aria-label="Date window">
+            <a class="{{ $viewMode === 'week' ? 'on' : '' }}" href="{{ route('attendance.index') }}?{{ $qWindow('week') }}">1 Week</a>
+            <a class="{{ $viewMode === 'ten_days' ? 'on' : '' }}" href="{{ route('attendance.index') }}?{{ $qWindow('ten_days') }}">10 Days</a>
+            <a class="{{ $viewMode === 'month' ? 'on' : '' }}" href="{{ route('attendance.index') }}?{{ $qWindow('month') }}">Full Month</a>
+          </div>
+          <div class="att-sheet-actions" aria-label="Report actions">
+            <a class="rl-btn" href="{{ $exportUrl }}" title="Export attendance report">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <path d="M7 10l5 5 5-5" />
+                <path d="M12 15V3" />
+              </svg>
+              Export
+            </a>
+            <div class="range" aria-label="Date window navigation">
+              <a class="nav prev" href="{{ route('attendance.index') }}?{{ $qWindow($viewMode, $prevWindowDate) }}" aria-label="Previous" title="Previous">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+              </a>
+              <a class="pill go" href="{{ route('attendance.index') }}?{{ $qWindow($viewMode, now()->format('Y-m-d')) }}" title="Go to today">
+                {{ $rangePillLbl }}
+              </a>
+              <a class="nav next" href="{{ route('attendance.index') }}?{{ $qWindow($viewMode, $nextWindowDate) }}" aria-label="Next" title="Next">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="tablewrap" style="max-height:none">
+          <table class="ar" id="reportTable">
+            <thead>
+              <tr>
+                <th class="l stick sorting" data-k="name">{{ $personLabel }} <span class="ar">⇅</span></th>
+                <th>Status</th>
+                <th class="sorting" data-k="orders">Orders <span class="ar">⇅</span></th>
+                <th class="sorting" data-k="present">Present <span class="ar">⇅</span></th>
+                <th class="sorting" data-k="late">Late <span class="ar">⇅</span></th>
+                <th class="sorting" data-k="absent">Absent <span class="ar">⇅</span></th>
+                <th class="sorting" data-k="leave">Leave <span class="ar">⇅</span></th>
+                <th class="sorting" data-k="half">Half day <span class="ar">⇅</span></th>
+                <th class="sorting" data-k="weekend">Weekend <span class="ar">⇅</span></th>
+                <th class="sorting" data-k="accident">Accident <span class="ar">⇅</span></th>
+                <th class="sorting" data-k="total">Total Days <span class="ar">⇅</span></th>
+                <th class="sorting" data-k="pct">Attendance % <span class="ar">⇅</span></th>
+              </tr>
+            </thead>
+            <tbody id="reportBody">
+              @forelse($personSheets as $i => $row)
+                @php
+                  $initials = collect(preg_split('/\s+/', trim((string) ($row['name'] ?? ''))))
+                    ->filter()
+                    ->take(2)
+                    ->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))
+                    ->implode('');
+                  $initials = $initials !== '' ? $initials : ($refType === 'rider' ? 'R' : 'E');
+                  $personCode = trim((string) ($row['code'] ?? ''));
+                  $profileUrl = $row['ref_type'] === 'employee'
+                    ? safe_route('employees.show', ['employee' => $row['ref_id']], 'employees/{id}')
+                    : safe_route('riders.show', ['rider' => $row['ref_id']], 'riders/{id}');
+                  $photoUrl = !empty($row['photo']) ? $row['photo'] : null;
+                  $pct = (int) ($row['pct'] ?? 0);
+                  $pctColor = $pct >= 85 ? '#1E8E4E' : ($pct >= 70 ? '#E59A1F' : '#D64535');
+                  $supervisor = trim((string) ($row['fleet_supervisor'] ?? ''));
+                  $designation = trim((string) ($row['designation'] ?? ''));
+                  $orders = (int) ($row['orders'] ?? 0);
+                  $isFav = $refType === 'rider' && in_array((int) $row['ref_id'], $favoriteIds, true);
+                  $empStatus = $refType === 'employee'
+                    ? ['label' => 'Active']
+                    : \App\Models\Riders::currentStatusDisplay($row['status'] ?? null, $row['display_status'] ?? null);
+                  $empLabel = (string) ($empStatus['label'] ?? 'Active');
+                  $empIsActive = str_contains(strtolower($empLabel), 'active')
+                    && ! str_contains(strtolower($empLabel), 'inactive');
+                @endphp
+                <tr data-name="{{ strtolower($row['name'].' '.$row['code'].' '.$supervisor.' '.$designation) }}"
+                    data-orders="{{ $orders }}"
+                    data-present="{{ $row['present'] }}"
+                    data-late="{{ $row['late'] }}"
+                    data-absent="{{ $row['absent'] }}"
+                    data-leave="{{ $row['leave'] }}"
+                    data-half="{{ $row['half'] }}"
+                    data-weekend="{{ $row['weekend'] }}"
+                    data-accident="{{ $row['accident'] ?? 0 }}"
+                    data-total="{{ $row['total'] }}"
+                    data-pct="{{ $pct }}">
+                  <td class="l stick">
+                    <div class="emp az-who">
+                      @if($refType === 'rider')
+                      <button type="button"
+                              class="rl-star{{ $isFav ? ' on' : '' }}"
+                              data-fav="{{ $row['ref_id'] }}"
+                              aria-label="{{ $isFav ? 'Remove from' : 'Add to' }} favorites">★</button>
+                      @endif
+                      <a class="av{{ $photoUrl ? ' has-img' : '' }}" href="{{ $profileUrl }}" title="Open profile">
+                        <span class="av-ini">{{ $initials }}</span>
+                        @if($photoUrl)
+                          <img src="{{ $photoUrl }}" alt="" loading="lazy"
+                               onload="this.parentElement.classList.add('has-img')"
+                               onerror="this.remove()">
+                        @endif
+                      </a>
+                      <div class="emp-inf">
+                        <div class="emp-nm">
+                          <a class="nm emp-name-link"
+                             href="{{ $profileUrl }}"
+                             data-hv-id="{{ $personCode }}"
+                             data-hv-name="{{ $row['name'] }}"
+                             data-hv-photo="{{ $photoUrl ?? '' }}"
+                             data-hv-initials="{{ $initials }}">{{ $row['name'] }}</a>
+                          @if($supervisor !== '' || $designation !== '')
+                            <div class="emp-meta-right">
+                              @if($supervisor !== '')
+                                <span class="emp-fs" title="Fleet supervisor">{{ $supervisor }}</span>
+                              @endif
+                              @if($designation !== '')
+                                <span class="emp-desig" title="Designation">{{ $designation }}</span>
+                              @endif
+                            </div>
+                          @endif
+                        </div>
+                        @if($personCode !== '')
+                          <div class="emp-id">{{ $personCode }}</div>
+                        @endif
+                      </div>
+                    </div>
+                  </td>
+                  <td class="stc">
+                    @if($refType === 'rider')
+                      @include('riders._status_badges', [
+                        'current' => $empStatus,
+                        'statusDays' => $row['employment_status_days'] ?? null,
+                        'statusChangedAt' => $row['last_employment_status_change_date'] ?? null,
+                        'wrapperClass' => 'rl-status-wrap',
+                      ])
+                    @else
+                      <span class="stpill" style="background:{{ $empIsActive ? '#E7F6EC' : '#F3F4F7' }};color:{{ $empIsActive ? '#17663A' : '#5B6478' }}">
+                        <i style="background:{{ $empIsActive ? '#2E9E5B' : '#8A93A6' }}"></i>{{ $empLabel }}
+                      </span>
+                    @endif
+                  </td>
+                  <td>
+                    <span class="rpt-box rpt-box--orders{{ $orders < 1 ? ' is-empty' : '' }}">
+                      @if($orders > 0)📦 {{ number_format($orders) }}@else<span class="z">0</span>@endif
+                    </span>
+                  </td>
+                  <td><span class="rpt-box rpt-box--present">{!! $pill((int) $row['present'], '#E7F6EC', '#17663A') !!}</span></td>
+                  <td><span class="rpt-box rpt-box--late">{!! $pill((int) $row['late'], '#FFF3DF', '#8A4B00') !!}</span></td>
+                  <td><span class="rpt-box rpt-box--absent">{!! $pill((int) $row['absent'], '#FDECEC', '#B42318') !!}</span></td>
+                  <td><span class="rpt-box rpt-box--leave">{!! $pill((int) $row['leave'], '#E0F2FE', '#075985') !!}</span></td>
+                  <td><span class="rpt-box rpt-box--half">{!! $pill((int) $row['half'], '#E9EEFF', '#1F3FD1') !!}</span></td>
+                  <td><span class="rpt-box rpt-box--weekend">{!! $pill((int) $row['weekend'], '#F3F4F7', '#5B6478') !!}</span></td>
+                  <td><span class="rpt-box rpt-box--accident">{!! $pill((int) ($row['accident'] ?? 0), '#FFEDD5', '#9A3412') !!}</span></td>
+                  <td><span class="rpt-box rpt-box--total">{{ (int) $row['total'] }}</span></td>
+                  <td>
+                    <button type="button" class="pctbtn rpt-box rpt-box--pct" data-sheet-idx="{{ $i }}" title="Open monthly attendance sheet">
+                      <span class="b"><i style="width:{{ $pct }}%;background:{{ $pctColor }}"></i></span>
+                      <span style="color:{{ $pctColor }}">{{ $pct }}%</span>
+                    </button>
+                  </td>
+                </tr>
+              @empty
+                <tr><td colspan="12" class="empty">No attendance records for these filters.</td></tr>
+              @endforelse
+            </tbody>
+            @if(count($personSheets))
+            <tfoot>
+              <tr>
+                <td class="l stick">Total ({{ count($personSheets) }} {{ \Illuminate\Support\Str::plural($refType === 'rider' ? 'rider' : 'employee', count($personSheets)) }})</td>
+                <td></td>
+                <td>{{ $foot['orders'] }}</td>
+                <td>{{ $foot['present'] }}</td>
+                <td>{{ $foot['late'] }}</td>
+                <td>{{ $foot['absent'] }}</td>
+                <td>{{ $foot['leave'] }}</td>
+                <td>{{ $foot['half'] }}</td>
+                <td>{{ $foot['weekend'] }}</td>
+                <td>{{ $foot['accident'] }}</td>
+                <td>{{ $foot['total'] }}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+            @endif
+          </table>
+        </div>
+      </section>
     </div>
   </div>
 
-  <section class="rk" aria-label="Report summary">
-    @php
-      $kpiTotal = max(1, (int) ($reportKpis['total'] ?? 0));
-      $rkpis = [
-        ['n' => (int) ($reportKpis['total'] ?? 0), 'l' => 'Total records', 'c' => '#1F3FD1', 'bg' => '#EEF2FF', 'showPct' => false, 'icon' => '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'],
-        ['n' => (int) ($reportKpis['present'] ?? 0), 'l' => 'Present', 'c' => '#1E8E4E', 'bg' => '#E7F6EC', 'showPct' => true, 'icon' => '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/>'],
-        ['n' => (int) ($reportKpis['late'] ?? 0), 'l' => 'Late', 'c' => '#B86E00', 'bg' => '#FFF3DF', 'showPct' => true, 'icon' => '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'],
-        ['n' => (int) ($reportKpis['absent'] ?? 0), 'l' => 'Absent', 'c' => '#C0362C', 'bg' => '#FDECEC', 'showPct' => true, 'icon' => '<circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/>'],
-        ['n' => (int) ($reportKpis['leave'] ?? 0), 'l' => 'On leave', 'c' => '#075985', 'bg' => '#E0F2FE', 'showPct' => true, 'icon' => '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M17 11l2 2 4-4"/>'],
-        ['n' => (int) ($reportKpis['weekend'] ?? 0), 'l' => 'Weekend', 'c' => '#5B6478', 'bg' => '#F1F3F8', 'showPct' => true, 'icon' => '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'],
-      ];
-      $pill = function (int $n, string $bg, string $fg): string {
-          if ($n < 1) {
-              return '<span class="z">0</span>';
-          }
-          return '<span class="n" style="background:'.$bg.';color:'.$fg.'">'.$n.'</span>';
-      };
-      $foot = [
-        'present' => collect($personSheets)->sum('present'),
-        'late' => collect($personSheets)->sum('late'),
-        'absent' => collect($personSheets)->sum('absent'),
-        'leave' => collect($personSheets)->sum('leave'),
-        'half' => collect($personSheets)->sum('half'),
-        'weekend' => collect($personSheets)->sum('weekend'),
-        'total' => collect($personSheets)->sum('total'),
-      ];
-    @endphp
-    @foreach($rkpis as $k)
-      @php $p = $k['showPct'] ? (int) round(($k['n'] / $kpiTotal) * 100) : 100; @endphp
-      <div class="kpi" style="--c:{{ $k['c'] }};--bgc:{{ $k['bg'] }}">
-        <div class="ic">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">{!! $k['icon'] !!}</svg>
-        </div>
-        <div>
-          <div class="num">{{ $k['n'] }}</div>
-          <div class="lb">{{ $k['l'] }}</div>
-        </div>
-        @if($k['showPct'])
-          <div class="pc">{{ $p }}%</div>
-        @else
-          <span></span>
-        @endif
-        <div class="tr"><i style="--w:{{ $k['showPct'] ? max($p, $k['n'] > 0 ? 2 : 0) : 100 }}%"></i></div>
-      </div>
-    @endforeach
-  </section>
-
-  <section class="rwrap">
-    <div class="rhead">
-      <h3>Attendance Report</h3>
-      <label class="qs">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="search" id="reportQuickSearch" placeholder="Quick Search..." aria-label="Quick search">
-      </label>
-    </div>
-    <div class="tablewrap" style="max-height:none">
-      <table class="ar" id="reportTable">
-        <thead>
-          <tr>
-            <th class="l" style="cursor:default">#</th>
-            <th class="l sorting" data-k="name">Name <span class="ar">⇅</span></th>
-            <th class="sorting" data-k="present">Present <span class="ar">⇅</span></th>
-            <th class="sorting" data-k="late">Late <span class="ar">⇅</span></th>
-            <th class="sorting" data-k="absent">Absent <span class="ar">⇅</span></th>
-            <th class="sorting" data-k="leave">Leave <span class="ar">⇅</span></th>
-            <th class="sorting" data-k="half">Half day <span class="ar">⇅</span></th>
-            <th class="sorting" data-k="weekend">Weekend <span class="ar">⇅</span></th>
-            <th class="sorting" data-k="total">Total Days <span class="ar">⇅</span></th>
-            <th class="sorting" data-k="pct">Attendance % <span class="ar">⇅</span></th>
-          </tr>
-        </thead>
-        <tbody id="reportBody">
-          @forelse($personSheets as $i => $row)
-            @php
-              $initials = collect(preg_split('/\s+/', trim((string) ($row['name'] ?? ''))))
-                ->filter()
-                ->take(2)
-                ->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))
-                ->implode('');
-              $initials = $initials !== '' ? $initials : ($refType === 'rider' ? 'R' : 'E');
-              $personCode = trim((string) ($row['code'] ?? ''));
-              $profileUrl = $row['ref_type'] === 'employee'
-                ? safe_route('employees.show', ['employee' => $row['ref_id']], 'employees/{id}')
-                : safe_route('riders.show', ['rider' => $row['ref_id']], 'riders/{id}');
-              $photoUrl = !empty($row['photo']) ? $row['photo'] : null;
-              $pct = (int) ($row['pct'] ?? 0);
-              $pctColor = $pct >= 85 ? '#1E8E4E' : ($pct >= 70 ? '#E59A1F' : '#D64535');
-            @endphp
-            <tr data-name="{{ strtolower($row['name'].' '.$row['code']) }}"
-                data-present="{{ $row['present'] }}"
-                data-late="{{ $row['late'] }}"
-                data-absent="{{ $row['absent'] }}"
-                data-leave="{{ $row['leave'] }}"
-                data-half="{{ $row['half'] }}"
-                data-weekend="{{ $row['weekend'] }}"
-                data-total="{{ $row['total'] }}"
-                data-pct="{{ $pct }}">
-              <td class="l" style="color:#8A93A6">{{ $i + 1 }}</td>
-              <td class="l">
-                <div class="emp">
-                  <a class="av{{ $photoUrl ? ' has-img' : '' }}" href="{{ $profileUrl }}" title="Open profile">
-                    <span class="av-ini">{{ $initials }}</span>
-                    @if($photoUrl)
-                      <img src="{{ $photoUrl }}" alt="" loading="lazy"
-                           onload="this.parentElement.classList.add('has-img')"
-                           onerror="this.remove()">
-                    @endif
-                  </a>
-                  <a class="nm emp-name-link"
-                     href="{{ $profileUrl }}"
-                     data-hv-id="{{ $personCode }}"
-                     data-hv-name="{{ $row['name'] }}"
-                     data-hv-photo="{{ $photoUrl ?? '' }}"
-                     data-hv-initials="{{ $initials }}">
-                    @if($personCode !== '')
-                      <span class="id">{{ $personCode }}</span><span class="id-sep"> - </span>
-                    @endif
-                    {{ $row['name'] }}
-                  </a>
-                </div>
-              </td>
-              <td>{!! $pill((int) $row['present'], '#E7F6EC', '#17663A') !!}</td>
-              <td>{!! $pill((int) $row['late'], '#FFF3DF', '#8A4B00') !!}</td>
-              <td>{!! $pill((int) $row['absent'], '#FDECEC', '#B42318') !!}</td>
-              <td>{!! $pill((int) $row['leave'], '#E0F2FE', '#075985') !!}</td>
-              <td>{!! $pill((int) $row['half'], '#E9EEFF', '#1F3FD1') !!}</td>
-              <td>{!! $pill((int) $row['weekend'], '#F3F4F7', '#5B6478') !!}</td>
-              <td style="font-weight:700">{{ (int) $row['total'] }}</td>
-              <td>
-                <button type="button" class="pctbtn" data-sheet-idx="{{ $i }}" title="Open monthly attendance sheet">
-                  <span class="b"><i style="width:{{ $pct }}%;background:{{ $pctColor }}"></i></span>
-                  <span style="color:{{ $pctColor }}">{{ $pct }}%</span>
-                </button>
-              </td>
-            </tr>
-          @empty
-            <tr><td colspan="10" class="empty">No attendance records for these filters.</td></tr>
-          @endforelse
-        </tbody>
-        @if(count($personSheets))
-        <tfoot>
-          <tr>
-            <td></td>
-            <td class="l">Total ({{ count($personSheets) }} {{ \Illuminate\Support\Str::plural($refType === 'rider' ? 'rider' : 'employee', count($personSheets)) }})</td>
-            <td>{{ $foot['present'] }}</td>
-            <td>{{ $foot['late'] }}</td>
-            <td>{{ $foot['absent'] }}</td>
-            <td>{{ $foot['leave'] }}</td>
-            <td>{{ $foot['half'] }}</td>
-            <td>{{ $foot['weekend'] }}</td>
-            <td>{{ $foot['total'] }}</td>
-            <td></td>
-          </tr>
-        </tfoot>
-        @endif
-      </table>
-    </div>
-  </section>
-
-  {{-- Filter drawer (hidden until Filter button) --}}
-  <div class="ov" id="attReportFilterOv"></div>
-  <aside class="drawer" id="attReportFilterDrawer" role="dialog" aria-label="Filter Report">
-    <div class="hd">
-      <h3>Filter Report</h3>
-      <button type="button" class="x" id="attReportFilterClose" aria-label="Close">&times;</button>
-    </div>
-    <form class="bd" method="GET" action="{{ route('attendance.index') }}" id="attReportFilterForm">
-      <input type="hidden" name="ref_type" value="{{ $refType }}">
-      <div class="fld">
-        <label for="rBillingMonth">Billing Month</label>
-        <input type="month" id="rBillingMonth" name="billing_month" value="{{ $billingMonth }}">
-      </div>
-      <div class="two">
-        <div class="fld">
-          <label for="rFrom">From</label>
-          <input type="date" id="rFrom" name="from_date" value="{{ $filterFrom }}">
-        </div>
-        <div class="fld">
-          <label for="rTo">To</label>
-          <input type="date" id="rTo" name="to_date" value="{{ $filterTo }}">
-        </div>
-      </div>
-      <div class="fld">
-        <label for="rStatus">Status</label>
-        <select id="rStatus" name="status" class="att-filter-select" data-placeholder="All statuses">
-          <option value="">All</option>
-          @foreach(['present'=>'Present','late'=>'Late','absent'=>'Absent','on leave'=>'Leave','half day'=>'Half day','weekend'=>'Weekend'] as $val => $lab)
-            <option value="{{ $val }}" {{ request('status') === $val ? 'selected' : '' }}>{{ $lab }}</option>
-          @endforeach
-        </select>
-      </div>
-      <div class="go">
-        <a class="btn reset" href="{{ route('attendance.index', ['ref_type' => $refType]) }}">Reset</a>
-        <button type="submit" class="btn blue">Apply</button>
-      </div>
-    </form>
-  </aside>
+  <div class="toast" id="attToast" role="status" aria-live="polite"></div>
 
   {{-- % sheet overlay --}}
   <div class="sheet-ov" id="pctSheetOv">
     <div class="ssw" role="dialog" aria-label="Attendance percentage sheet">
       <div class="ssbar">
-        <button type="button" class="btn outline" id="pctSheetWa" title="Share on WhatsApp">WhatsApp</button>
-        <button type="button" class="btn outline" id="pctSheetMail" title="Share by email">Email</button>
-        <button type="button" class="btn outline" id="pctSheetPrint">Print</button>
-        <button type="button" class="btn reset" id="pctSheetClose">Close</button>
+        <button type="button" class="rl-btn" id="pctSheetWa" title="Share on WhatsApp">WhatsApp</button>
+        <button type="button" class="rl-btn" id="pctSheetMail" title="Share by email">Email</button>
+        <button type="button" class="rl-btn" id="pctSheetPrint">Print</button>
+        <button type="button" class="rl-btn ghost" id="pctSheetClose">Close</button>
       </div>
       <div class="ss" id="pctSheetBody"></div>
     </div>
   </div>
+</div>
 
+{{-- Filter sidebar outside list wrapper so fixed positioning / z-index work --}}
+<div id="attReportFilterOv" class="filter-overlay"></div>
+<div id="attReportFilterSidebar" class="filter-sidebar riders-filter-sidebar" role="dialog" aria-label="Filter Report">
+  <div class="filter-header">
+    <div class="rider-htt"><b>Filter</b><span>Narrow the attendance report</span></div>
+    <button type="button" class="btn-close" id="attReportFilterClose" aria-label="Close"></button>
+  </div>
+  <div class="filter-body">
+    <form id="attReportFilterForm" class="rider-form-layout" method="GET" action="{{ route('attendance.index') }}" data-rfp-skip-lock="1">
+      <input type="hidden" name="ref_type" value="{{ $refType }}">
+      <input type="hidden" name="view_mode" value="{{ $viewMode }}">
+
+      <div class="rider-info-group">
+        <div class="card riders-filter-card">
+          <div class="card-header">
+            <div class="rider-htt"><b>Period</b></div>
+          </div>
+          <div class="card-body">
+            <div class="rider-info-fields">
+              <div class="rider-info-field">
+                <label for="rBillingMonth">Billing Month</label>
+                <input type="month" id="rBillingMonth" name="billing_month" class="form-control" value="{{ $billingMonth }}">
+              </div>
+              <div class="att-filter-range" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                <div class="rider-info-field">
+                  <label for="rFrom">From</label>
+                  <input type="date" id="rFrom" name="from_date" class="form-control" value="{{ $filterFrom }}">
+                </div>
+                <div class="rider-info-field">
+                  <label for="rTo">To</label>
+                  <input type="date" id="rTo" name="to_date" class="form-control" value="{{ $filterTo }}">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rider-info-group">
+        <div class="card riders-filter-card">
+          <div class="card-header">
+            <div class="rider-htt"><b>Assignment</b></div>
+          </div>
+          <div class="card-body">
+            <div class="rider-info-fields">
+              @if($refType === 'rider')
+              <div class="rider-info-field">
+                <label for="rProject">Project</label>
+                <select id="rProject" name="project_id" class="form-control form-select att-filter-select" data-placeholder="All Projects">
+                  <option value="">All Projects</option>
+                  @foreach(($projects ?? collect()) as $project)
+                    <option value="{{ $project->id }}" {{ (string) ($projectId ?? '') === (string) $project->id ? 'selected' : '' }}>{{ $project->name }}</option>
+                  @endforeach
+                </select>
+              </div>
+              <div class="rider-info-field">
+                <label for="rFleet">Fleet Supervisor</label>
+                <select id="rFleet" name="fleet_supervisor" class="form-control form-select att-filter-select" data-placeholder="All Supervisors">
+                  <option value="">All Supervisors</option>
+                  @foreach(($fleetSupervisors ?? collect()) as $supervisor)
+                    <option value="{{ $supervisor }}" {{ (string) ($fleetSupervisor ?? '') === (string) $supervisor ? 'selected' : '' }}>{{ $supervisor }}</option>
+                  @endforeach
+                </select>
+              </div>
+              @endif
+              <div class="rider-info-field">
+                <label for="rStatus">Status</label>
+                <select id="rStatus" name="status" class="form-control form-select att-filter-select" data-placeholder="All statuses">
+                  <option value="">All</option>
+                  @foreach(['present'=>'Present','late'=>'Late','absent'=>'Absent','on leave'=>'Leave','half day'=>'Half day','weekend'=>'Weekend','accident'=>'Accident'] as $val => $lab)
+                    <option value="{{ $val }}" {{ $statusFilter === $val ? 'selected' : '' }}>{{ $lab }}</option>
+                  @endforeach
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="riders-filter-ft">
+        <a href="{{ route('attendance.index', ['ref_type' => $refType]) }}" class="rider-btn" id="attReportFilterReset">Reset</a>
+        <button type="submit" class="rider-btn">Apply</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 {{-- Keep bulk mark modal (existing behaviour) --}}
@@ -400,24 +719,14 @@ window.__attPrintedAt = @json($attPrintedAt);
   const range = window.__attSheetRange || {};
   const companyName = window.__attCompanyName || 'Company';
   const printedAt = window.__attPrintedAt || '';
-  const letter = { present:'P', late:'L', absent:'A', 'on leave':'V', 'half day':'H', weekend:'W' };
+  const letter = { present:'P', late:'L', absent:'A', 'on leave':'V', 'half day':'H', weekend:'W', accident:'X' };
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-  function renumberReportRows() {
-    let n = 0;
-    document.querySelectorAll('#reportBody tr[data-name]').forEach(tr => {
-      if (tr.style.display === 'none') return;
-      n += 1;
-      const cell = tr.querySelector('td.l');
-      if (cell) cell.textContent = String(n);
-    });
-  }
   document.getElementById('reportQuickSearch')?.addEventListener('input', function () {
     const q = this.value.trim().toLowerCase();
     document.querySelectorAll('#reportBody tr[data-name]').forEach(tr => {
       tr.style.display = !q || (tr.dataset.name || '').includes(q) ? '' : 'none';
     });
-    renumberReportRows();
   });
 
   (function bindReportSort() {
@@ -436,7 +745,8 @@ window.__attPrintedAt = @json($attPrintedAt);
         }
         table.querySelectorAll('th.sorting').forEach(h => h.classList.remove('on'));
         th.classList.add('on');
-        th.querySelector('.ar').textContent = sortDir > 0 ? '▲' : '▼';
+        const arrow = th.querySelector('.ar');
+        if (arrow) arrow.textContent = sortDir > 0 ? '▲' : '▼';
         const rows = Array.from(tbody.querySelectorAll('tr[data-name]'));
         rows.sort((a, b) => {
           let av = a.dataset[sortKey] ?? '';
@@ -445,38 +755,122 @@ window.__attPrintedAt = @json($attPrintedAt);
           return ((parseFloat(av) || 0) - (parseFloat(bv) || 0)) * sortDir;
         });
         rows.forEach(r => tbody.appendChild(r));
-        renumberReportRows();
       });
     });
   })();
 
+  (function bindReportFavorites() {
+    const root = document.getElementById('attReportDemo');
+    if (!root) return;
+    const favBase = root.dataset.toggleFavorite || '';
+    const csrf = root.dataset.csrf || '';
+    const toastEl = document.getElementById('attToast');
+    const toast = (msg) => {
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 2200);
+    };
+    root.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-fav]');
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!favBase) return;
+      fetch(favBase + '/' + btn.dataset.fav, {
+        method: 'POST',
+        headers: {
+          'X-CSRF-TOKEN': csrf,
+          'X-Requested-With': 'XMLHttpRequest',
+          'Accept': 'application/json',
+        },
+        body: new URLSearchParams({ _token: csrf }),
+      })
+        .then((r) => r.json())
+        .then((data) => {
+          if (!data.success) {
+            toast(data.message || 'Could not update favorite');
+            return;
+          }
+          btn.classList.toggle('on', !!data.favorited);
+          btn.setAttribute('aria-label', data.favorited ? 'Remove from favorites' : 'Add to favorites');
+          toast(data.message || (data.favorited ? 'Added to favorites' : 'Removed from favorites'));
+        })
+        .catch(() => toast('Could not update favorite'));
+    });
+  })();
+
+  (function bindReportProjectMenu() {
+    const wrap = document.getElementById('rptPj');
+    const btn = document.getElementById('rptPjBtn');
+    const menu = document.getElementById('rptPjMenu');
+    if (!wrap || !btn || !menu) return;
+    const place = () => {
+      const r = btn.getBoundingClientRect();
+      const w = Math.max(220, r.width);
+      const left = Math.min(r.left, Math.max(8, window.innerWidth - w - 8));
+      let top = r.bottom + 4;
+      if (top + 200 > window.innerHeight - 8) {
+        top = Math.max(8, r.top - Math.min(280, menu.scrollHeight || 200) - 4);
+      }
+      menu.style.position = 'fixed';
+      menu.style.top = top + 'px';
+      menu.style.left = left + 'px';
+      menu.style.minWidth = w + 'px';
+      menu.style.zIndex = '12050';
+    };
+    const close = () => {
+      wrap.classList.remove('open');
+      menu.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+    };
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const open = wrap.classList.toggle('open');
+      menu.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) place();
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#rptPj')) close();
+    });
+    window.addEventListener('resize', () => {
+      if (wrap.classList.contains('open')) place();
+    });
+    window.addEventListener('scroll', () => {
+      if (wrap.classList.contains('open')) place();
+    }, true);
+  })();
+
   const filterOv = document.getElementById('attReportFilterOv');
-  const filterDrawer = document.getElementById('attReportFilterDrawer');
-  const rStatus = document.getElementById('rStatus');
+  const filterSidebar = document.getElementById('attReportFilterSidebar');
   const $jq = window.jQuery;
   const hasSelect2 = !!( $jq && $jq.fn && $jq.fn.select2 );
   const initReportFilterSelect2 = () => {
-    if (!hasSelect2 || !rStatus) return;
-    const $el = $jq(rStatus);
-    if ($el.hasClass('select2-hidden-accessible')) $el.select2('destroy');
-    $el.next('.select2-container').remove();
-    $el.select2({
-      width: '100%',
-      allowClear: true,
-      placeholder: $el.data('placeholder') || 'All statuses',
-      dropdownParent: $jq(filterDrawer || document.body),
-      dropdownCssClass: 'att-filter-select2-dropdown',
-      minimumResultsForSearch: 8,
+    if (!hasSelect2 || !filterSidebar) return;
+    filterSidebar.querySelectorAll('select.att-filter-select').forEach((el) => {
+      const $el = $jq(el);
+      if ($el.hasClass('select2-hidden-accessible')) $el.select2('destroy');
+      $el.next('.select2-container').remove();
+      $el.select2({
+        width: '100%',
+        allowClear: true,
+        placeholder: $el.data('placeholder') || 'All',
+        dropdownParent: $jq(filterSidebar),
+        dropdownCssClass: 'att-filter-select2-dropdown',
+        minimumResultsForSearch: 8,
+      });
     });
   };
   const openReportFilter = () => {
     filterOv?.classList.add('show');
-    filterDrawer?.classList.add('show');
+    filterSidebar?.classList.add('open');
     setTimeout(initReportFilterSelect2, 30);
   };
   const closeReportFilter = () => {
     filterOv?.classList.remove('show');
-    filterDrawer?.classList.remove('show');
+    filterSidebar?.classList.remove('open');
   };
   document.getElementById('attReportFilterBtn')?.addEventListener('click', openReportFilter);
   document.getElementById('attReportFilterClose')?.addEventListener('click', closeReportFilter);
@@ -563,6 +957,7 @@ window.__attPrintedAt = @json($attPrintedAt);
           <div class="box"><span class="k">Attendance</span><span class="v pct">${esc(row.pct)}%</span></div>
         </section>
         <section class="rpt-stats">
+          <div class="st"><b style="color:#1E4B8E">${row.orders || 0}</b><span>Orders</span></div>
           <div class="st"><b style="color:#17663A">${row.present}</b><span>Present</span></div>
           <div class="st"><b style="color:#8A4B00">${row.late}</b><span>Late</span></div>
           <div class="st"><b style="color:#B42318">${row.absent}</b><span>Absent</span></div>

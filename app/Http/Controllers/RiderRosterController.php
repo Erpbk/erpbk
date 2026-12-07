@@ -9,6 +9,7 @@ use App\Models\Riders;
 use App\Models\liveactivities;
 use App\Services\Attendance\RiderRosterService;
 use App\Services\RiderActivities\LiveManualUpdateService;
+use App\Services\RiderActivities\RiderActivityInsightCardsService;
 use App\Support\AppTimezone;
 use App\Support\CompanyContext;
 use App\Support\ExcelDate;
@@ -121,6 +122,9 @@ class RiderRosterController extends Controller
                 'status_days' => $statusDays['days'],
                 'status_changed_at' => $statusDays['changed_at'] ?? null,
                 'fleet_supervisor' => trim((string) ($r->fleet_supervisor ?? '')),
+                'designation' => (($desig = trim((string) $r->resolvedDesignation())) !== '' && $desig !== '-')
+                    ? $desig
+                    : '',
                 'photo' => $photoUrl,
                 'profile_url' => safe_route('riders.show', ['rider' => $r->id], 'riders/' . $r->id),
                 'week_off_day' => $settings[(int) $r->id]['week_off_day'] ?? null,
@@ -157,6 +161,54 @@ class RiderRosterController extends Controller
         $todayKey = AppTimezone::now($opsTimezone)->toDateString();
         $projectAttendanceCards = $this->buildProjectAttendanceCards($projects, $projectId, $todayKey);
 
+        $insightLabels = [
+            RiderActivityInsightCardsService::KEY_TOTAL => 'Active Riders',
+            RiderActivityInsightCardsService::KEY_ABSENT => 'Absent',
+            RiderActivityInsightCardsService::KEY_OFF_2 => 'Off 2-3 Days',
+            RiderActivityInsightCardsService::KEY_OFF_4 => 'Off 4-5 Days',
+            RiderActivityInsightCardsService::KEY_OFF_6 => 'Off 6+ Days',
+            RiderActivityInsightCardsService::KEY_LOW_HOURS => 'Under 10 Hours',
+            RiderActivityInsightCardsService::KEY_LOW_ORDERS => 'Under 15 Orders',
+            RiderActivityInsightCardsService::KEY_PRESENT => 'Present',
+            RiderActivityInsightCardsService::KEY_LIVE_ABSENT => 'Absent',
+            RiderActivityInsightCardsService::KEY_NOT_WORKED => 'Not Worked',
+            RiderActivityInsightCardsService::KEY_HIGH_REJECTIONS => 'High Rejections',
+            RiderActivityInsightCardsService::KEY_PERFECT => 'Perfect Riders',
+        ];
+        $insightClasses = [
+            RiderActivityInsightCardsService::KEY_TOTAL => 'is-info',
+            RiderActivityInsightCardsService::KEY_ABSENT => 'is-danger',
+            RiderActivityInsightCardsService::KEY_OFF_2 => 'is-warning',
+            RiderActivityInsightCardsService::KEY_OFF_4 => 'is-warning',
+            RiderActivityInsightCardsService::KEY_OFF_6 => 'is-danger',
+            RiderActivityInsightCardsService::KEY_LOW_HOURS => 'is-warning',
+            RiderActivityInsightCardsService::KEY_LOW_ORDERS => 'is-warning',
+            RiderActivityInsightCardsService::KEY_PRESENT => 'is-success',
+            RiderActivityInsightCardsService::KEY_LIVE_ABSENT => 'is-danger',
+            RiderActivityInsightCardsService::KEY_PERFECT => 'is-success',
+            RiderActivityInsightCardsService::KEY_HIGH_REJECTIONS => 'is-danger',
+        ];
+        $insightQuery = array_filter([
+            'customer_id' => $projectId,
+        ], static fn ($v) => $v !== null && $v !== '');
+        $insightRequest = Request::create($request->url(), 'GET', $insightQuery);
+        $insightCards = collect(app(RiderActivityInsightCardsService::class)->cards($insightRequest))
+            ->reject(static fn ($card) => ! empty($card['hidden_in_demo']))
+            ->map(static function ($card) use ($insightLabels, $insightClasses) {
+                $key = (string) ($card['key'] ?? '');
+
+                return [
+                    'key' => $key,
+                    'count' => is_numeric($card['count'] ?? null) ? (0 + $card['count']) : ($card['count'] ?? 0),
+                    'label' => $insightLabels[$key] ?? (string) ($card['title'] ?? 'Metric'),
+                    'title' => (string) ($card['title'] ?? ($insightLabels[$key] ?? 'Metric')),
+                    'class' => $insightClasses[$key] ?? '',
+                    'rider_ids' => array_values(array_map('intval', $card['rider_ids'] ?? [])),
+                ];
+            })
+            ->values()
+            ->all();
+
         $boot = [
             'project_id' => $projectId,
             'project_name' => $projectName,
@@ -181,6 +233,7 @@ class RiderRosterController extends Controller
             'weekdays' => RiderRosterService::WEEKDAYS,
             'riders' => $payloadRiders,
             'fleet_supervisors' => $fleetSupervisors,
+            'insight_cards' => $insightCards,
             'urls' => [
                 'page' => route('attendance.roster'),
                 'cell' => route('attendance.roster.cell'),

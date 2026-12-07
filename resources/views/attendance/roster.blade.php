@@ -953,15 +953,6 @@ $boot = $boot ?? [];
         @endif
       </div>
       <div class="rl-tb-right">
-        <input type="month" class="rl-month" id="roExportMonth" value="{{ ($date ?? now())->format('Y-m') }}" aria-label="Export month" title="Export month">
-        <a class="rl-btn" id="roExportBtn" href="{{ $rosterExportUrl ?? route('attendance.roster.export', array_filter(['project_id' => $projectId, 'date' => ($date ?? now())->format('Y-m-d')])) }}" title="Export roster sheet">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <path d="M7 10l5 5 5-5" />
-            <path d="M12 15V3" />
-          </svg>
-          Export
-        </a>
         <input class="rl-search" id="roQuickSearch" type="search" placeholder="Quick Search..." aria-label="Quick search">
         <button type="button" class="rl-btn" id="roFilterBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">

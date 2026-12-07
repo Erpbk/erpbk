@@ -849,7 +849,7 @@ class RiderRosterService
             'customer_id',
             'branch_id',
             'fleet_supervisor',
-        ]);
+        ])->with(['bikes:id,rider_id,vehicle_type']);
 
         if ($projectId) {
             $query->where('customer_id', $projectId);

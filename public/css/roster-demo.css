@@ -521,13 +521,22 @@
 .az-who { display: flex; align-items: center; gap: 5px; padding: 0; text-align: left; line-height: 1.1; }
 .az-inf { min-width: 0; flex: 1 1 auto; text-align: left; line-height: 1.1; }
 .az-nm {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
   max-width: 100%;
   line-height: 1.1;
   font-size: 12px;
   margin: 0;
+}
+.az-nm .la-nm-name,
+.az-nm .n {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .az-star {
   border: 0; background: transparent; color: #cbd5e1; cursor: pointer; font-size: 12px; line-height: 1; padding: 0;
@@ -549,14 +558,12 @@
 .az-nm a, .az-nm .n { color: #1e4b8e; font-weight: 700; text-decoration: none; }
 .az-nm a:hover { color: #1f4fbf; }
 .az-nm .az-fs {
+  flex: 0 0 auto;
+  margin-left: auto;
   color: #64748b;
   font-weight: 600;
   font-size: 11px;
-}
-.az-nm .az-fs::after {
-  content: " ·";
-  color: #94a3b8;
-  font-weight: 600;
+  text-align: right;
 }
 .az-st-wrap {
   display: flex;

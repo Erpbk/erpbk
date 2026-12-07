@@ -102,11 +102,15 @@ class CompanyDetailsSettingsController extends Controller
         $isAdmin = (bool) auth()->user()?->isAdmin();
         $saved = $this->service->saveEntity($company, $model, $payload, $isAdmin);
 
+        \App\Support\AppTimezone::clearCache();
+        $opsTimezone = \App\Support\AppTimezone::forCompany((int) $company->id);
+
         return response()->json([
             'success' => true,
             'entity' => $this->service->bootstrap($company),
             'message' => __('Settings saved.'),
             'profile_id' => $saved->id,
+            'ops_timezone' => $opsTimezone,
         ]);
     }
 

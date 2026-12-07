@@ -9,6 +9,8 @@ use App\Models\Riders;
 use App\Models\liveactivities;
 use App\Services\Attendance\RiderRosterService;
 use App\Services\RiderActivities\LiveManualUpdateService;
+use App\Support\AppTimezone;
+use App\Support\CompanyContext;
 use App\Support\ExcelDate;
 use App\Support\ExcelSlashDateFormat;
 use App\Support\CompanyGlobalPreferences;
@@ -42,9 +44,14 @@ class RiderRosterController extends Controller
 
         ['projects' => $projects] = $this->riderFilterOptions();
 
-        $projectId = $request->filled('project_id') ? (int) $request->get('project_id') : null;
-        if (! $projectId && $projects->isNotEmpty()) {
-            $projectId = (int) $projects->first()->id;
+        // Default = All Projects (no project_id). Explicit 0 / "all" also means all.
+        $rawProject = $request->get('project_id');
+        $projectId = null;
+        if ($rawProject !== null && $rawProject !== '' && ! in_array((string) $rawProject, ['0', 'all'], true)) {
+            $projectId = (int) $rawProject;
+            if ($projectId <= 0) {
+                $projectId = null;
+            }
         }
 
         $rawDate = trim((string) $request->get('date', ''));
@@ -55,9 +62,9 @@ class RiderRosterController extends Controller
         }
         $date = Carbon::parse($rawDate);
 
-        $viewMode = $request->get('view_mode', 'week') ?: 'week';
+        $viewMode = $request->get('view_mode', 'ten_days') ?: 'ten_days';
         if (! in_array($viewMode, ['week', 'ten_days', 'month'], true)) {
-            $viewMode = 'week';
+            $viewMode = 'ten_days';
         }
         $viewStart = max(1, (int) $request->get('view_start', 1));
 
@@ -68,38 +75,29 @@ class RiderRosterController extends Controller
         $rangeStart = $monthStart->copy()->subMonths(6)->startOfMonth();
         $rangeEnd = $monthEnd->copy()->addMonths(4)->endOfMonth();
 
-        $activeRiders = $projectId
-            ? $this->roster->projectRiders($projectId, true)
-            : collect();
+        $activeRiders = $this->roster->projectRiders($projectId, true);
         $riderIds = $activeRiders->pluck('id')->map(fn($id) => (int) $id)->all();
 
-        $settings = $projectId
-            ? $this->roster->settingsMap($projectId, $riderIds)
-            : [];
-        $cells = $projectId
-            ? $this->roster->cellsMap($projectId, $riderIds, $rangeStart, $rangeEnd)
-            : [];
+        $settings = $this->roster->settingsMap($projectId, $riderIds);
+        $cells = $this->roster->cellsMap($projectId, $riderIds, $rangeStart, $rangeEnd);
         $importSettings = $projectId
             ? (new \App\Services\Attendance\RosterImportMappingService)->resolve($projectId)
             : \App\Services\Attendance\RosterImportMappingService::defaultsForProject(null);
-        $duty = $this->projectDutyRequirements((int) $projectId, $importSettings);
+        $duty = $this->projectDutyRequirements((int) ($projectId ?? 0), $importSettings);
         $minHours = $duty['min_hours'];
         $maxShifts = (int) ($importSettings['max_shifts_per_day'] ?? 4);
-        $shifts = $projectId
-            ? $this->roster->shiftsMap($projectId, $riderIds, $rangeStart, $rangeEnd, $minHours)
-            : [];
+        $shifts = $this->roster->shiftsMap($projectId, $riderIds, $rangeStart, $rangeEnd, $minHours);
         $orders = $this->roster->ordersMap($riderIds, $rangeStart, $rangeEnd);
         $favourites = ($projectId && Auth::id())
             ? $this->roster->favouriteRiderIds((int) Auth::id(), $projectId)
             : [];
 
-        $rosterCounts = $this->roster->rosterCountsByProject(
-            $projects->pluck('id')->map(fn($id) => (int) $id)->all()
-        );
+        $allProjectIds = $projects->pluck('id')->map(fn($id) => (int) $id)->all();
+        $rosterCounts = $this->roster->rosterCountsByProject($allProjectIds);
 
         $projectName = $projectId
             ? (string) ($projects->firstWhere('id', $projectId)->name ?? 'Project')
-            : 'Roster';
+            : 'All Projects';
 
         $maxOff = $this->roster->maxOff($activeRiders);
         $online = max(0, $activeRiders->count() - $maxOff);
@@ -115,6 +113,7 @@ class RiderRosterController extends Controller
                 'id' => (int) $r->id,
                 'name' => (string) $r->name,
                 'rider_id' => (string) ($r->rider_id ?? ''),
+                'customer_id' => (int) ($r->customer_id ?? 0) ?: null,
                 'active' => true,
                 'status_label' => $status['label'] ?? 'Active',
                 'fleet_supervisor' => trim((string) ($r->fleet_supervisor ?? '')),
@@ -149,12 +148,15 @@ class RiderRosterController extends Controller
             ];
         })->values();
 
-        $todayKey = Carbon::now('Asia/Dubai')->toDateString();
+        $companyId = (int) (CompanyContext::id() ?? 0) ?: null;
+        $opsTimezone = AppTimezone::forCompany($companyId);
+        $todayKey = AppTimezone::now($opsTimezone)->toDateString();
         $projectAttendanceCards = $this->buildProjectAttendanceCards($projects, $projectId, $todayKey);
 
         $boot = [
             'project_id' => $projectId,
             'project_name' => $projectName,
+            'ops_timezone' => $opsTimezone,
             'projects' => $projectsPayload,
             'date' => $date->format('Y-m-d'),
             'today' => $todayKey,
@@ -167,7 +169,9 @@ class RiderRosterController extends Controller
             'max_off' => $maxOff,
             'online' => $online,
             'active_count' => $activeRiders->count(),
-            'has_roster_data' => $projectId ? $this->roster->projectHasRoster($projectId) : false,
+            'has_roster_data' => $projectId
+                ? $this->roster->projectHasRoster($projectId)
+                : $this->roster->anyProjectHasRoster($allProjectIds),
             'station' => '',
             'values' => $this->roster->allowedValues(),
             'weekdays' => RiderRosterService::WEEKDAYS,
@@ -241,17 +245,23 @@ class RiderRosterController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $projectId = (int) $request->get('project_id');
-        if ($projectId <= 0) {
-            return response()->json(['message' => 'project_id is required.'], 422);
+        $rawProject = $request->get('project_id');
+        $projectId = null;
+        if ($rawProject !== null && $rawProject !== '' && ! in_array((string) $rawProject, ['0', 'all'], true)) {
+            $projectId = (int) $rawProject;
+            if ($projectId <= 0) {
+                $projectId = null;
+            }
         }
 
-        $dubaiToday = Carbon::now('Asia/Dubai')->toDateString();
-        $from = trim((string) $request->get('from', $dubaiToday));
-        $to = trim((string) $request->get('to', $dubaiToday));
+        $companyId = (int) (CompanyContext::id() ?? 0) ?: null;
+        $opsTimezone = AppTimezone::forCompany($companyId);
+        $opsToday = AppTimezone::now($opsTimezone)->toDateString();
+        $from = trim((string) $request->get('from', $opsToday));
+        $to = trim((string) $request->get('to', $opsToday));
         try {
-            $fromDate = Carbon::parse($from, 'Asia/Dubai')->startOfDay();
-            $toDate = Carbon::parse($to, 'Asia/Dubai')->startOfDay();
+            $fromDate = Carbon::parse($from, $opsTimezone)->startOfDay();
+            $toDate = Carbon::parse($to, $opsTimezone)->startOfDay();
         } catch (\Throwable $e) {
             return response()->json(['message' => 'Invalid from/to date.'], 422);
         }
@@ -263,11 +273,13 @@ class RiderRosterController extends Controller
         $riderIds = $riders->pluck('id')->map(fn ($id) => (int) $id)->all();
         $projectMap = [];
         foreach ($riders as $r) {
-            $projectMap[(int) $r->id] = $projectId;
+            $projectMap[(int) $r->id] = $projectId ?: ((int) ($r->customer_id ?? 0) ?: null);
         }
 
-        $importSettings = (new \App\Services\Attendance\RosterImportMappingService)->resolve($projectId);
-        $duty = $this->projectDutyRequirements($projectId, $importSettings);
+        $importSettings = $projectId
+            ? (new \App\Services\Attendance\RosterImportMappingService)->resolve($projectId)
+            : \App\Services\Attendance\RosterImportMappingService::defaultsForProject(null);
+        $duty = $this->projectDutyRequirements((int) ($projectId ?? 0), $importSettings);
         $minHours = $duty['min_hours'];
         $customer = $duty['customer'];
         $dutyOpts = [
@@ -283,14 +295,14 @@ class RiderRosterController extends Controller
             $rosterShiftsByRider = $manual->rosterShiftsForRiders(
                 $riderIds,
                 $projectMap,
-                Carbon::parse($dubaiToday, 'Asia/Dubai')->startOfDay()
+                Carbon::parse($opsToday, $opsTimezone)->startOfDay()
             );
             $liveRows = liveactivities::query()
                 ->whereIn('rider_id', $riderIds)
-                ->whereDate('date', $dubaiToday)
+                ->whereDate('date', $opsToday)
                 ->get()
                 ->keyBy(fn ($row) => (int) $row->rider_id);
-            $dubaiNow = Carbon::now('Asia/Dubai');
+            $dubaiNow = AppTimezone::now($opsTimezone);
 
             foreach ($riders as $rider) {
                 $rid = (int) $rider->id;
@@ -302,7 +314,7 @@ class RiderRosterController extends Controller
                 $live[(string) $rid] = [
                     'rider_id' => $rid,
                     'name' => (string) $rider->name,
-                    'date' => $dubaiToday,
+                    'date' => $opsToday,
                     'resolved' => $resolved,
                     'duty_html' => $manual->dutyHtml($resolved),
                     'card_html' => $manual->cardHtml($resolved),
@@ -315,10 +327,10 @@ class RiderRosterController extends Controller
         foreach ($riderIds as $rid) {
             $activities[(string) $rid] = [];
         }
-        if ($riderIds !== [] && $fromDate->lt(Carbon::parse($dubaiToday, 'Asia/Dubai')->startOfDay())) {
+        if ($riderIds !== [] && $fromDate->lt(Carbon::parse($opsToday, $opsTimezone)->startOfDay())) {
             $pastEnd = min(
                 $toDate->copy(),
-                Carbon::parse($dubaiToday, 'Asia/Dubai')->subDay()->startOfDay()
+                Carbon::parse($opsToday, $opsTimezone)->subDay()->startOfDay()
             );
             if ($fromDate->lte($pastEnd)) {
                 $rows = RiderActivities::query()
@@ -329,7 +341,7 @@ class RiderRosterController extends Controller
                 foreach ($rows as $row) {
                     $rid = (string) ((int) $row->rider_id);
                     $ymd = Carbon::parse($row->date)->toDateString();
-                    if ($ymd >= $dubaiToday) {
+                    if ($ymd >= $opsToday) {
                         continue;
                     }
                     $hours = round((float) ($row->login_hr ?? 0), 1);
@@ -356,7 +368,7 @@ class RiderRosterController extends Controller
         }
 
         return response()->json([
-            'today' => $dubaiToday,
+            'today' => $opsToday,
             'live' => $live,
             'activities' => $activities,
             'duty' => [

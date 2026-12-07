@@ -345,7 +345,8 @@ function field(f){
   let h='';
   if(f.type==='text'){const inp=`<input class="in${f.mono?' mono':''}" id="f-${f.id}" data-f="${f.id}" value="${esc(v)}" ${f.ph?`placeholder="${esc(f.ph)}"`:''} ${f.max?`maxlength="${f.max}"`:''} ${f.dir?`dir="${f.dir}"`:''}>`;
     h=f.pre||f.suf?`<div class="ig">${f.pre?`<span class="pre">${f.pre}</span>`:''}${inp}${f.suf?`<span class="suf">${f.suf}</span>`:''}</div>`:inp;}
-  else if(f.type==='select')h=`<select class="in" id="f-${f.id}" data-f="${f.id}">${f.opts.map(([a,b])=>`<option value="${esc(a)}"${String(v)===String(a)?' selected':''}>${esc(b||'Select\u2026')}</option>`).join('')}</select>`;
+  // data-no-select2: Settings Select2 swallows change events so vals (e.g. tz) never update before save.
+  else if(f.type==='select')h=`<select class="in" id="f-${f.id}" data-f="${f.id}" data-no-select2="1">${f.opts.map(([a,b])=>`<option value="${esc(a)}"${String(v)===String(a)?' selected':''}>${esc(b||'Select\u2026')}</option>`).join('')}</select>`;
   else if(f.type==='date')h=`<input type="date" class="in" id="f-${f.id}" data-f="${f.id}" value="${esc(v)}">${f.exp?`<div>${status(v)}</div>`:''}`;
   else if(f.type==='docmatrix'){const m=v||defaultMatrix();const q=(window.__mq||'').toLowerCase();const all=Object.values(m);
     const colAll=c=>all.every(x=>x[c]);const n=c=>all.filter(x=>x[c]).length;
@@ -743,6 +744,13 @@ if(window.jQuery){
   window.jQuery(panel).on('change.select2 select2:select', '#stampUserPick', function(){
     switchStampUser(this.value);
   });
+  window.jQuery(panel).on('change.select2 select2:select', 'select[data-f]', function(){
+    const fid=this.getAttribute('data-f');
+    if(!fid)return;
+    setVal(fid, this.type==='checkbox'?this.checked:this.value);
+    renderHead();
+    // Avoid full renderPanel here — Select2 already shows the choice; rebuilding fights Select2.
+  });
 }
 panel.addEventListener('click',ev=>{const t=ev.target;
   if(t.id==='cdCreateBranch'||t.closest('[data-create-branch]')){openCreate();return;}
@@ -889,6 +897,22 @@ let tt;function toast(msg){
 }
 document.getElementById('save').onclick=async function(){
   if(!CAN_EDIT){toast('You do not have permission to save.');return;}
+  // Pull latest select/input values from the live DOM in case Select2 skipped setVal.
+  panel.querySelectorAll('[data-f]').forEach(function(el){
+    const fid=el.getAttribute('data-f');
+    if(!fid)return;
+    if(el.type==='radio'){
+      if(el.checked) setVal(fid, el.value);
+      return;
+    }
+    if(el.type==='checkbox'){
+      setVal(fid, !!el.checked);
+      return;
+    }
+    if(el.tagName==='SELECT'||el.tagName==='INPUT'||el.tagName==='TEXTAREA'){
+      setVal(fid, el.value);
+    }
+  });
   const locked=[...dirty].filter(k=>SECS.find(s=>s.k===k)?.warn);
   const adminLocked=[...dirty].filter(k=>ADMIN_SECTIONS.includes(k));
   if(adminLocked.length && !IS_ADMIN){toast('Administrator access required for: '+adminLocked.map(k=>(SECS.find(s=>s.k===k)||{}).t).filter(Boolean).join(', '));return;}
@@ -917,6 +941,9 @@ document.getElementById('save').onclick=async function(){
       if(res.entity&&res.entity.entities){const id=cur.id;ents=res.entity.entities.map(mapEntity);cur=ents.find(e=>String(e.id)===String(id))||ents[0];}
       if(res.entity&&res.entity.user_stamps){Object.assign(userStamps,res.entity.user_stamps);}
       dirty.clear();render();document.getElementById('saveNote').textContent='One button saves every section.';toast((cur.type==='ho'?'Settings':cur.label)+' saved');
+      const nextTz=res.ops_timezone||(cur&&cur.vals&&cur.vals.tz)||null;
+      if(nextTz&&typeof window.applyNavHqTimezone==='function'){window.applyNavHqTimezone(nextTz);}
+      try{localStorage.setItem('erpbk:ops_timezone',JSON.stringify({tz:nextTz,at:Date.now()}));}catch(e){}
     }catch(err){
       if(err.data&&err.data.needs_confirmation){
         const secs=(err.data.sections||locked).map(k=>(SECS.find(s=>s.k===k)||{}).t).filter(Boolean).join(', ');

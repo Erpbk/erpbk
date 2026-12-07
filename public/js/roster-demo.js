@@ -25,7 +25,7 @@
   var dlg = document.getElementById('az-dlg');
   if (!panel || !pop || !hc || !tst || !dlg) return;
 
-  var view = RO.view_mode === 'ten_days' ? '10' : (RO.view_mode === 'month' ? 'm' : 'w');
+  var view = RO.view_mode === 'week' ? 'w' : (RO.view_mode === 'month' ? 'm' : '10');
   var pill = '';
   var q = '';
   var projOpen = false;
@@ -288,9 +288,14 @@
   function viewModeParam() {
     return view === '10' ? 'ten_days' : (view === 'm' ? 'month' : 'week');
   }
+  function riderProjectId(r) {
+    if (r && r.customer_id) return +r.customer_id;
+    return RO.project_id ? +RO.project_id : null;
+  }
   function reloadAt(d) {
     var url = new URL(RO.urls.page, window.location.origin);
     if (RO.project_id) url.searchParams.set('project_id', String(RO.project_id));
+    else url.searchParams.delete('project_id');
     url.searchParams.set('date', ymd(d));
     url.searchParams.set('view_mode', viewModeParam());
     window.location.href = url.toString();
@@ -299,6 +304,7 @@
     try {
       var url = new URL(window.location.href);
       if (RO.project_id) url.searchParams.set('project_id', String(RO.project_id));
+      else url.searchParams.delete('project_id');
       url.searchParams.set('date', ymd(d));
       url.searchParams.set('view_mode', viewModeParam());
       window.history.replaceState({}, '', url.toString());
@@ -499,15 +505,16 @@
       '</span>' + extras;
   }
   function fetchActivities(force) {
-    if (!RO.project_id || !RO.urls || !RO.urls.activities) return Promise.resolve();
+    if (!RO.urls || !RO.urls.activities) return Promise.resolve();
     var days = rangeDays();
     if (!days.length) return Promise.resolve();
     var from = ymd(dateOf(days[0]));
     var to = ymd(dateOf(days[days.length - 1]));
-    var key = RO.project_id + '|' + from + '|' + to;
+    var projKey = RO.project_id ? String(RO.project_id) : 'all';
+    var key = projKey + '|' + from + '|' + to;
     if (!force && actCache.key === key) return Promise.resolve(actCache);
     var url = RO.urls.activities + (RO.urls.activities.indexOf('?') >= 0 ? '&' : '?') +
-      'project_id=' + encodeURIComponent(RO.project_id) +
+      'project_id=' + encodeURIComponent(RO.project_id || '0') +
       '&from=' + encodeURIComponent(from) +
       '&to=' + encodeURIComponent(to);
     return fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
@@ -885,10 +892,6 @@
       ? (fmt(a, { month: 'short', year: 'numeric' }))
       : (fmt(a, { day: 'numeric', month: 'short' }) + '–' + fmt(b, { day: 'numeric', month: 'short' }));
     var lbl = todayLbl + (view === 'm' ? '' : (' · ' + rangeLbl));
-    var statusLegend = STATUS_TYPES.filter(function (t) {
-      return t[0] !== 'Week off';
-    });
-
     html += '<section class="sheet ro-sheet">' +
       '<div class="ro-tools ro-tools--one">' +
       '<div class="ro-pj' + (projOpen ? ' open' : '') + '">' +
@@ -896,6 +899,8 @@
       esc(projName) +
       ' <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button>' +
       '<div class="pjm"><div class="pjh">Projects</div>' +
+      '<div class="pjrow' + (!RO.project_id ? ' on' : '') + '">' +
+      '<a class="pji" href="#" data-p="">All Projects <small>combined</small></a></div>' +
       (RO.projects || []).map(function (p) {
         var selected = +p.id === +RO.project_id;
         var row = '<div class="pjrow' + (selected ? ' on' : '') + '">' +
@@ -914,39 +919,24 @@
         return '<button type="button" data-v="' + x[0] + '"' + (view === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>';
       }).join('') +
       '</div>' +
-      '<div class="legend ro-lg" aria-label="Status legend">' +
-      statusLegend.map(function (t) {
-        return '<span title="' + esc(t[0]) + '"><i style="border-color:' + t[2] + ';background:' +
-          (t[1] === 'sus' || t[1] === 'acc' || t[1] === 'abs' ? t[2] : '#fff') +
-          '"></i>' + esc(t[0]) + '</span>';
-      }).join('') +
-      '<span title="Blank"><i style="background:#fff;border:1px dashed #C3CAD8"></i>Blank</span>' +
-      '</div>' +
       '<div class="range ro-rg" aria-label="Date window navigation">' +
-      '<button type="button" class="nav prev pv" title="Previous">' +
+      '<button type="button" class="nav prev pv" title="' + (view === '10' ? 'Previous 10 days' : (view === 'w' ? 'Previous week' : 'Previous')) + '">' +
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 18-6-6 6-6"/></svg></button>' +
       '<button type="button" class="pill go" title="Go to today">' + esc(lbl) + '</button>' +
-      '<button type="button" class="nav next nx" title="Next">' +
+      '<button type="button" class="nav next nx" title="' + (view === '10' ? 'Next 10 days' : (view === 'w' ? 'Next week' : 'Next')) + '">' +
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 18 6-6-6-6"/></svg></button>' +
-      '<button type="button" class="nav month pm" title="Previous month">' +
-      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg></button>' +
-      '<button type="button" class="nav month nm" title="Next month">' +
-      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m13 17 5-5-5-5"/><path d="m6 17 5-5-5-5"/></svg></button>' +
+      (view === 'm'
+        ? ('<button type="button" class="nav month pm" title="Previous month">' +
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg></button>' +
+          '<button type="button" class="nav month nm" title="Next month">' +
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m13 17 5-5-5-5"/><path d="m6 17 5-5-5-5"/></svg></button>')
+        : '') +
       '</div>' +
-      '<span class="ro-live" id="roDubaiClock" title="Asia/Dubai"><i class="ro-live-dot"></i> Live <b>—:—</b></span>' +
       '</div>';
 
-    if (!RO.project_id) {
-      html += '<div class="ro-empty">Select a project to view its roster.</div></section></div>';
-      panel.innerHTML = html;
-      if (window.NbWaveBanner && typeof window.NbWaveBanner.refresh === 'function') {
-        window.NbWaveBanner.refresh(panel);
-      }
-      return;
-    }
-
     if (!RO.has_roster_data && RO.riders.length === 0) {
-      html += '<div class="ro-empty">No roster uploaded for ' + esc(projName) + ' yet. Use Projects → Import, or assign shifts once riders exist on this project.</div></section></div>';
+      html += '<div class="ro-empty">No roster uploaded' + (RO.project_id ? (' for ' + esc(projName)) : '') +
+        ' yet. Use Projects → Import, or assign shifts once riders exist.</div></section></div>';
       panel.innerHTML = html;
       if (window.NbWaveBanner && typeof window.NbWaveBanner.refresh === 'function') {
         window.NbWaveBanner.refresh(panel);
@@ -1020,7 +1010,6 @@
     }
     bindAvatarFallbacks(panel);
     updateFilterBadge();
-    tickRoClock();
     if (projOpen) {
       var pjOpenEl = panel.querySelector('.ro-pj.open');
       if (pjOpenEl) placeProjMenu(pjOpenEl);
@@ -1029,7 +1018,7 @@
       var daysNow = rangeDays();
       var from = daysNow.length ? ymd(dateOf(daysNow[0])) : '';
       var to = daysNow.length ? ymd(dateOf(daysNow[daysNow.length - 1])) : '';
-      var key = RO.project_id + '|' + from + '|' + to;
+      var key = (RO.project_id ? String(RO.project_id) : 'all') + '|' + from + '|' + to;
       if (actCache.key !== key) return;
       panel.querySelectorAll('tr[data-id]').forEach(function (tr) {
         var rid = tr.getAttribute('data-id');
@@ -1044,21 +1033,6 @@
         });
       });
     });
-  }
-
-  function tickRoClock() {
-    var el = document.getElementById('roDubaiClock');
-    if (!el) return;
-    try {
-      var parts = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'Asia/Dubai', hour: 'numeric', minute: '2-digit', hour12: true
-      }).formatToParts(new Date());
-      var get = function (t) {
-        return (parts.find(function (p) { return p.type === t; }) || {}).value || '';
-      };
-      var b = el.querySelector('b');
-      if (b) b.textContent = get('hour') + ':' + get('minute') + ' ' + get('dayPeriod');
-    } catch (err) {}
   }
 
   function clearRiderPhoto(riderId) {
@@ -1268,8 +1242,13 @@
     pop.classList.remove('show');
     popState = null;
     busy = true;
+    var cellPid = riderProjectId(r);
+    if (!cellPid) {
+      toast('Select a project for this rider first', true);
+      return;
+    }
     post(RO.urls.cell, {
-      project_id: RO.project_id,
+      project_id: cellPid,
       rider_id: r.id,
       date: ymd(dateOf(i)),
       value: v,
@@ -1299,6 +1278,11 @@
   function saveMultiShifts() {
     if (!popState || busy || !RO.urls.shifts) return;
     var r = popState.r, i = popState.i;
+    var shiftPid = riderProjectId(r);
+    if (!shiftPid) {
+      toast('Select a project for this rider first', true);
+      return;
+    }
     var date = ymd(dateOf(i));
     var payload = [];
     pop.querySelectorAll('.az-ms-row').forEach(function (row) {
@@ -1321,7 +1305,7 @@
         'X-CSRF-TOKEN': RO.csrf,
         'X-Requested-With': 'XMLHttpRequest'
       },
-      body: JSON.stringify({ project_id: RO.project_id, shifts: payload })
+      body: JSON.stringify({ project_id: shiftPid, shifts: payload })
     }).then(function (res) { return res.json().then(function (j) { if (!res.ok) throw new Error(j.message || 'Save failed'); return j; }); })
       .then(function (j) {
         applyCells(r, j.cells);
@@ -1451,9 +1435,12 @@
     if (pi) {
       e.preventDefault();
       e.stopPropagation();
-      var url = RO.urls.page + '?project_id=' + encodeURIComponent(pi.dataset.p);
-      if (RO.date) url += (url.indexOf('?') > -1 ? '&' : '?') + 'date=' + encodeURIComponent(RO.date);
-      location.href = url;
+      var nextPid = pi.getAttribute('data-p') || '';
+      var url = new URL(RO.urls.page, window.location.origin);
+      if (nextPid) url.searchParams.set('project_id', nextPid);
+      if (RO.date) url.searchParams.set('date', RO.date);
+      url.searchParams.set('view_mode', viewModeParam());
+      location.href = url.toString();
       return;
     }
 
@@ -1462,8 +1449,13 @@
       var tr = sb.closest('tr');
       var r = riderById(tr.getAttribute('data-id'));
       if (!r || busy) return;
+      var favPid = riderProjectId(r);
+      if (!favPid) {
+        toast('Select a project first', true);
+        return;
+      }
       busy = true;
-      post(RO.urls.favourite, { project_id: RO.project_id, rider_id: r.id }).then(function (j) {
+      post(RO.urls.favourite, { project_id: favPid, rider_id: r.id }).then(function (j) {
         r.favourite = !!j.favourite;
         render();
       }).catch(function (err) {
@@ -1530,11 +1522,17 @@
     if (!s || busy) return;
     var r = riderById(s.closest('tr').getAttribute('data-id'));
     if (!r) return;
+    var woPid = riderProjectId(r);
+    if (!woPid) {
+      toast('Select a project for this rider first', true);
+      render();
+      return;
+    }
     var day = s.value || '';
     var tomorrow = new Date(today.getTime()); tomorrow.setDate(tomorrow.getDate() + 1);
     busy = true;
     post(RO.urls.weekOff, {
-      project_id: RO.project_id,
+      project_id: woPid,
       rider_id: r.id,
       week_off_day: day || null,
       from_date: ymd(tomorrow),
@@ -1760,7 +1758,7 @@
       q = '';
       if (search) search.value = '';
       var proj = document.getElementById('roFProject');
-      if (proj && RO.project_id) proj.value = String(RO.project_id);
+      if (proj) proj.value = RO.project_id ? String(RO.project_id) : '';
       syncFilterForm();
       render();
       closeFilterSidebar();
@@ -1770,9 +1768,9 @@
       var proj = document.getElementById('roFProject');
       var nextProject = proj ? String(proj.value || '') : '';
       readFilterForm();
-      if (nextProject && String(RO.project_id || '') !== nextProject) {
+      if (String(RO.project_id || '') !== nextProject) {
         var url = new URL(RO.urls.page, window.location.origin);
-        url.searchParams.set('project_id', nextProject);
+        if (nextProject) url.searchParams.set('project_id', nextProject);
         if (RO.date) url.searchParams.set('date', RO.date);
         url.searchParams.set('view_mode', viewModeParam());
         window.location.href = url.toString();
@@ -2002,7 +2000,6 @@
     if (e.key === 'Escape') closeActPop();
   });
 
-  setInterval(tickRoClock, 15000);
   setInterval(function () {
     fetchActivities(true).then(function () {
       if (!panel) return;

@@ -1094,6 +1094,7 @@ $boot = $boot ?? [];
               <div class="rider-info-field">
                 <label for="roFProject">Project</label>
                 <select id="roFProject" name="project_id" class="form-control form-select">
+                  <option value="" {{ empty($projectId) ? 'selected' : '' }}>All Projects</option>
                   @foreach(($projects ?? collect()) as $project)
                   <option value="{{ $project->id }}" {{ (string) ($projectId ?? '') === (string) $project->id ? 'selected' : '' }}>{{ $project->name }}</option>
                   @endforeach

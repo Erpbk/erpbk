@@ -13,8 +13,10 @@ $homeLink = $isAdminSession
 : ($companySlug ? route('home', ['company_slug' => $companySlug]) : url('/'));
 $showWhatsAppNav = false;
 $whatsAppUnreadCount = 0;
+$hqOpsTimezone = \App\Support\AppTimezone::FALLBACK;
 if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
     $waCompanyId = (int) (\App\Support\CompanyContext::id() ?? 0);
+    $hqOpsTimezone = \App\Support\AppTimezone::forCompany($waCompanyId ?: null);
     $showWhatsAppNav = \App\Support\WhatsApp\WhatsAppCompanyAccess::menuVisible($waCompanyId)
         && Auth::user()->can('whatsapp_view');
     if ($showWhatsAppNav) {
@@ -103,6 +105,16 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
         @endif
 
         <ul class="navbar-nav flex-row align-items-center flex-shrink-0{{ (!$isAdminSession && Auth::check() && !empty($companySlug)) ? '' : ' ms-auto' }}" id="navbar-nav-icons">
+
+          @if(!$isAdminSession && Auth::check() && !empty($companySlug))
+          <li class="nav-item me-2 me-lg-3" id="nav-hq-clock-item">
+            <span class="nav-hq-clock" id="navHqClock" data-tz="{{ $hqOpsTimezone }}" title="{{ $hqOpsTimezone }} (Head Office)">
+              <i class="nav-hq-clock-dot" aria-hidden="true"></i>
+              <span class="nav-hq-clock-label">Live</span>
+              <b class="nav-hq-clock-time">—:—</b>
+            </span>
+          </li>
+          @endif
 
           @if($showWhatsAppNav)
           <li class="nav-item me-2 me-lg-3 position-relative" id="nav-whatsapp">
@@ -598,7 +610,92 @@ if (! $isAdminSession && Auth::check() && ! empty($companySlug)) {
     from { transform: translateX(var(--banner-from, 100%)); }
     to { transform: translateX(var(--banner-to, -100%)); }
   }
+  #nav-hq-clock-item {
+    display: flex;
+    align-items: center;
+  }
+  .nav-hq-clock {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 2.1rem;
+    padding: 0 10px;
+    border-radius: .55rem;
+    background: rgba(34, 197, 94, .22);
+    border: 1px solid rgba(187, 247, 208, .45);
+    color: #fff;
+    font: 600 12.5px/1 "Public Sans", system-ui, sans-serif;
+    white-space: nowrap;
+    user-select: none;
+  }
+  .nav-hq-clock-label {
+    opacity: .9;
+    font-weight: 600;
+  }
+  .nav-hq-clock-time {
+    font-weight: 700;
+    letter-spacing: .01em;
+  }
+  .nav-hq-clock-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, .55);
+    animation: navHqLivePulse 1.6s ease-out infinite;
+  }
+  @keyframes navHqLivePulse {
+    0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, .55); }
+    70% { box-shadow: 0 0 0 7px rgba(74, 222, 128, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+  }
+  @media (max-width: 575.98px) {
+    .nav-hq-clock-label { display: none; }
+  }
 </style>
+<script>
+(function () {
+  var el = document.getElementById('navHqClock');
+  if (!el) return;
+  var tz = el.getAttribute('data-tz') || 'Asia/Dubai';
+
+  function tick() {
+    try {
+      var parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: tz,
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
+      }).formatToParts(new Date());
+      var get = function (t) {
+        return (parts.find(function (p) { return p.type === t; }) || {}).value || '';
+      };
+      var timeEl = el.querySelector('.nav-hq-clock-time');
+      if (timeEl) timeEl.textContent = get('hour') + ':' + get('minute') + ' ' + get('dayPeriod');
+      el.setAttribute('title', tz + ' (Head Office)');
+      el.setAttribute('data-tz', tz);
+    } catch (err) {}
+  }
+
+  window.applyNavHqTimezone = function (nextTz) {
+    if (!nextTz || typeof nextTz !== 'string') return;
+    tz = nextTz;
+    tick();
+  };
+
+  // Pick up timezone changes saved in Settings (same tab or other tabs).
+  window.addEventListener('storage', function (e) {
+    if (e.key !== 'erpbk:ops_timezone' || !e.newValue) return;
+    try {
+      var payload = JSON.parse(e.newValue);
+      if (payload && payload.tz) window.applyNavHqTimezone(payload.tz);
+    } catch (err) {}
+  });
+
+  tick();
+  setInterval(tick, 15000);
+})();
+</script>
 <script>
 (function () {
   var badge = document.getElementById('nav-notification-badge');

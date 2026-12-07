@@ -77,12 +77,20 @@
   overflow-x: auto;
 }
 .ro-tools.ro-tools--one .range.ro-rg {
-  margin-left: 0;
+  margin-left: auto;
   flex: 0 0 auto;
 }
 .ro-tools.ro-tools--one > .ro-live {
   flex: 0 0 auto;
   margin-left: 4px;
+}
+.module-list .rl-tb-right .rl-live,
+.rl-tb-right .rl-live {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  margin-left: 2px;
 }
 .ro-pj { position: relative; z-index: 50; flex: 0 0 auto; }
 .ro-pj .pjb {

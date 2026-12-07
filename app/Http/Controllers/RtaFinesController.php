@@ -92,7 +92,7 @@ class RtaFinesController extends AppBaseController
             ?? $defaultAccount?->id;
         \Log::info('selectedAccountId: ' . $selectedAccountId);
         $query = RtaFines::query()
-            ->with(['branch', 'paidVoucher'])
+            ->with(['branch', 'paidVoucher', 'createdBy', 'rider', 'rentalCompany'])
             ->orderBy('trip_date', 'desc');
 
         $query->where('status', $status);
@@ -131,6 +131,9 @@ class RtaFinesController extends AppBaseController
         }
         if ($request->filled('bike_id')) {
             $query->where('bike_id', $request->bike_id);
+        }
+        if ($request->filled('created_by')) {
+            $query->where('created_by', (int) $request->created_by);
         }
         if ($request->filled('company_id')) {
             $companyId = $request->company_id;

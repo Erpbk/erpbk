@@ -433,6 +433,25 @@
                     </select>
                 </div>
                 <div class="form-group col-md-12">
+                    <label for="created_by">Filter by Added By</label>
+                    <select class="form-control" id="created_by" name="created_by">
+                        @php
+                        $createdByIds = company_table('rta_fines')
+                            ->whereNotNull('created_by')
+                            ->distinct()
+                            ->pluck('created_by');
+                        $createdByUsers = \App\Models\User::query()
+                            ->whereIn('id', $createdByIds)
+                            ->orderBy('name')
+                            ->get(['id', 'name']);
+                        @endphp
+                        <option value="">Select</option>
+                        @foreach($createdByUsers as $user)
+                        <option value="{{ $user->id }}" {{ (string) request('created_by') === (string) $user->id ? 'selected' : '' }}>{{ $user->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="form-group col-md-12">
                     <label for="status">Filter by Status</label>
                     <select class="form-control" id="status" name="status">
                         <option value="" selected>Select</option>
@@ -538,6 +557,11 @@
             dropdownParent: $('#searchTopbody'),
             allowClear: false,
             placeholder: "Select Company",
+        });
+        $('#created_by').select2({
+            dropdownParent: $('#searchTopbody'),
+            allowClear: true,
+            placeholder: "Filter By Added By",
         });
     });
 </script>

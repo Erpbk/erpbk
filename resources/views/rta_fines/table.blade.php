@@ -20,6 +20,7 @@
          @if($vf('total_amount'))<th title="Amount" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Amount: activate to sort column ascending">Total Amount</th>@endif
          @if($vf('reference_number'))<th title="Amount" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Reference No: activate to sort column ascending">Reference No</th>@endif
          @if($vf('status'))<th title="Reference" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Status: activate to sort column ascending">Status</th>@endif
+         <th title="Added By" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Added By: activate to sort column ascending">Added By</th>
          <th title="Action" class="sorting_disabled" rowspan="1" colspan="1" aria-label="Action">Actions</th>
       </tr>
    </thead>
@@ -86,6 +87,7 @@
             <span class="badge bg-danger">Unpaid</span>
             @endif
          </td>@endif
+         <td>{{ $r->createdBy?->name ?? '—' }}</td>
          <td>
             <div class="dropdown">
                <button class="btn btn-text-secondary rounded-pill text-body-secondary border-0 p-2 me-n1 waves-effect" type="button" id="actiondropdown_{{ $r->id }}" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -124,7 +126,7 @@
       </tr>
       @empty
       <tr>
-         <td colspan="17" class="text-center text-muted py-4">
+         <td colspan="18" class="text-center text-muted py-4">
             No records found.
          </td>
       </tr>

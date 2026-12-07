@@ -35,7 +35,7 @@ class CustomizableVoucherExport extends DefaultValueBinder implements FromCollec
         'amount' => ['title' => 'Amount'],
         'created_by' => ['title' => 'Created By'],
         'updated_by' => ['title' => 'Updated By'],
-        'attach_file' => ['title' => 'File'],
+        'attach_file' => ['title' => 'Attachment'],
         'approval_status' => ['title' => 'Status'],
     ];
 
@@ -156,8 +156,29 @@ class CustomizableVoucherExport extends DefaultValueBinder implements FromCollec
             'amount' => round((float) ($voucher->amount ?? 0), 2),
             'created_by' => Common::UserName($voucher->Created_By),
             'updated_by' => Common::UserName($voucher->Updated_By),
-            'attach_file' => $voucher->attach_file ? basename((string) $voucher->attach_file) : '',
+            'attach_file' => $this->attachmentUrl($voucher),
             'approval_status' => ucfirst(str_replace('_', ' ', (string) $status)),
         ];
+    }
+
+    /**
+     * Absolute public URL for the voucher attachment, or empty when none.
+     *
+     * @param  \App\Models\Vouchers  $voucher
+     */
+    protected function attachmentUrl($voucher): string
+    {
+        $attach = trim((string) ($voucher->attach_file ?? ''));
+        if ($attach === '') {
+            return '';
+        }
+
+        $attachRel = ltrim($attach, '/');
+        // RFV / LV / VR may already store a path under storage/; others live in vouchers/.
+        $storageRel = in_array((string) ($voucher->voucher_type ?? ''), ['RFV', 'LV', 'VR'], true)
+            ? $attachRel
+            : (str_contains($attachRel, '/') ? $attachRel : 'vouchers/'.$attachRel);
+
+        return url('storage/'.$storageRel);
     }
 }

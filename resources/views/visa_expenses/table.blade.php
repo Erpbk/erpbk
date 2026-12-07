@@ -49,6 +49,17 @@ $voucherEditDeleteFlags = \App\Models\VoucherType::getEditDeleteFlagsByModule('v
     min-width: 120px;
     box-shadow: -6px 0 10px -8px rgba(15, 30, 54, 0.16);
   }
+  /* Keep Actions menu above sticky overflow clipping */
+  #visaExpensesDataTable td.rl-pin-action {
+    overflow: visible;
+  }
+  #visaExpensesDataTable td.rl-pin-action .dropdown-menu {
+    z-index: 1085;
+  }
+  #visaExpensesDataTable tbody tr:has(.dropdown-menu.show) td.rl-pin-action,
+  #visaExpensesDataTable tbody tr:has(.dropdown-menu.show) td.rl-pin-status {
+    z-index: 30;
+  }
 </style>
 <div class="module-list" id="visa-expenses-inline-edit-scope">
    <div class="d-flex justify-content-end mb-2 px-1 js-visa-expense-delete-toolbar">
@@ -267,7 +278,7 @@ $voucherEditDeleteFlags = \App\Models\VoucherType::getEditDeleteFlagsByModule('v
                @include('delete_requests._locked_cell', ['model' => $r->vouchers->first(fn ($v) => record_is_pending_deletion($v))])
                @else
                <div class="dropdown">
-                  <button class="btn btn-text-secondary rounded-pill text-body-secondary border-0 p-2 me-n1 waves-effect" type="button" id="actiondropdown_{{ $r->id }}" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                  <button class="btn btn-text-secondary rounded-pill text-body-secondary border-0 p-2 me-n1 waves-effect" type="button" id="actiondropdown_{{ $r->id }}" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-haspopup="true" aria-expanded="false">
                      <i class="icon-base ti ti-dots icon-md text-body-secondary"></i>
                   </button>
                   <div class="dropdown-menu dropdown-menu-end" aria-labelledby="actiondropdown_{{ $r->id }}">

@@ -1431,7 +1431,10 @@ class VisaexpenseController extends AppBaseController
         $viewData = array_merge($viewData, $this->licenseExpenseSectionDataForRider($request, $riderId));
 
         if ($account->isEmployeeAccount()) {
-            $viewData['riders'] = $account->employee;
+            $employee = $account->employee
+                ?? \App\Models\Employee::findOrFail((int) $account->employee_id);
+            $viewData['riders'] = $employee;
+            $viewData['employee'] = $employee;
             return view('visa_expenses.index_employee', $viewData);
         }
 

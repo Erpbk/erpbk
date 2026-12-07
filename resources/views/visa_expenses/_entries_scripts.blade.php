@@ -237,6 +237,31 @@
     document.addEventListener('visaExpensesTableUpdated', filterRows);
   })();
 </script>
+<script type="text/javascript">
+  // Keep Actions menus usable inside sticky/overflow table cells (employee + rider profiles).
+  function initVisaExpenseActionDropdowns() {
+    if (!window.bootstrap || !bootstrap.Dropdown) return;
+    document.querySelectorAll('#visaExpensesDataTable [data-bs-toggle="dropdown"]').forEach(function (el) {
+      try {
+        var existing = bootstrap.Dropdown.getInstance(el);
+        if (existing) existing.dispose();
+        new bootstrap.Dropdown(el, {
+          popperConfig: function (defaultConfig) {
+            return Object.assign({}, defaultConfig, {
+              strategy: 'fixed',
+              modifiers: (defaultConfig.modifiers || []).concat([{
+                name: 'preventOverflow',
+                options: { boundary: 'viewport' }
+              }])
+            });
+          }
+        });
+      } catch (e) {}
+    });
+  }
+  $(document).ready(initVisaExpenseActionDropdowns);
+  document.addEventListener('visaExpensesTableUpdated', initVisaExpenseActionDropdowns);
+</script>
 @once
 @include('visa_expenses.partials.multi_delete_scripts')
 @endonce

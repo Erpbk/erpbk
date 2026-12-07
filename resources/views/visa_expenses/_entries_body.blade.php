@@ -1,10 +1,9 @@
 @include('visa_expenses.partials.ticket_modal_assets')
 @php
-$accountId = $account->rider_id;
 $categoryId = (int) ($activeRenewalCategory->id ?? 0);
 $categoryExpenseQuery = \App\Support\VisaRenewalCategoryService::expensesForAccountQuery(
 (int) $account->id,
-$accountId ? (int) $accountId : null,
+$account->rider_id ? (int) $account->rider_id : null,
 $categoryId
 );
 $totalUnpaid = (clone $categoryExpenseQuery)->where('payment_status', 'unpaid')->sum('amount');
@@ -45,23 +44,23 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
     max-width: 100%;
     background: #fff;
   }
-  .rider-prof .exp-panel {
+  .rider-prof .exp-panel , .emp-prof .exp-panel {
     padding: 0;
   }
-  .rider-prof .exp-tab-nav {
+  .rider-prof .exp-tab-nav , .emp-prof .exp-tab-nav {
     border: 0;
     box-shadow: none;
     background: transparent;
     padding: 0 0 12px;
     margin-bottom: 8px;
   }
-  .rider-prof .exp-tab-nav > .nav {
+  .rider-prof .exp-tab-nav > .nav , .emp-prof .exp-tab-nav > .nav {
     border-bottom: 0 !important;
     gap: 8px;
     align-items: center;
   }
   /* Match rider information / profile tabs */
-  .rider-prof .exp-tab-nav .nav-link {
+  .rider-prof .exp-tab-nav .nav-link , .emp-prof .exp-tab-nav .nav-link {
     position: relative !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -79,13 +78,13 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
     white-space: nowrap !important;
     text-decoration: none !important;
   }
-  .rider-prof .exp-tab-nav .nav-link:hover {
+  .rider-prof .exp-tab-nav .nav-link:hover , .emp-prof .exp-tab-nav .nav-link:hover {
     background: #EFF6FF !important;
     color: #2563EB !important;
     border-color: transparent !important;
   }
-  .rider-prof .exp-tab-nav .nav-link.active,
-  .rider-prof .exp-tab-nav .nav-link.active:hover {
+  .rider-prof .exp-tab-nav .nav-link.active, .emp-prof .exp-tab-nav .nav-link.active,
+  .rider-prof .exp-tab-nav .nav-link.active:hover , .emp-prof .exp-tab-nav .nav-link.active:hover {
     background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
     border: 1px solid #C9DAFB !important;
     border-radius: 9px !important;
@@ -93,7 +92,7 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
     font-weight: 700 !important;
     box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
   }
-  .rider-prof .exp-tab-nav .nav-link.active::after {
+  .rider-prof .exp-tab-nav .nav-link.active::after , .emp-prof .exp-tab-nav .nav-link.active::after {
     content: "" !important;
     display: block !important;
     position: absolute;
@@ -108,12 +107,12 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
     border-radius: 0 0 10px 10px;
     pointer-events: none;
   }
-  .rider-prof .exp-tab-nav .nav-link i,
-  .rider-prof .exp-tab-nav .nav-link i::before {
+  .rider-prof .exp-tab-nav .nav-link i, .emp-prof .exp-tab-nav .nav-link i,
+  .rider-prof .exp-tab-nav .nav-link i::before , .emp-prof .exp-tab-nav .nav-link i::before {
     color: inherit !important;
     font-size: 16px !important;
   }
-  .rider-prof .exp-tab-nav .nav-link .badge {
+  .rider-prof .exp-tab-nav .nav-link .badge , .emp-prof .exp-tab-nav .nav-link .badge {
     background: #EF4444 !important;
     color: #fff !important;
     border-radius: 10px !important;
@@ -123,34 +122,34 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
     padding: 2px 6px !important;
     line-height: 1.2 !important;
   }
-  .rider-prof .exp-tab-nav .nav-link.active .badge {
+  .rider-prof .exp-tab-nav .nav-link.active .badge , .emp-prof .exp-tab-nav .nav-link.active .badge {
     background: #F43F5E !important;
   }
-  .rider-prof .rider-visa-card > .nb-wave-banner {
+  .rider-prof .rider-visa-card > .nb-wave-banner , .emp-prof .rider-visa-card > .nb-wave-banner {
     flex-wrap: wrap;
   }
-  .rider-prof .rider-visa-card .nb-wave-banner__stat {
+  .rider-prof .rider-visa-card .nb-wave-banner__stat , .emp-prof .rider-visa-card .nb-wave-banner__stat {
     min-width: 72px;
   }
-  .rider-prof .rider-visa-card .rider-visa-bar {
+  .rider-prof .rider-visa-card .rider-visa-bar , .emp-prof .rider-visa-card .rider-visa-bar {
     align-items: center;
   }
-  .rider-prof .rider-visa-card .rider-visa-acts {
+  .rider-prof .rider-visa-card .rider-visa-acts , .emp-prof .rider-visa-card .rider-visa-acts {
     margin-left: auto;
     display: flex;
     align-items: center;
     gap: 10px;
     flex-wrap: wrap;
   }
-  .rider-prof .rider-visa-card .rider-inv-search-wrap {
+  .rider-prof .rider-visa-card .rider-inv-search-wrap , .emp-prof .rider-visa-card .rider-inv-search-wrap {
     position: relative;
     width: 210px;
   }
-  .rider-prof .rider-visa-card .rider-inv-search-wrap .rider-field {
+  .rider-prof .rider-visa-card .rider-inv-search-wrap .rider-field , .emp-prof .rider-visa-card .rider-inv-search-wrap .rider-field {
     width: 100%;
     padding-right: 34px;
   }
-  .rider-prof .rider-visa-card .rider-inv-search-wrap i {
+  .rider-prof .rider-visa-card .rider-inv-search-wrap i , .emp-prof .rider-visa-card .rider-inv-search-wrap i {
     position: absolute;
     right: 12px;
     top: 50%;
@@ -158,7 +157,7 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
     color: #94A3B8;
     pointer-events: none;
   }
-  .rider-prof .rider-visa-card .module-list .table thead th {
+  .rider-prof .rider-visa-card .module-list .table thead th , .emp-prof .rider-visa-card .module-list .table thead th {
     background: #F7F8FA !important;
     color: #1F2937 !important;
     text-transform: uppercase;
@@ -168,12 +167,12 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
     border-bottom: 1px solid #E5E9F0 !important;
     white-space: nowrap;
   }
-  .rider-prof .rider-visa-card .module-list .table tbody td {
+  .rider-prof .rider-visa-card .module-list .table tbody td , .emp-prof .rider-visa-card .module-list .table tbody td {
     vertical-align: middle;
     padding: 12px 10px !important;
   }
-  .rider-prof .rider-visa-card .badge-visa-status,
-  .rider-prof .rider-visa-card .visa-status-pill {
+  .rider-prof .rider-visa-card .badge-visa-status, .emp-prof .rider-visa-card .badge-visa-status,
+  .rider-prof .rider-visa-card .visa-status-pill , .emp-prof .rider-visa-card .visa-status-pill {
     display: inline-flex;
     align-items: center;
     padding: 4px 10px;
@@ -183,8 +182,8 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
     font-size: 12px;
     font-weight: 700;
   }
-  .rider-prof .rider-visa-card .badge-payment-unpaid,
-  .rider-prof .rider-visa-card .payment-unpaid {
+  .rider-prof .rider-visa-card .badge-payment-unpaid, .emp-prof .rider-visa-card .badge-payment-unpaid,
+  .rider-prof .rider-visa-card .payment-unpaid , .emp-prof .rider-visa-card .payment-unpaid {
     display: inline-flex;
     align-items: center;
     padding: 4px 10px;
@@ -194,8 +193,8 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
     font-size: 12px;
     font-weight: 700;
   }
-  .rider-prof .rider-visa-card .badge-payment-paid,
-  .rider-prof .rider-visa-card .payment-paid {
+  .rider-prof .rider-visa-card .badge-payment-paid, .emp-prof .rider-visa-card .badge-payment-paid,
+  .rider-prof .rider-visa-card .payment-paid , .emp-prof .rider-visa-card .payment-paid {
     display: inline-flex;
     align-items: center;
     padding: 4px 10px;
@@ -205,14 +204,14 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
     font-size: 12px;
     font-weight: 700;
   }
-  .rider-prof .rider-visa-card .visa-status-flow {
+  .rider-prof .rider-visa-card .visa-status-flow , .emp-prof .rider-visa-card .visa-status-flow {
     position: static;
   }
-  .rider-prof .rider-visa-card .visa-status-flow::before,
-  .rider-prof .rider-visa-card .visa-status-flow::after {
+  .rider-prof .rider-visa-card .visa-status-flow::before, .emp-prof .rider-visa-card .visa-status-flow::before,
+  .rider-prof .rider-visa-card .visa-status-flow::after , .emp-prof .rider-visa-card .visa-status-flow::after {
     display: none !important;
   }
-  .rider-prof .rider-visa-card .visa-status-bdg {
+  .rider-prof .rider-visa-card .visa-status-bdg , .emp-prof .rider-visa-card .visa-status-bdg {
     background: #DBEAFE !important;
     color: #1D4ED8 !important;
     border: 0 !important;
@@ -221,28 +220,34 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
     font-size: 12px !important;
     font-weight: 700 !important;
   }
-  .rider-prof .rider-visa-card .visa-status-bdg::before {
+  .rider-prof .rider-visa-card .visa-status-bdg::before , .emp-prof .rider-visa-card .visa-status-bdg::before {
     display: none !important;
   }
-  .rider-prof .rider-visa-card .rider-mbody {
+  .rider-prof .rider-visa-card .rider-mbody , .emp-prof .rider-visa-card .rider-mbody {
     padding: 0 16px 16px;
   }
-  .rider-prof .rider-visa-card .rider-tw {
+  .rider-prof .rider-visa-card .rider-tw , .emp-prof .rider-visa-card .rider-tw {
     border: 1px solid #E0ECFF !important;
     border-radius: 12px;
     overflow: hidden;
     background: #fff;
     max-width: 100%;
   }
-  .rider-prof .rider-visa-card .rider-tw .module-list {
+  .rider-prof .rider-visa-card .rider-tw .module-list , .emp-prof .rider-visa-card .rider-tw .module-list {
     margin: 0;
     max-width: 100%;
   }
-  .rider-prof .rider-visa-card .rider-tw .rl-tbox {
+  .rider-prof .rider-visa-card .rider-tw .rl-tbox , .emp-prof .rider-visa-card .rider-tw .rl-tbox {
     border: 0 !important;
     border-radius: 0 !important;
     overflow: auto !important;
     max-width: 100%;
+  }
+  /* Actions dropdown must escape sticky overflow clipping */
+  .rider-prof .rider-visa-card .rider-tw .rl-tbox:has(.dropdown-menu.show),
+  .emp-prof .rider-visa-card .rider-tw .rl-tbox:has(.dropdown-menu.show),
+  .exp-panel .module-list .rl-tbox:has(.dropdown-menu.show) {
+    overflow: visible !important;
   }
 
 </style>

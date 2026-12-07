@@ -508,6 +508,37 @@ $cardAddress = null;
         </a>
       </li>
       @endcan
+      @if(\App\Support\CompanyModuleVisibility::enabled('visa_expense'))
+      @if(\App\Support\VisaExpenseAccess::visibleInRiderTab())
+      @php
+        $visaExpenseAccount = company_table('expense_accounts')
+          ->where('employee_id', $employee->id)
+          ->where('module', 'visa')
+          ->orderByDesc('id')
+          ->first()
+          ?? company_table('expense_accounts')
+          ->where('employee_id', $employee->id)
+          ->whereNotNull('renewal_category_id')
+          ->orderByDesc('id')
+          ->first();
+        $employeeVisaExpiryCounts = \App\Support\EntityExpiry::visaExpenseCounts(null, (int) $employee->id, 30);
+        $employeeVisaExpiredCount = $employeeVisaExpiryCounts['expired'] ?? 0;
+        $employeeVisaExpiringCount = $employeeVisaExpiryCounts['expiring'] ?? 0;
+      @endphp
+      @if($visaExpenseAccount)
+      <li class="nav-item nav-priority-6" @if($employeeVisaExpiredCount > 0 || $employeeVisaExpiringCount > 0) style="z-index: 5;" @endif>
+        <a class="nav-link @if(Route::is('VisaExpense.generatentries') || Route::is('VisaExpense.showForRider')) active @endif"
+          href="{{ \App\Support\VisaRenewalCategoryService::generatentriesUrl((int) $visaExpenseAccount->id) }}">
+          <i class="ti ti-file-invoice ti-sm me-1_5"></i>Visa Expense
+          @include('riders._document_status_badges', [
+            'expiredCount' => $employeeVisaExpiredCount,
+            'expiringCount' => $employeeVisaExpiringCount,
+          ])
+        </a>
+      </li>
+      @endif
+      @endif
+      @endif
       @endif
     </x-entity-profile-tabs>
 

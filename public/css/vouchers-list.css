@@ -322,15 +322,19 @@
 }
 
 .vc-list .vc-flag-btn {
+  appearance: none;
+  -webkit-appearance: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 22px;
   height: 22px;
+  margin: 0;
   padding: 0;
   border: 0;
   border-radius: 4px;
   background: transparent;
+  box-shadow: none;
   color: #94a3b8;
   cursor: pointer;
   flex-shrink: 0;

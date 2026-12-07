@@ -77,12 +77,20 @@
   overflow-x: auto;
 }
 .ro-tools.ro-tools--one .range.ro-rg {
-  margin-left: 0;
+  margin-left: auto;
   flex: 0 0 auto;
 }
 .ro-tools.ro-tools--one > .ro-live {
   flex: 0 0 auto;
   margin-left: 4px;
+}
+.module-list .rl-tb-right .rl-live,
+.rl-tb-right .rl-live {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  margin-left: 2px;
 }
 .ro-pj { position: relative; z-index: 50; flex: 0 0 auto; }
 .ro-pj .pjb {
@@ -513,13 +521,22 @@
 .az-who { display: flex; align-items: center; gap: 5px; padding: 0; text-align: left; line-height: 1.1; }
 .az-inf { min-width: 0; flex: 1 1 auto; text-align: left; line-height: 1.1; }
 .az-nm {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
   max-width: 100%;
   line-height: 1.1;
   font-size: 12px;
   margin: 0;
+}
+.az-nm .la-nm-name,
+.az-nm .n {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .az-star {
   border: 0; background: transparent; color: #cbd5e1; cursor: pointer; font-size: 12px; line-height: 1; padding: 0;
@@ -540,6 +557,28 @@
 .az-av.has-img img { display: block; }
 .az-nm a, .az-nm .n { color: #1e4b8e; font-weight: 700; text-decoration: none; }
 .az-nm a:hover { color: #1f4fbf; }
+.az-nm .az-fs {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: #64748b;
+  font-weight: 600;
+  font-size: 11px;
+  text-align: right;
+}
+.az-st-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  line-height: 1.15;
+}
+.az-st-days {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #64748b;
+  white-space: nowrap;
+}
 .az-id {
   font-size: 10px; color: #64748b; margin: 0; line-height: 1.1;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;

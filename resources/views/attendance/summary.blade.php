@@ -233,7 +233,7 @@
             <rect x="3" y="5" width="18" height="16" rx="2" />
             <path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6" />
           </svg>
-          Roster
+          Activities
         </a>
         @endif
         <a class="rl-btn is-active" href="{{ route('attendance.summary', array_filter(['user_type' => $userType, 'project_id' => $projectId ?? null])) }}" aria-current="page">
@@ -248,7 +248,7 @@
             <path d="M3 3v18h18" />
             <path d="M7 15l4-4 3 3 5-6" />
           </svg>
-          Attendance Report
+          Report
         </a>
         @if($selectedProjectName)
         <span class="rl-chip" id="attProjectChip">

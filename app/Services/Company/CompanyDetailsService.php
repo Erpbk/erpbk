@@ -405,6 +405,8 @@ class CompanyDetailsService
             $this->syncCurrencyAndDate($company, $profile, $vals, $lockedTouched);
             $this->syncTheme($company, $payload['theme'] ?? null);
 
+            \App\Support\AppTimezone::clearCache();
+
             return $profile->fresh();
         });
     }

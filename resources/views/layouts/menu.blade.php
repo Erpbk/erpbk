@@ -253,7 +253,7 @@ $homeLink = $isAdminLogin
  {{ Route::is('reports.rider_report*') ? 'open' : '' }}
  {{ Route::is('reports.rider_monthly_report*') ? 'open' : '' }}
  {{ Route::is('RiderInventory*') ? 'open' : '' }}
- {{ (Route::is('attendance*') && request('ref_type') === 'rider') || (Route::is('attendance.summary') && request('user_type') === 'rider') ? 'open' : '' }}  ">
+ {{ (Route::is('attendance*') && request('ref_type') === 'rider') || (Route::is('attendance.summary') && request('user_type') === 'rider') || Route::is('attendance.roster*') || Route::is('attendance.roster_import*') ? 'open' : '' }}  ">
   <a href="javascript:void(0);" class="menu-link menu-toggle ">
     @include('layouts.partials.module_menu_icon', ['key' => 'riders'])
     <div>{{ $menuLabels['riders'] ?? 'Riders' }}</div>
@@ -269,10 +269,10 @@ $homeLink = $isAdminLogin
     @endcan
     @if(\App\Support\CompanyModuleVisibility::enabled('attendance'))
     @can('riders_attendance_view')
-    <li class="menu-item {{ (Route::is('attendance.summary') && request('user_type') === 'rider') || (Route::is('attendance.index') && request('ref_type') === 'rider') ? 'active' : '' }}">
-      <a href="{{ route('attendance.summary', ['user_type' => 'rider']) }}" class="menu-link">
+    <li class="menu-item {{ Route::is('attendance.roster*') || Route::is('attendance.roster_import*') || (Route::is('attendance.summary') && request('user_type') === 'rider') || (Route::is('attendance.index') && request('ref_type') === 'rider') ? 'active' : '' }}">
+      <a href="{{ route('attendance.roster') }}" class="menu-link">
         @include('layouts.partials.module_menu_icon', ['key' => 'attendance_summary'])
-        {{ $menuLabels['attendance_summary'] ?? 'Attendance' }}
+        {{ $menuLabels['rider_activities'] ?? 'Activities' }}
       </a>
     </li>
     @endcan
@@ -307,7 +307,7 @@ $homeLink = $isAdminLogin
     <li class="menu-item {{ Route::is('riderActivities*') || Route::is('rider.liveactivities*') ? 'active' : '' }}">
       <a href="{{ route('riderActivities.index', ['tab' => 'all']) }}" class="menu-link ">
         @include('layouts.partials.module_menu_icon', ['key' => 'activities'])
-        <div>Rider Summary</div>
+        <div>{{ $menuLabels['activities'] ?? 'Activity summary' }}</div>
       </a>
     </li>
     @endcan

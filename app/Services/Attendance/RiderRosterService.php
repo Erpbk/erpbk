@@ -510,7 +510,7 @@ class RiderRosterService
      * @param  array<int>  $riderIds
      * @return array<int, array{week_off_day: ?string, break_time: ?string}>
      */
-    public function settingsMap(int $projectId, array $riderIds): array
+    public function settingsMap(?int $projectId, array $riderIds): array
     {
         if ($riderIds === []) {
             return [];
@@ -521,16 +521,17 @@ class RiderRosterService
             $out[(int) $id] = ['week_off_day' => null, 'break_time' => null];
         }
 
-        RosterRiderSetting::query()
-            ->where('project_id', $projectId)
-            ->whereIn('rider_id', $riderIds)
-            ->get()
-            ->each(function (RosterRiderSetting $row) use (&$out) {
-                $out[(int) $row->rider_id] = [
-                    'week_off_day' => $row->week_off_day,
-                    'break_time' => $row->break_time,
-                ];
-            });
+        $query = RosterRiderSetting::query()->whereIn('rider_id', $riderIds);
+        if ($projectId) {
+            $query->where('project_id', $projectId);
+        }
+
+        $query->get()->each(function (RosterRiderSetting $row) use (&$out) {
+            $out[(int) $row->rider_id] = [
+                'week_off_day' => $row->week_off_day,
+                'break_time' => $row->break_time,
+            ];
+        });
 
         return $out;
     }
@@ -539,7 +540,7 @@ class RiderRosterService
      * @param  array<int>  $riderIds
      * @return array<int, array<string, string|null>> rider_id => [ymd => value]
      */
-    public function cellsMap(int $projectId, array $riderIds, Carbon $from, Carbon $to): array
+    public function cellsMap(?int $projectId, array $riderIds, Carbon $from, Carbon $to): array
     {
         if ($riderIds === []) {
             return [];
@@ -550,11 +551,14 @@ class RiderRosterService
             $out[(int) $id] = [];
         }
 
-        Roster::query()
-            ->where('project_id', $projectId)
+        $query = Roster::query()
             ->whereIn('rider_id', $riderIds)
-            ->whereBetween('date', [$from->format('Y-m-d'), $to->format('Y-m-d')])
-            ->get(['rider_id', 'date', 'value'])
+            ->whereBetween('date', [$from->format('Y-m-d'), $to->format('Y-m-d')]);
+        if ($projectId) {
+            $query->where('project_id', $projectId);
+        }
+
+        $query->get(['rider_id', 'date', 'value'])
             ->each(function (Roster $row) use (&$out) {
                 $ymd = $row->date instanceof Carbon
                     ? $row->date->format('Y-m-d')
@@ -571,7 +575,7 @@ class RiderRosterService
      * @param  array<int>  $riderIds
      * @return array<int, array<string, array{shifts:list<array>,total_hours:float,under_min:bool,count:int}>>
      */
-    public function shiftsMap(int $projectId, array $riderIds, Carbon $from, Carbon $to, float $minHours = 11.0): array
+    public function shiftsMap(?int $projectId, array $riderIds, Carbon $from, Carbon $to, float $minHours = 11.0): array
     {
         if ($riderIds === []) {
             return [];
@@ -582,12 +586,15 @@ class RiderRosterService
             $out[(int) $id] = [];
         }
 
-        RosterShift::query()
-            ->where('project_id', $projectId)
+        $shiftQuery = RosterShift::query()
             ->whereIn('rider_id', $riderIds)
             ->whereBetween('roster_date', [$from->format('Y-m-d'), $to->format('Y-m-d')])
-            ->orderBy('shift_no')
-            ->get()
+            ->orderBy('shift_no');
+        if ($projectId) {
+            $shiftQuery->where('project_id', $projectId);
+        }
+
+        $shiftQuery->get()
             ->groupBy(function (RosterShift $row) {
                 $ymd = $row->roster_date instanceof Carbon
                     ? $row->roster_date->format('Y-m-d')
@@ -903,6 +910,20 @@ class RiderRosterService
     {
         return Roster::query()->where('project_id', $projectId)->exists()
             || RosterRiderSetting::query()->where('project_id', $projectId)->exists();
+    }
+
+    /**
+     * @param  array<int>  $projectIds
+     */
+    public function anyProjectHasRoster(array $projectIds): bool
+    {
+        $projectIds = array_values(array_filter(array_map('intval', $projectIds)));
+        if ($projectIds === []) {
+            return false;
+        }
+
+        return Roster::query()->whereIn('project_id', $projectIds)->exists()
+            || RosterRiderSetting::query()->whereIn('project_id', $projectIds)->exists();
     }
 
     /**

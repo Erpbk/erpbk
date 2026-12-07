@@ -308,11 +308,24 @@
       if (s.attendance === 'no') alerts += '<div class="lmu-alert">Missed ' + esc(displayHm(s.start)) + ' – ' + esc(displayHm(s.end)) + '</div>';
     });
 
+    var canEditHint = !!(anchor && (
+      anchor.dataset.lmuEditable === '1' ||
+      (rowHost(anchor) && rowHost(anchor).dataset.lmuEditable === '1')
+    ) && canEditBoot);
+    var host = rowHost(anchor);
+    var rid = riderIdFromHost(host) || (payload.rider_id != null ? String(payload.rider_id) : '');
+    var mailBtn = '';
+    if (boot.canEmail && boot.sendEmailUrl && rid) {
+      var mailUrl = String(boot.sendEmailUrl).split('__RIDER__').join(encodeURIComponent(String(rid)));
+      var mailTitle = (payload.name || 'Rider') + (payload.rider_code ? (' (' + payload.rider_code + ')') : '');
+      mailBtn = '<a href="javascript:void(0);" class="ro-mail-btn show-modal" data-action="' + esc(mailUrl) +
+        '" data-size="md" data-title="' + esc(mailTitle) + '" title="Send email"><i class="ti ti-mail"></i></a>';
+    }
     hoverPop = document.createElement('div');
     hoverPop.id = 'lmu-hover';
     hoverPop.innerHTML =
       '<div class="hd"><div class="ic">🗓</div><div class="tx"><span>SHIFT DETAILS</span><b>' + esc(payload.name || 'Rider')
-      + '</b></div><span class="pill">Click to edit</span></div>'
+      + '</b></div>' + (canEditHint ? '<span class="pill">Double-click to edit</span>' : '') + mailBtn + '</div>'
       + '<div class="bd lmu-grid">'
       + (baseLbl ? '<div class="sec"><span class="lbl">DATE</span><div class="val">' + esc(baseLbl) + '</div></div>' : '')
       + '<div class="sec"><span class="lbl">STATUS</span><div class="val">● ' + esc(liveStatusLabel(r.status)) + (r.tag ? ' · ' + esc(r.tag) : '') + '</div></div>'
@@ -326,6 +339,55 @@
       + '</div>';
     document.body.appendChild(hoverPop);
     placePop(hoverPop, anchor);
+  }
+
+  function showDetailFor(open) {
+    var host = rowHost(open);
+    var rid = riderIdFromHost(host);
+    if (!rid) return;
+    var local = payloadCache[rid] || payloadFromRow(host);
+    if (local) {
+      if (!local.name) local.name = riderNameFromRow(host);
+      renderHover(local, open);
+      return;
+    }
+    fetchToday(rid).then(function (payload) {
+      renderHover(payload, open);
+    }).catch(function (err) {
+      if (window.Swal) Swal.fire({ icon: 'error', title: 'Could not open', text: err.message || 'Error' });
+      else alert(err.message || 'Error');
+    });
+  }
+
+  function openEditFor(open) {
+    var host = rowHost(open);
+    var rid = riderIdFromHost(host);
+    if (!rid) return;
+    var canEdit = canEditBoot && (
+      open.dataset.lmuEditable === '1' ||
+      (host && host.dataset.lmuEditable === '1')
+    );
+    if (!canEdit) {
+      showDetailFor(open);
+      return;
+    }
+    closeHover();
+    var local = payloadCache[rid] || payloadFromRow(host);
+    if (local) {
+      if (!local.name) local.name = riderNameFromRow(host);
+      openEdit(host, local);
+      fetchToday(rid, true).then(function (fresh) {
+        payloadCache[rid] = fresh;
+        applyRow(host, fresh);
+      }).catch(function () { /* keep local modal */ });
+      return;
+    }
+    fetchToday(rid).then(function (payload) {
+      openEdit(host, payload);
+    }).catch(function (err) {
+      if (window.Swal) Swal.fire({ icon: 'error', title: 'Could not open', text: err.message || 'Error' });
+      else alert(err.message || 'Error');
+    });
   }
 
   function calcBox() {
@@ -618,84 +680,28 @@
     }
   }
 
-  document.addEventListener('mouseover', function (e) {
-    var cell = e.target.closest('[data-lmu-hover]');
-    if (!cell || editPop) return;
-    var host = rowHost(cell);
-    var rid = riderIdFromHost(host);
-    if (!rid) return;
-    clearTimeout(hoverTimer);
-    var local = payloadCache[rid] || payloadFromRow(host);
-    if (local) {
-      hoverTimer = setTimeout(function () {
-        if (!editPop) renderHover(local, cell);
-      }, 120);
+  // Single click = details, double-click = edit. Hover popovers removed.
+  document.addEventListener('click', function (e) {
+    if (e.detail > 1) return; // ignore click that is part of a double-click
+    if (editPop && editPop.contains(e.target)) return;
+    if (hoverPop && hoverPop.contains(e.target)) return;
+    var open = e.target.closest('[data-lmu-open]');
+    if (!open) {
+      if (hoverPop && !e.target.closest('#lmu-hover')) closeHover();
       return;
     }
-    hoverTimer = setTimeout(async function () {
-      try {
-        var payload = await fetchToday(rid);
-        if (!editPop) renderHover(payload, cell);
-      } catch (err) { /* ignore hover errors */ }
-    }, 220);
-  });
-  document.addEventListener('mouseout', function (e) {
-    var cell = e.target.closest('[data-lmu-hover]');
-    if (!cell) return;
-    clearTimeout(hoverTimer);
-    setTimeout(function () {
-      if (hoverPop && !hoverPop.matches(':hover') && !(e.relatedTarget && cell.contains(e.relatedTarget))) closeHover();
-    }, 120);
-  });
+    e.preventDefault();
+    e.stopPropagation();
+    showDetailFor(open);
+  }, true);
 
-  document.addEventListener('click', function (e) {
-    // Roster merged cards: shift header opens roster editor, not live modal.
-    if (e.target.closest('.ro-merge-shift')) return;
+  document.addEventListener('dblclick', function (e) {
     var open = e.target.closest('[data-lmu-open]');
     if (!open) return;
     e.preventDefault();
-    var host = rowHost(open);
-    var rid = riderIdFromHost(host);
-    if (!rid) return;
-    var canEdit = canEditBoot && (
-      open.dataset.lmuEditable === '1' ||
-      (host && host.dataset.lmuEditable === '1')
-    );
-
-    var local = payloadCache[rid] || payloadFromRow(host);
-    if (!canEdit) {
-      if (local) {
-        if (!local.name) local.name = riderNameFromRow(host);
-        renderHover(local, open);
-        return;
-      }
-      fetchToday(rid).then(function (payload) {
-        renderHover(payload, open);
-      }).catch(function (err) {
-        if (window.Swal) Swal.fire({ icon: 'error', title: 'Could not open', text: err.message || 'Error' });
-        else alert(err.message || 'Error');
-      });
-      return;
-    }
-
-    if (local) {
-      if (!local.name) local.name = riderNameFromRow(host);
-      openEdit(host, local);
-      // Soft refresh in background; don't reopen if user already editing.
-      fetchToday(rid, true).then(function (fresh) {
-        payloadCache[rid] = fresh;
-        applyRow(host, fresh);
-      }).catch(function () { /* keep local modal */ });
-      return;
-    }
-
-    fetchToday(rid).then(function (payload) {
-      openEdit(host, payload);
-    }).catch(function (err) {
-      if (window.Swal) Swal.fire({ icon: 'error', title: 'Could not open', text: err.message || 'Error' });
-      else alert(err.message || 'Error');
-    });
-  });
+    e.stopPropagation();
+    openEditFor(open);
+  }, true);
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') closeEdit();

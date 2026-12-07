@@ -144,13 +144,12 @@ $canEditManual = $canEditManual ?? auth()->user()?->can('riders_live_activities_
                @endif
             </div>
          </td>
-         <td class="lax-duty{{ $editable ? ' lmu-open' : '' }}"
-             @if($editable) data-lmu-open="1" @endif
-             @if($viewable) data-lmu-hover="1" data-lmu-editable="{{ $editable ? '1' : '0' }}" @endif>
+         <td class="lax-duty{{ $viewable ? ' lmu-open' : '' }}"
+             @if($viewable) data-lmu-open="1" data-lmu-editable="{{ $editable ? '1' : '0' }}" @endif>
             {!! $manual->dutyHtml($resolved) !!}
          </td>
          <td class="lax-att-cell{{ $viewable ? ' lmu-open' : '' }}"
-             @if($viewable) data-lmu-open="1" data-lmu-hover="1" data-lmu-editable="{{ $editable ? '1' : '0' }}" @endif
+             @if($viewable) data-lmu-open="1" data-lmu-editable="{{ $editable ? '1' : '0' }}" @endif
              style="width:200px;min-width:200px;max-width:200px">
             {!! $manual->cardHtml($resolved) !!}
          </td>

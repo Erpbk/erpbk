@@ -25,7 +25,7 @@ $attendanceUserType = $attendanceUserType
     <li class="nav-item" role="presentation">
       <a class="nav-link {{ $activeAttendanceTab === 'roster' ? 'active' : '' }}"
         href="{{ route('attendance.roster') }}#roster">
-        Roster
+        Activities
       </a>
     </li>
     @endif
@@ -38,7 +38,7 @@ $attendanceUserType = $attendanceUserType
     <li class="nav-item" role="presentation">
       <a class="nav-link {{ $activeAttendanceTab === 'report' ? 'active' : '' }}"
         href="{{ route('attendance.index', ['ref_type' => $attendanceUserType]) }}">
-        Attendance Report
+        Report
       </a>
     </li>
     @endcanany

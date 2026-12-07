@@ -72,7 +72,16 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
     position: fixed; z-index: 99999; width: 300px; background: #fff; border-radius: 12px;
     box-shadow: 0 16px 40px rgba(15,35,90,.3); max-height: calc(100vh - 16px); overflow: auto; font-family: inherit;
   }
-  #lmu-hover { pointer-events: none; width: 380px; max-width: calc(100vw - 16px); }
+  #lmu-hover { pointer-events: auto; width: 380px; max-width: calc(100vw - 16px); }
+  #lmu-hover .ro-mail-btn {
+    margin-left: auto; border: 0; background: rgba(255,255,255,.18); color: #fff;
+    width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center;
+    justify-content: center; cursor: pointer; text-decoration: none; flex: 0 0 28px; line-height: 1;
+  }
+  #lmu-hover .ro-mail-btn:hover { background: rgba(255,255,255,.32); color: #fff; }
+  #lmu-hover .ro-mail-btn i { font-size: 15px; }
+  #lmu-hover .pill { margin-left: 0; }
+  #lmu-hover .hd .tx { flex: 1; min-width: 0; }
   #lmu-hover .hd, #lmu-edit .hd {
     background: linear-gradient(135deg,#1e40af,#3b82f6); color: #fff; padding: 10px 12px;
     display: flex; gap: 8px; align-items: center; border-left: 4px solid #f5b301; position: sticky; top: 0; z-index: 1;
@@ -365,13 +374,17 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
   $lmuTodayUrl = route('rider.live_activities_manual_today', ['rider' => '__RIDER__']);
   $lmuSaveUrl = route('rider.live_activities_manual_save', ['rider' => '__RIDER__']);
   $lmuResetUrl = route('rider.live_activities_manual_reset', ['rider' => '__RIDER__']);
+  $lmuSendEmailUrl = safe_route('rider.sendemail', ['id' => '__RIDER__'], 'riders/sendemail/__RIDER__');
+  $lmuCanEmail = (bool) auth()->user()?->can('email_create');
 @endphp
 <script type="text/javascript">
   window.LMU_BOOT = {
     canEdit: @json($lmuCanEdit),
+    canEmail: @json($lmuCanEmail),
     todayUrl: @json($lmuTodayUrl),
     saveUrl: @json($lmuSaveUrl),
     resetUrl: @json($lmuResetUrl),
+    sendEmailUrl: @json($lmuSendEmailUrl),
     timezone: @json(($dubaiNow ?? null)?->timezoneName ?? \App\Support\AppTimezone::forCompany((int) (\App\Support\CompanyContext::id() ?? 0) ?: null)),
   };
 </script>

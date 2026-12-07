@@ -997,7 +997,7 @@ class BikesController extends AppBaseController
                         $isRecovery = (bool) ($returnApply['recovery'] ?? false);
                         $statusTitle = $isRecovery
                             ? 'Abscond recovery'
-                            : ('Bike return: '.$warehouseAction);
+                            : ('Bike return: ' . $warehouseAction);
                         $statusHistoryLabel = $isRecovery
                             ? RiderEmploymentStatusService::DISPLAY_RETURN
                             : (string) ($rider->display_status ?: $historyStatus);
@@ -1589,7 +1589,7 @@ class BikesController extends AppBaseController
         }
 
         if ($request->isMethod('post')) {
-            if (! auth()->user()->can('bike_assign_edit')) {
+            if (! auth()->user()->can('bikes_assign_edit')) {
                 abort(403, 'Unauthorized');
             }
 

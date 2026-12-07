@@ -18,6 +18,7 @@ return [
         'attendance'           => 'Attendance',
         'attendance_records'   => 'Attendance Report',
         'attendance_summary'   => 'Attendance',
+        'rider_activities'     => 'Activities summary',
         'items'                => 'Items',
         'items_list'           => 'Items List',
         'garage_items'         => 'Garage Items',

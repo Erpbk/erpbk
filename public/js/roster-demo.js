@@ -280,7 +280,10 @@
   }
   var actCache = { key: '', live: {}, activities: {}, today: RO.today || ymd(today) };
   var actPop = null;
-  var actHoverTimer = null;
+  var tip = document.createElement('div');
+  tip.className = 'az-shift-tip';
+  tip.style.display = 'none';
+  document.body.appendChild(tip);
 
   function viewModeParam() {
     return view === '10' ? 'ten_days' : (view === 'm' ? 'month' : 'week');
@@ -454,7 +457,7 @@
     }
     return '<div class="ro-lmu" data-lmu-row="1" data-rider-db-id="' + riderId + '" data-lmu-editable="' + editable + '">' +
       '<textarea class="lmu-row-payload" hidden>' + esc(bootJson) + '</textarea>' +
-      '<div class="lax-att-cell lmu-open" data-lmu-open="1" data-lmu-hover="1" data-lmu-editable="' + editable + '">' +
+      '<div class="lax-att-cell lmu-open" data-lmu-open="1" data-lmu-editable="' + editable + '">' +
       card +
       '</div></div>';
   }
@@ -1140,6 +1143,7 @@
     if (save) save.disabled = !ok || rows.length < 1;
   }
   function openPop(el, r, i) {
+    tip.style.display = 'none';
     // Past days are view-only: show activity detail, never the shift/status editor.
     if (i < ti) {
       var pastCard = el && el.closest ? el.closest('.ro-act-card') : null;
@@ -1468,28 +1472,57 @@
       return;
     }
 
+    // Today live badges: live-activities-manual handles click=detail / dblclick=edit.
     var mergeShift = t.closest('.ro-merge-shift[data-ro-shift="1"]');
     if (mergeShift) {
+      if (mergeShift.closest('[data-lmu-open]')) return;
+      if (e.detail > 1) return;
       e.preventDefault();
       e.stopPropagation();
-      openPop(mergeShift, riderById(mergeShift.closest('tr').getAttribute('data-id')), +mergeShift.dataset.i);
+      var msRider = riderById(mergeShift.closest('tr').getAttribute('data-id'));
+      showShiftTip(mergeShift, msRider, +mergeShift.dataset.i);
       return;
     }
 
     var blk = t.closest('.az-blk, .az-empty');
     if (blk) {
+      if (e.detail > 1) return;
       var dayI = +blk.dataset.i;
+      e.preventDefault();
+      e.stopPropagation();
       if (dayI < ti) {
-        e.preventDefault();
-        e.stopPropagation();
         var pastAct = blk.closest('td.day') && blk.closest('td.day').querySelector('.ro-act-card');
         if (pastAct) openPastActivities(pastAct);
         else toast('Past days are view only');
         return;
       }
-      e.stopPropagation();
-      openPop(blk, riderById(blk.closest('tr').getAttribute('data-id')), dayI);
+      // Future / today roster cells: single click = detail tip.
+      showShiftTip(blk, riderById(blk.closest('tr').getAttribute('data-id')), dayI);
     }
+  });
+
+  panel.addEventListener('dblclick', function (e) {
+    var t = e.target;
+    var mergeShift = t.closest('.ro-merge-shift[data-ro-shift="1"]');
+    if (mergeShift) {
+      if (mergeShift.closest('[data-lmu-open]')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      tip.style.display = 'none';
+      openPop(mergeShift, riderById(mergeShift.closest('tr').getAttribute('data-id')), +mergeShift.dataset.i);
+      return;
+    }
+    var blk = t.closest('.az-blk, .az-empty');
+    if (!blk) return;
+    var dayI = +blk.dataset.i;
+    e.preventDefault();
+    e.stopPropagation();
+    if (dayI < ti) {
+      toast('Past days are view only');
+      return;
+    }
+    tip.style.display = 'none';
+    openPop(blk, riderById(blk.closest('tr').getAttribute('data-id')), dayI);
   });
 
   panel.addEventListener('change', function (e) {
@@ -1637,7 +1670,10 @@
     if (addBtn) addBtn.click();
   });
   document.addEventListener('click', function (e) {
-    if (!pop.contains(e.target) && !e.target.closest('.az-blk, .az-empty') && !e.target.closest('.az-shift-tip')) pop.classList.remove('show');
+    if (!pop.contains(e.target) && !e.target.closest('.az-blk, .az-empty') && !e.target.closest('.az-shift-tip') && !e.target.closest('.ro-merge-shift')) pop.classList.remove('show');
+    if (tip.style.display !== 'none' && !e.target.closest('.az-shift-tip') && !e.target.closest('.az-blk, .az-empty') && !e.target.closest('.ro-merge-shift')) {
+      tip.style.display = 'none';
+    }
     if (projOpen && !e.target.closest('.ro-pj')) {
       projOpen = false;
       var pj = panel.querySelector('.ro-pj');
@@ -1645,15 +1681,28 @@
     }
   });
 
-  // Hover / tap popover for multi-shift cells
-  var tip = document.createElement('div');
-  tip.className = 'az-shift-tip';
-  tip.style.display = 'none';
-  document.body.appendChild(tip);
+  // Click popover for roster day badges (hover removed — click = detail, dblclick = edit)
   function showShiftTip(el, r, i) {
+    if (!r || i == null || isNaN(i)) { tip.style.display = 'none'; return; }
     var s = shiftsOf(r, i);
-    if (!s || !s.count) { tip.style.display = 'none'; return; }
+    var v = val(r, i);
     var d = dateOf(i);
+    var editable = i >= ti;
+    var editHint = editable ? '<div class="az-tip-ft">Double-click to edit</div>' : '';
+    var dayLbl = fmt(d, { weekday: 'short', day: '2-digit', month: 'short' });
+    if (!s || !s.count) {
+      tip.innerHTML = '<div class="az-tip-nm">' + esc(r.name) + '</div>' +
+        '<div class="az-tip-d">' + dayLbl + '</div>' +
+        '<div class="az-tip-meta">' + esc(v || 'No shifts scheduled') + '</div>' +
+        editHint;
+      tip.style.display = 'block';
+      var bb0 = el.getBoundingClientRect();
+      tip.style.left = Math.min(bb0.left, innerWidth - 250) + 'px';
+      var top0 = bb0.bottom + 8;
+      if (top0 + tip.offsetHeight > innerHeight - 8) top0 = Math.max(8, bb0.top - tip.offsetHeight - 8);
+      tip.style.top = top0 + 'px';
+      return;
+    }
     var bars = (s.shifts || []).map(function (sh, idx) {
       var color = SHIFT_COLORS[idx % SHIFT_COLORS.length];
       return '<div class="az-tip-bar" style="background:' + color + '">' +
@@ -1662,10 +1711,11 @@
         '<div class="az-tip-meta">Shift ' + (sh.shift_no || (idx + 1)) + ' · ' + esc(sh.zone || '—') + ' · ' + sh.hours + 'h</div>';
     }).join('');
     tip.innerHTML = '<div class="az-tip-nm">' + esc(r.name) + '</div>' +
-      '<div class="az-tip-d">' + fmt(d, { weekday: 'short', day: '2-digit', month: 'short' }) + ' · Confirmed shifts</div>' +
+      '<div class="az-tip-d">' + dayLbl + ' · Confirmed shifts</div>' +
       bars +
       (s.under_min ? ('<div class="az-tip-warn">⚠ Short by ' + Math.round(((s.min_hours || 11) - s.total_hours) * 10) / 10 + 'h — rider needs ' + (s.min_hours || 11) + 'h total</div>') : '') +
-      '<div class="az-tip-ft">' + s.count + ' shifts · Total ' + s.total_hours + 'h</div>';
+      '<div class="az-tip-ft">' + s.count + ' shifts · Total ' + s.total_hours + 'h' +
+      (editable ? ' · Double-click to edit' : '') + '</div>';
     tip.style.display = 'block';
     var bb = el.getBoundingClientRect();
     var left = Math.min(bb.left, innerWidth - 250);
@@ -1674,25 +1724,6 @@
     tip.style.left = left + 'px';
     tip.style.top = top + 'px';
   }
-  panel.addEventListener('mouseover', function (e) {
-    var blk = e.target.closest('.az-blk[data-multi="1"]');
-    if (!blk) return;
-    var tr = blk.closest('tr');
-    if (!tr) return;
-    showShiftTip(blk, riderById(tr.getAttribute('data-id')), +blk.dataset.i);
-  });
-  panel.addEventListener('mouseout', function (e) {
-    var blk = e.target.closest('.az-blk[data-multi="1"]');
-    if (!blk) return;
-    if (!e.relatedTarget || !blk.contains(e.relatedTarget)) tip.style.display = 'none';
-  });
-  panel.addEventListener('touchstart', function (e) {
-    var blk = e.target.closest('.az-blk[data-multi="1"]');
-    if (!blk) return;
-    var tr = blk.closest('tr');
-    if (!tr) return;
-    showShiftTip(blk, riderById(tr.getAttribute('data-id')), +blk.dataset.i);
-  }, { passive: true });
   window.addEventListener('resize', function () {
     if (!projOpen) return;
     var pj = panel.querySelector('.ro-pj.open');
@@ -1929,12 +1960,19 @@
     var link = (RO.urls && RO.urls.riderActivities)
       ? String(RO.urls.riderActivities).split('__RIDER__').join(encodeURIComponent((rider && rider.rider_id) || rid))
       : '#';
+    var mailBtn = '';
+    if (RO.can_email && RO.urls && RO.urls.sendEmail) {
+      var mailUrl = String(RO.urls.sendEmail).split('__RIDER__').join(encodeURIComponent(String(rid)));
+      var mailTitle = name + ((rider && rider.rider_id) ? (' (' + rider.rider_id + ')') : '');
+      mailBtn = '<a href="javascript:void(0);" class="ro-mail-btn show-modal" data-action="' + esc(mailUrl) +
+        '" data-size="md" data-title="' + esc(mailTitle) + '" title="Send email"><i class="ti ti-mail"></i></a>';
+    }
     closeActPop();
     actPop = document.createElement('div');
     actPop.id = 'ro-act-pop';
     actPop.innerHTML =
       '<div class="hd"><div class="ic">🗓</div><div class="tx"><span>' + esc(dayLbl) + ' · ACTIVITIES</span><b>' + esc(name) +
-      '</b></div><button type="button" class="x" data-ro-act-close="1">×</button></div>' +
+      '</b></div>' + mailBtn + '<button type="button" class="x" data-ro-act-close="1">×</button></div>' +
       '<div class="bd">' +
       '<div class="sec"><div class="lbl">STATUS</div><div>' + statusHtml + '</div></div>' +
       '<div class="sec"><div class="lbl">ONLINE · ORDERS</div><div>⏱ ' + esc(String(act ? act.hours : 0)) + ' h · 📦 ' + esc(String(act ? act.orders : 0)) + '</div></div>' +
@@ -1948,28 +1986,13 @@
     if (closeBtn) closeBtn.addEventListener('click', closeActPop);
   }
 
-  panel.addEventListener('mouseover', function (e) {
-    var card = e.target.closest('.ro-act-card');
-    if (!card || !panel.contains(card)) return;
-    clearTimeout(actHoverTimer);
-    actHoverTimer = setTimeout(function () { openPastActivities(card); }, 180);
-  });
-  panel.addEventListener('mouseout', function (e) {
-    var card = e.target.closest('.ro-act-card');
-    if (!card) return;
-    clearTimeout(actHoverTimer);
-    setTimeout(function () {
-      if (!actPop) return;
-      var to = e.relatedTarget;
-      if (to && (card.contains(to) || actPop.contains(to))) return;
-      closeActPop();
-    }, 250);
-  });
+  // Past activity badges: click = detail only (no hover, no edit).
   panel.addEventListener('click', function (e) {
     var card = e.target.closest('.ro-act-card');
     if (card && panel.contains(card)) {
       e.preventDefault();
       e.stopPropagation();
+      tip.style.display = 'none';
       openPastActivities(card);
       return;
     }

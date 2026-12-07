@@ -391,9 +391,42 @@ $boot = $boot ?? [];
   }
 
   #lmu-hover {
-    pointer-events: none;
+    pointer-events: auto;
     width: 380px;
     max-width: calc(100vw - 16px);
+  }
+
+  #lmu-hover .ro-mail-btn,
+  #ro-act-pop .ro-mail-btn {
+    margin-left: auto;
+    border: 0;
+    background: rgba(255, 255, 255, .18);
+    color: #fff;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    text-decoration: none;
+    flex: 0 0 28px;
+    line-height: 1;
+  }
+
+  #lmu-hover .ro-mail-btn:hover,
+  #ro-act-pop .ro-mail-btn:hover {
+    background: rgba(255, 255, 255, .32);
+    color: #fff;
+  }
+
+  #lmu-hover .ro-mail-btn i,
+  #ro-act-pop .ro-mail-btn i {
+    font-size: 15px;
+  }
+
+  #ro-act-pop .x {
+    margin-left: 4px;
   }
 
   #lmu-hover .hd,
@@ -436,7 +469,7 @@ $boot = $boot ?? [];
   }
 
   #lmu-hover .pill {
-    margin-left: auto;
+    margin-left: 0;
     background: rgba(255, 255, 255, .2);
     border-radius: 999px;
     padding: 2px 8px;
@@ -446,13 +479,23 @@ $boot = $boot ?? [];
 
   #lmu-edit .x,
   #ro-act-pop .x {
-    margin-left: auto;
+    margin-left: 0;
     border: 0;
     background: transparent;
     color: #fff;
     font-size: 20px;
     cursor: pointer;
     line-height: 1;
+  }
+
+  #lmu-edit .x {
+    margin-left: auto;
+  }
+
+  #lmu-hover .hd .tx,
+  #ro-act-pop .hd .tx {
+    flex: 1;
+    min-width: 0;
   }
 
   #lmu-hover .bd,
@@ -1190,13 +1233,17 @@ $lmuCanEdit = (bool) ($canEditManual ?? false);
 $lmuTodayUrl = route('rider.live_activities_manual_today', ['rider' => '__RIDER__']);
 $lmuSaveUrl = route('rider.live_activities_manual_save', ['rider' => '__RIDER__']);
 $lmuResetUrl = route('rider.live_activities_manual_reset', ['rider' => '__RIDER__']);
+$lmuSendEmailUrl = safe_route('rider.sendemail', ['id' => '__RIDER__'], 'riders/sendemail/__RIDER__');
+$lmuCanEmail = (bool) auth()->user()?->can('email_create');
 @endphp
 <script type="text/javascript">
   window.LMU_BOOT = {
     canEdit: @json($lmuCanEdit),
+    canEmail: @json($lmuCanEmail),
     todayUrl: @json($lmuTodayUrl),
     saveUrl: @json($lmuSaveUrl),
     resetUrl: @json($lmuResetUrl),
+    sendEmailUrl: @json($lmuSendEmailUrl),
   };
 </script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>

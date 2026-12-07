@@ -85,6 +85,10 @@
         </div>
         @endif
         <div class="form-group col-md-12">
+          <label for="updated_after">Updated After</label>
+          <input type="date" name="updated_after" id="updated_after" class="form-control" value="{{ request('updated_after') }}">
+        </div>
+        <div class="form-group col-md-12">
           <label for="account_kind">Type</label>
           <select class="form-control" name="account_kind" id="account_kind">
             <option value="">All (Bank &amp; Cash)</option>

@@ -898,6 +898,88 @@
       window.location.href = url.toString();
     });
 
+    // Voucher flag toggle (shared flag; unflag restricted server-side)
+    $(document).on('click', '.vc-flag-btn', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      var $btn = $(this);
+      if ($btn.hasClass('is-busy')) {
+        return;
+      }
+
+      var flagged = $btn.attr('data-flagged') === '1';
+      var canUnflag = $btn.attr('data-can-unflag') === '1';
+      if (flagged && !canUnflag) {
+        toast('Only the user who flagged this voucher or an admin can unflag it.');
+        return;
+      }
+
+      var url = $btn.attr('data-toggle-flag-url');
+      if (!url) {
+        return;
+      }
+
+      var csrf = $('meta[name="csrf-token"]').attr('content') || '';
+      $btn.addClass('is-busy');
+
+      $.ajax({
+        url: url,
+        method: 'POST',
+        dataType: 'json',
+        headers: { 'X-CSRF-TOKEN': csrf },
+        data: { _token: csrf },
+        success: function (res) {
+          if (!res || !res.success) {
+            toast((res && res.message) || 'Could not update flag.');
+            return;
+          }
+
+          var nowFlagged = !!res.is_flagged;
+          var nowCanUnflag = !!res.can_unflag;
+          $btn
+            .toggleClass('on', nowFlagged)
+            .toggleClass('is-locked', nowFlagged && !nowCanUnflag)
+            .attr('data-flagged', nowFlagged ? '1' : '0')
+            .attr('data-can-unflag', nowCanUnflag ? '1' : '0')
+            .attr('aria-pressed', nowFlagged ? 'true' : 'false')
+            .attr('title', nowFlagged
+              ? (nowCanUnflag ? 'Unflag voucher' : 'Flagged (only the flagger or an admin can unflag)')
+              : 'Flag voucher')
+            .attr('aria-label', nowFlagged ? 'Unflag voucher' : 'Flag voucher');
+
+          $btn.find('svg').attr('fill', nowFlagged ? 'currentColor' : 'none');
+
+          var $count = $('#vcTabCount-flagged');
+          if ($count.length) {
+            var n = parseInt($count.text(), 10) || 0;
+            n = nowFlagged ? n + 1 : Math.max(0, n - 1);
+            $count.text(n);
+          }
+
+          toast(res.message || (nowFlagged ? 'Voucher flagged.' : 'Voucher unflagged.'));
+
+          var activeTab = (new URL(window.location.href)).searchParams.get('approval_tab') || 'pending';
+          if (!nowFlagged && activeTab === 'flagged') {
+            var $row = $btn.closest('tr');
+            $row.fadeOut(180, function () {
+              $row.remove();
+              if ($('#dataTableBuilder tbody tr[data-id]').length === 0) {
+                window.location.reload();
+              }
+            });
+          }
+        },
+        error: function (xhr) {
+          var msg = (xhr.responseJSON && xhr.responseJSON.message) || 'Could not update flag.';
+          toast(msg);
+        },
+        complete: function () {
+          $btn.removeClass('is-busy');
+        }
+      });
+    });
+
     $(document).on('click', '[data-phase2="reject"]', function () {
       toast('Reject will be wired in a later step');
     });

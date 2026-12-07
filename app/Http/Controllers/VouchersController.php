@@ -70,7 +70,7 @@ class VouchersController extends Controller
 
     // Landing default: Pending vouchers tab
     $approvalTab = strtolower((string) $request->input('approval_tab', 'pending'));
-    if (! in_array($approvalTab, ['all', 'pending', 'approved', 'rejected', 'cashp'], true)) {
+    if (! in_array($approvalTab, ['all', 'pending', 'approved', 'rejected', 'cashp', 'flagged'], true)) {
       $approvalTab = 'pending';
     }
 
@@ -142,6 +142,15 @@ class VouchersController extends Controller
 
     if (! $skip('trans_date') && $request->filled('trans_date')) {
       $query->whereDate('trans_date', $request->trans_date);
+    }
+
+    if (! $skip('updated_after') && $request->filled('updated_after')) {
+      try {
+        $updatedAfter = Carbon::parse($request->input('updated_after'))->startOfDay();
+        $query->where('updated_at', '>=', $updatedAfter);
+      } catch (\Throwable $e) {
+        // Ignore invalid date input.
+      }
     }
 
     if (! $skip('billing_month') && $request->filled('billing_month')) {
@@ -224,6 +233,10 @@ class VouchersController extends Controller
       VoucherAccountKind::applyKindFilter($query, VoucherAccountKind::KIND_CASH);
       return;
     }
+    if ($approvalTab === 'flagged') {
+      $query->flagged();
+      return;
+    }
 
     // Default "All": hide rejected (same as historical active list)
     $query->activeApproval();
@@ -267,7 +280,7 @@ class VouchersController extends Controller
   }
 
   /**
-   * @return array{all:int,pending:int,approved:int,rejected:int,cashp:int}
+   * @return array{all:int,pending:int,approved:int,rejected:int,cashp:int,flagged:int}
    */
   private function voucherApprovalTabCounts($baseQuery): array
   {
@@ -277,6 +290,7 @@ class VouchersController extends Controller
     $cashPending = (clone $baseQuery);
     $cashPending->pendingApproval();
     VoucherAccountKind::applyKindFilter($cashPending, VoucherAccountKind::KIND_CASH);
+    $flagged = (clone $baseQuery)->flagged()->count();
 
     return [
       'all' => (clone $baseQuery)->activeApproval()->count(),
@@ -284,6 +298,7 @@ class VouchersController extends Controller
       'approved' => $approved,
       'rejected' => $rejected,
       'cashp' => $cashPending->count(),
+      'flagged' => $flagged,
     ];
   }
 
@@ -498,7 +513,7 @@ class VouchersController extends Controller
   private function vouchersForExport(Request $request)
   {
     $approvalTab = strtolower((string) $request->input('approval_tab', 'all'));
-    if (! in_array($approvalTab, ['all', 'pending', 'approved', 'rejected', 'cashp'], true)) {
+    if (! in_array($approvalTab, ['all', 'pending', 'approved', 'rejected', 'cashp', 'flagged'], true)) {
       $approvalTab = 'all';
     }
 
@@ -507,6 +522,62 @@ class VouchersController extends Controller
     $this->applyApprovalTabFilter($query, $approvalTab);
 
     return $query->get();
+  }
+
+  /**
+   * Toggle the shared flagged state on a voucher.
+   * Any user with vouchers_view can flag; only the flagger or an admin can unflag.
+   */
+  public function toggleFlag(Request $request, $company_slug, $id)
+  {
+    if (! user_can('vouchers_view') && ! user_can('voucher_view')) {
+      return response()->json(['success' => false, 'message' => 'Unauthorized action.'], 403);
+    }
+
+    $voucher = Vouchers::query()->find((int) $id);
+    if (! $voucher) {
+      return response()->json(['success' => false, 'message' => 'Voucher not found.'], 404);
+    }
+
+    $user = auth()->user();
+
+    if ($voucher->is_flagged) {
+      if (! $voucher->canUnflagBy($user)) {
+        return response()->json([
+          'success' => false,
+          'message' => 'Only the user who flagged this voucher or an admin can unflag it.',
+          'is_flagged' => true,
+          'can_unflag' => false,
+        ], 403);
+      }
+
+      $voucher->is_flagged = false;
+      $voucher->unflagged_by = $user ? (int) $user->id : null;
+      $voucher->unflagged_at = now();
+      $voucher->save();
+
+      return response()->json([
+        'success' => true,
+        'message' => 'Voucher unflagged.',
+        'is_flagged' => false,
+        'can_unflag' => false,
+      ]);
+    }
+
+    $voucher->is_flagged = true;
+    $voucher->flagged_by = $user ? (int) $user->id : null;
+    $voucher->flagged_at = now();
+    // New flag chain: clear previous unflag audit fields.
+    $voucher->unflagged_by = null;
+    $voucher->unflagged_at = null;
+    $voucher->save();
+
+    return response()->json([
+      'success' => true,
+      'message' => 'Voucher flagged.',
+      'is_flagged' => true,
+      'can_unflag' => $voucher->canUnflagBy($user),
+    ]);
   }
 
   /**

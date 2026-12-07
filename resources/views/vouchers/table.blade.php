@@ -68,6 +68,7 @@ $dh = '<svg class="vc-dh" viewBox="0 0 20 18" width="11" height="10"><path d="M4
       return $params;
     };
     $listSidebarParams = !empty($__companySlug) ? ['company_slug' => $__companySlug] : [];
+    $authUser = auth()->user();
     $pageTotal = 0.0;
     $pagePending = 0;
     $pageCash = 0.0;
@@ -128,12 +129,29 @@ $dh = '<svg class="vc-dh" viewBox="0 0 20 18" width="11" height="10"><path d="M4
       <td>{{ \App\Helpers\Common::MonthFormat($voucher->billing_month) }}</td>
       @endif
       <td>
-        <a href="javascript:void(0);"
-           class="vc-lnk show-voucher-panel"
-           data-action="{{ route('vouchers.show', $voucherRouteParams($voucher->id)) }}"
-           data-title="{{ $typeLabel }} #{{ $voucherId }}"
-           data-collapse-sidebar="1"
-           data-list-url="{{ route('vouchers.list-sidebar', $listSidebarParams) }}">{{ $voucherId }}</a>
+        @php
+          $isFlagged = (bool) ($voucher->is_flagged ?? false);
+          $canUnflag = $isFlagged && $voucher->canUnflagBy($authUser);
+          $flagToggleUrl = route('vouchers.toggle-flag', array_filter(['id' => $voucher->id, 'company_slug' => $__companySlug]));
+        @endphp
+        <span class="vc-id-cell">
+          <button type="button"
+                  class="vc-flag-btn {{ $isFlagged ? 'on' : '' }} {{ ($isFlagged && !$canUnflag) ? 'is-locked' : '' }}"
+                  data-toggle-flag-url="{{ $flagToggleUrl }}"
+                  data-flagged="{{ $isFlagged ? '1' : '0' }}"
+                  data-can-unflag="{{ $canUnflag ? '1' : '0' }}"
+                  title="{{ $isFlagged ? ($canUnflag ? 'Unflag voucher' : 'Flagged (only the flagger or an admin can unflag)') : 'Flag voucher' }}"
+                  aria-label="{{ $isFlagged ? 'Unflag voucher' : 'Flag voucher' }}"
+                  aria-pressed="{{ $isFlagged ? 'true' : 'false' }}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="{{ $isFlagged ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+          </button>
+          <a href="javascript:void(0);"
+             class="vc-lnk show-voucher-panel"
+             data-action="{{ route('vouchers.show', $voucherRouteParams($voucher->id)) }}"
+             data-title="{{ $typeLabel }} #{{ $voucherId }}"
+             data-collapse-sidebar="1"
+             data-list-url="{{ route('vouchers.list-sidebar', $listSidebarParams) }}">{{ $voucherId }}</a>
+        </span>
       </td>
       @if($vfCols['reference_number'])
       <td>{{ $voucher->reference_number ?? '—' }}</td>

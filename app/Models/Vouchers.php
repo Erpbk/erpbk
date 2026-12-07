@@ -73,6 +73,11 @@ class Vouchers extends BaseModel
     'attach_file',
     'Updated_By',
     'status',
+    'is_flagged',
+    'flagged_by',
+    'flagged_at',
+    'unflagged_by',
+    'unflagged_at',
     'custom_field_values',
     'deleted_by'
   ];
@@ -85,6 +90,9 @@ class Vouchers extends BaseModel
   protected $casts = [
     'deleted_at' => 'datetime',
     'custom_field_values' => 'array',
+    'is_flagged' => 'boolean',
+    'flagged_at' => 'datetime',
+    'unflagged_at' => 'datetime',
   ];
 
   protected $dates = ['deleted_at'];
@@ -135,6 +143,34 @@ class Vouchers extends BaseModel
   public function salikPayments()
   {
     return $this->hasMany(salik::class, 'payment_voucher_id');
+  }
+
+  public function flaggedByUser()
+  {
+    return $this->belongsTo(User::class, 'flagged_by');
+  }
+
+  public function unflaggedByUser()
+  {
+    return $this->belongsTo(User::class, 'unflagged_by');
+  }
+
+  public function scopeFlagged($query)
+  {
+    return $query->where('is_flagged', true);
+  }
+
+  public function canUnflagBy(?User $user): bool
+  {
+    if (! $user) {
+      return false;
+    }
+
+    if ($user->isAdmin()) {
+      return true;
+    }
+
+    return (int) $this->flagged_by === (int) $user->id;
   }
 
     protected function attributionCreatedByColumn(): string

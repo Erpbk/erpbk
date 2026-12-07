@@ -6,6 +6,7 @@
     'approved' => 0,
     'rejected' => 0,
     'cashp' => 0,
+    'flagged' => 0,
   ], $tabCounts ?? []);
   $__companySlug = \App\Support\CompanyRouteContext::slug();
   $jvParams = array_filter(['vt' => 'JV', 'company_slug' => $__companySlug]);
@@ -51,6 +52,7 @@
         ['approved', 'Approved'],
         ['rejected', 'Rejected'],
         ['cashp', 'Cash Pending'],
+        ['flagged', 'Flagged'],
       ] as [$key, $label])
       <button type="button"
               data-tab="{{ $key }}"

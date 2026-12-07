@@ -567,6 +567,7 @@ class VouchersController extends Controller
     $voucher->is_flagged = true;
     $voucher->flagged_by = $user ? (int) $user->id : null;
     $voucher->flagged_at = now();
+    $voucher->flag_note = $request->input('flag_note', '') ?: null;
     // New flag chain: clear previous unflag audit fields.
     $voucher->unflagged_by = null;
     $voucher->unflagged_at = null;
@@ -577,6 +578,7 @@ class VouchersController extends Controller
       'message' => 'Voucher flagged.',
       'is_flagged' => true,
       'can_unflag' => $voucher->canUnflagBy($user),
+      'flag_note' => $voucher->flag_note,
     ]);
   }
 

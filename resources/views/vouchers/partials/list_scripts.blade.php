@@ -899,27 +899,10 @@
     });
 
     // Voucher flag toggle (shared flag; unflag restricted server-side)
-    $(document).on('click', '.vc-flag-btn', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
+    // State for the flag-note modal
+    var vcFlagPending = null; // { $btn, url }
 
-      var $btn = $(this);
-      if ($btn.hasClass('is-busy')) {
-        return;
-      }
-
-      var flagged = $btn.attr('data-flagged') === '1';
-      var canUnflag = $btn.attr('data-can-unflag') === '1';
-      if (flagged && !canUnflag) {
-        toast('Only the user who flagged this voucher or an admin can unflag it.');
-        return;
-      }
-
-      var url = $btn.attr('data-toggle-flag-url');
-      if (!url) {
-        return;
-      }
-
+    function vcFlagPost($btn, url, flagNote) {
       var csrf = $('meta[name="csrf-token"]').attr('content') || '';
       $btn.addClass('is-busy');
 
@@ -928,7 +911,7 @@
         method: 'POST',
         dataType: 'json',
         headers: { 'X-CSRF-TOKEN': csrf },
-        data: { _token: csrf },
+        data: { _token: csrf, flag_note: flagNote || '' },
         success: function (res) {
           if (!res || !res.success) {
             toast((res && res.message) || 'Could not update flag.');
@@ -978,6 +961,51 @@
           $btn.removeClass('is-busy');
         }
       });
+    }
+
+    $(document).on('click', '.vc-flag-btn', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      var $btn = $(this);
+      if ($btn.hasClass('is-busy')) return;
+
+      var flagged = $btn.attr('data-flagged') === '1';
+      var canUnflag = $btn.attr('data-can-unflag') === '1';
+      var url = $btn.attr('data-toggle-flag-url');
+      if (!url) return;
+
+      if (flagged) {
+        // Unflag — post directly (no modal needed)
+        if (!canUnflag) {
+          toast('Only the user who flagged this voucher or an admin can unflag it.');
+          return;
+        }
+        vcFlagPost($btn, url, '');
+        return;
+      }
+
+      // Flag — show note modal
+      vcFlagPending = { $btn: $btn, url: url };
+      var voucherId = $btn.closest('.vc-id-cell').find('.vc-lnk').text() || '';
+      $('#vcFlagSub').text(voucherId);
+      $('#vcFlagNote').val('');
+      var $m = $('#vcFlagM');
+      $m.removeAttr('hidden').addClass('open');
+    });
+
+    // Submit flag from modal
+    $(document).on('click', '#vcFlagGo', function () {
+      if (!vcFlagPending) return;
+      var note = ($('#vcFlagNote').val() || '').trim();
+      vcFlagPost(vcFlagPending.$btn, vcFlagPending.url, note);
+      vcFlagPending = null;
+      closeModal($('#vcFlagM')[0]);
+    });
+
+    // Cancel / close clears pending state
+    $('#vcFlagM').on('click', '[data-vc-mclose]', function () {
+      vcFlagPending = null;
     });
 
     $(document).on('click', '[data-phase2="reject"]', function () {

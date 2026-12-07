@@ -168,6 +168,26 @@
   </div>
 </div>
 
+{{-- Flag note modal --}}
+<div class="vc-modal-ov" id="vcFlagM" hidden>
+  <div class="vc-mbox" role="dialog" aria-labelledby="vcFlagT" style="max-width:420px">
+    <div class="vc-mhd">
+      <div class="vc-mic" aria-hidden="true">🚩</div>
+      <div style="flex:1">
+        <h5 id="vcFlagT">Flag Voucher</h5>
+        <small id="vcFlagSub"></small>
+      </div>
+      <button type="button" class="x" data-vc-mclose aria-label="Close">×</button>
+    </div>
+    <label for="vcFlagNote" class="vc-del-lbl">Note <span style="font-weight:400;color:#94a3b8">(optional)</span></label>
+    <textarea id="vcFlagNote" placeholder="Why is this voucher being flagged?" rows="3" style="width:100%;resize:vertical;border:1px solid #cbd5e1;border-radius:6px;padding:8px 10px;font-size:13px;"></textarea>
+    <div class="vc-mft">
+      <button type="button" class="vc-ireset" data-vc-mclose>Cancel</button>
+      <button type="button" class="vc-igo" id="vcFlagGo">Flag Voucher</button>
+    </div>
+  </div>
+</div>
+
 {{-- Row action menu (positioned by JS) --}}
 <div class="vc-menu vc-rmenu" id="vcRowMenu" hidden></div>
 

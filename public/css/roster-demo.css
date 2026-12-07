@@ -548,6 +548,30 @@
 .az-av.has-img img { display: block; }
 .az-nm a, .az-nm .n { color: #1e4b8e; font-weight: 700; text-decoration: none; }
 .az-nm a:hover { color: #1f4fbf; }
+.az-nm .az-fs {
+  color: #64748b;
+  font-weight: 600;
+  font-size: 11px;
+}
+.az-nm .az-fs::after {
+  content: " ·";
+  color: #94a3b8;
+  font-weight: 600;
+}
+.az-st-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  line-height: 1.15;
+}
+.az-st-days {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #64748b;
+  white-space: nowrap;
+}
 .az-id {
   font-size: 10px; color: #64748b; margin: 0; line-height: 1.1;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;

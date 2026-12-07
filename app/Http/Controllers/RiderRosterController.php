@@ -109,6 +109,8 @@ class RiderRosterController extends Controller
                 ? (storage_url('profile/' . $imageName) ?: null)
                 : null;
 
+            $statusDays = Riders::resolveEmploymentStatusDays($r);
+
             return [
                 'id' => (int) $r->id,
                 'name' => (string) $r->name,
@@ -116,6 +118,8 @@ class RiderRosterController extends Controller
                 'customer_id' => (int) ($r->customer_id ?? 0) ?: null,
                 'active' => true,
                 'status_label' => $status['label'] ?? 'Active',
+                'status_days' => $statusDays['days'],
+                'status_changed_at' => $statusDays['changed_at'] ?? null,
                 'fleet_supervisor' => trim((string) ($r->fleet_supervisor ?? '')),
                 'photo' => $photoUrl,
                 'profile_url' => safe_route('riders.show', ['rider' => $r->id], 'riders/' . $r->id),

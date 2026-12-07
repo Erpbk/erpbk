@@ -864,17 +864,17 @@
       ['blank', cnt(function (v, r) { return !v && !hasMultiShifts(r, fd); }), 'Not Marked']
     ];
     var fdl = dateOf(fd).toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' });
-    var projName = RO.project_name || 'Roster';
+    var projName = RO.project_name || 'Activities';
     var mod = { '': 'is-warning', shift: 'is-success', off: 'is-warning', other: 'is-danger', blank: '' };
 
     var html = '';
     html += '<div class="nb-wave-stack">' +
-      '<div class="nb-wave-banner" id="roStatsBanner" aria-label="Roster stats">' +
+      '<div class="nb-wave-banner" id="roStatsBanner" aria-label="Activities stats">' +
       '<div class="nb-wave-banner__brand">' +
       '<div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-calendar-stats"></i></div>' +
       '<div>' +
-      '<h2 class="nb-wave-banner__title">' + esc(projName) + ' Roster</h2>' +
-      '<p class="nb-wave-banner__sub">Shift roster for project riders · ' +
+      '<h2 class="nb-wave-banner__title">' + esc(projName) + ' Activities</h2>' +
+      '<p class="nb-wave-banner__sub">Shift activities for project riders · ' +
       dateOf(fd).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) +
       ' · counts for ' + fdl + '</p>' +
       '</div></div>' +
@@ -981,6 +981,7 @@
           ? '<a class="' + avCls + '" href="' + esc(r.profile_url) + '" data-ini="' + initials + '">' + avInner + '</a>'
           : '<span class="' + avCls + '" data-ini="' + initials + '">' + avInner + '</span>') +
         '<div class="az-inf"><div class="az-nm">' +
+        (r.fleet_supervisor ? '<span class="az-fs" title="Fleet supervisor">' + esc(r.fleet_supervisor) + '</span> ' : '') +
         (r.profile_url ? '<a href="' + esc(r.profile_url) + '" class="hn la-nm-name">' + esc(r.name) + '</a>' : '<span class="n hn la-nm-name">' + esc(r.name) + '</span>') +
         '</div><div class="az-id">' + esc(r.rider_id) + '</div>' +
         '<div class="az-off">Off day: <select class="az-wo' + (r.week_off_day && woCount(r.week_off_day) > MX ? ' over' : '') +
@@ -988,7 +989,12 @@
         '<option value="">—</option>' +
         DAYS.map(function (x) { return '<option' + (r.week_off_day === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') +
         '</select></div></div></div></td>' +
-        '<td class="stc"><span class="az-st on">' + esc(r.status_label || 'Active') + '</span></td>';
+        '<td class="stc"><div class="az-st-wrap"><span class="az-st on">' + esc(r.status_label || 'Active') + '</span>' +
+        (r.status_days != null
+          ? '<small class="az-st-days" title="' + (r.status_changed_at ? ('Status changed on ' + esc(String(r.status_changed_at))) : 'Days in current status') + '">' +
+            esc(String(r.status_days)) + ' ' + (Number(r.status_days) === 1 ? 'day' : 'days') + '</small>'
+          : '') +
+        '</div></td>';
 
       days.forEach(function (i) {
         var past = i < ti;

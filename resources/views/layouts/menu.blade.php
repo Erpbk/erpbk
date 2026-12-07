@@ -272,7 +272,7 @@ $homeLink = $isAdminLogin
     <li class="menu-item {{ Route::is('attendance.roster*') || Route::is('attendance.roster_import*') || (Route::is('attendance.summary') && request('user_type') === 'rider') || (Route::is('attendance.index') && request('ref_type') === 'rider') ? 'active' : '' }}">
       <a href="{{ route('attendance.roster') }}" class="menu-link">
         @include('layouts.partials.module_menu_icon', ['key' => 'attendance_summary'])
-        {{ $menuLabels['rider_activities'] ?? 'Activities summary' }}
+        {{ $menuLabels['rider_activities'] ?? 'Activities' }}
       </a>
     </li>
     @endcan
@@ -307,7 +307,7 @@ $homeLink = $isAdminLogin
     <li class="menu-item {{ Route::is('riderActivities*') || Route::is('rider.liveactivities*') ? 'active' : '' }}">
       <a href="{{ route('riderActivities.index', ['tab' => 'all']) }}" class="menu-link ">
         @include('layouts.partials.module_menu_icon', ['key' => 'activities'])
-        <div>Rider Summary</div>
+        <div>{{ $menuLabels['activities'] ?? 'Activity summary' }}</div>
       </a>
     </li>
     @endcan

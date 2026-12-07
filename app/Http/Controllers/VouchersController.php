@@ -526,7 +526,8 @@ class VouchersController extends Controller
 
   /**
    * Toggle the shared flagged state on a voucher.
-   * Any user with vouchers_view can flag; only the flagger or an admin can unflag.
+   * Any user with vouchers_view can flag.
+   * Unflag: admin, the flagger, or anyone with full vouchers access (view/create/edit/delete).
    */
   public function toggleFlag(Request $request, $company_slug, $id)
   {
@@ -545,7 +546,7 @@ class VouchersController extends Controller
       if (! $voucher->canUnflagBy($user)) {
         return response()->json([
           'success' => false,
-          'message' => 'Only the user who flagged this voucher or an admin can unflag it.',
+          'message' => 'Only an admin, the flagger, or a user with full vouchers access can unflag it.',
           'is_flagged' => true,
           'can_unflag' => false,
         ], 403);

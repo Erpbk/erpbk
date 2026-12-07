@@ -171,7 +171,17 @@ class Vouchers extends BaseModel
       return true;
     }
 
-    return (int) $this->flagged_by === (int) $user->id;
+    if ((int) $this->flagged_by === (int) $user->id) {
+      return true;
+    }
+
+    // Full vouchers-module access (view + create + edit + delete).
+    $hasView = user_can('vouchers_view', $user) || user_can('voucher_view', $user);
+    $hasCreate = user_can('vouchers_create', $user) || user_can('voucher_create', $user);
+    $hasEdit = user_can('vouchers_edit', $user) || user_can('voucher_edit', $user);
+    $hasDelete = user_can('vouchers_delete', $user) || user_can('voucher_delete', $user);
+
+    return $hasView && $hasCreate && $hasEdit && $hasDelete;
   }
 
     protected function attributionCreatedByColumn(): string

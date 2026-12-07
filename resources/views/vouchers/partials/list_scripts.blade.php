@@ -927,7 +927,7 @@
             .attr('data-can-unflag', nowCanUnflag ? '1' : '0')
             .attr('aria-pressed', nowFlagged ? 'true' : 'false')
             .attr('title', nowFlagged
-              ? (nowCanUnflag ? 'Unflag voucher' : 'Flagged (only the flagger or an admin can unflag)')
+              ? (nowCanUnflag ? 'Unflag voucher' : 'Flagged (admin, flagger, or full vouchers access can unflag)')
               : 'Flag voucher')
             .attr('aria-label', nowFlagged ? 'Unflag voucher' : 'Flag voucher');
 
@@ -978,7 +978,7 @@
       if (flagged) {
         // Unflag — post directly (no modal needed)
         if (!canUnflag) {
-          toast('Only the user who flagged this voucher or an admin can unflag it.');
+          toast('Only an admin, the flagger, or a user with full vouchers access can unflag it.');
           return;
         }
         vcFlagPost($btn, url, '');

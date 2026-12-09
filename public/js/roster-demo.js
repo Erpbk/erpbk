@@ -233,7 +233,9 @@
     clearTimeout(tst._t);
     tst._t = setTimeout(function () { tst.classList.remove('show'); }, 2200);
   }
-  function showDlg(msg) {
+  function showDlg(msg, title) {
+    var hd = dlg.querySelector('.hd');
+    if (hd) hd.textContent = title || 'Can\'t save';
     dlg.querySelector('.bd').textContent = msg;
     dlg.classList.add('show');
   }
@@ -1518,7 +1520,7 @@
       render();
       toast(j.toast || 'Saved');
     }).catch(function (err) {
-      showDlg(err.message || 'Could not save');
+      showDlg(err.message || 'Could not save', 'Can\'t save');
       render();
     }).finally(function () { busy = false; });
   }
@@ -1529,6 +1531,11 @@
     var shiftPid = riderProjectId(r);
     if (!shiftPid) {
       toast('Select a project for this rider first', true);
+      return;
+    }
+    var dbId = r && r.id != null ? String(r.id) : '';
+    if (!dbId || dbId === '0' || dbId === '__RIDER__') {
+      showDlg('Rider id is missing. Refresh the page and try again.', 'Rider not found');
       return;
     }
     var date = ymd(dateOf(i));
@@ -1543,7 +1550,13 @@
         zone: (row.querySelector('.az-ms-zone').value || '').trim() || null
       });
     });
-    var url = String(RO.urls.shifts).replace('__RIDER__', r.id).replace('__DATE__', date);
+    var url = String(RO.urls.shifts)
+      .replace('__RIDER__', encodeURIComponent(dbId))
+      .replace('__DATE__', encodeURIComponent(date));
+    if (url.indexOf('__RIDER__') !== -1 || url.indexOf('undefined') !== -1) {
+      showDlg('Could not build save URL. Refresh the page and try again.', 'Can\'t save');
+      return;
+    }
     busy = true;
     fetch(url, {
       method: 'PUT',
@@ -1553,7 +1566,7 @@
         'X-CSRF-TOKEN': RO.csrf,
         'X-Requested-With': 'XMLHttpRequest'
       },
-      body: JSON.stringify({ project_id: shiftPid, shifts: payload })
+      body: JSON.stringify({ project_id: shiftPid, rider_id: +dbId, shifts: payload })
     }).then(function (res) { return res.json().then(function (j) { if (!res.ok) throw new Error(j.message || 'Save failed'); return j; }); })
       .then(function (j) {
         applyCells(r, j.cells);
@@ -1565,7 +1578,7 @@
         render();
         toast(j.toast || 'Shifts saved');
       }).catch(function (err) {
-        showDlg(err.message || 'Could not save shifts');
+        showDlg(err.message || 'Could not save shifts', 'Can\'t save shifts');
       }).finally(function () { busy = false; });
   }
 
@@ -1824,7 +1837,7 @@
       render();
       toast(j.toast || 'Saved');
     }).catch(function (err) {
-      showDlg(err.message || 'Could not save');
+      showDlg(err.message || 'Could not save', 'Can\'t save');
       render();
     }).finally(function () { busy = false; });
   });

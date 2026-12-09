@@ -202,11 +202,17 @@
       (line2 ? '<span class="az-subline">' + line2 + '</span>' : '') +
       '</div></div>';
   }
-  function underMinCount(i) {
-    return activeRiders().filter(function (r) {
+  function underMinCount(i, list) {
+    return (list || activeRiders()).filter(function (r) {
       var s = shiftsOf(r, i);
       return s && s.under_min;
     }).length;
+  }
+  function designationClass(desig) {
+    var d = String(desig || '').trim().toLowerCase();
+    if (!d || d === '-') return '';
+    if (d.indexOf('cyclist') !== -1) return 'is-cyclist';
+    return 'is-rider';
   }
   function parseShiftParts(v) {
     var m = String(v || '').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
@@ -707,14 +713,17 @@
       return r.week_off_day === day && +r.id !== +exceptId;
     }).length;
   }
-  function sumCell(i) {
-    var act = activeRiders();
+  function sumCell(i, list) {
+    var act = list || activeRiders();
     var c = act.filter(function (r) {
       return hasMultiShifts(r, i) || isShift(val(r, i));
     }).length;
-    var under = underMinCount(i);
-    return '<span class="' + (c === 0 ? 'bad' : '') + '">' + (c === 0 ? '⚠ ' : '') + c + ' of ' + act.length + '</span>' +
-      (under > 0 ? '<div class="az-under-h">⚠ ' + under + ' under ' + (RO.min_hours_per_day || 11) + 'h</div>' : '');
+    var under = underMinCount(i, act);
+    var minH = RO.min_hours_per_day || 11;
+    return '<div class="efd-day">' +
+      '<div class="n">' + c + '<small>/' + act.length + '</small></div>' +
+      '<div class="u' + (under === 0 ? ' ok' : '') + '" title="' + under + ' riders under ' + minH + 'h">' + under + '</div>' +
+      '</div>';
   }
   function activeFilterCount() {
     var n = 0;
@@ -1036,22 +1045,48 @@
       '<span class="nb-wave-banner__crumb-sep" aria-hidden="true">/</span>' +
       '<span class="nb-wave-banner__crumb is-current">Roster</span>';
 
+    var bannerActiveCount = (function () {
+      if (insightCards.length) {
+        for (var ci = 0; ci < insightCards.length; ci++) {
+          if (String(insightCards[ci].key || '') === 'total') {
+            return Number(insightCards[ci].count || 0);
+          }
+        }
+      }
+      return Number(RO.active_count || activeRiders().length || 0);
+    })();
+    var bannerActiveMeta = bannerActiveCount
+      ? (bannerActiveCount.toLocaleString('en-US') + ' Active')
+      : '';
+
     var statsHtml = insightCards.length
       ? insightCards.map(function (card) {
           var key = String(card.key || '');
           var count = Number(card.count || 0);
           var label = String(card.label || card.title || 'Metric');
           var on = insightKey === key || (!insightKey && key === 'total');
+          var title = String(card.title || label);
+          if (bannerActiveMeta && key !== 'total') {
+            title += ' · ' + bannerActiveMeta + ' Riders';
+          }
           return '<a class="nb-wave-banner__stat ro-insight ' + (card.class || '') + (on ? ' is-on' : '') +
-            '" href="#" data-insight="' + esc(key) + '" title="' + esc(card.title || label) + '">' +
+            '" href="#" data-insight="' + esc(key) + '" title="' + esc(title) + '">' +
             '<div class="nb-wave-banner__stat-value">' + count.toLocaleString('en-US') + '</div>' +
-            '<div class="nb-wave-banner__stat-label">' + esc(label) + '</div></a>';
+            '<div class="nb-wave-banner__stat-label">' + esc(label) + '</div>' +
+            (bannerActiveMeta
+              ? '<div class="nb-wave-banner__stat-active">' + esc(bannerActiveMeta) + '</div>'
+              : '') +
+            '</a>';
         }).join('')
       : P.map(function (x) {
           return '<a class="nb-wave-banner__stat ro-pf ' + (mod[x[0]] || '') + (pill === x[0] ? ' is-on' : '') +
             '" href="#" data-f="' + x[0] + '" title="' + esc(x[2]) + '">' +
             '<div class="nb-wave-banner__stat-value">' + x[1].toLocaleString('en-US') + '</div>' +
-            '<div class="nb-wave-banner__stat-label">' + esc(x[2]) + '</div></a>';
+            '<div class="nb-wave-banner__stat-label">' + esc(x[2]) + '</div>' +
+            (bannerActiveMeta
+              ? '<div class="nb-wave-banner__stat-active">' + esc(bannerActiveMeta) + '</div>'
+              : '') +
+            '</a>';
         }).join('');
 
     var html = '';
@@ -1098,10 +1133,10 @@
       }).join('') +
       '</div>' +
       '<div class="ro-sheet-actions" aria-label="Sheet actions">' +
-      '<button type="button" class="rl-btn" id="roCopyViewBtn" title="Copy visible roster to clipboard">' +
+      '<button type="button" class="rl-btn rl-btn-sm" id="roCopyViewBtn" title="Copy visible roster to clipboard">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
       'Copy</button>' +
-      '<button type="button" class="rl-btn" id="roExportViewBtn" title="Export visible roster as CSV">' +
+      '<button type="button" class="rl-btn rl-btn-sm" id="roExportViewBtn" title="Export visible roster as CSV">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>' +
       'Export</button>' +
       '</div>' +
@@ -1130,9 +1165,15 @@
       return;
     }
 
-    var otherDayW = view === 'm' ? 76 : 78;
-    var tableMin = 520 + days.reduce(function (sum, i) { return sum + (i === ti ? 170 : otherDayW); }, 0);
-    html += '<div class="az-grid"><table style="min-width:' + tableMin + 'px">' +
+    var rs = RO.riders.filter(function (r) { return riderMatchesFilters(r, fd); });
+    rs.sort(function (x, y) { return (y.favourite ? 1 : 0) - (x.favourite ? 1 : 0); });
+    var headerActiveCount = bannerActiveCount || rs.filter(function (r) {
+      var lab = String(r.status_label || 'Active').toLowerCase();
+      return lab.indexOf('active') !== -1 && lab.indexOf('inactive') === -1;
+    }).length;
+    var headerOrdersTotal = rs.reduce(function (sum, r) { return sum + ordersTotal(r, days); }, 0);
+
+    html += '<div class="az-grid"><table>' +
       '<colgroup><col class="c0"><col class="cst"><col class="cord">' + days.map(function (i) {
         return i === ti ? '<col class="col-tdy">' : '<col>';
       }).join('') + '</colgroup>' +
@@ -1147,12 +1188,11 @@
         '</th>';
     });
     html += '</tr>';
-    html += '<tr class="az-sum"><th class="c0" title="Riders on shift out of Active riders">› Work blocks rostered</th><td class="stc"></td><td class="ordc"></td>';
-    days.forEach(function (i) { html += '<td class="sumc" data-i="' + i + '">' + sumCell(i) + '</td>'; });
+    html += '<tr class="az-sum"><th class="c0" title="Riders on shift out of Active riders">› Work blocks rostered</th>' +
+      '<td class="stc"><span class="efd-sum st" title="Active riders in this list"><b>' + headerActiveCount.toLocaleString('en-US') + '</b></span></td>' +
+      '<td class="ordc"><span class="efd-sum or" title="Orders in visible window"><b>' + headerOrdersTotal.toLocaleString('en-US') + '</b></span></td>';
+    days.forEach(function (i) { html += '<td class="sumc" data-i="' + i + '">' + sumCell(i, rs) + '</td>'; });
     html += '</tr></thead><tbody>';
-
-    var rs = RO.riders.filter(function (r) { return riderMatchesFilters(r, fd); });
-    rs.sort(function (x, y) { return (y.favourite ? 1 : 0) - (x.favourite ? 1 : 0); });
 
     rs.forEach(function (r) {
       var initials = esc(ini(r.name) || 'R');
@@ -1162,6 +1202,11 @@
           : '');
       var avCls = 'az-av' + (r.photo ? ' has-img' : '');
       var ordTot = ordersTotal(r, days);
+      var desigRaw = String(r.designation || '').trim();
+      var desigCls = designationClass(desigRaw);
+      var desigHtml = (desigRaw && desigRaw !== '-' && desigCls)
+        ? ('<span class="az-desig ' + desigCls + '" title="Designation">' + esc(desigRaw) + '</span>')
+        : '';
       html += '<tr data-id="' + r.id + '" data-rider-db-id="' + r.id + '"><td class="c0"><div class="az-who">' +
         '<button class="az-star' + (r.favourite ? ' on' : '') + '" type="button" title="Favourite">★</button>' +
         (r.profile_url
@@ -1169,18 +1214,13 @@
           : '<span class="' + avCls + '" data-ini="' + initials + '">' + avInner + '</span>') +
         '<div class="az-inf"><div class="az-nm">' +
         (r.profile_url ? '<a href="' + esc(r.profile_url) + '" class="hn la-nm-name">' + esc(r.name) + '</a>' : '<span class="n hn la-nm-name">' + esc(r.name) + '</span>') +
-        ((r.fleet_supervisor || r.designation)
-          ? ('<div class="az-meta-right">' +
-            (r.fleet_supervisor ? '<span class="az-fs" title="Fleet supervisor">' + esc(r.fleet_supervisor) + '</span>' : '') +
-            (r.designation ? '<span class="az-desig" title="Designation">' + esc(r.designation) + '</span>' : '') +
-            '</div>')
-          : '') +
+        (r.fleet_supervisor ? '<span class="az-fs" title="Fleet supervisor">' + esc(r.fleet_supervisor) + '</span>' : '') +
         '</div><div class="az-id">' + esc(r.rider_id) + '</div>' +
         '<div class="az-off">Off day: <select class="az-wo' + (r.week_off_day && woCount(r.week_off_day) > MX ? ' over' : '') +
         '" title="' + (r.week_off_day ? (woCount(r.week_off_day) + ' of ' + MX + ' riders off on ' + r.week_off_day) : '') + '">' +
         '<option value="">—</option>' +
         DAYS.map(function (x) { return '<option' + (r.week_off_day === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') +
-        '</select></div></div></div></td>' +
+        '</select></div>' + desigHtml + '</div></div></td>' +
         '<td class="stc"><div class="az-st-wrap"><span class="az-st on">' + esc(r.status_label || 'Active') + '</span>' +
         (r.status_days != null
           ? '<small class="az-st-days" title="' + (r.status_changed_at ? ('Status changed on ' + esc(String(r.status_changed_at))) : 'Days in current status') + '">' +

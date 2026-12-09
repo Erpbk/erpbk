@@ -190,10 +190,10 @@ class RiderRosterController extends Controller
         ];
         $insightQuery = array_filter([
             'customer_id' => $projectId,
-        ], static fn ($v) => $v !== null && $v !== '');
+        ], static fn($v) => $v !== null && $v !== '');
         $insightRequest = Request::create($request->url(), 'GET', $insightQuery);
         $insightCards = collect(app(RiderActivityInsightCardsService::class)->cards($insightRequest))
-            ->reject(static fn ($card) => ! empty($card['hidden_in_demo']))
+            ->reject(static fn($card) => ! empty($card['hidden_in_demo']))
             ->map(static function ($card) use ($insightLabels, $insightClasses) {
                 $key = (string) ($card['key'] ?? '');
 
@@ -327,7 +327,7 @@ class RiderRosterController extends Controller
         }
 
         $riders = $this->roster->projectRiders($projectId, true);
-        $riderIds = $riders->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $riderIds = $riders->pluck('id')->map(fn($id) => (int) $id)->all();
         $projectMap = [];
         foreach ($riders as $r) {
             $projectMap[(int) $r->id] = $projectId ?: ((int) ($r->customer_id ?? 0) ?: null);
@@ -358,7 +358,7 @@ class RiderRosterController extends Controller
                 ->whereIn('rider_id', $riderIds)
                 ->whereDate('date', $opsToday)
                 ->get()
-                ->keyBy(fn ($row) => (int) $row->rider_id);
+                ->keyBy(fn($row) => (int) $row->rider_id);
             $dubaiNow = AppTimezone::now($opsTimezone);
 
             foreach ($riders as $rider) {
@@ -415,7 +415,7 @@ class RiderRosterController extends Controller
                         'hours' => $hours,
                         'orders' => $orders,
                         'rejected' => (int) ($row->rejected_orders ?? 0),
-                        'ontime' => $ontimePct.'%',
+                        'ontime' => $ontimePct . '%',
                         'min_hours' => $minHours,
                         'min_orders' => $duty['min_orders'],
                         'duty_req_mode' => $duty['mode'],
@@ -517,8 +517,16 @@ class RiderRosterController extends Controller
             $handle = fopen('php://output', 'w');
             fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
             fputcsv($handle, [
-                'Date', 'Rider Name', 'Transporter ID', 'Status', 'Break Time', 'Week Off Day',
-                'Shift / Status', 'Shift Count', 'Shift Ranges', 'Total Hours',
+                'Date',
+                'Rider Name',
+                'Transporter ID',
+                'Status',
+                'Break Time',
+                'Week Off Day',
+                'Shift / Status',
+                'Shift Count',
+                'Shift Ranges',
+                'Total Hours',
             ]);
 
             $cursor = $monthStart->copy();
@@ -536,7 +544,7 @@ class RiderRosterController extends Controller
                     $ranges = '';
                     if (! empty($dayShifts['shifts'])) {
                         $ranges = implode('; ', array_map(static function ($s) {
-                            return substr((string) $s['start_time'], 0, 5).'-'.substr((string) $s['end_time'], 0, 5);
+                            return substr((string) $s['start_time'], 0, 5) . '-' . substr((string) $s['end_time'], 0, 5);
                         }, $dayShifts['shifts']));
                     }
                     fputcsv($handle, [

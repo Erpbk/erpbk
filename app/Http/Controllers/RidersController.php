@@ -12,6 +12,7 @@ use App\Helpers\Account;
 use App\Helpers\General;
 use App\Support\GlobalAccounts;
 use App\Http\Controllers\Concerns\AppliesModuleTopBarFilters;
+use App\Imports\ImportRiderIncentive;
 use App\Imports\ImportRiderVoucherOnly;
 use App\Imports\ImportVoucher;
 use App\Models\Accounts;
@@ -55,6 +56,7 @@ use App\Services\Permissions\TopBarOptionPermissionSync;
 use App\Services\Permissions\TopBarPermissionSync;
 use App\Services\Rider\RiderAdvanceLoanService;
 use App\Services\Rider\RiderEmploymentStatusService;
+use App\Services\Rider\RiderIncentiveVoucherService;
 use App\Services\RiderHistoryLogger;
 use App\Support\CompanyContext;
 use App\Support\CompanyQuery;
@@ -3717,7 +3719,6 @@ class RidersController extends AppBaseController
 
   public function incentive($company_slug, $rider_id)
   {
-    RiderVoucherPermissions::authorize('INC', 'create');
     $rider = $this->findAccessibleRider((int) $rider_id);
     if (empty($rider)) {
       Flash::error('Rider not found');
@@ -3939,18 +3940,11 @@ class RidersController extends AppBaseController
     return view('riders.payments', compact('data', 'banks'));
   }
 
-  public function storeincentive(Request $request)
+  public function storeincentive(Request $request, RiderIncentiveVoucherService $incentiveService)
   {
     try {
-      RiderVoucherPermissions::authorize('INC', 'create');
-      if (! VoucherType::isCodeAllowedForModule('INC', 'riders')) {
-        return response()->json(['errors' => ['error' => 'Incentive voucher type (INC) is not assigned to the Riders module. Please assign it in Voucher Settings.']], 422);
-      }
-      \DB::beginTransaction();
-
       $this->mergeVoucherBranchId($request);
 
-      // Validate the request
       $request->validate([
         'account_id' => 'required|array|min:2',
         'account_id.*' => 'required|integer',
@@ -3960,102 +3954,45 @@ class RidersController extends AppBaseController
         'narration.*' => 'required|string',
         'branch_id' => 'nullable|numeric|exists:branches,id',
         'attachment' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+        'reference_number' => 'nullable|string|max:255',
       ]);
 
-      // Get rider account (first entry should be the rider's liability account)
-      $riderAccountId = $request->account_id[0];
-
-      if (empty($riderAccountId)) {
-        throw new \Exception('Rider account ID is required');
-      }
-
-      $riderAccount = Accounts::find($riderAccountId);
-
-      if (! $riderAccount) {
-        throw new \Exception('Rider account not found with ID: ' . $riderAccountId);
-      }
-
-      // Get the second account (credit account - should be Incentive account)
-      $creditAccountId = $request->account_id[1];
-
-      // Get amounts
-      $riderAmount = $request->dr_amount[0] ?? 0;
-      $creditAmount = $request->dr_amount[1] ?? 0;
-
-      // Use the first amount for both entries if only one amount is provided
-      if ($creditAmount == 0) {
+      $riderAccountId = (int) ($request->account_id[0] ?? 0);
+      $incentiveAccountId = (int) ($request->account_id[1] ?? 0);
+      $riderAmount = (float) ($request->dr_amount[0] ?? 0);
+      $creditAmount = (float) ($request->dr_amount[1] ?? 0);
+      if ($creditAmount == 0.0) {
         $creditAmount = $riderAmount;
       }
 
-      // Generate transaction code
-      $transCode = Account::trans_code();
-
-      // Create voucher entry
-      $voucherData = [
+      $result = $incentiveService->create([
+        'rider_account_id' => $riderAccountId,
+        'incentive_account_id' => $incentiveAccountId > 0
+          ? $incentiveAccountId
+          : (int) GlobalAccounts::id('INCENTIVE_ACCOUNT'),
+        'amount' => $riderAmount > 0 ? $riderAmount : $creditAmount,
         'trans_date' => $request->trans_date ?? date('Y-m-d'),
-        'voucher_type' => 'INC', // Incentive
-        'payment_type' => $request->payment_type ?? 1, // Default to Cash
-        'payment_from' => GlobalAccounts::id('INCENTIVE_ACCOUNT'),
-        'billing_month' => $this->normalizeBillingMonth($request->billing_month ?? null),
-        'amount' => $riderAmount,
-        'remarks' => 'Incentive Amount to Rider',
-        'ref_id' => $riderAccount->ref_id, // Rider ID
-        'trans_code' => $transCode,
-        'Created_By' => auth()->id(),
-        'status' => 1,
+        'billing_month' => $request->billing_month ?? null,
+        'payment_type' => $request->payment_type ?? 1,
         'branch_id' => $request->input('branch_id') ?: null,
+        'debit_narration' => $request->narration[0] ?? 'Incentive Amount Received',
+        'credit_narration' => $request->narration[1] ?? null,
+        'remarks' => 'Incentive Amount to Rider',
+        'reference_number' => $request->input('reference_number'),
         'custom_field_values' => $request->input('voucher_custom_fields', []),
         'attach_file' => $this->storeRiderVoucherAttachmentFile($request, 'INC'),
-      ];
+      ]);
 
-      $voucher = Vouchers::create($voucherData);
-
-      // Create debit transaction for rider account (first entry)
-      $debitTransaction = [
-        'account_id' => $creditAccountId,
-        'reference_id' => $voucher->id,
-        'reference_type' => 'INC',
-        'trans_code' => $transCode,
-        'trans_date' => $voucherData['trans_date'],
-        'narration' => $request->narration[0] ?? 'Incentive Amount Received',
-        'branch_id' => $request->input('branch_id') ?: null,
-        'debit' => $riderAmount,
-        'billing_month' => $voucherData['billing_month'],
-        'Created_By' => auth()->id(),
-      ];
-
-      Transactions::create($debitTransaction);
-
-      // Create credit transaction for incentive account (second entry)
-      $creditTransaction = [
-        'account_id' => $riderAccountId,
-        'reference_id' => $voucher->id,
-        'reference_type' => 'INC',
-        'trans_code' => $transCode,
-        'trans_date' => $voucherData['trans_date'],
-        'narration' => $request->narration[1] ?? 'Incentive Amount Given to ' . $riderAccount->name,
-        'credit' => $creditAmount,
-        'branch_id' => $request->input('branch_id') ?: null,
-        'billing_month' => $voucherData['billing_month'],
-        'Created_By' => auth()->id(),
-      ];
-
-      Transactions::create($creditTransaction);
-
-      \DB::commit();
-
-      // Return success response
       return response()->json([
         'success' => true,
         'message' => 'Incentive amount recorded successfully',
-        'voucher_id' => $voucher->id,
-        'trans_code' => $transCode,
+        'voucher_id' => $result['voucher']->id,
+        'trans_code' => $result['trans_code'],
         'reload' => true,
       ]);
+    } catch (\Illuminate\Validation\ValidationException $e) {
+      throw $e;
     } catch (\Exception $e) {
-      \DB::rollback();
-
-      // Log the request data for debugging
       \Log::error('Incentive error', [
         'request_data' => $request->all(),
         'error' => $e->getMessage(),
@@ -4072,6 +4009,69 @@ class RidersController extends AppBaseController
         ],
       ], 500);
     }
+  }
+
+  /**
+   * Import incentive vouchers from Excel using the same posting rules as storeincentive.
+   */
+  public function importIncentive(Request $request)
+  {
+    if ($request->isMethod('post')) {
+      $request->validate([
+        'file' => 'required|mimes:xlsx|max:50000',
+      ], [
+        'file.required' => 'Excel file is required',
+      ]);
+
+      try {
+        if (! VoucherType::isCodeAllowedForModule('INC', 'riders')) {
+          throw new \InvalidArgumentException(
+            'Incentive voucher type (INC) is not assigned to the Riders module. Please assign it in Voucher Settings.'
+          );
+        }
+
+        Excel::import(new ImportRiderIncentive(), $request->file('file'));
+
+        if ($request->expectsJson() || $request->ajax()) {
+          return response()->json([
+            'success' => true,
+            'message' => 'Incentive vouchers imported successfully.',
+            'reload' => true,
+          ]);
+        }
+
+        Flash::success('Incentive vouchers imported successfully.');
+      } catch (\Illuminate\Validation\ValidationException $e) {
+        $detail = collect($e->errors())->flatten()->first() ?: $e->getMessage();
+        $message = 'Error importing incentive vouchers: ' . $detail;
+        if ($request->expectsJson() || $request->ajax()) {
+          return response()->json([
+            'success' => false,
+            'message' => $message,
+          ], 422);
+        }
+
+        Flash::error($message);
+      } catch (\Throwable $e) {
+        $message = 'Error importing incentive vouchers: ' . $e->getMessage();
+        if ($request->expectsJson() || $request->ajax()) {
+          return response()->json([
+            'success' => false,
+            'message' => $message,
+          ], 422);
+        }
+
+        Flash::error($message);
+      }
+
+      return redirect()->back();
+    }
+
+    if ($request->query('modal')) {
+      return view('riders.import_incentive_modal');
+    }
+
+    return view('riders.import_incentive_modal');
   }
 
   public function vendorcharges($company_slug, $rider_id)

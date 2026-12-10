@@ -763,6 +763,9 @@ Route::prefix('app/{company_slug}')->middleware(['web', 'tenant', 'company.route
     // Standalone Import Rider Vouchers page
     Route::match(['get', 'post'], 'rider/import-rider-vouchers', [RidersController::class, 'importRiderVouchers'])
         ->name('riders.import_rider_vouchers');
+    // Incentive sheet import (storeincentive posting rules)
+    Route::match(['get', 'post'], 'riders/import-incentive', [RidersController::class, 'importIncentive'])
+        ->name('riders.import_incentive');
     Route::post('riders/storeadvanceloan', [RidersController::class, 'storeadvanceloan'])->name('riders.storeadvanceloan');
     Route::post('riders/update-section/{id}', [RidersController::class, 'updateSection'])->name('riders.updateSection');
     Route::post('riders/{id}/replace-document', [RidersController::class, 'replaceDocument'])->name('riders.replaceDocument')->whereNumber('id');

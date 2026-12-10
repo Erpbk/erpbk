@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}?v={{ @filemtime(public_path('css/riders-styles.css')) ?: time() }}">
 <link rel="stylesheet" href="{{ asset('css/attendance-demo.css') }}?v={{ @filemtime(public_path('css/attendance-demo.css')) ?: time() }}">
 <link rel="stylesheet" href="{{ asset('css/roster-demo.css') }}?v={{ @filemtime(public_path('css/roster-demo.css')) ?: time() }}">
+<link rel="stylesheet" href="{{ asset('css/demo-pagination.css') }}?v={{ @filemtime(public_path('css/demo-pagination.css')) ?: time() }}">
 <style>
   #roFilterSidebar .select2-container {
     width: 100% !important;
@@ -978,6 +979,14 @@
     @endif
 
     <div class="ro-panel att-demo" id="roPanel" aria-live="polite"></div>
+    @if(isset($ridersPaginator))
+      <div class="ro-pager-wrap module-list" id="roPagerWrap">
+        @include('components.riders-demo-pagination', [
+          'paginator' => $ridersPaginator,
+          'entityLabel' => 'riders',
+        ])
+      </div>
+    @endif
     @if(request()->boolean('import'))
     <script>
       document.addEventListener('DOMContentLoaded', function() {

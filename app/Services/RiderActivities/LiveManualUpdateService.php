@@ -684,12 +684,40 @@ class LiveManualUpdateService
 
         // live_status not set
         if ($onlineMinutes <= 0) {
-            if ($rowIsToday && $firstStartMin !== null && $nowMin >= $firstStartMin) {
-                return ['absent', self::STATUS_TAGS['absent'], self::CARD_CLASS['absent'], false, true];
-            }
-            $starts = $firstStart ? $this->hmToDisplay($firstStart) : '—';
+            // Upcoming only when a real shift start exists and has not begun yet.
+            if ($firstStartMin !== null) {
+                if ($rowIsToday && $nowMin >= $firstStartMin) {
+                    return ['absent', self::STATUS_TAGS['absent'], self::CARD_CLASS['absent'], false, true];
+                }
 
-            return ['upcoming', 'Starts '.$starts, self::CARD_CLASS['upcoming'], false, false];
+                return [
+                    'upcoming',
+                    'Starts '.$this->hmToDisplay((string) $firstStart),
+                    self::CARD_CLASS['upcoming'],
+                    false,
+                    false,
+                ];
+            }
+
+            // No shifts today — mirror roster block statuses, otherwise leave unmarked
+            // so the roster cell can render (do not invent "Upcoming · Starts —").
+            if (is_string($rosterValue) && trim($rosterValue) !== '') {
+                $rv = strtolower(trim($rosterValue));
+                if ($rv === 'absent') {
+                    return ['absent', self::STATUS_TAGS['absent'], self::CARD_CLASS['absent'], false, true];
+                }
+                if ($rv === 'suspended') {
+                    return ['suspended', self::STATUS_TAGS['suspended'], self::CARD_CLASS['suspended'], false, false];
+                }
+                if ($rv === 'accident') {
+                    return ['accident', self::STATUS_TAGS['accident'], self::CARD_CLASS['accident'], false, true];
+                }
+                if ($rv === 'extra work') {
+                    return ['online', 'Extra work', self::CARD_CLASS['online'], true, false];
+                }
+            }
+
+            return ['unmarked', '', 'lmu-none', false, false];
         }
 
         if ($scheduledMinutes > 0 && $onlineMinutes >= $scheduledMinutes) {

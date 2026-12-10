@@ -10,6 +10,7 @@ use App\Models\RosterShift;
 use App\Models\Riders;
 use App\Support\AppTimezone;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -65,14 +66,6 @@ class RiderRosterService
         'Friday',
         'Saturday',
     ];
-
-    /** How far ahead Week off / off-day regen writes (from the edited date). */
-    public const WEEK_OFF_FORWARD_DAYS = 30;
-
-    public function weekOffRangeEnd(Carbon $from): Carbon
-    {
-        return $from->copy()->startOfDay()->addDays(self::WEEK_OFF_FORWARD_DAYS);
-    }
 
     public function allowedValues(): array
     {
@@ -229,14 +222,14 @@ class RiderRosterService
                     }
                 }
 
-                $weekOffEnd = $this->weekOffRangeEnd($date);
-                $cells = $this->applyWeekOffFromDate($projectId, $riderId, $date, $weekOffEnd);
+                $ymd = $date->format('Y-m-d');
+                $this->upsertCell($projectId, $riderId, $ymd, 'Week off');
                 $this->upsertSetting($projectId, $riderId, ['week_off_day' => $day]);
 
                 return [
-                    'cells' => $cells,
+                    'cells' => [$ymd => 'Week off'],
                     'settings' => $this->settingFor($projectId, $riderId),
-                    'toast' => 'Week offs set every 7 days for the next '.self::WEEK_OFF_FORWARD_DAYS.' days from '.$date->format('D, M j'),
+                    'toast' => 'Week off saved for '.$date->format('D, M j'),
                 ];
             }
 
@@ -277,7 +270,7 @@ class RiderRosterService
     ): array {
         $day = $this->normalizeWeekday($rawDay);
 
-        return DB::transaction(function () use ($projectId, $riderId, $day, $fromDate, $rangeEnd) {
+        return DB::transaction(function () use ($projectId, $riderId, $day) {
             $riders = $this->projectRiders($projectId);
             $settingsMap = $this->settingsMap($projectId, $riders->pluck('id')->all());
             $weekOffByRider = collect($settingsMap)->map(fn($s) => $s['week_off_day'] ?? null)->all();
@@ -295,19 +288,12 @@ class RiderRosterService
 
             $this->upsertSetting($projectId, $riderId, ['week_off_day' => $day]);
 
-            $cells = [];
-            if ($day !== null) {
-                $weekOffEnd = $this->weekOffRangeEnd($fromDate);
-                $cells = $this->regenFrom($projectId, $riderId, $fromDate, $weekOffEnd, $day);
-                $toast = 'Schedule updated from '.$fromDate->format('D, M j').' for the next '.self::WEEK_OFF_FORWARD_DAYS.' days — '.$day.' off every week';
-            } else {
-                $toast = 'Off day cleared';
-            }
-
             return [
-                'cells' => $cells,
+                'cells' => [],
                 'settings' => $this->settingFor($projectId, $riderId),
-                'toast' => $toast,
+                'toast' => $day !== null
+                    ? 'Preferred off day set to '.$day.' (does not auto-mark future roster days)'
+                    : 'Off day cleared',
             ];
         });
     }
@@ -335,111 +321,6 @@ class RiderRosterService
         }
 
         return $updated;
-    }
-
-    /**
-     * Week off every 7 days from $from; convert other later week offs to lastTime.
-     *
-     * @return array<string, string|null>
-     */
-    public function applyWeekOffFromDate(
-        int $projectId,
-        int $riderId,
-        Carbon $from,
-        Carbon $rangeEnd
-    ): array {
-        $updated = [];
-        $last = $this->lastTime($projectId, $riderId, $rangeEnd) ?? '3:00 PM';
-        $fromYmd = $from->format('Y-m-d');
-        $cursor = $from->copy();
-        $i = 0;
-        while ($cursor->lte($rangeEnd)) {
-            $ymd = $cursor->format('Y-m-d');
-            $existing = $this->cellValue($projectId, $riderId, $ymd);
-            if (in_array($existing, self::KEEP, true)) {
-                $cursor->addDay();
-                $i++;
-                continue;
-            }
-
-            if ($i % 7 === 0) {
-                if ($existing !== 'Week off') {
-                    $this->upsertCell($projectId, $riderId, $ymd, 'Week off');
-                    $updated[$ymd] = 'Week off';
-                } elseif ($ymd === $fromYmd) {
-                    $this->upsertCell($projectId, $riderId, $ymd, 'Week off');
-                    $updated[$ymd] = 'Week off';
-                }
-            } elseif ($existing === 'Week off') {
-                $this->upsertCell($projectId, $riderId, $ymd, $last);
-                $updated[$ymd] = $last;
-            }
-
-            $cursor->addDay();
-            $i++;
-        }
-
-        return $updated;
-    }
-
-    /**
-     * Rebuild from $from (typically tomorrow) using chosen weekday as off day.
-     *
-     * @return array<string, string|null>
-     */
-    public function regenFrom(
-        int $projectId,
-        int $riderId,
-        Carbon $from,
-        Carbon $rangeEnd,
-        string $day
-    ): array {
-        $day = $this->normalizeWeekday($day);
-        if ($day === null) {
-            return [];
-        }
-
-        $updated = [];
-        $last = $this->lastTime($projectId, $riderId, $rangeEnd) ?? '3:00 PM';
-        $cursor = $from->copy()->startOfDay();
-
-        while ($cursor->lte($rangeEnd)) {
-            $ymd = $cursor->format('Y-m-d');
-            $existing = $this->cellValue($projectId, $riderId, $ymd);
-            if (in_array($existing, self::KEEP, true)) {
-                $cursor->addDay();
-                continue;
-            }
-
-            $weekday = self::WEEKDAYS[$cursor->dayOfWeek];
-            if ($weekday === $day) {
-                if ($existing !== 'Week off') {
-                    $this->upsertCell($projectId, $riderId, $ymd, 'Week off');
-                    $updated[$ymd] = 'Week off';
-                }
-            } elseif (! $this->isShift($existing) && $existing !== 'Extra work') {
-                $this->upsertCell($projectId, $riderId, $ymd, $last);
-                $updated[$ymd] = $last;
-            }
-
-            $cursor->addDay();
-        }
-
-        return $updated;
-    }
-
-    public function lastTime(int $projectId, int $riderId, Carbon $rangeEnd): ?string
-    {
-        $query = Roster::query()
-            ->where('project_id', $projectId)
-            ->where('rider_id', $riderId)
-            ->whereDate('date', '<=', $rangeEnd->format('Y-m-d'));
-
-        $value = $this->scopeTimedShifts($query)
-            ->orderByDesc('date')
-            ->value('value');
-
-        return $value ?: null;
     }
 
     public function cellValue(int $projectId, int $riderId, string $ymd): ?string
@@ -888,9 +769,9 @@ class RiderRosterService
     }
 
     /**
-     * @return Collection<int, Riders>
+     * Base rider query for roster listing (no bikes by default — grid does not use them).
      */
-    public function projectRiders(?int $projectId, bool $activeOnly = false): Collection
+    public function projectRidersQuery(?int $projectId, bool $activeOnly = false, bool $withBikes = false): Builder
     {
         $query = Riders::query()->select([
             'id',
@@ -903,18 +784,32 @@ class RiderRosterService
             'customer_id',
             'branch_id',
             'fleet_supervisor',
-        ])->with(['bikes:id,rider_id,vehicle_type']);
+        ]);
+
+        if ($withBikes) {
+            $query->with(['bikes:id,rider_id,vehicle_type']);
+        }
 
         if ($projectId) {
             $query->where('customer_id', $projectId);
         }
 
-        // Prefer Active at SQL level; hydrate + isRiderActive still confirm current display label.
         if ($activeOnly) {
             Riders::applyCurrentStatusFilter($query, 'Active');
         }
 
-        $riders = $query->orderBy('name')->get();
+        return $query;
+    }
+
+    /**
+     * @return Collection<int, Riders>
+     */
+    public function projectRiders(?int $projectId, bool $activeOnly = false, bool $withBikes = false): Collection
+    {
+        $riders = $this->projectRidersQuery($projectId, $activeOnly, $withBikes)
+            ->orderBy('name')
+            ->get();
+
         Riders::hydrateEmploymentStatusDays($riders);
 
         if ($activeOnly) {
@@ -922,6 +817,88 @@ class RiderRosterService
         }
 
         return $riders;
+    }
+
+    /**
+     * Lightweight Active rider count (SQL status filter; no model hydrate).
+     */
+    public function countActiveProjectRiders(?int $projectId): int
+    {
+        return (int) $this->projectRidersQuery($projectId, true, false)->count();
+    }
+
+    /**
+     * Slim id/name/code list for filter dropdowns (all matching Active riders).
+     *
+     * @return list<array{id:int,name:string,rider_id:string}>
+     */
+    public function projectRiderOptions(?int $projectId): array
+    {
+        return $this->projectRidersQuery($projectId, true, false)
+            ->orderBy('name')
+            ->get(['id', 'name', 'rider_id'])
+            ->map(fn (Riders $r) => [
+                'id' => (int) $r->id,
+                'name' => (string) $r->name,
+                'rider_id' => (string) ($r->rider_id ?? ''),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Week-off day counts for Active riders (for cap UI without full cell maps).
+     *
+     * @return array<string, int> weekday => count
+     */
+    public function weekOffCountsByDay(?int $projectId): array
+    {
+        $counts = array_fill_keys(self::WEEKDAYS, 0);
+        $riderIds = $this->projectRidersQuery($projectId, true, false)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+        if ($riderIds === []) {
+            return $counts;
+        }
+
+        $query = RosterRiderSetting::query()
+            ->whereIn('rider_id', $riderIds)
+            ->whereNotNull('week_off_day')
+            ->where('week_off_day', '!=', '');
+        if ($projectId) {
+            $query->where('project_id', $projectId);
+        }
+
+        $query->get(['rider_id', 'week_off_day'])
+            ->groupBy(fn (RosterRiderSetting $row) => (int) $row->rider_id)
+            ->each(function ($rows) use (&$counts) {
+                $day = $this->normalizeWeekday((string) ($rows->first()->week_off_day ?? ''));
+                if ($day !== null && isset($counts[$day])) {
+                    $counts[$day]++;
+                }
+            });
+
+        return $counts;
+    }
+
+    /**
+     * Distinct fleet supervisors for Active riders in scope.
+     *
+     * @return list<string>
+     */
+    public function fleetSupervisorsForProject(?int $projectId): array
+    {
+        return $this->projectRidersQuery($projectId, true, false)
+            ->whereNotNull('fleet_supervisor')
+            ->where('fleet_supervisor', '!=', '')
+            ->distinct()
+            ->orderBy('fleet_supervisor')
+            ->pluck('fleet_supervisor')
+            ->map(fn ($v) => trim((string) $v))
+            ->filter()
+            ->values()
+            ->all();
     }
 
     /**

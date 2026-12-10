@@ -309,14 +309,13 @@ class RosterImportService
                     if ($shifts === [] && $legacyValue !== null) {
                         try {
                             $this->rosterService->clearShiftsForDate($riderId, $date);
-                            // Week off is capped to +30 days inside setCell; other statuses ignore rangeEnd.
-                            $rangeEnd = $this->rosterService->weekOffRangeEnd(Carbon::parse($date));
+                            // Status values (incl. Week off) write that rider/date only — no forward regen.
                             $this->rosterService->setCell(
                                 $projectId,
                                 $riderId,
                                 $date,
                                 $legacyValue,
-                                $rangeEnd
+                                Carbon::parse($date)
                             );
                         } catch (\InvalidArgumentException $e) {
                             $runtimeErrors[] = [

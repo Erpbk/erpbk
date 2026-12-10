@@ -26,10 +26,11 @@
   if (!panel || !pop || !hc || !tst || !dlg) return;
 
   var view = RO.view_mode === 'week' ? 'w' : (RO.view_mode === 'month' ? 'm' : '10');
-  var pill = '';
-  var insightKey = '';
+  var bootFilters = RO.filters || {};
+  var pill = bootFilters.assignment || '';
+  var insightKey = RO.insight_card || '';
   var insightIdSet = null;
-  var q = '';
+  var q = bootFilters.q || '';
   var projOpen = false;
   var busy = false;
   var popState = null;
@@ -50,16 +51,16 @@
     menu.style.minWidth = w + 'px';
   }
   var filters = {
-    fleet: '',
-    favourite: false,
-    assignment: '',
-    off_day: '',
-    break_time: '',
-    rider_id: '',
-    date_from: '',
-    date_to: '',
-    hour: '',
-    under_min: false
+    fleet: bootFilters.fleet || '',
+    favourite: !!bootFilters.favourite,
+    assignment: bootFilters.assignment || '',
+    off_day: bootFilters.off_day || '',
+    break_time: bootFilters.break_time || '',
+    rider_id: bootFilters.rider_id ? String(bootFilters.rider_id) : '',
+    date_from: bootFilters.date_from || '',
+    date_to: bootFilters.date_to || '',
+    hour: bootFilters.hour !== undefined && bootFilters.hour !== null ? bootFilters.hour : '',
+    under_min: !!bootFilters.under_min
   };
 
   function emptyFilters() {
@@ -75,6 +76,36 @@
       hour: '',
       under_min: false
     };
+  }
+
+  function rosterQueryUrl(extra) {
+    var url = new URL(RO.urls.page, window.location.origin);
+    if (RO.project_id) url.searchParams.set('project_id', String(RO.project_id));
+    else url.searchParams.delete('project_id');
+    if (RO.date) url.searchParams.set('date', RO.date);
+    url.searchParams.set('view_mode', viewModeParam());
+    var f = filters || emptyFilters();
+    if (f.fleet) url.searchParams.set('fleet', f.fleet);
+    if (f.favourite) url.searchParams.set('favourite', '1');
+    if (f.assignment) url.searchParams.set('assignment', f.assignment);
+    if (f.off_day) url.searchParams.set('off_day', f.off_day);
+    if (f.break_time) url.searchParams.set('break_time', f.break_time);
+    if (f.rider_id) url.searchParams.set('rider_id', f.rider_id);
+    if (f.date_from) url.searchParams.set('date_from', f.date_from);
+    if (f.date_to) url.searchParams.set('date_to', f.date_to);
+    if (f.hour !== '' && f.hour != null) url.searchParams.set('hour', String(f.hour));
+    if (f.under_min) url.searchParams.set('under_min', '1');
+    if (q) url.searchParams.set('q', q);
+    if (insightKey && insightKey !== 'total') url.searchParams.set('insight_card', insightKey);
+    var pag = RO.pagination || {};
+    if (pag.per_page) url.searchParams.set('per_page', String(pag.per_page));
+    if (extra && typeof extra === 'object') {
+      Object.keys(extra).forEach(function (k) {
+        if (extra[k] == null || extra[k] === '') url.searchParams.delete(k);
+        else url.searchParams.set(k, String(extra[k]));
+      });
+    }
+    return url;
   }
 
   function esc(s) {
@@ -101,9 +132,28 @@
   function fmt(d, o) { return d.toLocaleDateString('en-US', o); }
   function isShift(v) { return /^\d{1,2}:\d{2}\s*(AM|PM)$/i.test(String(v || '').trim()); }
   function short(v) { return isShift(v) ? String(v).replace(':00', '') : v; }
+  function statusNorm(v) {
+    return String(v == null ? '' : v)
+      .replace(/[\u00a0\u202f\u2007\u2060]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+  /** @returns {{label:string,key:string,color:string}|null} */
+  function statusMeta(v) {
+    var n = statusNorm(v);
+    if (!n) return null;
+    for (var i = 0; i < STATUS_TYPES.length; i++) {
+      if (statusNorm(STATUS_TYPES[i][0]) === n) {
+        return { label: STATUS_TYPES[i][0], key: STATUS_TYPES[i][1], color: STATUS_TYPES[i][2] };
+      }
+    }
+    return null;
+  }
+  function isStatus(v) { return !!statusMeta(v); }
   function cls(v) {
-    for (var i = 0; i < STATUS_TYPES.length; i++) if (STATUS_TYPES[i][0] === v) return STATUS_TYPES[i][1];
-    if (isShift(v)) return 'tshift';
+    var meta = statusMeta(v);
+    if (meta) return meta.key;
     return 'tshift';
   }
   var SHIFT_COLORS = ['#2563eb', '#0891b2', '#7c3aed', '#db2777'];
@@ -150,7 +200,7 @@
       return clock12(first.start_time) + ' – ' + clock12(first.end_time, first.end_next_day);
     }
     var v = val(r, i);
-    if (!v) return '';
+    if (!v || isStatus(v)) return '';
     return isShift(v) ? short(v) : v;
   }
   function liveStatusLabel(st) {
@@ -188,7 +238,7 @@
         ' · ' + multi.total_hours + 'h' +
         (under ? (' / ' + (multi.min_hours || RO.min_hours_per_day || 11) + 'h') : '')
       );
-    } else if (val(r, i) === 'Week off') {
+    } else if (statusNorm(val(r, i)) === 'week off') {
       line2 = 'Unavailable';
     }
     var attrs = meta.attrs || '';
@@ -473,20 +523,12 @@
     return RO.project_id ? +RO.project_id : null;
   }
   function reloadAt(d) {
-    var url = new URL(RO.urls.page, window.location.origin);
-    if (RO.project_id) url.searchParams.set('project_id', String(RO.project_id));
-    else url.searchParams.delete('project_id');
-    url.searchParams.set('date', ymd(d));
-    url.searchParams.set('view_mode', viewModeParam());
+    var url = rosterQueryUrl({ date: ymd(d), page: '1' });
     window.location.href = url.toString();
   }
   function syncUrl(d) {
     try {
-      var url = new URL(window.location.href);
-      if (RO.project_id) url.searchParams.set('project_id', String(RO.project_id));
-      else url.searchParams.delete('project_id');
-      url.searchParams.set('date', ymd(d));
-      url.searchParams.set('view_mode', viewModeParam());
+      var url = rosterQueryUrl({ date: ymd(d) });
       window.history.replaceState({}, '', url.toString());
     } catch (err) {}
   }
@@ -569,17 +611,8 @@
     }).join('');
   }
   function pastCardHtml(act, r, i) {
-    var time = shiftTimeLabel(r, i);
-    if (!act && !time) return '';
-    if (!act) {
-      return rosterMergedCardHtml(r, i, {
-        cls: (time ? 'lmu-blue' : 'lmu-none') + ' ro-act-card',
-        label: time ? '' : 'No activity',
-        showPills: false,
-        readonly: true,
-        attrs: 'data-ro-act="1"'
-      });
-    }
+    // Only render when real activity exists; otherwise let the roster cell show.
+    if (!act) return '';
     var hours = Number(act.hours || 0);
     var orders = Number(act.orders || 0);
     var minH = Number(act.min_hours != null ? act.min_hours : (RO.min_hours_per_day || 11));
@@ -619,6 +652,13 @@
       // Fall back to roster block only until live data exists.
       return '';
     }
+    var resolved = payload.resolved || {};
+    var st = String(resolved.status || '').toLowerCase();
+    var liveShifts = resolved.shifts || [];
+    // No duty and no meaningful live status → show roster cell instead of fake Upcoming.
+    if (st === 'unmarked' || (st === 'upcoming' && (!liveShifts || !liveShifts.length))) {
+      return '';
+    }
     var editable = RO.can_edit_live_manual ? '1' : '0';
     var bootJson = JSON.stringify({
       rider_id: payload.rider_id,
@@ -626,8 +666,6 @@
       date: payload.date,
       resolved: payload.resolved
     });
-    var resolved = payload.resolved || {};
-    var st = resolved.status || 'absent';
     var label = liveStatusLabel(st);
     var cls = resolved.card_class || 'lmu-none';
     var card = rosterMergedCardHtml(r, ti, {
@@ -661,29 +699,37 @@
     var o = i < ti ? '' : ordersOf(r, i);
     var multi = shiftsOf(r, i);
     var extras = activityExtrasHtml(r, i);
-    // Past / today with activity card: single merged card (shift + status).
-    if (extras && (extras.indexOf('lmu-card') >= 0 || extras.indexOf('ro-lmu') >= 0)) {
+    var v = val(r, i);
+    var st = statusMeta(v);
+    // Real activity/attendance for that day → activity block only (not roster).
+    if (extras && (extras.indexOf('lmu-card') >= 0 || extras.indexOf('ro-lmu') >= 0 || extras.indexOf('ro-act-card') >= 0)) {
       return extras;
+    }
+    if (st) {
+      return '<span class="az-blk ' + st.key + '" data-i="' + i + '">' +
+        '<div class="ro-merge-top"><b>' + esc(st.label) + '</b>' +
+        (o ? '<span class="az-ord">📦 ' + o + '</span>' : '') +
+        '</div>' +
+        (st.label === 'Week off' ? '<span class="az-subline">Unavailable</span>' : '') +
+        '</span>';
     }
     if (multi && multi.count > 0) {
       var ord = o ? '<span class="az-ord">📦 ' + o + '</span>' : '';
       return '<span class="az-blk tshift' + (multi.under_min ? ' under-min' : '') + '" data-i="' + i + '" data-multi="1">' +
         multiCellHtml(multi, ord) +
-        '</span>' + extras;
+        '</span>';
     }
-    var v = val(r, i);
     if (!v) {
       return '<span class="az-empty" data-i="' + i + '">' +
         '<span class="az-blank">+</span>' +
         (o ? '<span class="az-ord e">📦 ' + o + '</span>' : '') +
-        '</span>' + extras;
+        '</span>';
     }
     return '<span class="az-blk ' + cls(v) + '" data-i="' + i + '">' +
       '<div class="ro-merge-top"><b>' + esc(isShift(v) ? short(v) : v) + '</b>' +
       (o ? '<span class="az-ord">📦 ' + o + '</span>' : '') +
       '</div>' +
-      (v === 'Week off' ? '<span class="az-subline">Unavailable</span>' : '') +
-      '</span>' + extras;
+      '</span>';
   }
   function fetchActivities(force) {
     if (!RO.urls || !RO.urls.activities) return Promise.resolve();
@@ -691,13 +737,15 @@
     if (!days.length) return Promise.resolve();
     var from = ymd(dateOf(days[0]));
     var to = ymd(dateOf(days[days.length - 1]));
+    var pageIds = (RO.riders || []).map(function (r) { return String(r.id); }).sort().join(',');
     var projKey = RO.project_id ? String(RO.project_id) : 'all';
-    var key = projKey + '|' + from + '|' + to;
+    var key = projKey + '|' + from + '|' + to + '|' + pageIds;
     if (!force && actCache.key === key) return Promise.resolve(actCache);
     var url = RO.urls.activities + (RO.urls.activities.indexOf('?') >= 0 ? '&' : '?') +
       'project_id=' + encodeURIComponent(RO.project_id || '0') +
       '&from=' + encodeURIComponent(from) +
       '&to=' + encodeURIComponent(to);
+    if (pageIds) url += '&rider_ids=' + encodeURIComponent(pageIds);
     return fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
       .then(function (res) { return res.json().then(function (json) { return { ok: res.ok, json: json }; }); })
       .then(function (pack) {
@@ -709,6 +757,30 @@
         return actCache;
       })
       .catch(function () { /* keep prior cache */ });
+  }
+
+  function patchActivityCells(hostPanel) {
+    var root = hostPanel || panel;
+    var daysNow = rangeDays();
+    var from = daysNow.length ? ymd(dateOf(daysNow[0])) : '';
+    var to = daysNow.length ? ymd(dateOf(daysNow[daysNow.length - 1])) : '';
+    var pageIds = (RO.riders || []).map(function (r) { return String(r.id); }).sort().join(',');
+    var key = (RO.project_id ? String(RO.project_id) : 'all') + '|' + from + '|' + to + '|' + pageIds;
+    if (actCache.key !== key) return;
+    root.querySelectorAll('tr[data-id]').forEach(function (tr) {
+      var rid = tr.getAttribute('data-id');
+      var rider = riderById(rid) || { id: rid };
+      tr.querySelectorAll('td.day').forEach(function (td) {
+        var day = td.getAttribute('data-day');
+        if (!day) return;
+        var idx = dayIndex(parseYmd(day));
+        // Only rewrite today + past cells (live/activity merge); future stays roster-only.
+        if (idx > ti) return;
+        var stack = td.querySelector('.ro-day-stack');
+        if (!stack) return;
+        stack.innerHTML = dayStackInnerHtml(rider, idx);
+      });
+    });
   }
   function val(r, i) {
     var key = ymd(dateOf(i));
@@ -728,9 +800,21 @@
     return total;
   }
   function activeRiders() { return RO.riders.slice(); }
-  function maxOff() { return Math.ceil(activeRiders().length / 7); }
+  function maxOff() {
+    if (RO.max_off != null) return Math.max(0, Number(RO.max_off) || 0);
+    return Math.ceil((Number(RO.active_count) || activeRiders().length) / 7);
+  }
   function woCount(day, exceptId) {
     if (!day) return 0;
+    var counts = RO.week_off_counts || null;
+    if (counts && Object.prototype.hasOwnProperty.call(counts, day)) {
+      var n = Number(counts[day]) || 0;
+      if (exceptId) {
+        var ex = riderById(exceptId);
+        if (ex && ex.week_off_day === day) n = Math.max(0, n - 1);
+      }
+      return n;
+    }
     return activeRiders().filter(function (r) {
       return r.week_off_day === day && +r.id !== +exceptId;
     }).length;
@@ -833,10 +917,10 @@
       return !!(s && s.under_min);
     }
     if (key === 'shift') return hasMultiShifts(r, fd) || isShift(v);
-    if (key === 'off') return v === 'Week off';
+    if (key === 'off') return statusNorm(v) === 'week off';
     if (key === 'blank') return !v && !hasMultiShifts(r, fd);
-    if (key === 'other') return !!(v && !isShift(v) && v !== 'Week off' && !hasMultiShifts(r, fd));
-    return v === key;
+    if (key === 'other') return !!(v && !isShift(v) && statusNorm(v) !== 'week off' && !hasMultiShifts(r, fd));
+    return statusNorm(v) === statusNorm(key);
   }
   function destroyRiderSelect2() {
     var $ = window.jQuery;
@@ -870,7 +954,8 @@
     var cur = filters.rider_id || sel.value || '';
     destroyRiderSelect2();
     var opts = ['<option value="">All riders</option>'];
-    (RO.riders || []).slice().sort(function (a, b) {
+    var source = (RO.rider_options && RO.rider_options.length) ? RO.rider_options : (RO.riders || []);
+    source.slice().sort(function (a, b) {
       return String(a.name || '').localeCompare(String(b.name || ''));
     }).forEach(function (r) {
       var label = String(r.name || 'Rider') + (r.rider_id ? (' · ' + r.rider_id) : '');
@@ -1045,28 +1130,7 @@
     var b = dateOf(days[days.length - 1] || 0);
     var fd = focusIdx(days);
     var MX = maxOff();
-    var online = Math.max(0, activeRiders().length - MX);
-
-    function cnt(fn) {
-      return RO.riders.filter(function (r) { return fn(val(r, fd) || '', r); }).length;
-    }
-    var P = [
-      ['', RO.riders.length, 'Total Riders'],
-      ['shift', cnt(function (v, r) { return hasMultiShifts(r, fd) || isShift(v); }), 'On Shift'],
-      ['off', cnt(function (v) { return v === 'Week off'; }), 'Week Off'],
-      ['other', cnt(function (v, r) { return v && !isShift(v) && v !== 'Week off' && !hasMultiShifts(r, fd); }), 'Suspended / Other'],
-      ['blank', cnt(function (v, r) { return !v && !hasMultiShifts(r, fd); }), 'Not Marked']
-    ];
-    var projName = RO.project_name || 'Activities';
-    var mod = { '': 'is-warning', shift: 'is-success', off: 'is-warning', other: 'is-danger', blank: '' };
     var insightCards = Array.isArray(RO.insight_cards) ? RO.insight_cards : [];
-    var crumbHtml =
-      '<span class="nb-wave-banner__crumb">Rider Activities</span>' +
-      '<span class="nb-wave-banner__crumb-sep" aria-hidden="true">/</span>' +
-      '<span class="nb-wave-banner__crumb">Live Activities</span>' +
-      '<span class="nb-wave-banner__crumb-sep" aria-hidden="true">/</span>' +
-      '<span class="nb-wave-banner__crumb is-current">Roster</span>';
-
     var bannerActiveCount = (function () {
       if (insightCards.length) {
         for (var ci = 0; ci < insightCards.length; ci++) {
@@ -1077,6 +1141,26 @@
       }
       return Number(RO.active_count || activeRiders().length || 0);
     })();
+    var online = Math.max(0, bannerActiveCount - MX);
+
+    function cnt(fn) {
+      return RO.riders.filter(function (r) { return fn(val(r, fd) || '', r); }).length;
+    }
+    var P = [
+      ['', bannerActiveCount, 'Total Riders'],
+      ['shift', cnt(function (v, r) { return hasMultiShifts(r, fd) || isShift(v); }), 'On Shift'],
+      ['off', cnt(function (v) { return statusNorm(v) === 'week off'; }), 'Week Off'],
+      ['other', cnt(function (v, r) { return v && !isShift(v) && statusNorm(v) !== 'week off' && !hasMultiShifts(r, fd); }), 'Suspended / Other'],
+      ['blank', cnt(function (v, r) { return !v && !hasMultiShifts(r, fd); }), 'Not Marked']
+    ];
+    var projName = RO.project_name || 'Activities';
+    var mod = { '': 'is-warning', shift: 'is-success', off: 'is-warning', other: 'is-danger', blank: '' };
+    var crumbHtml =
+      '<span class="nb-wave-banner__crumb">Rider Activities</span>' +
+      '<span class="nb-wave-banner__crumb-sep" aria-hidden="true">/</span>' +
+      '<span class="nb-wave-banner__crumb">Live Activities</span>' +
+      '<span class="nb-wave-banner__crumb-sep" aria-hidden="true">/</span>' +
+      '<span class="nb-wave-banner__crumb is-current">Roster</span>';
     var bannerActiveMeta = bannerActiveCount
       ? (bannerActiveCount.toLocaleString('en-US') + ' Active')
       : '';
@@ -1284,25 +1368,15 @@
       var pjOpenEl = panel.querySelector('.ro-pj.open');
       if (pjOpenEl) placeProjMenu(pjOpenEl);
     }
-    fetchActivities(false).then(function () {
-      var daysNow = rangeDays();
-      var from = daysNow.length ? ymd(dateOf(daysNow[0])) : '';
-      var to = daysNow.length ? ymd(dateOf(daysNow[daysNow.length - 1])) : '';
-      var key = (RO.project_id ? String(RO.project_id) : 'all') + '|' + from + '|' + to;
-      if (actCache.key !== key) return;
-      panel.querySelectorAll('tr[data-id]').forEach(function (tr) {
-        var rid = tr.getAttribute('data-id');
-        var rider = riderById(rid) || { id: rid };
-        tr.querySelectorAll('td.day').forEach(function (td) {
-          var day = td.getAttribute('data-day');
-          if (!day) return;
-          var idx = dayIndex(parseYmd(day));
-          var host = td.querySelector('.ro-day-stack');
-          if (!host) return;
-          host.innerHTML = dayStackInnerHtml(rider, idx);
-        });
-      });
-    });
+    // Defer live/past overlay until after first paint; only patch today/past cells.
+    var runOverlay = function () {
+      fetchActivities(false).then(function () { patchActivityCells(panel); });
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(function () { setTimeout(runOverlay, 0); });
+    } else {
+      setTimeout(runOverlay, 0);
+    }
   }
 
   function clearRiderPhoto(riderId) {
@@ -1804,16 +1878,12 @@
       if (!nextKey || nextKey === 'total' || nextKey === insightKey) {
         insightKey = '';
         insightIdSet = null;
+        window.location.href = rosterQueryUrl({ insight_card: '', page: '1' }).toString();
       } else {
         insightKey = nextKey;
-        insightIdSet = {};
-        var cards = Array.isArray(RO.insight_cards) ? RO.insight_cards : [];
-        var matched = cards.filter(function (c) { return String(c.key || '') === nextKey; })[0];
-        (matched && matched.rider_ids ? matched.rider_ids : []).forEach(function (id) {
-          insightIdSet[String(id)] = true;
-        });
+        insightIdSet = null;
+        window.location.href = rosterQueryUrl({ insight_card: nextKey, page: '1' }).toString();
       }
-      render();
       return;
     }
     var pf = t.closest('.ro-pf');
@@ -1823,7 +1893,7 @@
       filters.assignment = pill;
       var assignSel = document.getElementById('roFAssign');
       if (assignSel) assignSel.value = pill;
-      render();
+      window.location.href = rosterQueryUrl({ assignment: pill || '', page: '1' }).toString();
       return;
     }
     if (t.closest('.ro-seg button, .seg.ro-seg button')) {
@@ -2032,10 +2102,15 @@
       range_end: RO.range_end
     }).then(function (j) {
       applyCells(r, j.cells);
+      var prevOff = r.week_off_day || '';
       if (j.settings) {
         r.week_off_day = j.settings.week_off_day;
         r.break_time = j.settings.break_time;
       }
+      if (!RO.week_off_counts) RO.week_off_counts = {};
+      if (prevOff) RO.week_off_counts[prevOff] = Math.max(0, (Number(RO.week_off_counts[prevOff]) || 0) - 1);
+      var nextOff = r.week_off_day || '';
+      if (nextOff) RO.week_off_counts[nextOff] = (Number(RO.week_off_counts[nextOff]) || 0) + 1;
       RO.has_roster_data = true;
       render();
       toast(j.toast || 'Saved');
@@ -2238,11 +2313,26 @@
   });
 
   if (search) {
+    if (q) search.value = q;
+    var searchTimer = null;
     search.addEventListener('input', function () {
       q = search.value || '';
-      render();
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(function () {
+        window.location.href = rosterQueryUrl({ q: q || '', page: '1' }).toString();
+      }, 400);
     });
   }
+
+  (function bindPager() {
+    var wrap = document.getElementById('roPagerWrap');
+    if (!wrap) return;
+    wrap.addEventListener('change', function (e) {
+      if (!e.target || e.target.id !== 'rlPerPage') return;
+      var url = rosterQueryUrl({ per_page: e.target.value, page: '1' });
+      window.location.href = url.toString();
+    });
+  })();
 
   (function bindFilterSidebar() {
     var btn = document.getElementById('roFilterBtn');
@@ -2263,24 +2353,24 @@
       var proj = document.getElementById('roFProject');
       if (proj) proj.value = RO.project_id ? String(RO.project_id) : '';
       syncFilterForm();
-      render();
       closeFilterSidebar();
+      var url = rosterQueryUrl({
+        fleet: '', favourite: '', assignment: '', off_day: '', break_time: '',
+        rider_id: '', date_from: '', date_to: '', hour: '', under_min: '',
+        q: '', insight_card: '', page: '1'
+      });
+      window.location.href = url.toString();
     });
     form && form.addEventListener('submit', function (e) {
       e.preventDefault();
       var proj = document.getElementById('roFProject');
       var nextProject = proj ? String(proj.value || '') : '';
       readFilterForm();
-      if (String(RO.project_id || '') !== nextProject) {
-        var url = new URL(RO.urls.page, window.location.origin);
-        if (nextProject) url.searchParams.set('project_id', nextProject);
-        if (RO.date) url.searchParams.set('date', RO.date);
-        url.searchParams.set('view_mode', viewModeParam());
-        window.location.href = url.toString();
-        return;
-      }
       closeFilterSidebar();
-      render();
+      var url = rosterQueryUrl({ page: '1' });
+      if (nextProject) url.searchParams.set('project_id', nextProject);
+      else url.searchParams.delete('project_id');
+      window.location.href = url.toString();
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') closeFilterSidebar();
@@ -2488,17 +2578,10 @@
   setInterval(function () {
     fetchActivities(true).then(function () {
       if (!panel) return;
-      panel.querySelectorAll('tr[data-id]').forEach(function (tr) {
-        var rid = tr.getAttribute('data-id');
-        var rider = riderById(rid) || { id: rid };
-        var td = tr.querySelector('td.day.tdy');
-        if (!td) return;
-        var host = td.querySelector('.ro-day-stack');
-        if (!host) return;
-        host.innerHTML = dayStackInnerHtml(rider, ti);
-      });
+      patchActivityCells(panel);
     });
   }, 5 * 60 * 1000);
 
+  syncFilterForm();
   render();
 })();

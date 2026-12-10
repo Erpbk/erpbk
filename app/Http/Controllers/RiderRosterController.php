@@ -15,18 +15,24 @@ use App\Support\CompanyContext;
 use App\Support\ExcelDate;
 use App\Support\ExcelSlashDateFormat;
 use App\Support\CompanyGlobalPreferences;
+use App\Traits\GlobalPagination;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 class RiderRosterController extends Controller
 {
+    use GlobalPagination;
+
     public function __construct(
         private RiderRosterService $roster
     ) {
         $this->middleware('auth');
-        $this->middleware('permission:riders_attendance_view')->only(['index', 'export', 'activities']);
+        $this->middleware('permission:riders_attendance_view')->only(['index', 'export', 'activities', 'insightRiders']);
         $this->middleware('permission:riders_attendance_create|riders_attendance_edit')->only([
             'updateCell',
             'updateWeekOff',
@@ -45,15 +51,7 @@ class RiderRosterController extends Controller
 
         ['projects' => $projects] = $this->riderFilterOptions();
 
-        // Default = All Projects (no project_id). Explicit 0 / "all" also means all.
-        $rawProject = $request->get('project_id');
-        $projectId = null;
-        if ($rawProject !== null && $rawProject !== '' && ! in_array((string) $rawProject, ['0', 'all'], true)) {
-            $projectId = (int) $rawProject;
-            if ($projectId <= 0) {
-                $projectId = null;
-            }
-        }
+        $projectId = $this->resolveProjectId($request);
 
         $rawDate = trim((string) $request->get('date', ''));
         if ($rawDate === '') {
@@ -69,41 +67,71 @@ class RiderRosterController extends Controller
         }
         $viewStart = max(1, (int) $request->get('view_start', 1));
 
+        $companyId = (int) (CompanyContext::id() ?? 0) ?: null;
+        $opsTimezone = AppTimezone::forCompany($companyId);
+        $todayKey = AppTimezone::now($opsTimezone)->toDateString();
+
         $monthStart = $date->copy()->startOfMonth();
         $monthEnd = $date->copy()->endOfMonth();
+        [$rangeStart, $rangeEnd] = $this->visibleDataRange($date, $viewMode, $todayKey);
 
-        // Wide buffer so previous/next week arrows can move across many months without dying at the edge.
-        $rangeStart = $monthStart->copy()->subMonths(6)->startOfMonth();
-        $rangeEnd = $monthEnd->copy()->addMonths(4)->endOfMonth();
+        $activeCount = $this->roster->countActiveProjectRiders($projectId);
+        $maxOff = max(0, (int) ceil($activeCount / 7));
+        $online = max(0, $activeCount - $maxOff);
+        $weekOffCounts = $this->roster->weekOffCountsByDay($projectId);
 
-        $activeRiders = $this->roster->projectRiders($projectId, true);
-        $riderIds = $activeRiders->pluck('id')->map(fn($id) => (int) $id)->all();
-
-        $settings = $this->roster->settingsMap($projectId, $riderIds);
-        $cells = $this->roster->cellsMap($projectId, $riderIds, $rangeStart, $rangeEnd);
         $importSettings = $projectId
             ? (new \App\Services\Attendance\RosterImportMappingService)->resolve($projectId)
             : \App\Services\Attendance\RosterImportMappingService::defaultsForProject(null);
         $duty = $this->projectDutyRequirements((int) ($projectId ?? 0), $importSettings);
         $minHours = $duty['min_hours'];
         $maxShifts = (int) ($importSettings['max_shifts_per_day'] ?? 4);
+
+        $focusYmd = $date->format('Y-m-d');
+        if ($viewMode !== 'month' && $date->toDateString() === $todayKey) {
+            $focusYmd = $todayKey;
+        }
+
+        $paginationParams = $this->getPaginationParams($request, $this->getDefaultPerPage());
+        $listQuery = $this->roster->projectRidersQuery($projectId, true, false);
+        $this->applyRosterListFilters($listQuery, $request, $projectId, $rangeStart, $rangeEnd, $focusYmd, $minHours);
+        $listQuery->orderBy('name');
+
+        /** @var LengthAwarePaginator $ridersPaginator */
+        $ridersPaginator = $this->applyPagination($listQuery, $paginationParams);
+        if (method_exists($ridersPaginator, 'appends')) {
+            $ridersPaginator->appends($request->query());
+        }
+
+        $pageRiders = collect($ridersPaginator->items());
+        Riders::hydrateEmploymentStatusDays($pageRiders);
+        $riderIds = $pageRiders->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        $settings = $this->roster->settingsMap($projectId, $riderIds);
+        $cells = $this->roster->cellsMap($projectId, $riderIds, $rangeStart, $rangeEnd);
         $shifts = $this->roster->shiftsMap($projectId, $riderIds, $rangeStart, $rangeEnd, $minHours);
-        $orders = $this->roster->ordersMap($riderIds, $rangeStart, $rangeEnd);
+
+        // Attendance orders only for today/future — past days come from activities overlay.
+        $ordersFrom = Carbon::parse($todayKey, $opsTimezone)->startOfDay();
+        if ($ordersFrom->lt($rangeStart)) {
+            $ordersFrom = $rangeStart->copy();
+        }
+        $orders = $ordersFrom->lte($rangeEnd)
+            ? $this->roster->ordersMap($riderIds, $ordersFrom, $rangeEnd)
+            : [];
+
         $favourites = ($projectId && Auth::id())
             ? $this->roster->favouriteRiderIds((int) Auth::id(), $projectId)
             : [];
 
-        $allProjectIds = $projects->pluck('id')->map(fn($id) => (int) $id)->all();
+        $allProjectIds = $projects->pluck('id')->map(fn ($id) => (int) $id)->all();
         $rosterCounts = $this->roster->rosterCountsByProject($allProjectIds);
 
         $projectName = $projectId
             ? (string) ($projects->firstWhere('id', $projectId)->name ?? 'Project')
             : 'All Projects';
 
-        $maxOff = $this->roster->maxOff($activeRiders);
-        $online = max(0, $activeRiders->count() - $maxOff);
-
-        $payloadRiders = $activeRiders->map(function (Riders $r) use ($settings, $cells, $orders, $favourites, $shifts) {
+        $payloadRiders = $pageRiders->map(function (Riders $r) use ($settings, $cells, $orders, $favourites, $shifts) {
             $status = Riders::currentStatusDisplay($r);
             $imageName = trim((string) ($r->image_name ?? ''));
             $photoUrl = ($imageName !== '' && ! in_array(strtolower($imageName), ['default.png', 'default.jpg'], true))
@@ -136,16 +164,12 @@ class RiderRosterController extends Controller
             ];
         })->values();
 
-        $fleetSupervisors = $payloadRiders
-            ->pluck('fleet_supervisor')
-            ->filter()
-            ->unique()
-            ->sort()
-            ->values();
+        $fleetSupervisors = collect($this->roster->fleetSupervisorsForProject($projectId));
+        $riderOptions = $this->roster->projectRiderOptions($projectId);
 
-        $projectsPayload = $projects->map(function ($p) use ($rosterCounts, $activeRiders, $projectId) {
+        $projectsPayload = $projects->map(function ($p) use ($rosterCounts, $activeCount, $projectId) {
             $countRiders = $projectId && (int) $p->id === (int) $projectId
-                ? $activeRiders->count()
+                ? $activeCount
                 : null;
 
             return [
@@ -156,9 +180,6 @@ class RiderRosterController extends Controller
             ];
         })->values();
 
-        $companyId = (int) (CompanyContext::id() ?? 0) ?: null;
-        $opsTimezone = AppTimezone::forCompany($companyId);
-        $todayKey = AppTimezone::now($opsTimezone)->toDateString();
         $projectAttendanceCards = $this->buildProjectAttendanceCards($projects, $projectId, $todayKey);
 
         $insightLabels = [
@@ -190,11 +211,12 @@ class RiderRosterController extends Controller
         ];
         $insightQuery = array_filter([
             'customer_id' => $projectId,
-        ], static fn($v) => $v !== null && $v !== '');
+        ], static fn ($v) => $v !== null && $v !== '');
         $insightRequest = Request::create($request->url(), 'GET', $insightQuery);
+        $activeInsight = trim((string) $request->get('insight_card', ''));
         $insightCards = collect(app(RiderActivityInsightCardsService::class)->cards($insightRequest))
-            ->reject(static fn($card) => ! empty($card['hidden_in_demo']))
-            ->map(static function ($card) use ($insightLabels, $insightClasses) {
+            ->reject(static fn ($card) => ! empty($card['hidden_in_demo']))
+            ->map(static function ($card) use ($insightLabels, $insightClasses, $activeInsight) {
                 $key = (string) ($card['key'] ?? '');
 
                 return [
@@ -203,11 +225,25 @@ class RiderRosterController extends Controller
                     'label' => $insightLabels[$key] ?? (string) ($card['title'] ?? 'Metric'),
                     'title' => (string) ($card['title'] ?? ($insightLabels[$key] ?? 'Metric')),
                     'class' => $insightClasses[$key] ?? '',
-                    'rider_ids' => array_values(array_map('intval', $card['rider_ids'] ?? [])),
+                    'active' => $activeInsight !== '' && $activeInsight === $key,
                 ];
             })
             ->values()
             ->all();
+
+        $bootFilters = [
+            'fleet' => trim((string) $request->input('fleet', $request->input('fleet_supervisor', ''))),
+            'favourite' => $request->boolean('favourite'),
+            'assignment' => trim((string) $request->input('assignment', '')),
+            'off_day' => trim((string) $request->input('off_day', '')),
+            'break_time' => trim((string) $request->input('break_time', '')),
+            'rider_id' => trim((string) $request->input('rider_id', '')),
+            'date_from' => trim((string) $request->input('date_from', '')),
+            'date_to' => trim((string) $request->input('date_to', '')),
+            'hour' => $request->filled('hour') ? (string) $request->input('hour') : '',
+            'under_min' => $request->boolean('under_min'),
+            'q' => trim((string) $request->input('q', $request->input('quick_search', ''))),
+        ];
 
         $boot = [
             'project_id' => $projectId,
@@ -224,7 +260,8 @@ class RiderRosterController extends Controller
             'month_end' => $monthEnd->format('Y-m-d'),
             'max_off' => $maxOff,
             'online' => $online,
-            'active_count' => $activeRiders->count(),
+            'active_count' => $activeCount,
+            'week_off_counts' => $weekOffCounts,
             'has_roster_data' => $projectId
                 ? $this->roster->projectHasRoster($projectId)
                 : $this->roster->anyProjectHasRoster($allProjectIds),
@@ -232,8 +269,17 @@ class RiderRosterController extends Controller
             'values' => $this->roster->allowedValues(),
             'weekdays' => RiderRosterService::WEEKDAYS,
             'riders' => $payloadRiders,
+            'rider_options' => $riderOptions,
             'fleet_supervisors' => $fleetSupervisors,
             'insight_cards' => $insightCards,
+            'insight_card' => $activeInsight,
+            'filters' => $bootFilters,
+            'pagination' => [
+                'page' => (int) $ridersPaginator->currentPage(),
+                'per_page' => $paginationParams['is_all'] ? 'all' : (int) $ridersPaginator->perPage(),
+                'total' => (int) $ridersPaginator->total(),
+                'last_page' => (int) $ridersPaginator->lastPage(),
+            ],
             'urls' => [
                 'page' => route('attendance.roster'),
                 'cell' => route('attendance.roster.cell'),
@@ -253,6 +299,7 @@ class RiderRosterController extends Controller
                     'from_roster' => 1,
                 ])),
                 'activities' => route('attendance.roster.activities'),
+                'insightRiders' => route('attendance.roster.insightRiders'),
                 'shifts' => route('attendance.roster.shifts', ['riderId' => '__RIDER__', 'date' => '__DATE__']),
                 'export' => route('attendance.roster.export', array_filter([
                     'project_id' => $projectId,
@@ -284,6 +331,7 @@ class RiderRosterController extends Controller
             'date' => $date,
             'viewMode' => $viewMode,
             'boot' => $boot,
+            'ridersPaginator' => $ridersPaginator,
             'minHoursPerDay' => $minHours,
             'rosterExportUrl' => route('attendance.roster.export', array_filter([
                 'project_id' => $projectId,
@@ -302,14 +350,7 @@ class RiderRosterController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $rawProject = $request->get('project_id');
-        $projectId = null;
-        if ($rawProject !== null && $rawProject !== '' && ! in_array((string) $rawProject, ['0', 'all'], true)) {
-            $projectId = (int) $rawProject;
-            if ($projectId <= 0) {
-                $projectId = null;
-            }
-        }
+        $projectId = $this->resolveProjectId($request);
 
         $companyId = (int) (CompanyContext::id() ?? 0) ?: null;
         $opsTimezone = AppTimezone::forCompany($companyId);
@@ -326,8 +367,15 @@ class RiderRosterController extends Controller
             [$fromDate, $toDate] = [$toDate, $fromDate];
         }
 
-        $riders = $this->roster->projectRiders($projectId, true);
-        $riderIds = $riders->pluck('id')->map(fn($id) => (int) $id)->all();
+        $hasRiderIdsParam = $request->exists('rider_ids');
+        $requestedIds = $this->parseRiderIdsParam($request->input('rider_ids'));
+        $allowedQuery = $this->roster->projectRidersQuery($projectId, true, false);
+        // When the grid sends rider_ids (even empty), stay scoped to that page.
+        if ($hasRiderIdsParam) {
+            $allowedQuery->whereIn('id', $requestedIds !== [] ? $requestedIds : [0]);
+        }
+        $riders = $allowedQuery->orderBy('name')->get(['id', 'name', 'customer_id']);
+        $riderIds = $riders->pluck('id')->map(fn ($id) => (int) $id)->all();
         $projectMap = [];
         foreach ($riders as $r) {
             $projectMap[(int) $r->id] = $projectId ?: ((int) ($r->customer_id ?? 0) ?: null);
@@ -373,7 +421,6 @@ class RiderRosterController extends Controller
                     'name' => (string) $rider->name,
                     'date' => $opsToday,
                     'resolved' => $resolved,
-                    'duty_html' => $manual->dutyHtml($resolved),
                     'card_html' => $manual->cardHtml($resolved),
                     'has_live_row' => $liveRow !== null,
                 ];
@@ -575,49 +622,439 @@ class RiderRosterController extends Controller
      */
     private function buildProjectAttendanceCards($projects, ?int $projectId, string $todayKey)
     {
-        $cardRiders = $this->roster->projectRiders(null);
-        if ($cardRiders->isEmpty() || $projects->isEmpty()) {
+        if ($projects->isEmpty()) {
             return collect();
         }
 
-        $todayAttByRider = Attendance::where('ref_type', 'rider')
-            ->whereDate('date', $todayKey)
-            ->whereIn('ref_id', $cardRiders->pluck('id'))
-            ->get(['ref_id', 'status'])
-            ->keyBy('ref_id');
+        $ridersTable = (new Riders)->getTable();
+        $attTable = (new Attendance)->getTable();
+
+        $activeBase = $this->roster->projectRidersQuery(null, true, false);
+        $activeIds = (clone $activeBase)->pluck('id');
+        if ($activeIds->isEmpty()) {
+            return collect();
+        }
+
+        $countsByProject = (clone $activeBase)
+            ->select([
+                'customer_id',
+                DB::raw('COUNT(*) as rider_count'),
+            ])
+            ->whereNotNull('customer_id')
+            ->where('customer_id', '>', 0)
+            ->groupBy('customer_id')
+            ->pluck('rider_count', 'customer_id');
+
+        $statusRows = Attendance::query()
+            ->from($attTable)
+            ->join($ridersTable, $ridersTable.'.id', '=', $attTable.'.ref_id')
+            ->where($attTable.'.ref_type', 'rider')
+            ->whereDate($attTable.'.date', $todayKey)
+            ->whereIn($attTable.'.ref_id', $activeIds)
+            ->whereNotNull($ridersTable.'.customer_id')
+            ->where($ridersTable.'.customer_id', '>', 0)
+            ->select([
+                DB::raw($ridersTable.'.customer_id as customer_id'),
+                DB::raw('SUM(CASE WHEN '.$attTable.".status IN ('present','late','half day') THEN 1 ELSE 0 END) as present_count"),
+                DB::raw('SUM(CASE WHEN '.$attTable.".status = 'absent' THEN 1 ELSE 0 END) as absent_count"),
+            ])
+            ->groupBy($ridersTable.'.customer_id')
+            ->get()
+            ->keyBy(fn ($row) => (int) $row->customer_id);
 
         $projectNames = $projects->keyBy('id');
 
-        return $cardRiders
-            ->groupBy(fn($rider) => (int) ($rider->customer_id ?: 0))
-            ->map(function ($group, $customerId) use ($todayAttByRider, $projectNames, $projectId) {
+        return $countsByProject
+            ->map(function ($riderCount, $customerId) use ($statusRows, $projectNames, $projectId) {
                 $customerId = (int) $customerId;
                 if ($customerId <= 0 || ! $projectNames->has($customerId)) {
                     return null;
                 }
-
-                $present = 0;
-                $absent = 0;
-                foreach ($group as $rider) {
-                    $status = $todayAttByRider[$rider->id]->status ?? null;
-                    if (in_array($status, ['present', 'late', 'half day'], true)) {
-                        $present++;
-                    } elseif ($status === 'absent') {
-                        $absent++;
-                    }
-                }
+                $row = $statusRows->get($customerId);
 
                 return [
                     'id' => $customerId,
                     'name' => (string) $projectNames[$customerId]->name,
-                    'present' => $present,
-                    'absent' => $absent,
+                    'present' => (int) ($row->present_count ?? 0),
+                    'absent' => (int) ($row->absent_count ?? 0),
                     'sel' => $projectId !== null && (int) $projectId === $customerId,
                 ];
             })
             ->filter()
             ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
             ->values();
+    }
+
+    /**
+     * Insight card rider IDs (lazy — not embedded in roster boot).
+     */
+    public function insightRiders(Request $request)
+    {
+        if (! \App\Support\RoleFieldAccess::canAccessModule('attendance')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $key = trim((string) $request->get('insight_card', ''));
+        if ($key === '') {
+            return response()->json(['rider_ids' => []]);
+        }
+
+        $projectId = $this->resolveProjectId($request);
+        $insightQuery = array_filter([
+            'customer_id' => $projectId,
+            'insight_card' => $key,
+        ], static fn ($v) => $v !== null && $v !== '');
+        $insightRequest = Request::create($request->url(), 'GET', $insightQuery);
+        $ids = app(RiderActivityInsightCardsService::class)->riderIdsForCard($key, $insightRequest);
+
+        return response()->json(['rider_ids' => array_values(array_map('intval', $ids))]);
+    }
+
+    private function resolveProjectId(Request $request): ?int
+    {
+        $rawProject = $request->get('project_id');
+        if ($rawProject === null || $rawProject === '' || in_array((string) $rawProject, ['0', 'all'], true)) {
+            return null;
+        }
+        $projectId = (int) $rawProject;
+
+        return $projectId > 0 ? $projectId : null;
+    }
+
+    /**
+     * Visible roster data window (not the old −6 / +4 month buffer).
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    private function visibleDataRange(Carbon $date, string $viewMode, string $todayKey): array
+    {
+        $anchor = $date->copy()->startOfDay();
+        $today = Carbon::parse($todayKey)->startOfDay();
+
+        if ($viewMode === 'month') {
+            return [$anchor->copy()->startOfMonth(), $anchor->copy()->endOfMonth()];
+        }
+
+        $len = $viewMode === 'week' ? 7 : 10;
+        $back = $viewMode === 'week' ? 3 : 4;
+        if ($anchor->equalTo($today)) {
+            $start = $today->copy()->subDays($back);
+        } else {
+            $start = $anchor->copy();
+        }
+        $end = $start->copy()->addDays($len - 1);
+
+        return [$start->copy()->subDays(7)->startOfDay(), $end->copy()->addDays(7)->startOfDay()];
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function parseRiderIdsParam(mixed $raw): array
+    {
+        if (is_array($raw)) {
+            return array_values(array_unique(array_filter(array_map('intval', $raw))));
+        }
+        if (is_string($raw) && trim($raw) !== '') {
+            return array_values(array_unique(array_filter(array_map(
+                'intval',
+                preg_split('/[,\s]+/', $raw) ?: []
+            ))));
+        }
+
+        return [];
+    }
+
+    private function applyRosterListFilters(
+        Builder $query,
+        Request $request,
+        ?int $projectId,
+        Carbon $rangeStart,
+        Carbon $rangeEnd,
+        string $focusYmd,
+        float $minHours
+    ): void {
+        $fleet = trim((string) $request->input('fleet', $request->input('fleet_supervisor', '')));
+        if ($fleet !== '') {
+            $query->where('fleet_supervisor', $fleet);
+        }
+
+        if ($request->boolean('favourite') && $projectId && Auth::id()) {
+            $favIds = $this->roster->favouriteRiderIds((int) Auth::id(), $projectId);
+            $query->whereIn('id', $favIds !== [] ? $favIds : [0]);
+        }
+
+        if ($request->filled('rider_id')) {
+            $query->where('id', (int) $request->input('rider_id'));
+        }
+
+        $q = trim((string) $request->input('q', $request->input('quick_search', '')));
+        if ($q !== '') {
+            $term = '%'.$q.'%';
+            $query->where(function (Builder $inner) use ($term) {
+                $inner->where('name', 'like', $term)
+                    ->orWhere('rider_id', 'like', $term);
+            });
+        }
+
+        $offDay = trim((string) $request->input('off_day', ''));
+        if ($offDay !== '') {
+            $settings = \App\Models\RosterRiderSetting::query()->select('rider_id', 'week_off_day');
+            if ($projectId) {
+                $settings->where('project_id', $projectId);
+            }
+            if ($offDay === '__none__') {
+                $withOff = (clone $settings)
+                    ->whereNotNull('week_off_day')
+                    ->where('week_off_day', '!=', '')
+                    ->pluck('rider_id')
+                    ->map(fn ($id) => (int) $id)
+                    ->all();
+                if ($withOff !== []) {
+                    $query->whereNotIn('id', $withOff);
+                }
+            } else {
+                $ids = $settings->where('week_off_day', $offDay)->pluck('rider_id')->map(fn ($id) => (int) $id)->all();
+                $query->whereIn('id', $ids !== [] ? $ids : [0]);
+            }
+        }
+
+        $breakTime = trim((string) $request->input('break_time', ''));
+        if ($breakTime !== '') {
+            $settings = \App\Models\RosterRiderSetting::query()->select('rider_id', 'break_time');
+            if ($projectId) {
+                $settings->where('project_id', $projectId);
+            }
+            if ($breakTime === '__none__') {
+                $withBreak = (clone $settings)
+                    ->whereNotNull('break_time')
+                    ->where('break_time', '!=', '')
+                    ->pluck('rider_id')
+                    ->map(fn ($id) => (int) $id)
+                    ->all();
+                if ($withBreak !== []) {
+                    $query->whereNotIn('id', $withBreak);
+                }
+            } elseif ($breakTime === '__any__') {
+                $ids = $settings
+                    ->whereNotNull('break_time')
+                    ->where('break_time', '!=', '')
+                    ->pluck('rider_id')
+                    ->map(fn ($id) => (int) $id)
+                    ->all();
+                $query->whereIn('id', $ids !== [] ? $ids : [0]);
+            } else {
+                $ids = $settings->where('break_time', $breakTime)->pluck('rider_id')->map(fn ($id) => (int) $id)->all();
+                $query->whereIn('id', $ids !== [] ? $ids : [0]);
+            }
+        }
+
+        $insightKey = trim((string) $request->input('insight_card', ''));
+        if ($insightKey !== '' && $insightKey !== RiderActivityInsightCardsService::KEY_TOTAL) {
+            $insightQuery = array_filter([
+                'customer_id' => $projectId,
+                'insight_card' => $insightKey,
+            ], static fn ($v) => $v !== null && $v !== '');
+            $insightRequest = Request::create($request->url(), 'GET', $insightQuery);
+            $ids = app(RiderActivityInsightCardsService::class)->riderIdsForCard($insightKey, $insightRequest);
+            $query->whereIn('id', $ids !== [] ? $ids : [0]);
+        }
+
+        $assignment = trim((string) $request->input('assignment', ''));
+        if ($assignment !== '') {
+            $this->applyAssignmentFilter($query, $assignment, $projectId, $focusYmd, $minHours);
+        }
+
+        $dateFrom = trim((string) $request->input('date_from', ''));
+        $dateTo = trim((string) $request->input('date_to', ''));
+        $hour = $request->filled('hour') ? (int) $request->input('hour') : null;
+        $underMin = $request->boolean('under_min');
+
+        if ($dateFrom !== '' || $dateTo !== '' || $hour !== null || $underMin) {
+            $scanFrom = $dateFrom !== '' ? Carbon::parse($dateFrom)->startOfDay() : $rangeStart->copy();
+            $scanTo = $dateTo !== '' ? Carbon::parse($dateTo)->startOfDay() : $rangeEnd->copy();
+            if ($scanFrom->gt($scanTo)) {
+                [$scanFrom, $scanTo] = [$scanTo, $scanFrom];
+            }
+            $this->applyRosterMarkFilters($query, $projectId, $scanFrom, $scanTo, $hour, $underMin, $minHours, $dateFrom !== '' || $dateTo !== '');
+        }
+    }
+
+    private function applyAssignmentFilter(Builder $query, string $assignment, ?int $projectId, string $focusYmd, float $minHours): void
+    {
+        $cellQuery = \App\Models\Roster::query()->whereDate('date', $focusYmd);
+        if ($projectId) {
+            $cellQuery->where('project_id', $projectId);
+        }
+        $shiftQuery = \App\Models\RosterShift::query()->whereDate('roster_date', $focusYmd);
+        if ($projectId) {
+            $shiftQuery->where('project_id', $projectId);
+        }
+
+        if ($assignment === 'shift') {
+            $shiftIds = (clone $shiftQuery)->distinct()->pluck('rider_id')->map(fn ($id) => (int) $id)->all();
+            $cellShiftIds = (clone $cellQuery)
+                ->whereNotNull('value')
+                ->where('value', '!=', '')
+                ->where('value', 'not like', '%off%')
+                ->get(['rider_id', 'value'])
+                ->filter(function ($row) {
+                    $v = trim((string) $row->value);
+
+                    return (bool) preg_match('/^\d{1,2}:\d{2}\s*(AM|PM)$/i', $v);
+                })
+                ->pluck('rider_id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+            $ids = array_values(array_unique(array_merge($shiftIds, $cellShiftIds)));
+            $query->whereIn('id', $ids !== [] ? $ids : [0]);
+
+            return;
+        }
+
+        if ($assignment === 'off') {
+            $ids = (clone $cellQuery)
+                ->whereRaw('LOWER(TRIM(value)) = ?', ['week off'])
+                ->pluck('rider_id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+            $query->whereIn('id', $ids !== [] ? $ids : [0]);
+
+            return;
+        }
+
+        if ($assignment === 'blank') {
+            $marked = (clone $cellQuery)
+                ->whereNotNull('value')
+                ->where('value', '!=', '')
+                ->pluck('rider_id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+            $withShifts = (clone $shiftQuery)->distinct()->pluck('rider_id')->map(fn ($id) => (int) $id)->all();
+            $exclude = array_values(array_unique(array_merge($marked, $withShifts)));
+            if ($exclude !== []) {
+                $query->whereNotIn('id', $exclude);
+            }
+
+            return;
+        }
+
+        if ($assignment === 'other') {
+            $ids = (clone $cellQuery)
+                ->whereNotNull('value')
+                ->where('value', '!=', '')
+                ->get(['rider_id', 'value'])
+                ->filter(function ($row) {
+                    $v = trim((string) $row->value);
+                    if ($v === '' || strcasecmp($v, 'Week off') === 0) {
+                        return false;
+                    }
+
+                    return ! (bool) preg_match('/^\d{1,2}:\d{2}\s*(AM|PM)$/i', $v);
+                })
+                ->pluck('rider_id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+            $withShifts = (clone $shiftQuery)->distinct()->pluck('rider_id')->map(fn ($id) => (int) $id)->all();
+            $ids = array_values(array_diff($ids, $withShifts));
+            $query->whereIn('id', $ids !== [] ? $ids : [0]);
+
+            return;
+        }
+
+        if ($assignment === 'under_min') {
+            $focus = Carbon::parse($focusYmd)->startOfDay();
+            $this->applyRosterMarkFilters($query, $projectId, $focus, $focus, null, true, $minHours, false);
+
+            return;
+        }
+
+        $ids = (clone $cellQuery)
+            ->whereRaw('LOWER(TRIM(value)) = ?', [strtolower($assignment)])
+            ->pluck('rider_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+        $query->whereIn('id', $ids !== [] ? $ids : [0]);
+    }
+
+    private function applyRosterMarkFilters(
+        Builder $query,
+        ?int $projectId,
+        Carbon $from,
+        Carbon $to,
+        ?int $hour,
+        bool $underMin,
+        float $minHours,
+        bool $requireAnyMark
+    ): void {
+        $ids = null;
+
+        if ($requireAnyMark) {
+            $cellIds = \App\Models\Roster::query()
+                ->when($projectId, fn ($q) => $q->where('project_id', $projectId))
+                ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+                ->whereNotNull('value')
+                ->where('value', '!=', '')
+                ->distinct()
+                ->pluck('rider_id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+            $shiftIds = \App\Models\RosterShift::query()
+                ->when($projectId, fn ($q) => $q->where('project_id', $projectId))
+                ->whereBetween('roster_date', [$from->toDateString(), $to->toDateString()])
+                ->distinct()
+                ->pluck('rider_id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+            $ids = array_values(array_unique(array_merge($cellIds, $shiftIds)));
+        }
+
+        if ($hour !== null) {
+            $hourIds = \App\Models\RosterShift::query()
+                ->when($projectId, fn ($q) => $q->where('project_id', $projectId))
+                ->whereBetween('roster_date', [$from->toDateString(), $to->toDateString()])
+                ->whereRaw('HOUR(start_time) = ?', [$hour % 24])
+                ->distinct()
+                ->pluck('rider_id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+            // Also match legacy cell labels like "10:00 AM"
+            $ampm = $hour >= 12 ? 'PM' : 'AM';
+            $h12 = $hour % 12;
+            if ($h12 === 0) {
+                $h12 = 12;
+            }
+            $label = $h12.':00 '.$ampm;
+            $cellHourIds = \App\Models\Roster::query()
+                ->when($projectId, fn ($q) => $q->where('project_id', $projectId))
+                ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+                ->where('value', $label)
+                ->distinct()
+                ->pluck('rider_id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+            $hourIds = array_values(array_unique(array_merge($hourIds, $cellHourIds)));
+            $ids = $ids === null ? $hourIds : array_values(array_intersect($ids, $hourIds));
+        }
+
+        if ($underMin) {
+            $underIds = \App\Models\RosterShift::query()
+                ->when($projectId, fn ($q) => $q->where('project_id', $projectId))
+                ->whereBetween('roster_date', [$from->toDateString(), $to->toDateString()])
+                ->select('rider_id', 'roster_date', DB::raw('SUM(hours) as total_hours'))
+                ->groupBy('rider_id', 'roster_date')
+                ->havingRaw('SUM(hours) > 0 AND SUM(hours) < ?', [$minHours])
+                ->pluck('rider_id')
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+            $ids = $ids === null ? $underIds : array_values(array_intersect($ids, $underIds));
+        }
+
+        if ($ids !== null) {
+            $query->whereIn('id', $ids !== [] ? $ids : [0]);
+        }
     }
 
     public function updateCell(Request $request)
@@ -632,10 +1069,7 @@ class RiderRosterController extends Controller
 
         $this->assertRiderInProject((int) $data['project_id'], (int) $data['rider_id']);
 
-        $rangeEnd = Carbon::parse(
-            $data['range_end']
-                ?? $this->roster->weekOffRangeEnd(Carbon::parse($data['date']))->format('Y-m-d')
-        );
+        $rangeEnd = Carbon::parse($data['range_end'] ?? Carbon::parse($data['date'])->endOfMonth()->addDays(45));
 
         try {
             // Status / single-value edits clear multi-shift rows for that day.
@@ -754,8 +1188,8 @@ class RiderRosterController extends Controller
         $this->assertRiderInProject((int) $data['project_id'], (int) $data['rider_id']);
 
         $from = Carbon::parse($data['from_date'] ?? now()->addDay()->format('Y-m-d'))->startOfDay();
-        // Week-off regen always uses +30 days inside setWeekOffDay (ignores longer client range_end).
-        $rangeEnd = $this->roster->weekOffRangeEnd($from);
+        // range_end kept for API compat; preferred off day no longer regenerates future cells.
+        $rangeEnd = Carbon::parse($data['range_end'] ?? $from->copy()->addDays(30));
 
         try {
             $result = $this->roster->setWeekOffDay(

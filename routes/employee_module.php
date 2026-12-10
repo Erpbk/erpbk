@@ -48,6 +48,7 @@ Route::get('/attendance/create/{refType}', [AttendanceController::class, 'create
 // Rider Roster must be registered before attendance/{attendance} resource show.
 Route::get('attendance/roster', [RiderRosterController::class, 'index'])->name('attendance.roster');
 Route::get('attendance/roster/activities', [RiderRosterController::class, 'activities'])->name('attendance.roster.activities');
+Route::get('attendance/roster/insight-riders', [RiderRosterController::class, 'insightRiders'])->name('attendance.roster.insightRiders');
 Route::get('attendance/roster/export', [RiderRosterController::class, 'export'])->name('attendance.roster.export');
 Route::post('attendance/roster/cell', [RiderRosterController::class, 'updateCell'])->name('attendance.roster.cell');
 Route::post('attendance/roster/week-off', [RiderRosterController::class, 'updateWeekOff'])->name('attendance.roster.weekOff');

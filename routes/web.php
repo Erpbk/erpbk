@@ -687,6 +687,9 @@ Route::prefix('app/{company_slug}')->middleware(['web', 'tenant', 'company.route
     Route::get('riders/import/template', [RidersController::class, 'importRidersTemplate'])->name('riders.import.template');
     Route::post('riders/import/preview', [RidersController::class, 'importRidersPreview'])->name('riders.import.preview');
     Route::post('riders/import/commit', [RidersController::class, 'importRidersCommit'])->name('riders.import.commit');
+    // Incentive sheet import (must stay above riders/{rider})
+    Route::match(['get', 'post'], 'riders/import-incentive', [RidersController::class, 'importIncentive'])
+        ->name('riders.import_incentive');
     Route::resource('riders', RidersController::class);
     Route::get('riders/dropdown-options/modal', [RidersController::class, 'dropdownOptionModal'])->name('riders.dropdown-options.modal');
     Route::post('riders/dropdown-options', [RidersController::class, 'storeDropdownOption'])->name('riders.dropdown-options.store');
@@ -763,9 +766,6 @@ Route::prefix('app/{company_slug}')->middleware(['web', 'tenant', 'company.route
     // Standalone Import Rider Vouchers page
     Route::match(['get', 'post'], 'rider/import-rider-vouchers', [RidersController::class, 'importRiderVouchers'])
         ->name('riders.import_rider_vouchers');
-    // Incentive sheet import (storeincentive posting rules)
-    Route::match(['get', 'post'], 'riders/import-incentive', [RidersController::class, 'importIncentive'])
-        ->name('riders.import_incentive');
     Route::post('riders/storeadvanceloan', [RidersController::class, 'storeadvanceloan'])->name('riders.storeadvanceloan');
     Route::post('riders/update-section/{id}', [RidersController::class, 'updateSection'])->name('riders.updateSection');
     Route::post('riders/{id}/replace-document', [RidersController::class, 'replaceDocument'])->name('riders.replaceDocument')->whereNumber('id');

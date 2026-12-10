@@ -6,7 +6,7 @@ $counterLabel = $counterId . '-' . ga_name('INCENTIVE_ACCOUNT');
 @endphp
 @include('vouchers.partials.party_voucher_form', [
     'voucherCode' => 'INC',
-    'title' => 'Incentive Voucher',
+    'title' => 'Incentive',
     'subtitle' => 'Record an incentive entry for this ' . strtolower($partyLabel),
     'partyLabel' => $partyLabel,
     'party' => $party,

@@ -47,9 +47,15 @@
     <div class="rl-toolbar">
       <div class="rl-tb-left">
         @php
+          $__companySlug = \App\Support\CompanyRouteContext::slug();
+          $riderInvoiceActiveTypes = \App\Models\VoucherType::activeCodeLabelMapForModule('riders');
+          $canBookIncentive = isset($riderInvoiceActiveTypes['INC']);
           $invoiceActCount = 1; // Export always available
           if (user_can('riders_invoices_create')) {
             $invoiceActCount += 3; // Create, Import, Salary Payments
+          }
+          if ($canBookIncentive) {
+            $invoiceActCount += 2; // Incentive + Import Incentives
           }
         @endphp
         <div class="rl-dd">
@@ -66,11 +72,11 @@
             </div>
             <div class="rl-menu-body">
               @can('riders_invoices_create')
-              <a role="menuitem" class="mi show-modal" href="javascript:void(0);" data-size="xl" data-title="Create Rider Invoice" data-action="{{ route('riderInvoices.create') }}">
+              <a role="menuitem" class="mi show-modal" href="javascript:void(0);" data-size="xl" data-title="Create Invoice" data-action="{{ route('riderInvoices.create') }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M12 5v14M5 12h14" />
                 </svg>
-                <span><b>Create New Invoice</b><small>Add a new rider invoice</small></span>
+                <span><b>Create New Invoice</b><small>Add a new invoice</small></span>
               </a>
               <a role="menuitem" class="mi show-modal" href="javascript:void(0);" data-size="sm" data-title="Import Invoices" data-action="{{ route('rider.invoice_import') }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -83,9 +89,30 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
                 </svg>
-                <span><b>Salary Payments</b><small>Import rider salary payments</small></span>
+                <span><b>Salary Payments</b><small>Import salary payments</small></span>
               </a>
               @endcan
+              @if($canBookIncentive)
+              <a role="menuitem" class="mi show-modal" href="javascript:void(0);"
+                data-size="xl"
+                data-title="Incentive"
+                data-action="{{ route('riders.voucher.create', array_filter(['type' => 'INC', 'company_slug' => $__companySlug])) }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                <span><b>Incentive</b><small>Book an incentive entry</small></span>
+              </a>
+              <a role="menuitem" class="mi show-modal" href="javascript:void(0);"
+                data-size="sm"
+                data-title="Import Incentives"
+                data-action="{{ route('riders.import_incentive', ['modal' => 1]) }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+                  <path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3" />
+                </svg>
+                <span><b>Import Incentives</b><small>Upload incentive entries from a file</small></span>
+              </a>
+              @endif
               <a role="menuitem" class="mi" id="exportRiderInvoicesBtn" href="{{ route('riderInvoices.export', request()->except(['page', '_token'])) }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
@@ -94,7 +121,7 @@
                 <span><b>Export to Excel</b><small>Download invoices as Excel file</small></span>
               </a>
             </div>
-            <div class="rl-menu-ft">Rider Invoices · {{ $invoiceActCount }} actions</div>
+            <div class="rl-menu-ft">Invoices · {{ $invoiceActCount }} actions</div>
           </div>
         </div>
         <a class="rl-btn" id="allBtn" href="{{ route('riderInvoices.index') }}">

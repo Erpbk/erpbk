@@ -12,10 +12,9 @@ $canSeeRiderPaymentsPage = \App\Support\RiderVoucherPermissions::canAny('PAY', [
   || \App\Support\RiderVoucherPermissions::canAny('IMPORT', ['view', 'create'])
   || \App\Support\RiderVoucherPermissions::canAny('COD', ['view', 'create'])
   || \App\Support\RiderVoucherPermissions::canAny('PN', ['view', 'create'])
-  || \App\Support\RiderVoucherPermissions::canAny('INC', ['view', 'create'])
   || \App\Support\RiderVoucherPermissions::canAny('VC', ['view', 'create'])
   || \App\Support\RiderVoucherPermissions::canAny('AL', ['view', 'create']);
-$payOutVoucherCodes = ['PAY', 'COD', 'PN', 'INC', 'VC'];
+$payOutVoucherCodes = ['PAY', 'COD', 'PN', 'VC'];
 $payOutActiveTypes = \App\Models\VoucherType::activeCodeLabelMapForModule('riders');
 $payOutVisibleTypes = [];
 foreach ($payOutVoucherCodes as $code) {
@@ -72,7 +71,6 @@ $payActCount = count($payOutVisibleTypes) + ($canImport ? 1 : 0);
                 'PAY' => 'Record payment against an unpaid rider invoice',
                 'COD' => 'Record a COD entry for a rider',
                 'PN' => 'Record a penalty entry for a rider',
-                'INC' => 'Record an incentive entry for a rider',
                 'VC' => 'Record vendor charges for a rider',
                 'AL' => 'Record an advance loan for a rider',
                 default => 'Open ' . $label . ' voucher form',

@@ -46,14 +46,7 @@ $lockVoucherType = $preselectedType !== '' && ! $editMode;
 
 @if($requireRiderSelect)
 <div class="mb-3">
-    <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-1">
-        <label class="form-label mb-0">Rider</label>
-        @if(strtoupper((string) $preselectedType) === 'INC')
-        <button type="button" class="btn btn-outline-success btn-sm" id="toggleIncentiveImportPanel">
-            <i class="fas fa-file-upload"></i> Import Incentive Sheet
-        </button>
-        @endif
-    </div>
+    <label class="form-label">Rider</label>
     <select id="voucherRiderSelect" class="form-select form-select-sm select2" {{ $editMode ? 'disabled' : '' }}>
         <option value="">Select rider</option>
         @foreach($riderOptions as $option)
@@ -64,12 +57,6 @@ $lockVoucherType = $preselectedType !== '' && ! $editMode;
         </option>
         @endforeach
     </select>
-    @if(strtoupper((string) $preselectedType) === 'INC')
-    <small class="form-text text-muted">Or import a multi-rider incentive sheet without selecting a rider first.</small>
-    <div id="incentiveImportPanel" class="border rounded p-3 mt-2" style="display:none;">
-        @include('riders.import_incentive_modal')
-    </div>
-    @endif
 </div>
 @endif
 
@@ -396,70 +383,5 @@ $lockVoucherType = $preselectedType !== '' && ! $editMode;
             loadFormFor(typeSelect.value, false);
         }
 
-        (function bindIncentiveImport() {
-            const toggle = document.getElementById('toggleIncentiveImportPanel');
-            const panel = document.getElementById('incentiveImportPanel');
-            const form = document.getElementById('incentiveImportForm');
-            if (!toggle || !panel || !form) {
-                return;
-            }
-
-            let open = false;
-            panel.style.display = 'none';
-            toggle.addEventListener('click', function() {
-                open = !open;
-                panel.style.display = open ? 'block' : 'none';
-            });
-
-            form.addEventListener('submit', function(e) {
-                e.preventDefault();
-                const fd = new FormData(form);
-                const submitBtn = form.querySelector('button[type="submit"]');
-                if (submitBtn) {
-                    submitBtn.disabled = true;
-                }
-                fetch(form.action, {
-                    method: 'POST',
-                    body: fd,
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'Accept': 'application/json'
-                    },
-                    credentials: 'same-origin'
-                }).then(async function(r) {
-                    let data = {};
-                    try {
-                        data = await r.json();
-                    } catch (err) {
-                        data = {};
-                    }
-                    if (!r.ok || data.success === false) {
-                        const msg = data.message || 'Import failed.';
-                        if (typeof toastr !== 'undefined') {
-                            toastr.error(msg);
-                        } else {
-                            alert(msg);
-                        }
-                        return;
-                    }
-                    if (typeof toastr !== 'undefined') {
-                        toastr.success(data.message || 'Incentive vouchers imported successfully.');
-                    }
-                    if (data.reload) {
-                        window.location.reload();
-                    }
-                }).catch(function() {
-                    if (typeof toastr !== 'undefined') {
-                        toastr.error('Import failed.');
-                    } else {
-                        alert('Import failed.');
-                    }
-                }).finally(function() {
-                    if (submitBtn) {
-                        submitBtn.disabled = false;
-                    }
-                });
-            });
-        })();
     })();
 </script>

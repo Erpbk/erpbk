@@ -4100,7 +4100,11 @@ class RidersController extends AppBaseController
     $activeTypes = VoucherType::activeCodeLabelMapForModule('riders');
     $voucherTypes = [];
     foreach ($riderVoucherCodes as $code) {
-      if (isset($activeTypes[$code]) && RiderVoucherPermissions::can($code, 'create')) {
+      if (! isset($activeTypes[$code])) {
+        continue;
+      }
+      // INC is a booking entry (opened from Rider Invoices), not gated by typed voucher create perms.
+      if ($code === 'INC' || RiderVoucherPermissions::can($code, 'create')) {
         $voucherTypes[$code] = $activeTypes[$code];
       }
     }

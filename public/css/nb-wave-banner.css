@@ -435,6 +435,19 @@ a.nb-wave-banner__stat.is-on {
   text-overflow: ellipsis;
 }
 
+.nb-wave-banner__stat-active {
+  display: block;
+  margin-top: 1px;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .35px;
+  color: rgba(255, 255, 255, .78);
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* Modal header close button on wave banners */
 .modal-header.nb-wave-banner .btn-close {
   width: 32px !important;

@@ -1,6 +1,50 @@
 /* Rider Roster — multi-project (Attendance companion) */
 .ro-page { font-family: "Public Sans", system-ui, sans-serif; }
-.ro-page .rl-wrap { gap: 14px; }
+.ro-page .rl-wrap { gap: 6px; padding-bottom: 4px; }
+.container-fluid:has(.ro-page) { padding-top: 3px; padding-bottom: 4px; }
+
+/* Toolbar: smaller buttons (scoped to roster so Attendance/Report stay unchanged) */
+.ro-page .rl-toolbar .rl-btn {
+  height: 30px;
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12px;
+  gap: 4px;
+  border-radius: 8px;
+}
+.ro-page .rl-toolbar .rl-btn svg {
+  width: 14px;
+  height: 14px;
+}
+.ro-page .rl-toolbar .rl-btn::after {
+  height: 8px;
+  border-bottom-width: 3px;
+  border-radius: 0 0 8px 8px;
+}
+.ro-page .rl-toolbar .rl-search {
+  height: 30px;
+  min-height: 30px;
+  font-size: 12px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.ro-page .rl-btn.rl-btn-sm {
+  height: 28px;
+  min-height: 28px;
+  width: 92px;
+  min-width: 92px;
+  padding: 0 8px;
+  font-size: 11.5px;
+  border-radius: 7px;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+}
+.ro-page .rl-btn.rl-btn-sm svg {
+  width: 14px;
+  height: 14px;
+}
+
 .ro-page.module-list a.rl-btn.is-active,
 .ro-page.module-list a.rl-btn.is-active:link,
 .ro-page.module-list a.rl-btn.is-active:visited {
@@ -13,7 +57,7 @@
   color: #fff !important;
 }
 .ro-page.module-list a.rl-btn.is-active::after {
-  border-bottom-color: #F2A900;
+  border-bottom-color: #17346e;
   border-left-color: #1E4B8E;
   border-right-color: #1E4B8E;
 }
@@ -48,6 +92,10 @@
 }
 .ro-page .nb-wave-banner__stat-label {
   font-size: 9px;
+  letter-spacing: .02em;
+}
+.ro-page .nb-wave-banner__stat-active {
+  font-size: 8px;
   letter-spacing: .02em;
 }
 .ro-page .nb-wave-banner__crumbs {
@@ -121,10 +169,10 @@
   margin-left: 0;
   flex: 0 0 auto;
 }
-.ro-page .ro-sheet-actions .rl-btn {
-  height: 36px;
-  padding: 0 12px;
-  font-size: 13px;
+.ro-page .ro-sheet-actions .rl-btn:not(.rl-btn-sm) {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
 }
 .ro-tools.ro-tools--one > .ro-live {
   flex: 0 0 auto;
@@ -494,9 +542,23 @@
   text-overflow: ellipsis;
 }
 
-.ro-sheet .az-grid { overflow: auto; max-height: calc(100vh - 300px); border-top: 1px solid #eef1f6; }
-.az-grid { overflow: auto; max-height: calc(100vh - 260px); }
-.az-grid table { border-collapse: separate; border-spacing: 0; width: 100%; }
+.ro-sheet .az-grid {
+  overflow: auto;
+  height: calc(100vh - 224px);
+  max-height: calc(100vh - 224px);
+  border-top: 1px solid #eef1f6;
+}
+.az-grid {
+  overflow: auto;
+  height: calc(100vh - 224px);
+  max-height: calc(100vh - 224px);
+}
+.az-grid table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  min-width: 0;
+}
 .az-grid th, .az-grid td {
   border-right: 1px solid #e0ecff; border-bottom: 1px solid #e0ecff; background: #fff; vertical-align: middle;
 }
@@ -517,16 +579,16 @@
   background: #f8fafc !important;
   box-shadow: 0 2px 0 rgba(226, 232, 240, .95);
 }
-.az-grid col.c0 { width: 220px; }
+.az-grid col.c0 { width: 261px; }
 .az-grid thead th.c0,
 .az-grid tbody td.c0 {
   position: sticky;
   left: 0;
   z-index: 8;
   background: #fff !important;
-  width: 220px;
-  min-width: 220px;
-  max-width: 220px;
+  width: 261px;
+  min-width: 261px;
+  max-width: 261px;
   padding: 1px 6px;
   box-sizing: border-box;
   vertical-align: middle;
@@ -537,16 +599,16 @@
   text-align: center !important;
   padding: 2px 6px;
 }
-.az-grid col.cst { width: 54px; }
+.az-grid col.cst { width: 64px; }
 .az-grid thead th.cst,
 .az-grid tbody td.stc {
   position: sticky;
-  left: 220px;
+  left: 261px;
   z-index: 8;
   background: #fff !important;
-  width: 54px;
-  min-width: 54px;
-  max-width: 54px;
+  width: 64px;
+  min-width: 64px;
+  max-width: 64px;
   text-align: center;
   padding: 1px 2px;
   box-sizing: border-box;
@@ -557,18 +619,18 @@
   font-size: 11px;
   padding: 2px;
 }
-.az-grid col.cord { width: 68px; }
+.az-grid col.cord { width: 58px; }
 .az-grid thead th.cord,
 .az-grid tbody td.ordc {
   position: sticky;
-  left: 274px;
+  left: 325px;
   z-index: 8;
   background: #fff !important;
-  width: 68px;
-  min-width: 68px;
-  max-width: 68px;
+  width: 58px;
+  min-width: 58px;
+  max-width: 58px;
   text-align: center;
-  padding: 1px 4px;
+  padding: 1px 2px;
   box-sizing: border-box;
   box-shadow: 6px 0 8px -6px rgba(15, 23, 42, .28);
 }
@@ -578,6 +640,10 @@
   font-size: 11px;
   padding: 2px;
 }
+td.stc .az-st { font-size: 10.5px; padding: 1px 6px; }
+td.stc .az-st-days { font-size: 10px; }
+td.stc .az-st-wrap,
+td.ordc > * { margin-left: auto; margin-right: auto; }
 .az-grid .az-ord-total {
   display: inline-flex;
   align-items: center;
@@ -612,9 +678,9 @@
 .az-grid thead th.past { background: repeating-linear-gradient(135deg,#f3f4f6 0 4px,#e5e7eb 4px 8px) !important; color: #64748b; }
 .az-grid thead th.dh,
 .az-grid tbody td.day {
-  width: 76px;
-  min-width: 76px;
-  max-width: 76px;
+  width: 90px;
+  min-width: 90px;
+  max-width: 90px;
   box-sizing: border-box;
 }
 .az-grid tbody td.day { padding: 0 !important; vertical-align: middle; position: relative; z-index: 1; }
@@ -626,7 +692,7 @@
 .az-grid tbody tr[data-id]:nth-child(even) td.stc,
 .az-grid tbody tr[data-id]:nth-child(even) td.ordc { background: #fafcff !important; }
 
-.az-sum th, .az-sum td { background: #f8fafc !important; font-weight: 700; text-align: center; padding: 8px 6px; }
+.az-sum th, .az-sum td { background: #f8fafc !important; font-weight: 700; text-align: center; padding: 4px 6px; }
 .az-grid thead tr.az-sum > th.c0,
 .az-grid thead tr.az-sum > td.stc,
 .az-grid thead tr.az-sum > td.ordc {
@@ -636,9 +702,73 @@
   background: #f8fafc !important;
 }
 .az-sum th.c0 { left: 0; text-align: left; padding-left: 12px; color: #1e3a8a; }
-.az-sum td.stc { left: 220px; box-shadow: 0 2px 0 rgba(226, 232, 240, .95); }
-.az-sum td.ordc { left: 274px; box-shadow: 6px 0 8px -6px rgba(15, 23, 42, .28), 0 2px 0 rgba(226, 232, 240, .95); }
+.az-sum td.stc { left: 261px; box-shadow: 0 2px 0 rgba(226, 232, 240, .95); }
+.az-sum td.ordc { left: 325px; box-shadow: 6px 0 8px -6px rgba(15, 23, 42, .28), 0 2px 0 rgba(226, 232, 240, .95); }
 .az-sum .bad { color: #b42318; }
+thead td.sumc { padding-top: 4px; padding-bottom: 4px; }
+
+/* Header totals under Status / Orders */
+.efd-sum {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  margin: 0 auto;
+  padding: 3px 6px;
+  border-radius: 99px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.efd-sum b { font-size: 11px; font-weight: 800; }
+.efd-sum.st { background: #dcfce7; color: #15803d; }
+.efd-sum.or { background: #dbeafe; color: #1d4ed8; }
+
+/* Compact daily summary */
+.efd-day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.efd-day .n {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1;
+}
+.efd-day .n small {
+  font-size: 8.5px;
+  font-weight: 600;
+  color: #94a3b8;
+  margin-left: 1px;
+}
+.efd-day .u {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 1px 2px rgba(239, 68, 68, .4);
+  cursor: help;
+}
+.efd-day .u.ok {
+  background: #22c55e;
+  box-shadow: 0 1px 2px rgba(34, 197, 94, .4);
+}
+@keyframes efdBlink {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(239, 68, 68, .7); }
+  50% { opacity: .45; box-shadow: 0 0 0 4px rgba(239, 68, 68, 0); }
+}
+.efd-day .u:not(.ok) { animation: efdBlink 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .efd-day .u { animation: none; }
+}
 
 .az-who { display: flex; align-items: center; gap: 5px; padding: 0; text-align: left; line-height: 1.1; }
 .az-inf { min-width: 0; flex: 1 1 auto; text-align: left; line-height: 1.1; }
@@ -695,6 +825,8 @@
 }
 .az-nm .az-fs {
   display: block;
+  flex: 0 0 auto;
+  margin-left: 6px;
   color: #334155;
   font-weight: 700;
   font-size: 11px;
@@ -702,25 +834,48 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 100%;
+  max-width: 42%;
 }
-.az-nm .az-desig {
+td.c0 .az-inf { position: relative; }
+td.c0 .az-desig {
+  position: absolute;
+  right: 0;
+  bottom: 1px;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  max-width: 100%;
-  padding: 1px 7px;
+  gap: 3px;
+  height: 14px;
+  max-width: 46%;
+  padding: 0 6px 0 4px;
   border-radius: 999px;
-  background: #eef4ff;
-  border: 1px solid #dbe7ff;
-  color: #1e4b8e;
+  font-size: 9px;
   font-weight: 700;
-  font-size: 9.5px;
+  line-height: 1;
+  color: #fff;
+  border: none;
   letter-spacing: .02em;
-  line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+td.c0 .az-desig::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  background: #fff;
+  -webkit-mask: var(--ic) center / contain no-repeat;
+  mask: var(--ic) center / contain no-repeat;
+}
+td.c0 .az-desig.is-cyclist {
+  --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='5.5' cy='17.5' r='3.5'/%3E%3Ccircle cx='18.5' cy='17.5' r='3.5'/%3E%3Cpath d='M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2'/%3E%3C/svg%3E");
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  box-shadow: 0 1px 3px rgba(234, 88, 12, .35);
+}
+td.c0 .az-desig.is-rider {
+  --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='5' cy='17' r='3'/%3E%3Ccircle cx='19' cy='17' r='3'/%3E%3Cpath d='M8 17h7l3-6h-4l-2-4H9M5 17l3-6h6'/%3E%3C/svg%3E");
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  box-shadow: 0 1px 3px rgba(29, 78, 216, .35);
 }
 .az-st-wrap {
   display: flex;
@@ -743,6 +898,7 @@
 .az-off {
   display: flex; align-items: center; gap: 3px; margin: 0;
   font-size: 10px; color: #545b64; line-height: 1.1;
+  padding-right: 52px; /* room for absolute designation badge */
 }
 .az-sub { font-size: 11px; color: #545b64; margin: 0; line-height: 1.2; }
 

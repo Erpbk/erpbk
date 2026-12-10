@@ -190,10 +190,10 @@ class RiderRosterController extends Controller
         ];
         $insightQuery = array_filter([
             'customer_id' => $projectId,
-        ], static fn ($v) => $v !== null && $v !== '');
+        ], static fn($v) => $v !== null && $v !== '');
         $insightRequest = Request::create($request->url(), 'GET', $insightQuery);
         $insightCards = collect(app(RiderActivityInsightCardsService::class)->cards($insightRequest))
-            ->reject(static fn ($card) => ! empty($card['hidden_in_demo']))
+            ->reject(static fn($card) => ! empty($card['hidden_in_demo']))
             ->map(static function ($card) use ($insightLabels, $insightClasses) {
                 $key = (string) ($card['key'] ?? '');
 
@@ -253,7 +253,7 @@ class RiderRosterController extends Controller
                     'from_roster' => 1,
                 ])),
                 'activities' => route('attendance.roster.activities'),
-                'shifts' => route('attendance.roster.shifts', ['rider' => '__RIDER__', 'date' => '__DATE__']),
+                'shifts' => route('attendance.roster.shifts', ['riderId' => '__RIDER__', 'date' => '__DATE__']),
                 'export' => route('attendance.roster.export', array_filter([
                     'project_id' => $projectId,
                     'date' => $date->format('Y-m-d'),
@@ -327,7 +327,7 @@ class RiderRosterController extends Controller
         }
 
         $riders = $this->roster->projectRiders($projectId, true);
-        $riderIds = $riders->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $riderIds = $riders->pluck('id')->map(fn($id) => (int) $id)->all();
         $projectMap = [];
         foreach ($riders as $r) {
             $projectMap[(int) $r->id] = $projectId ?: ((int) ($r->customer_id ?? 0) ?: null);
@@ -358,7 +358,7 @@ class RiderRosterController extends Controller
                 ->whereIn('rider_id', $riderIds)
                 ->whereDate('date', $opsToday)
                 ->get()
-                ->keyBy(fn ($row) => (int) $row->rider_id);
+                ->keyBy(fn($row) => (int) $row->rider_id);
             $dubaiNow = AppTimezone::now($opsTimezone);
 
             foreach ($riders as $rider) {
@@ -415,7 +415,7 @@ class RiderRosterController extends Controller
                         'hours' => $hours,
                         'orders' => $orders,
                         'rejected' => (int) ($row->rejected_orders ?? 0),
-                        'ontime' => $ontimePct.'%',
+                        'ontime' => $ontimePct . '%',
                         'min_hours' => $minHours,
                         'min_orders' => $duty['min_orders'],
                         'duty_req_mode' => $duty['mode'],
@@ -517,8 +517,16 @@ class RiderRosterController extends Controller
             $handle = fopen('php://output', 'w');
             fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
             fputcsv($handle, [
-                'Date', 'Rider Name', 'Transporter ID', 'Status', 'Break Time', 'Week Off Day',
-                'Shift / Status', 'Shift Count', 'Shift Ranges', 'Total Hours',
+                'Date',
+                'Rider Name',
+                'Transporter ID',
+                'Status',
+                'Break Time',
+                'Week Off Day',
+                'Shift / Status',
+                'Shift Count',
+                'Shift Ranges',
+                'Total Hours',
             ]);
 
             $cursor = $monthStart->copy();
@@ -536,7 +544,7 @@ class RiderRosterController extends Controller
                     $ranges = '';
                     if (! empty($dayShifts['shifts'])) {
                         $ranges = implode('; ', array_map(static function ($s) {
-                            return substr((string) $s['start_time'], 0, 5).'-'.substr((string) $s['end_time'], 0, 5);
+                            return substr((string) $s['start_time'], 0, 5) . '-' . substr((string) $s['end_time'], 0, 5);
                         }, $dayShifts['shifts']));
                     }
                     fputcsv($handle, [
@@ -661,6 +669,7 @@ class RiderRosterController extends Controller
 
         $data = $request->validate([
             'project_id' => 'required|integer',
+            'rider_id' => 'nullable|integer',
             'shifts' => 'present|array|max:8',
             'shifts.*.start_time' => 'required|string|max:16',
             'shifts.*.end_time' => 'required|string|max:16',
@@ -668,7 +677,15 @@ class RiderRosterController extends Controller
             'shifts.*.end_next_day' => 'sometimes|boolean',
         ]);
 
-        $this->assertRiderInProject((int) $data['project_id'], $rider);
+        // Prefer body rider_id; fall back to route {riderId}. Also accept legacy {rider}.
+        $rawRider = $data['rider_id'] ?? $riderId ?: $request->route('rider');
+        $rider = $this->resolveRosterRider($rawRider);
+        if (! $rider) {
+            return response()->json(['success' => false, 'message' => 'Rider not found.'], 404);
+        }
+        $resolvedRiderId = (int) $rider->id;
+
+        $this->assertRiderInProject((int) $data['project_id'], $resolvedRiderId);
 
         $importSettings = (new \App\Services\Attendance\RosterImportMappingService)->resolve((int) $data['project_id']);
         $duty = $this->projectDutyRequirements((int) $data['project_id'], $importSettings);
@@ -678,7 +695,7 @@ class RiderRosterController extends Controller
         try {
             $payload = $this->roster->replaceShifts(
                 (int) $data['project_id'],
-                $rider,
+                $resolvedRiderId,
                 $date,
                 $data['shifts'],
                 $minHours,
@@ -691,14 +708,14 @@ class RiderRosterController extends Controller
 
         $cells = $this->roster->cellsMap(
             (int) $data['project_id'],
-            [$rider],
+            [$resolvedRiderId],
             Carbon::parse($date)->startOfMonth()->subMonths(6),
             Carbon::parse($date)->endOfMonth()->addMonths(4)
         );
 
         return response()->json([
             'success' => true,
-            'cells' => $cells[$rider] ?? [],
+            'cells' => $cells[$resolvedRiderId] ?? [],
             'shifts' => $payload,
             'toast' => 'Shifts saved',
         ]);
@@ -959,18 +976,36 @@ class RiderRosterController extends Controller
         ]);
     }
 
+    /**
+     * Resolve roster rider from DB id or transporter/person code.
+     */
+    private function resolveRosterRider(mixed $raw): ?Riders
+    {
+        $raw = trim((string) $raw);
+        if ($raw === '' || $raw === '0' || $raw === '__RIDER__' || strcasecmp($raw, 'undefined') === 0) {
+            return null;
+        }
+
+        if (ctype_digit($raw)) {
+            $found = Riders::query()->find((int) $raw);
+            if ($found) {
+                return $found;
+            }
+        }
+
+        return Riders::query()->where('rider_id', $raw)->first();
+    }
+
     private function assertRiderInProject(int $projectId, int $riderId): void
     {
-        $ok = Riders::query()
-            ->where('id', $riderId)
-            ->where('customer_id', $projectId)
-            ->exists();
+        if ($riderId <= 0) {
+            abort(404, 'Rider not found.');
+        }
 
-        if (! $ok) {
-            // Allow update if rider exists (imported before project reassignment)
-            if (! Riders::query()->where('id', $riderId)->exists()) {
-                abort(404, 'Rider not found.');
-            }
+        // Rider must exist in current company/branch scope. Project mismatch is allowed
+        // (roster rows may predate a project reassignment).
+        if (! Riders::query()->where('id', $riderId)->exists()) {
+            abort(404, 'Rider not found.');
         }
     }
 

@@ -60,8 +60,8 @@ Route::post('attendance/roster-import/preview', [\App\Http\Controllers\RosterImp
 Route::post('attendance/roster-import/start', [\App\Http\Controllers\RosterImportController::class, 'start'])->name('attendance.roster_import.start');
 Route::get('attendance/roster-import/errors', [\App\Http\Controllers\RosterImportController::class, 'errors'])->name('attendance.roster_import.errors');
 Route::get('attendance/roster-import/errors/export', [\App\Http\Controllers\RosterImportController::class, 'errorsExport'])->name('attendance.roster_import.errors_export');
-Route::put('attendance/roster/{rider}/{date}/shifts', [RiderRosterController::class, 'updateShifts'])
-    ->whereNumber('rider')
+Route::put('attendance/roster/{riderId}/{date}/shifts', [RiderRosterController::class, 'updateShifts'])
+    ->whereNumber('riderId')
     ->where('date', '[0-9]{4}-[0-9]{2}-[0-9]{2}')
     ->name('attendance.roster.shifts');
 

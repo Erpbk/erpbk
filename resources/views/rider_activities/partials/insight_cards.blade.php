@@ -107,15 +107,30 @@
           $href = null;
         }
       @endphp
+      @php
+        $activeRidersMeta = ($activeRidersCount !== null)
+          ? \App\Helpers\Number::format($activeRidersCount, 0) . ' Active'
+          : null;
+        $cardTitle = $card['title'] ?? $label;
+        if ($activeRidersMeta && $key !== 'total') {
+          $cardTitle .= ' · ' . $activeRidersMeta . ' Riders';
+        }
+      @endphp
       @if($href)
-        <a class="nb-wave-banner__stat {{ $class }}{{ $active ? ' is-on' : '' }}" href="{{ $href }}" data-ins="{{ $key }}" title="{{ $card['title'] ?? $label }}">
+        <a class="nb-wave-banner__stat {{ $class }}{{ $active ? ' is-on' : '' }}" href="{{ $href }}" data-ins="{{ $key }}" title="{{ $cardTitle }}">
           <div class="nb-wave-banner__stat-value">{{ $countLabel }}{{ $suffix }}</div>
           <div class="nb-wave-banner__stat-label">{{ $label }}</div>
+          @if($activeRidersMeta)
+            <div class="nb-wave-banner__stat-active">{{ $activeRidersMeta }}</div>
+          @endif
         </a>
       @else
-        <div class="nb-wave-banner__stat {{ $class }}" data-ins="{{ $key }}" title="{{ $card['title'] ?? $label }}">
+        <div class="nb-wave-banner__stat {{ $class }}" data-ins="{{ $key }}" title="{{ $cardTitle }}">
           <div class="nb-wave-banner__stat-value">{{ $countLabel }}{{ $suffix }}</div>
           <div class="nb-wave-banner__stat-label">{{ $label }}</div>
+          @if($activeRidersMeta)
+            <div class="nb-wave-banner__stat-active">{{ $activeRidersMeta }}</div>
+          @endif
         </div>
       @endif
     @endforeach

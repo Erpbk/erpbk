@@ -997,7 +997,7 @@ $boot = $boot ?? [];
 <div id="az-toast" aria-live="polite"></div>
 <div id="az-dlg" aria-hidden="true">
   <div class="bx">
-    <div class="hd">⚠ Week off limit</div>
+    <div class="hd">Can't save</div>
     <div class="bd"></div>
     <div class="ft"><button type="button">OK</button></div>
   </div>

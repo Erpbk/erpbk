@@ -5,14 +5,14 @@ Three AJAX-ish patterns exist in this app. **Do not mix them.**
 | Mode | Client signal | Server response | Typical use |
 |------|---------------|-----------------|-------------|
 | **List-filter AJAX** | `X-Requested-With: XMLHttpRequest` (`$request->ajax()`), **without** a soft-nav header | JSON (`tableData`, `pagination`, …) | Quick search / filter / pager refresh inside a list |
-| **Soft-nav (current)** | Module header only: `X-Banks-Profile-Nav` or `X-Loans-Content-Nav` — **never** send `X-Requested-With` | Full Blade HTML; JS swaps a region | Tab / shell navigation without full chrome reload |
-| **Future partial HTML** | Soft-nav header **+** `X-Soft-Nav-Fragment: 1` | Only `*.partials.content.*` HTML (has `[data-soft-nav-fragment]`) | Smaller payloads once controllers/JS opt in |
+| **Soft-nav (full HTML)** | Module header only: `X-Banks-Profile-Nav` / `X-Loans-Content-Nav` / `X-Attendance-Roster-Nav` — **never** send `X-Requested-With` | Full Blade HTML; JS swaps a region | Tab / shell navigation without full chrome reload |
+| **Partial HTML** | Soft-nav header **+** `X-Soft-Nav-Fragment: 1` | Only `*.partials.content.*` HTML (has `[data-soft-nav-fragment]`) | Smaller payloads (roster date/pager; banks fragment hook) |
 
 Helper: `App\Support\SoftNavigation`
 
 - `isListFilterAjax($request)` — true for JSON table filters; false when a soft-nav header is present
-- `wantsBanksProfileNav` / `wantsLoansContentNav`
-- `wantsBanksProfileFragment` / `wantsLoansContentFragment` — ready for partial responses
+- `wantsBanksProfileNav` / `wantsLoansContentNav` / `wantsAttendanceRosterNav`
+- `wantsBanksProfileFragment` / `wantsLoansContentFragment` / `wantsAttendanceRosterFragment`
 
 ## Checklist when copying soft-nav to a new module
 
@@ -21,9 +21,9 @@ Helper: `App\Support\SoftNavigation`
    - `resources/views/{module}/partials/content/*.blade.php`
    - Root wrapper: `<div data-soft-nav-fragment="{module}-{tab}">…</div>`
    - Thin page: `@extends(…)` + `@include('{module}.partials.content…')`
-3. **Tab / page init JS** — put in the content partial (or a shared `*Reinit` function), not only in `@section('page-script')`. Soft-nav re-runs scripts inside the swapped region and may call `banksProfileNav.reinitAfterSwap` / `loansContentNav.reinitAfterSwap`.
+3. **Tab / page init JS** — put in the content partial (or a shared remount/`*Reinit` callable by soft-nav), not only in layout `@section('page-script')`. Soft-nav re-runs scripts inside the swapped region and may call `banksProfileNav.reinitAfterSwap` / `loansContentNav.reinitAfterSwap` / `rosterDemo.mount`.
 4. **Gate JSON separately** — any `$request->ajax()` that returns `tableData` must use `SoftNavigation::isListFilterAjax($request)`.
-5. **Optional fragment hook** — if `wants*Fragment`, `return view('{module}.partials.content…')`.
+5. **Fragment hook** — if `wants*Fragment`, `return view('{module}.partials.content…')`.
 
 ## Modules already on soft-nav
 
@@ -41,6 +41,14 @@ Helper: `App\Support\SoftNavigation`
 - Partials: `resources/views/loans/partials/content/{index,index_filter,index_scripts,upcoming,interest_summary}.blade.php`
 - Shell routes: index, upcoming-installments, interest-summary, create
 - Controllers: `LoansController` index / upcomingInstallments use `isListFilterAjax`
+
+### Attendance roster (Activities)
+
+- JS: `public/js/roster-demo.js` — `rosterDemo.softNavigate` / remount; swaps `#roSoftHost`
+- Header: `X-Attendance-Roster-Nav` + `X-Soft-Nav-Fragment: 1`
+- Partial: `resources/views/attendance/partials/content/roster_grid.blade.php` (`data-soft-nav-fragment="attendance-roster-grid"`)
+- Controller: `RiderRosterController@index` returns the fragment when `wantsAttendanceRosterFragment`
+- Soft-nav triggers: date `<>` / week·10 days·month window jumps that need a new boot range, rider pagination + per-page, project picker, insight/assignment pills, quick search, filter apply/reset
 
 ## Anti-patterns
 

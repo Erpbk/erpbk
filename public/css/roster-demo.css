@@ -1654,3 +1654,19 @@ td.c0 .az-desig.is-rider {
 .az-shift-tip .az-tip-meta { font-size: 10.5px; color: #64748b; margin: 2px 0 4px; }
 .az-shift-tip .az-tip-warn { color: #b42318; font-weight: 700; font-size: 11px; margin-top: 6px; }
 .az-shift-tip .az-tip-ft { margin-top: 8px; font-weight: 800; color: #0f172a; border-top: 1px solid #eef2f7; padding-top: 6px; }
+
+/* Soft-nav loading overlay on #roSoftHost */
+#roSoftHost { position: relative; }
+.ro-soft-nav-loading {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 72px;
+  background: rgba(248, 250, 252, 0.55);
+  pointer-events: all;
+}
+.ro-soft-nav-loading.is-on { display: flex; }
+.ro-soft-nav-loading .spinner-border { width: 2rem; height: 2rem; }

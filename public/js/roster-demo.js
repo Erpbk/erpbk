@@ -1,10 +1,120 @@
-(function () {
+(function (global) {
   'use strict';
 
+  var HEADER = 'X-Attendance-Roster-Nav';
+  var activeDestroy = null;
+  var navAbort = null;
+  var popstateBound = false;
+  var softNavBusy = false;
+
+  function showRosterLoading(on) {
+    var host = document.getElementById('roSoftHost');
+    if (!host) return;
+    if (window.getComputedStyle(host).position === 'static') {
+      host.style.position = 'relative';
+    }
+    var el = document.getElementById('ro-soft-nav-loading');
+    if (el && el.parentNode !== host) {
+      el.parentNode.removeChild(el);
+      el = null;
+    }
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'ro-soft-nav-loading';
+      el.className = 'ro-soft-nav-loading';
+      el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = '<div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading…</span></div>';
+      host.appendChild(el);
+    }
+    el.classList.toggle('is-on', !!on);
+    if (on) el.setAttribute('aria-busy', 'true');
+    else el.removeAttribute('aria-busy');
+  }
+
+  function softNavigate(url, push) {
+    try {
+      url = new URL(url, window.location.origin).href;
+    } catch (e) {
+      window.location.href = url;
+      return Promise.resolve();
+    }
+
+    var host = document.getElementById('roSoftHost');
+    if (!host) {
+      window.location.href = url;
+      return Promise.resolve();
+    }
+
+    if (navAbort) {
+      try { navAbort.abort(); } catch (e) {}
+    }
+    navAbort = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    softNavBusy = true;
+    showRosterLoading(true);
+
+    var opts = {
+      headers: {
+        'Accept': 'text/html',
+        'X-Attendance-Roster-Nav': '1',
+        'X-Soft-Nav-Fragment': '1'
+      },
+      credentials: 'same-origin'
+    };
+    if (navAbort) opts.signal = navAbort.signal;
+
+    return fetch(url, opts).then(function (res) {
+      if (!res.ok) throw new Error('Failed to load');
+      return res.text();
+    }).then(function (html) {
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      var frag = doc.querySelector('[data-soft-nav-fragment="attendance-roster-grid"]');
+      if (!frag) throw new Error('Missing roster fragment');
+
+      if (typeof activeDestroy === 'function') {
+        try { activeDestroy(); } catch (e) {}
+        activeDestroy = null;
+      }
+
+      var next = document.importNode(frag, true);
+      host.replaceWith(next);
+      if (push) {
+        try { history.pushState({ attendanceRosterNav: 1 }, '', url); } catch (e) {}
+      }
+      mountRoster();
+    }).catch(function (err) {
+      if (err && err.name === 'AbortError') return;
+      window.location.href = url;
+    }).finally(function () {
+      softNavBusy = false;
+      showRosterLoading(false);
+    });
+  }
+
+  function mountRoster() {
   var bootEl = document.getElementById('rosterBoot');
   if (!bootEl) return;
   var RO = {};
   try { RO = JSON.parse(bootEl.textContent || '{}'); } catch (e) { return; }
+
+  var docListeners = [];
+  var winListeners = [];
+  var elCleanups = [];
+  var activityTimer = null;
+  function onDoc(type, fn, capture) {
+    document.addEventListener(type, fn, capture);
+    docListeners.push([type, fn, capture]);
+  }
+  function onWin(type, fn, capture) {
+    window.addEventListener(type, fn, capture);
+    winListeners.push([type, fn, capture]);
+  }
+  function onEl(el, type, fn, capture) {
+    if (!el) return;
+    el.addEventListener(type, fn, capture);
+    elCleanups.push(function () {
+      el.removeEventListener(type, fn, capture);
+    });
+  }
 
   var STATUS_TYPES = [
     ['Week off', 'off', '#d5dbdb'],
@@ -24,6 +134,15 @@
   var tst = document.getElementById('az-toast');
   var dlg = document.getElementById('az-dlg');
   if (!panel || !pop || !hc || !tst || !dlg) return;
+
+  // Toolbar chip stays outside the fragment — refresh label from boot after soft-nav.
+  var chipLabel = document.querySelector('#rosterDemo .rl-toolbar .rl-chip > span');
+  if (chipLabel && RO.project_name) {
+    chipLabel.textContent = RO.project_name;
+  }
+  if (RO.project_name) {
+    try { document.title = RO.project_name + ' Activities'; } catch (e) {}
+  }
 
   var view = RO.view_mode === 'week' ? 'w' : (RO.view_mode === 'month' ? 'm' : '10');
   var bootFilters = RO.filters || {};
@@ -524,7 +643,7 @@
   }
   function reloadAt(d) {
     var url = rosterQueryUrl({ date: ymd(d), page: '1' });
-    window.location.href = url.toString();
+    softNavigate(url.toString(), true);
   }
   function syncUrl(d) {
     try {
@@ -1161,9 +1280,6 @@
       '<span class="nb-wave-banner__crumb">Live Activities</span>' +
       '<span class="nb-wave-banner__crumb-sep" aria-hidden="true">/</span>' +
       '<span class="nb-wave-banner__crumb is-current">Roster</span>';
-    var bannerActiveMeta = bannerActiveCount
-      ? (bannerActiveCount.toLocaleString('en-US') + ' Active')
-      : '';
 
     var statsHtml = insightCards.length
       ? insightCards.map(function (card) {
@@ -1172,16 +1288,10 @@
           var label = String(card.label || card.title || 'Metric');
           var on = insightKey === key || (!insightKey && key === 'total');
           var title = String(card.title || label);
-          if (bannerActiveMeta && key !== 'total') {
-            title += ' · ' + bannerActiveMeta + ' Riders';
-          }
           return '<a class="nb-wave-banner__stat ro-insight ' + (card.class || '') + (on ? ' is-on' : '') +
             '" href="#" data-insight="' + esc(key) + '" title="' + esc(title) + '">' +
             '<div class="nb-wave-banner__stat-value">' + count.toLocaleString('en-US') + '</div>' +
             '<div class="nb-wave-banner__stat-label">' + esc(label) + '</div>' +
-            (bannerActiveMeta
-              ? '<div class="nb-wave-banner__stat-active">' + esc(bannerActiveMeta) + '</div>'
-              : '') +
             '</a>';
         }).join('')
       : P.map(function (x) {
@@ -1189,9 +1299,6 @@
             '" href="#" data-f="' + x[0] + '" title="' + esc(x[2]) + '">' +
             '<div class="nb-wave-banner__stat-value">' + x[1].toLocaleString('en-US') + '</div>' +
             '<div class="nb-wave-banner__stat-label">' + esc(x[2]) + '</div>' +
-            (bannerActiveMeta
-              ? '<div class="nb-wave-banner__stat-active">' + esc(bannerActiveMeta) + '</div>'
-              : '') +
             '</a>';
         }).join('');
 
@@ -1878,11 +1985,11 @@
       if (!nextKey || nextKey === 'total' || nextKey === insightKey) {
         insightKey = '';
         insightIdSet = null;
-        window.location.href = rosterQueryUrl({ insight_card: '', page: '1' }).toString();
+        softNavigate(rosterQueryUrl({ insight_card: '', page: '1' }).toString(), true);
       } else {
         insightKey = nextKey;
         insightIdSet = null;
-        window.location.href = rosterQueryUrl({ insight_card: nextKey, page: '1' }).toString();
+        softNavigate(rosterQueryUrl({ insight_card: nextKey, page: '1' }).toString(), true);
       }
       return;
     }
@@ -1893,7 +2000,7 @@
       filters.assignment = pill;
       var assignSel = document.getElementById('roFAssign');
       if (assignSel) assignSel.value = pill;
-      window.location.href = rosterQueryUrl({ assignment: pill || '', page: '1' }).toString();
+      softNavigate(rosterQueryUrl({ assignment: pill || '', page: '1' }).toString(), true);
       return;
     }
     if (t.closest('.ro-seg button, .seg.ro-seg button')) {
@@ -2003,7 +2110,7 @@
       if (nextPid) url.searchParams.set('project_id', nextPid);
       if (RO.date) url.searchParams.set('date', RO.date);
       url.searchParams.set('view_mode', viewModeParam());
-      location.href = url.toString();
+      softNavigate(url.toString(), true);
       return;
     }
 
@@ -2120,7 +2227,7 @@
     }).finally(function () { busy = false; });
   });
 
-  pop.addEventListener('click', function (e) {
+  onEl(pop, 'click', function (e) {
     if (e.target.closest('.az-body, .az-multi, .az-mode')) e.stopPropagation();
     var modeBtn = e.target.closest('.az-mode-btn');
     if (modeBtn) {
@@ -2233,17 +2340,17 @@
     if (it) { setVal(it.dataset.v); return; }
     if (e.target.closest('.un')) setVal('');
   });
-  pop.addEventListener('change', function (e) {
+  onEl(pop, 'change', function (e) {
     if (e.target.closest('.az-ms-row')) refreshMultiSummary();
   });
-  pop.addEventListener('keydown', function (e) {
+  onEl(pop, 'keydown', function (e) {
     if (e.key !== 'Enter') return;
     if (!e.target.closest('.az-time')) return;
     e.preventDefault();
     var addBtn = pop.querySelector('.az-time-add');
     if (addBtn) addBtn.click();
   });
-  document.addEventListener('click', function (e) {
+  onDoc('click', function (e) {
     if (!pop.contains(e.target) && !e.target.closest('.az-blk, .az-empty') && !e.target.closest('.az-shift-tip') && !e.target.closest('.ro-merge-shift')) pop.classList.remove('show');
     if (tip.style.display !== 'none' && !e.target.closest('.az-shift-tip') && !e.target.closest('.az-blk, .az-empty') && !e.target.closest('.ro-merge-shift')) {
       tip.style.display = 'none';
@@ -2298,28 +2405,28 @@
     tip.style.left = left + 'px';
     tip.style.top = top + 'px';
   }
-  window.addEventListener('resize', function () {
+  onWin('resize', function () {
     if (!projOpen) return;
     var pj = panel.querySelector('.ro-pj.open');
     if (pj) placeProjMenu(pj);
   });
-  window.addEventListener('scroll', function () {
+  onWin('scroll', function () {
     if (!projOpen) return;
     var pj = panel.querySelector('.ro-pj.open');
     if (pj) placeProjMenu(pj);
   }, true);
-  dlg.addEventListener('click', function (e) {
+  onEl(dlg, 'click', function (e) {
     if (e.target === dlg || e.target.closest('button')) dlg.classList.remove('show');
   });
 
   if (search) {
     if (q) search.value = q;
     var searchTimer = null;
-    search.addEventListener('input', function () {
+    onEl(search, 'input', function () {
       q = search.value || '';
       clearTimeout(searchTimer);
       searchTimer = setTimeout(function () {
-        window.location.href = rosterQueryUrl({ q: q || '', page: '1' }).toString();
+        softNavigate(rosterQueryUrl({ q: q || '', page: '1' }).toString(), true);
       }, 400);
     });
   }
@@ -2327,10 +2434,20 @@
   (function bindPager() {
     var wrap = document.getElementById('roPagerWrap');
     if (!wrap) return;
-    wrap.addEventListener('change', function (e) {
+    onEl(wrap, 'change', function (e) {
       if (!e.target || e.target.id !== 'rlPerPage') return;
       var url = rosterQueryUrl({ per_page: e.target.value, page: '1' });
-      window.location.href = url.toString();
+      softNavigate(url.toString(), true);
+    });
+    onEl(wrap, 'click', function (e) {
+      var a = e.target.closest('a.rl-pg[href]');
+      if (!a || !wrap.contains(a)) return;
+      if (e.defaultPrevented) return;
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var href = a.getAttribute('href');
+      if (!href || href.charAt(0) === '#') return;
+      e.preventDefault();
+      softNavigate(href, true);
     });
   })();
 
@@ -2340,10 +2457,10 @@
     var closeBtn = document.getElementById('roFilterClose');
     var form = document.getElementById('roFilterForm');
     var resetBtn = document.getElementById('roFilterReset');
-    btn && btn.addEventListener('click', openFilterSidebar);
-    closeBtn && closeBtn.addEventListener('click', closeFilterSidebar);
-    ov && ov.addEventListener('click', closeFilterSidebar);
-    resetBtn && resetBtn.addEventListener('click', function () {
+    onEl(btn, 'click', openFilterSidebar);
+    onEl(closeBtn, 'click', closeFilterSidebar);
+    onEl(ov, 'click', closeFilterSidebar);
+    onEl(resetBtn, 'click', function () {
       filters = emptyFilters();
       pill = '';
       insightKey = '';
@@ -2359,9 +2476,9 @@
         rider_id: '', date_from: '', date_to: '', hour: '', under_min: '',
         q: '', insight_card: '', page: '1'
       });
-      window.location.href = url.toString();
+      softNavigate(url.toString(), true);
     });
-    form && form.addEventListener('submit', function (e) {
+    onEl(form, 'submit', function (e) {
       e.preventDefault();
       var proj = document.getElementById('roFProject');
       var nextProject = proj ? String(proj.value || '') : '';
@@ -2370,9 +2487,9 @@
       var url = rosterQueryUrl({ page: '1' });
       if (nextProject) url.searchParams.set('project_id', nextProject);
       else url.searchParams.delete('project_id');
-      window.location.href = url.toString();
+      softNavigate(url.toString(), true);
     });
-    document.addEventListener('keydown', function (e) {
+    onDoc('keydown', function (e) {
       if (e.key === 'Escape') closeFilterSidebar();
     });
   })();
@@ -2449,8 +2566,8 @@
     if (to && (who.contains(to) || hc.contains(to))) return;
     hideHoverCard();
   });
-  hc.addEventListener('mouseleave', hideHoverCard);
-  document.addEventListener('scroll', function (e) {
+  onEl(hc, 'mouseleave', hideHoverCard);
+  onDoc('scroll', function (e) {
     var t = e.target;
     if (t === document || t === document.documentElement || t === document.body) {
       hideHoverCard();
@@ -2468,11 +2585,11 @@
   var impForm = document.getElementById('roImpForm');
   var impClose = document.getElementById('roImpClose');
   if (impBox) {
-    if (impClose) impClose.addEventListener('click', function () { impBox.classList.remove('show'); });
-    impBox.addEventListener('click', function (e) { if (e.target === impBox) impBox.classList.remove('show'); });
+    onEl(impClose, 'click', function () { impBox.classList.remove('show'); });
+    onEl(impBox, 'click', function (e) { if (e.target === impBox) impBox.classList.remove('show'); });
   }
   if (impForm) {
-    impForm.addEventListener('submit', function (e) {
+    onEl(impForm, 'submit', function (e) {
       e.preventDefault();
       if (!RO.project_id) { toast('Select a project first', true); return; }
       var fd = new FormData(impForm);
@@ -2490,7 +2607,7 @@
       }).then(function (j) {
         toast(j.message || 'Imported');
         if (j.redirect) location.href = j.redirect;
-        else location.reload();
+        else softNavigate(window.location.href, false);
       }).catch(function (err) {
         toast(err.message || 'Import failed', true);
       });
@@ -2571,11 +2688,11 @@
     }
     if (actPop && !actPop.contains(e.target)) closeActPop();
   }, true);
-  document.addEventListener('keydown', function (e) {
+  onDoc('keydown', function (e) {
     if (e.key === 'Escape') closeActPop();
   });
 
-  setInterval(function () {
+  activityTimer = setInterval(function () {
     fetchActivities(true).then(function () {
       if (!panel) return;
       patchActivityCells(panel);
@@ -2584,4 +2701,46 @@
 
   syncFilterForm();
   render();
-})();
+
+  activeDestroy = function destroyRosterMount() {
+    if (activityTimer) {
+      clearInterval(activityTimer);
+      activityTimer = null;
+    }
+    docListeners.forEach(function (row) {
+      document.removeEventListener(row[0], row[1], row[2]);
+    });
+    docListeners = [];
+    winListeners.forEach(function (row) {
+      window.removeEventListener(row[0], row[1], row[2]);
+    });
+    winListeners = [];
+    elCleanups.forEach(function (fn) {
+      try { fn(); } catch (e) {}
+    });
+    elCleanups = [];
+    tip.style.display = 'none';
+    if (tip.parentNode) tip.parentNode.removeChild(tip);
+    closeActPop();
+    hideHoverCard();
+    pop.classList.remove('show');
+    if (panel) panel.innerHTML = '';
+  };
+  } // end mountRoster
+
+  mountRoster();
+
+  if (!popstateBound) {
+    popstateBound = true;
+    window.addEventListener('popstate', function () {
+      if (!document.getElementById('roSoftHost')) return;
+      softNavigate(window.location.href, false);
+    });
+  }
+
+  global.rosterDemo = {
+    header: HEADER,
+    mount: mountRoster,
+    softNavigate: softNavigate
+  };
+})(window);

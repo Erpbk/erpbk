@@ -14,14 +14,14 @@ use Illuminate\Http\Request;
  *    - Returns JSON fragments for table/filter refresh (e.g. banks.payments tableData)
  *
  * 2) Soft-nav (full HTML, client keeps a region)
- *    - Headers: X-Banks-Profile-Nav / X-Loans-Content-Nav (module-specific)
+ *    - Headers: X-Banks-Profile-Nav / X-Loans-Content-Nav / X-Attendance-Roster-Nav
  *    - Returns a normal full Blade page; JS swaps #cardBody / .lp-main / #bodyloader
  *    - Must NOT be treated as list-filter AJAX
  *
- * 3) Future partial HTML (not wired yet)
- *    - Same soft-nav headers (or SoftNavigation::wants*Fragment)
- *    - Controllers return only banks.partials.content.* / loans.partials.content.*
- *    - JS will detect [data-soft-nav-fragment] and inject without parsing layout
+ * 3) Partial HTML
+ *    - Soft-nav header + X-Soft-Nav-Fragment: 1
+ *    - Controllers return only *.partials.content.* (has [data-soft-nav-fragment])
+ *    - JS injects without parsing layout
  *
  * See docs/soft-navigation.md
  */
@@ -31,6 +31,8 @@ final class SoftNavigation
 
     public const HEADER_LOANS_CONTENT = 'X-Loans-Content-Nav';
 
+    public const HEADER_ATTENDANCE_ROSTER = 'X-Attendance-Roster-Nav';
+
     public static function wantsBanksProfileNav(Request $request): bool
     {
         return $request->headers->has(self::HEADER_BANKS_PROFILE);
@@ -39,6 +41,11 @@ final class SoftNavigation
     public static function wantsLoansContentNav(Request $request): bool
     {
         return $request->headers->has(self::HEADER_LOANS_CONTENT);
+    }
+
+    public static function wantsAttendanceRosterNav(Request $request): bool
+    {
+        return $request->headers->has(self::HEADER_ATTENDANCE_ROSTER);
     }
 
     /**
@@ -51,12 +58,12 @@ final class SoftNavigation
         }
 
         return ! self::wantsBanksProfileNav($request)
-            && ! self::wantsLoansContentNav($request);
+            && ! self::wantsLoansContentNav($request)
+            && ! self::wantsAttendanceRosterNav($request);
     }
 
     /**
-     * Hook for future partial responses. Today soft-nav still expects full pages;
-     * when enabling fragments, return view('….partials.content.*') when this is true.
+     * Partial HTML responses: soft-nav header + X-Soft-Nav-Fragment: 1.
      */
     public static function wantsBanksProfileFragment(Request $request): bool
     {
@@ -67,6 +74,12 @@ final class SoftNavigation
     public static function wantsLoansContentFragment(Request $request): bool
     {
         return self::wantsLoansContentNav($request)
+            && $request->headers->get('X-Soft-Nav-Fragment') === '1';
+    }
+
+    public static function wantsAttendanceRosterFragment(Request $request): bool
+    {
+        return self::wantsAttendanceRosterNav($request)
             && $request->headers->get('X-Soft-Nav-Fragment') === '1';
     }
 }

@@ -15,6 +15,7 @@ use App\Support\CompanyContext;
 use App\Support\ExcelDate;
 use App\Support\ExcelSlashDateFormat;
 use App\Support\CompanyGlobalPreferences;
+use App\Support\SoftNavigation;
 use App\Traits\GlobalPagination;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -321,7 +322,7 @@ class RiderRosterController extends Controller
             'can_email' => (bool) auth()->user()?->can('email_create'),
         ];
 
-        return view('attendance.roster', [
+        $viewData = [
             'userType' => 'rider',
             'projectId' => $projectId,
             'projectName' => $projectName,
@@ -338,7 +339,13 @@ class RiderRosterController extends Controller
                 'date' => $date->format('Y-m-d'),
             ])),
             'canEditManual' => (bool) auth()->user()?->can('riders_live_activities_create'),
-        ]);
+        ];
+
+        if (SoftNavigation::wantsAttendanceRosterFragment($request)) {
+            return view('attendance.partials.content.roster_grid', $viewData);
+        }
+
+        return view('attendance.roster', $viewData);
     }
 
     /**

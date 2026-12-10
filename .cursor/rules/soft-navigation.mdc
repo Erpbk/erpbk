@@ -3,11 +3,14 @@ description: Soft-nav vs list-filter AJAX vs future partials — keep modules co
 globs:
   - "**/banks/**/*.blade.php"
   - "**/loans/**/*.blade.php"
+  - "**/attendance/**/*.blade.php"
   - "**/banks-profile-nav.js"
   - "**/loans-content-nav.js"
+  - "**/roster-demo.js"
   - "**/SoftNavigation.php"
   - "**/BanksController.php"
   - "**/LoansController.php"
+  - "**/RiderRosterController.php"
 alwaysApply: false
 ---
 

@@ -978,15 +978,7 @@
       <div class="alert alert-danger mb-2">{{ session('error') }}</div>
     @endif
 
-    <div class="ro-panel att-demo" id="roPanel" aria-live="polite"></div>
-    @if(isset($ridersPaginator))
-      <div class="ro-pager-wrap module-list" id="roPagerWrap">
-        @include('components.riders-demo-pagination', [
-          'paginator' => $ridersPaginator,
-          'entityLabel' => 'riders',
-        ])
-      </div>
-    @endif
+    @include('attendance.partials.content.roster_grid')
     @if(request()->boolean('import'))
     <script>
       document.addEventListener('DOMContentLoaded', function() {
@@ -1039,10 +1031,6 @@
     </form>
   </div>
 </div>
-
-<script type="application/json" id="rosterBoot">
-  @json($boot)
-</script>
 
 {{-- Filter sidebar outside list wrapper so fixed positioning / z-index work --}}
 <div id="roFilterOv" class="filter-overlay"></div>

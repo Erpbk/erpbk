@@ -2967,6 +2967,12 @@ class RidersController extends AppBaseController
         'message' => 'Rider employment status is managed by fixed profile cards and bike assignment, not Top Bar options.',
       ], 422);
     }
+    if ($column === 'rider_id') {
+      return response()->json([
+        'success' => false,
+        'message' => 'Rider ID cannot be changed via Top Bar options. Edit it on the rider profile.',
+      ], 422);
+    }
 
     $newValue = $isClear ? null : (string) ($option->name ?? '');
     if (! $isClear && $newValue === '') {

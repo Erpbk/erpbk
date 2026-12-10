@@ -12,6 +12,7 @@ use App\Traits\BranchScope;
 use App\Traits\HasInvoiceNoteLabels;
 
 use App\Traits\TracksUserAttribution;
+use App\Services\RiderHistoryLogger;
 
 class Riders extends BaseModel
 {
@@ -111,6 +112,25 @@ class Riders extends BaseModel
    * @var array
    */
   protected $dates = ['deleted_at'];
+
+  protected static function booted(): void
+  {
+    static::updated(function (self $rider) {
+      if (! $rider->wasChanged('rider_id')) {
+        return;
+      }
+
+      RiderHistoryLogger::profileFieldChange(
+        $rider,
+        'rider_id',
+        $rider->getOriginal('rider_id'),
+        $rider->rider_id,
+        'Rider ID',
+        now()->toDateString(),
+        'rider_model'
+      );
+    });
+  }
 
   public static array $rules = [
     'company_id' => 'nullable|integer|exists:companies,id',

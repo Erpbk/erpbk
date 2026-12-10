@@ -128,7 +128,8 @@ class RiderSettingsController extends Controller
 
         $excluded = array_flip(RiderCustomField::excludedFromFieldSettings());
         // Employment status is fixed (status / display_status / rider_status_option); not Top Bar configurable.
-        foreach (['rider_status', 'status', 'display_status', 'rider_status_option'] as $locked) {
+        // rider_id is the business identity — must not be rewritten via Top Bar options.
+        foreach (['rider_status', 'status', 'display_status', 'rider_status_option', 'rider_id'] as $locked) {
             $excluded[$locked] = true;
         }
         foreach ($riderColumns as $fieldKey) {
@@ -1149,6 +1150,7 @@ class RiderSettingsController extends Controller
         $option->name = $newName;
         $option->save();
         if ($column !== ''
+            && $column !== 'rider_id'
             && Schema::hasColumn('riders', $column)
             && $oldName !== ''
             && $newName !== ''
@@ -1172,7 +1174,10 @@ class RiderSettingsController extends Controller
 
         $oldName = trim((string) $option->name);
         $option->delete();
-        if ($column !== '' && Schema::hasColumn('riders', $column) && $oldName !== '') {
+        if ($column !== ''
+            && $column !== 'rider_id'
+            && Schema::hasColumn('riders', $column)
+            && $oldName !== '') {
             Riders::where($column, $oldName)->update([$column => null]);
         }
         return response()->json(['success' => true, 'message' => 'Rider Top option deleted.']);

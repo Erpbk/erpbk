@@ -5,6 +5,7 @@ namespace App\Imports;
 use App\Models\Riders;
 use App\Models\RiderActivities;
 use App\Services\Attendance\RiderAttendanceActivitySync;
+use App\Services\Rider\RiderHistoricalIdResolver;
 use App\Services\RiderActivities\RiderActivityImportMappingService;
 use App\Support\ExcelDate;
 use Illuminate\Support\Collection;
@@ -29,11 +30,13 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
   private array $requiredFields;
   /** @var array<string, string> */
   private array $fieldLabels;
+  private RiderHistoricalIdResolver $riderIdResolver;
 
   public function __construct(
     private readonly int $customerId = RiderActivityImportMappingService::DEFAULT_CUSTOMER_ID,
     ?RiderActivityImportMappingService $mappingService = null,
-    private readonly string $importType = RiderActivityImportMappingService::TYPE_RIDER
+    private readonly string $importType = RiderActivityImportMappingService::TYPE_RIDER,
+    ?RiderHistoricalIdResolver $riderIdResolver = null
   ) {
     $mappingService ??= app(RiderActivityImportMappingService::class);
     $resolved = $mappingService->resolve($this->customerId, $this->importType);
@@ -41,6 +44,7 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
     $this->columnMappings = $resolved['column_mappings'];
     $this->requiredFields = $resolved['required_fields'] ?? RiderActivityImportMappingService::requiredFields();
     $this->fieldLabels = RiderActivityImportMappingService::fieldLabels();
+    $this->riderIdResolver = $riderIdResolver ?? new RiderHistoricalIdResolver();
   }
 
   public function collection(Collection $rows)
@@ -286,16 +290,6 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
       ];
     }
 
-    $rider = Riders::where('rider_id', trim((string) $riderIdValue))->first();
-    if (!$rider) {
-      return [
-        'row'        => $rowNumber,
-        'error_type' => 'Rider Not Found',
-        'message'    => "The rider_id '{$riderIdValue}' does not exist or does not match any rider.",
-        'rider_id'   => $riderIdValue,
-      ];
-    }
-
     $dateValue = $this->columnValue($row, 'date');
     $parsedDate = $this->parseDateValue($dateValue);
     if ($parsedDate === null) {
@@ -303,6 +297,16 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
         'row'        => $rowNumber,
         'error_type' => 'Invalid Date',
         'message'    => 'Invalid or empty date',
+        'rider_id'   => $riderIdValue,
+      ];
+    }
+
+    $rider = $this->resolveRider(trim((string) $riderIdValue), $parsedDate);
+    if (!$rider) {
+      return [
+        'row'        => $rowNumber,
+        'error_type' => 'Rider Not Found',
+        'message'    => "The rider_id '{$riderIdValue}' does not exist or has no historical match for {$parsedDate}.",
         'rider_id'   => $riderIdValue,
       ];
     }
@@ -334,16 +338,16 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
   private function processRow($row)
   {
     $riderIdValue = trim((string) $this->columnValue($row, 'rider_id'));
-    $rider = Riders::where('rider_id', $riderIdValue)->first();
-
-    if (!$rider) {
-      throw new \Exception('Rider not found for ID: ' . $riderIdValue);
-    }
-
     $date = $this->parseDateValue($this->columnValue($row, 'date'));
 
     if ($date === null) {
       throw new \Exception('Invalid date format: ' . $this->columnValue($row, 'date'));
+    }
+
+    $rider = $this->resolveRider($riderIdValue, $date);
+
+    if (!$rider) {
+      throw new \Exception('Rider not found for ID: ' . $riderIdValue);
     }
 
     // Only write fields configured for this project — never overwrite with defaults for unmapped columns.
@@ -440,6 +444,11 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
     }
 
     return $result;
+  }
+
+  private function resolveRider(string $businessId, string $activityDate): ?Riders
+  {
+    return $this->riderIdResolver->resolve($businessId, $activityDate);
   }
 
   private function isMapped(string $field): bool

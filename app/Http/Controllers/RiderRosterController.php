@@ -655,8 +655,10 @@ class RiderRosterController extends Controller
         return response()->json(['success' => true] + $result);
     }
 
-    public function updateShifts(Request $request, int $rider, string $date)
+    public function updateShifts(Request $request, $rider, string $date)
     {
+        $rider = (int) $rider;
+
         $data = $request->validate([
             'project_id' => 'required|integer',
             'shifts' => 'present|array|max:8',

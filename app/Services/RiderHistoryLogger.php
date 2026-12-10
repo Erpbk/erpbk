@@ -345,8 +345,13 @@ class RiderHistoryLogger
         $previousValue,
         $newValue,
         ?string $categoryName = null,
-        ?string $effectiveDate = null
+        ?string $effectiveDate = null,
+        ?string $source = 'view_card'
     ): void {
+        if ((string) ($previousValue ?? '') === (string) ($newValue ?? '')) {
+            return;
+        }
+
         $fieldLabel = $categoryName ?: $column;
         $prevText = $previousValue !== null && $previousValue !== '' ? (string) $previousValue : '—';
         $newText = $newValue !== null && $newValue !== '' ? (string) $newValue : '—';
@@ -357,7 +362,7 @@ class RiderHistoryLogger
         $snapshot['meta']['category'] = $categoryName;
         $snapshot['meta']['previous_value'] = $previousValue;
         $snapshot['meta']['new_value'] = $newValue;
-        $snapshot['meta']['source'] = 'view_card';
+        $snapshot['meta']['source'] = $source ?: 'view_card';
 
         self::record(
             (int) $rider->id,

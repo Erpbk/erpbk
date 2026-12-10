@@ -8,6 +8,7 @@ use App\Models\RiderActivities;
 use App\Models\Riders;
 use App\Services\Attendance\AttendanceImportMappingService;
 use App\Services\Attendance\RiderAttendanceActivitySync;
+use App\Services\Rider\RiderHistoricalIdResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
@@ -646,6 +647,7 @@ class AttendanceController extends Controller
             $slashOrder = str_starts_with($phpDateFormat, 'm')
                 ? \App\Support\ExcelSlashDateFormat::ORDER_MDY
                 : \App\Support\ExcelSlashDateFormat::ORDER_DMY;
+            $riderIdResolver = $refType === 'rider' ? new RiderHistoricalIdResolver() : null;
 
             foreach ($mappedRows as $row) {
                 $name = $row['name'];
@@ -673,13 +675,18 @@ class AttendanceController extends Controller
                 }
                 $dateVal = $parsedDate->format('Y-m-d');
 
-                $person = $refType === 'employee'
-                    ? Employee::query()->where(function ($q) use ($name) {
+                if ($refType === 'employee') {
+                    $person = Employee::query()->where(function ($q) use ($name) {
                         $q->where('name', $name)->orWhere('employee_id', $name);
-                    })->first()
-                    : Riders::query()->where(function ($q) use ($name) {
+                    })->first();
+                } else {
+                    $person = Riders::query()->where(function ($q) use ($name) {
                         $q->where('name', $name)->orWhere('rider_id', $name);
                     })->first();
+                    if (! $person && $riderIdResolver) {
+                        $person = $riderIdResolver->resolve($name, $dateVal);
+                    }
+                }
 
                 if (! $person) {
                     $skipped++;

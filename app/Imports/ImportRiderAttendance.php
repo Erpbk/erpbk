@@ -4,6 +4,7 @@ namespace App\Imports;
 
 use App\Models\Riders;
 use App\Services\Attendance\RiderAttendanceActivitySync;
+use App\Services\Rider\RiderHistoricalIdResolver;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -12,6 +13,13 @@ use DB;
 
 class ImportRiderAttendance implements ToCollection
 {
+  private RiderHistoricalIdResolver $riderIdResolver;
+
+  public function __construct(?RiderHistoricalIdResolver $riderIdResolver = null)
+  {
+    $this->riderIdResolver = $riderIdResolver ?? new RiderHistoricalIdResolver();
+  }
+
   function extractValue($formula)
   {
     if (preg_match('/=IFERROR\([^,]+,\s*(.+?)\)$/', $formula, $matches)) {
@@ -36,7 +44,7 @@ class ImportRiderAttendance implements ToCollection
         if ($i > 2) {
           $rider_id = $this->extractValue($row[0]);
           if ($rider_id) {
-            $rider = Riders::where('rider_id', $rider_id)->first();
+            $rider = $this->riderIdResolver->resolve(trim((string) $rider_id), $attendance_date);
             if (!$rider) {
               throw ValidationException::withMessages(['file' => 'Row(' . $i . ') - Rider ID ' . $this->extractValue($row[1]) . ' do not match.']);
             }

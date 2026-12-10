@@ -670,6 +670,9 @@ class RiderRosterController extends Controller
         $data = $request->validate([
             'project_id' => 'required|integer',
             'rider_id' => 'nullable|integer',
+            // Body date is preferred — route {date} has been mis-bound as rider id before,
+            // and Eloquent's date cast treats numeric values as Unix timestamps (→ 1970-01-01).
+            'date' => 'nullable|date_format:Y-m-d',
             'shifts' => 'present|array|max:8',
             'shifts.*.start_time' => 'required|string|max:16',
             'shifts.*.end_time' => 'required|string|max:16',
@@ -685,6 +688,12 @@ class RiderRosterController extends Controller
         }
         $resolvedRiderId = (int) $rider->id;
 
+        try {
+            $rosterDate = $this->normalizeRosterDate($data['date'] ?? $date);
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+
         $this->assertRiderInProject((int) $data['project_id'], $resolvedRiderId);
 
         $importSettings = (new \App\Services\Attendance\RosterImportMappingService)->resolve((int) $data['project_id']);
@@ -696,7 +705,7 @@ class RiderRosterController extends Controller
             $payload = $this->roster->replaceShifts(
                 (int) $data['project_id'],
                 $resolvedRiderId,
-                $date,
+                $rosterDate,
                 $data['shifts'],
                 $minHours,
                 $maxShifts,
@@ -704,13 +713,21 @@ class RiderRosterController extends Controller
             );
         } catch (InvalidArgumentException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        } catch (\Illuminate\Database\QueryException $e) {
+            report($e);
+            $friendly = 'Could not save shifts. Please refresh and try again.';
+            if (str_contains($e->getMessage(), 'Duplicate') || (string) $e->getCode() === '23000') {
+                $friendly = 'A shift already exists for this rider on that date. Refresh the roster and try again.';
+            }
+
+            return response()->json(['success' => false, 'message' => $friendly], 422);
         }
 
         $cells = $this->roster->cellsMap(
             (int) $data['project_id'],
             [$resolvedRiderId],
-            Carbon::parse($date)->startOfMonth()->subMonths(6),
-            Carbon::parse($date)->endOfMonth()->addMonths(4)
+            Carbon::parse($rosterDate)->startOfMonth()->subMonths(6),
+            Carbon::parse($rosterDate)->endOfMonth()->addMonths(4)
         );
 
         return response()->json([
@@ -974,6 +991,38 @@ class RiderRosterController extends Controller
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="roster-import-template.csv"',
         ]);
+    }
+
+    /**
+     * Force a calendar Y-m-d. Rejects numeric timestamps (Eloquent date cast would
+     * turn rider id 2278 into 1970-01-01) and placeholder / empty values.
+     */
+    private function normalizeRosterDate(mixed $raw): string
+    {
+        $raw = trim((string) $raw);
+        if ($raw === '' || $raw === '__DATE__' || strcasecmp($raw, 'undefined') === 0) {
+            throw new InvalidArgumentException('Missing roster date. Refresh the page and try again.');
+        }
+
+        // Pure integers are Unix timestamps to Carbon/Eloquent — never valid roster days.
+        if (preg_match('/^\d+$/', $raw)) {
+            throw new InvalidArgumentException('Invalid roster date. Refresh the page and try again.');
+        }
+
+        if (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $raw, $m)) {
+            throw new InvalidArgumentException('Invalid roster date format. Use YYYY-MM-DD.');
+        }
+
+        $year = (int) $m[1];
+        if ($year < 2000 || $year > 2100) {
+            throw new InvalidArgumentException('Invalid roster date. Refresh the page and try again.');
+        }
+
+        try {
+            return Carbon::createFromFormat('Y-m-d', $raw)->format('Y-m-d');
+        } catch (\Throwable $e) {
+            throw new InvalidArgumentException('Invalid roster date. Refresh the page and try again.');
+        }
     }
 
     /**

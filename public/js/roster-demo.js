@@ -116,19 +116,22 @@
     return !!(s && s.count > 0);
   }
   function clock12(t, endDay) {
-    if (endDay || String(t).indexOf('23:59') === 0) return '12 AM';
-    var m = String(t || '').match(/^(\d{1,2}):(\d{2})/);
+    var raw = String(t || '');
+    if (raw.indexOf('23:59') === 0 || raw === '24:00' || raw === '24:00:00') return '12 AM';
+    var m = raw.match(/^(\d{1,2}):(\d{2})/);
     if (!m) return t || '';
     var h = parseInt(m[1], 10), mi = parseInt(m[2], 10);
     var suf = h >= 12 ? 'PM' : 'AM';
     var h12 = h % 12; if (h12 === 0) h12 = 12;
-    return mi === 0 ? (h12 + ' ' + suf) : (h12 + ':' + String(mi).padStart(2, '0') + ' ' + suf);
+    var label = mi === 0 ? (h12 + ' ' + suf) : (h12 + ':' + String(mi).padStart(2, '0') + ' ' + suf);
+    return endDay ? (label + ' +1') : label;
   }
   function clockShort(t, endDay) {
-    if (endDay || String(t).indexOf('23:59') === 0) return '24';
-    var m = String(t || '').match(/^(\d{1,2}):(\d{2})/);
+    var raw = String(t || '');
+    if (raw.indexOf('23:59') === 0 || raw === '24:00' || raw === '24:00:00') return '24';
+    var m = raw.match(/^(\d{1,2}):(\d{2})/);
     if (!m) return '';
-    return String(parseInt(m[1], 10)).padStart(2, '0');
+    return String(parseInt(m[1], 10)).padStart(2, '0') + (endDay ? '+1' : '');
   }
   function multiCellHtml(s, ordersHtml) {
     if (!s || !s.count) return '';
@@ -173,6 +176,9 @@
         ordersPill = '<span class="lmu-pill ro-merge-ord">📦 ' + esc(String(meta.orders != null ? meta.orders : 0)) + '</span>';
         line2 = '<i class="lmu-dot"></i><b class="ro-merge-st">' + esc(statusTxt) + '</b>' +
           '<span class="lmu-pill">⏱ ' + esc(String(meta.hours != null ? meta.hours : 0)) + 'h</span>';
+        if (meta.login) {
+          line2 += '<span class="lmu-pill" title="Exact login time">🕒 ' + esc(String(meta.login)) + '</span>';
+        }
       } else {
         line2 = '<i class="lmu-dot"></i><b class="ro-merge-st">' + esc(statusTxt) + '</b>';
       }
@@ -233,10 +239,23 @@
     clearTimeout(tst._t);
     tst._t = setTimeout(function () { tst.classList.remove('show'); }, 2200);
   }
+  function friendlyError(msg, fallback) {
+    var raw = String(msg || '');
+    if (!raw) return fallback || 'Something went wrong. Please try again.';
+    // Never show raw SQL / stack traces in the dialog.
+    if (/SQLSTATE|Integrity constraint|Duplicate entry|Stack trace|vendor\\/i.test(raw)) {
+      if (/Duplicate entry/i.test(raw)) {
+        return 'A shift already exists for this rider on that date. Refresh the roster and try again.';
+      }
+      return fallback || 'Could not save shifts. Please refresh and try again.';
+    }
+    if (raw.length > 240) return fallback || 'Could not save. Please try again.';
+    return raw;
+  }
   function showDlg(msg, title) {
     var hd = dlg.querySelector('.hd');
     if (hd) hd.textContent = title || 'Can\'t save';
-    dlg.querySelector('.bd').textContent = msg;
+    dlg.querySelector('.bd').textContent = friendlyError(msg, 'Could not save. Please try again.');
     dlg.classList.add('show');
   }
   function exportCellText(r, i) {
@@ -617,6 +636,7 @@
       showPills: !!resolved.show_line2,
       hours: resolved.online_hours != null ? resolved.online_hours : 0,
       orders: resolved.orders != null ? resolved.orders : 0,
+      login: resolved.login_display || '',
       attrs: 'data-lmu-card="1"'
     });
     if (!card) {
@@ -1324,6 +1344,20 @@
     var m = String(t || '').match(/^(\d{1,2}):(\d{2})/);
     return m ? (parseInt(m[1], 10) * 60 + parseInt(m[2], 10)) : 0;
   }
+  /** Resolve start/end selects into absolute minutes (end may cross midnight → +24h). */
+  function shiftBounds(startVal, endVal) {
+    var start = minutesOfTime(startVal);
+    var endRaw = minutesOfTime(endVal);
+    var isEod = endVal === '24:00' || endVal === '24:00:00';
+    var nextDay = isEod || endRaw <= start;
+    var endAbs = isEod ? (24 * 60) : (nextDay ? endRaw + 24 * 60 : endRaw);
+    return {
+      start: start,
+      end: endAbs,
+      nextDay: nextDay,
+      hours: Math.max(0, endAbs - start) / 60
+    };
+  }
   function buildMultiRows(shifts) {
     var max = RO.max_shifts_per_day || 4;
     var rows = (shifts && shifts.length) ? shifts.slice() : [{ start_time: '09:00:00', end_time: '13:00:00', zone: '' }];
@@ -1352,17 +1386,26 @@
     var rows = [...pop.querySelectorAll('.az-ms-row')];
     var total = 0;
     var ok = true;
-    var prevEnd = null;
-    rows.forEach(function (row, i) {
-      var start = minutesOfTime(row.querySelector('.az-ms-start').value);
-      var end = minutesOfTime(row.querySelector('.az-ms-end').value);
-      if (end <= start) ok = false;
-      if (prevEnd !== null && start < prevEnd) ok = false;
-      total += Math.max(0, end - start) / 60;
-      prevEnd = end;
+    var overnight = false;
+    var prevEndSameDay = null;
+    rows.forEach(function (row) {
+      var startVal = row.querySelector('.az-ms-start').value;
+      var endVal = row.querySelector('.az-ms-end').value;
+      var b = shiftBounds(startVal, endVal);
+      if (b.hours <= 0) ok = false;
+      // Overlap only on the roster calendar day (overnight tail is next morning).
+      if (prevEndSameDay !== null && b.start < prevEndSameDay) ok = false;
+      total += b.hours;
+      if (b.nextDay) overnight = true;
+      prevEndSameDay = Math.min(b.end, 24 * 60);
     });
     var sum = pop.querySelector('.az-ms-sum');
-    if (sum) sum.textContent = rows.length + ' shift' + (rows.length === 1 ? '' : 's') + ' · ' + Math.round(total * 100) / 100 + 'h' + (ok ? '' : ' · invalid');
+    if (sum) {
+      sum.textContent = rows.length + ' shift' + (rows.length === 1 ? '' : 's') +
+        ' · ' + Math.round(total * 100) / 100 + 'h' +
+        (overnight ? ' · ends next day' : '') +
+        (ok ? '' : ' · invalid');
+    }
     var save = pop.querySelector('.az-ms-save');
     if (save) save.disabled = !ok || rows.length < 1;
   }
@@ -1433,13 +1476,43 @@
       buildMultiRows(multi && multi.shifts ? multi.shifts : []) +
       '</div>';
 
+    var isToday = i === ti;
+    var livePayload = isToday && actCache.live ? (actCache.live[String(r.id)] || null) : null;
+    var liveRes = (livePayload && livePayload.resolved) || {};
+    var liveStatus = liveRes.live_status || null;
+    var liveOnlineHmm = (function () {
+      var mins = liveRes.online_minutes;
+      if (mins == null) return '';
+      mins = Math.max(0, Math.round(Number(mins) || 0));
+      return Math.floor(mins / 60) + ':' + String(mins % 60).padStart(2, '0');
+    })();
+    var liveOrders = liveRes.orders != null ? liveRes.orders : (ordersOf(r, i) || '');
+    var liveBlock = '';
+    if (isToday && RO.can_edit_live_manual) {
+      liveBlock =
+        '<div class="az-sec az-live-sec" id="azLiveBlock">' +
+        '<div class="az-sec-ttl">Live today · Online · Orders</div>' +
+        '<div class="az-live-btns" role="group" aria-label="Live now">' +
+        '<button type="button" class="az-live-btn' + (liveStatus === 'online' ? ' on g' : '') + '" data-live="online">Online</button>' +
+        '<button type="button" class="az-live-btn' + (liveStatus === 'offline' ? ' on r' : '') + '" data-live="offline">Offline</button>' +
+        '<button type="button" class="az-live-btn' + (!liveStatus ? ' on gy' : '') + '" data-live="">Not set</button>' +
+        '</div>' +
+        '<div class="az-live-grid">' +
+        '<label>Online time (h:mm)<input type="text" id="azLiveOnline" value="' + esc(liveOnlineHmm) + '" placeholder="3:12 or 3.2"></label>' +
+        '<label>Orders<input type="number" id="azLiveOrders" min="0" value="' + esc(String(liveOrders === '' ? '' : liveOrders)) + '" placeholder="0"></label>' +
+        '<label>Exact login time<input type="text" id="azLiveExact" readonly value="' + esc(liveRes.login_display || '—') + '" title="From online time when Online"></label>' +
+        '</div>' +
+        '<div class="az-live-calc" id="azLiveCalc"></div>' +
+        '</div>';
+    }
+
     pop.innerHTML = '<div class="hd nb-wave-banner nb-wave-modal az-pop-wave" id="azPopWave">' + head + '</div>' +
       '<div class="az-body">' +
       '<div class="az-mode" role="tablist" aria-label="Shift mode">' +
       '<button type="button" class="az-mode-btn' + (mode === 'single' ? ' on' : '') + '" data-mode="single"><i class="ti ti-clock"></i> Single</button>' +
       '<button type="button" class="az-mode-btn' + (mode === 'multi' ? ' on' : '') + '" data-mode="multi"><i class="ti ti-layers-linked"></i> Multiple</button>' +
       '</div>' +
-      singleBlock + multiBlock +
+      singleBlock + multiBlock + liveBlock +
       '<div class="az-sec az-status-sec">' +
       '<div class="az-sec-ttl">Status</div>' +
       '<div class="lst">' +
@@ -1451,12 +1524,13 @@
       '</div></div>' +
       '<div class="ft"><button type="button" class="un"' + ((v || (multi && multi.count)) ? '' : ' disabled') + '><i class="ti ti-trash"></i> Unassign work block</button></div>' +
       '</div>';
-    popState = { r: r, i: i, ampm: parts.ampm || 'AM', mode: mode };
+    popState = { r: r, i: i, ampm: parts.ampm || 'AM', mode: mode, live_status: liveStatus };
     pop.classList.add('show');
     if (window.NbWaveBanner && typeof window.NbWaveBanner.refresh === 'function') {
       window.NbWaveBanner.refresh(document.getElementById('azPopWave'));
     }
     setPopMode(mode);
+    bindAzLiveControls();
     var bb = el.getBoundingClientRect();
     var left = Math.min(bb.left, innerWidth - 360);
     var top = bb.bottom + 8;
@@ -1468,6 +1542,107 @@
       setTimeout(function () { hourInput.focus(); hourInput.select && hourInput.select(); }, 0);
     }
     refreshMultiSummary();
+  }
+
+  function parseAzOnline(v) {
+    v = String(v || '').trim();
+    if (!v) return null;
+    var m = /^(\d+):(\d{1,2})$/.exec(v);
+    if (m) return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+    if (!isNaN(parseFloat(v))) return Math.round(parseFloat(v) * 60);
+    return null;
+  }
+  function refreshAzLiveExact() {
+    if (!pop || !popState) return;
+    var onlineEl = pop.querySelector('#azLiveOnline');
+    var exactEl = pop.querySelector('#azLiveExact');
+    var calcEl = pop.querySelector('#azLiveCalc');
+    if (!exactEl) return;
+    var live = popState.live_status || null;
+    var mins = parseAzOnline(onlineEl && onlineEl.value);
+    var exactLbl = '—';
+    if (live === 'online' && mins != null) {
+      var login = new Date(Date.now() - mins * 60000);
+      exactLbl = login.toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZone: RO.ops_timezone || undefined
+      });
+      if (calcEl) {
+        calcEl.innerHTML = '🕒 Now − ' + Math.floor(mins / 60) + ':' + String(mins % 60).padStart(2, '0') +
+          ' h online = logged in at <b>' + esc(exactLbl) + '</b>';
+      }
+    } else if (calcEl) {
+      calcEl.textContent = live === 'online'
+        ? 'Enter online time to calculate exact login time.'
+        : 'Set Live to Online + online time to get exact login time.';
+    }
+    exactEl.value = exactLbl;
+  }
+  function bindAzLiveControls() {
+    if (!pop || !pop.querySelector('#azLiveBlock')) return;
+    pop.querySelectorAll('.az-live-btn').forEach(function (b) {
+      b.onclick = function () {
+        popState.live_status = b.getAttribute('data-live') || null;
+        pop.querySelectorAll('.az-live-btn').forEach(function (x) {
+          x.classList.remove('on', 'g', 'r', 'gy');
+        });
+        b.classList.add('on', b.getAttribute('data-live') === 'online' ? 'g'
+          : (b.getAttribute('data-live') === 'offline' ? 'r' : 'gy'));
+        refreshAzLiveExact();
+      };
+    });
+    var onlineEl = pop.querySelector('#azLiveOnline');
+    if (onlineEl) onlineEl.oninput = refreshAzLiveExact;
+    refreshAzLiveExact();
+  }
+  function snapshotAzLiveDetails() {
+    if (!pop || !popState || popState.i !== ti || !RO.can_edit_live_manual) return null;
+    var onlineEl = pop.querySelector('#azLiveOnline');
+    var ordersEl = pop.querySelector('#azLiveOrders');
+    if (!onlineEl && !ordersEl) return null;
+    return {
+      riderId: popState.r && popState.r.id,
+      live_status: popState.live_status || null,
+      online_time: onlineEl ? onlineEl.value : null,
+      online_minutes: parseAzOnline(onlineEl && onlineEl.value),
+      orders_manual: ordersEl && ordersEl.value !== '' ? parseInt(ordersEl.value, 10) : null
+    };
+  }
+  function saveAzLiveDetails(r, snap) {
+    snap = snap || snapshotAzLiveDetails();
+    if (!snap || !RO.can_edit_live_manual) return Promise.resolve();
+    var boot = window.LMU_BOOT || {};
+    if (!boot.saveUrl) return Promise.resolve();
+    var riderId = (r && r.id) || snap.riderId;
+    if (!riderId) return Promise.resolve();
+    var url = String(boot.saveUrl).replace('__RIDER__', encodeURIComponent(String(riderId)));
+    var body = {
+      date: ymd(today),
+      live_status: snap.live_status || null,
+      online_time: snap.online_time,
+      online_minutes: snap.online_minutes,
+      orders_manual: snap.orders_manual
+    };
+    return fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'X-CSRF-TOKEN': RO.csrf,
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      return res.json().then(function (j) {
+        if (!res.ok) throw new Error(j.message || 'Live save failed');
+        if (j && j.resolved) {
+          actCache.live = actCache.live || {};
+          actCache.live[String(riderId)] = j;
+        }
+        return j;
+      });
+    });
   }
   function setPopMode(mode) {
     if (!popState) return;
@@ -1489,6 +1664,7 @@
     if (existing && existing.count > 0) {
       if (!confirm('Remove ' + existing.count + ' shifts for this day?')) return;
     }
+    var liveSnap = (i === ti) ? snapshotAzLiveDetails() : null;
     pop.classList.remove('show');
     popState = null;
     busy = true;
@@ -1517,6 +1693,9 @@
         r.break_time = j.settings.break_time;
       }
       RO.has_roster_data = true;
+      var liveSave = liveSnap ? saveAzLiveDetails(r, liveSnap) : Promise.resolve();
+      return liveSave.then(function () { return j; });
+    }).then(function (j) {
       render();
       toast(j.toast || 'Saved');
     }).catch(function (err) {
@@ -1539,24 +1718,38 @@
       return;
     }
     var date = ymd(dateOf(i));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date.indexOf('1970-') === 0) {
+      showDlg('Invalid day selected. Refresh the page and try again.', 'Can\'t save shifts');
+      return;
+    }
     var payload = [];
     pop.querySelectorAll('.az-ms-row').forEach(function (row) {
       var start = row.querySelector('.az-ms-start').value;
       var end = row.querySelector('.az-ms-end').value;
+      var b = shiftBounds(start, end);
       payload.push({
         start_time: start.length === 5 ? start + ':00' : start,
         end_time: end === '24:00' ? '24:00' : (end.length === 5 ? end + ':00' : end),
-        end_next_day: end === '24:00',
+        end_next_day: !!b.nextDay,
         zone: (row.querySelector('.az-ms-zone').value || '').trim() || null
       });
     });
     var url = String(RO.urls.shifts)
-      .replace('__RIDER__', encodeURIComponent(dbId))
-      .replace('__DATE__', encodeURIComponent(date));
-    if (url.indexOf('__RIDER__') !== -1 || url.indexOf('undefined') !== -1) {
+      .split('__RIDER__').join(encodeURIComponent(dbId))
+      .split('__DATE__').join(encodeURIComponent(date));
+    if (url.indexOf('__RIDER__') !== -1 || url.indexOf('__DATE__') !== -1 || url.indexOf('undefined') !== -1) {
       showDlg('Could not build save URL. Refresh the page and try again.', 'Can\'t save');
       return;
     }
+    // Guard against swapped path segments (…/date/riderId/shifts).
+    var pathBits = url.split('/');
+    var dateIdx = pathBits.indexOf(date);
+    var riderIdx = pathBits.indexOf(dbId);
+    if (dateIdx !== -1 && riderIdx !== -1 && dateIdx < riderIdx) {
+      showDlg('Save URL looks wrong. Hard-refresh the page (Ctrl+F5) and try again.', 'Can\'t save shifts');
+      return;
+    }
+    var liveSnap = snapshotAzLiveDetails();
     busy = true;
     fetch(url, {
       method: 'PUT',
@@ -1566,13 +1759,23 @@
         'X-CSRF-TOKEN': RO.csrf,
         'X-Requested-With': 'XMLHttpRequest'
       },
-      body: JSON.stringify({ project_id: shiftPid, rider_id: +dbId, shifts: payload })
-    }).then(function (res) { return res.json().then(function (j) { if (!res.ok) throw new Error(j.message || 'Save failed'); return j; }); })
+      body: JSON.stringify({ project_id: shiftPid, rider_id: +dbId, date: date, shifts: payload })
+    }).then(function (res) {
+      return res.json().then(function (j) {
+        if (!res.ok) throw new Error((j && j.message) || 'Save failed');
+        return j;
+      }).catch(function (parseErr) {
+        if (!res.ok) throw new Error('Could not save shifts. Please refresh and try again.');
+        throw parseErr;
+      });
+    })
       .then(function (j) {
         applyCells(r, j.cells);
         if (!r.shifts) r.shifts = {};
         r.shifts[date] = j.shifts;
         RO.has_roster_data = true;
+        return saveAzLiveDetails(r, liveSnap).then(function () { return j; });
+      }).then(function (j) {
         pop.classList.remove('show');
         popState = null;
         render();
@@ -1858,9 +2061,17 @@
       var list = wrap.querySelector('.az-ms-list') || wrap;
       var existing = [...list.querySelectorAll('.az-ms-row')];
       if (existing.length >= max) return;
-      var lastEnd = existing.length
-        ? minutesOfTime(existing[existing.length - 1].querySelector('.az-ms-end').value)
-        : 9 * 60;
+      var lastEnd = 9 * 60;
+      if (existing.length) {
+        var lastRow = existing[existing.length - 1];
+        lastEnd = Math.min(
+          24 * 60,
+          shiftBounds(
+            lastRow.querySelector('.az-ms-start').value,
+            lastRow.querySelector('.az-ms-end').value
+          ).end
+        );
+      }
       var start = Math.min(22 * 60, lastEnd);
       var end = Math.min(24 * 60, start + 4 * 60);
       var zone = existing.length ? (existing[existing.length - 1].querySelector('.az-ms-zone').value || '') : '';

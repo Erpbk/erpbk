@@ -2,10 +2,10 @@
 @section('title', ($projectName ?? 'Rider') . ' Activities')
 
 @php
-$userType = 'rider';
-$projectId = $projectId ?? null;
-$projectName = $projectName ?? 'Roster';
-$boot = $boot ?? [];
+  $userType = 'rider';
+  $projectId = $projectId ?? null;
+  $projectName = $projectName ?? 'Roster';
+  $boot = $boot ?? [];
 @endphp
 
 @push('third_party_stylesheets')
@@ -709,6 +709,12 @@ $boot = $boot ?? [];
     resize: none;
   }
 
+  #lmu-edit #lmu-exact {
+    background: #f8fafc;
+    color: #1e3a8a;
+    font-weight: 700;
+  }
+
   #lmu-edit .calc {
     margin-top: 6px;
     background: #eff6ff;
@@ -965,10 +971,10 @@ $boot = $boot ?? [];
     </div>
 
     @if(session('success'))
-    <div class="alert alert-success mb-2">{{ session('success') }}</div>
+      <div class="alert alert-success mb-2">{{ session('success') }}</div>
     @endif
     @if(session('error'))
-    <div class="alert alert-danger mb-2">{{ session('error') }}</div>
+      <div class="alert alert-danger mb-2">{{ session('error') }}</div>
     @endif
 
     <div class="ro-panel att-demo" id="roPanel" aria-live="polite"></div>
@@ -1050,7 +1056,7 @@ $boot = $boot ?? [];
                 <select id="roFProject" name="project_id" class="form-control form-select">
                   <option value="" {{ empty($projectId) ? 'selected' : '' }}>All Projects</option>
                   @foreach(($projects ?? collect()) as $project)
-                  <option value="{{ $project->id }}" {{ (string) ($projectId ?? '') === (string) $project->id ? 'selected' : '' }}>{{ $project->name }}</option>
+                    <option value="{{ $project->id }}" {{ (string) ($projectId ?? '') === (string) $project->id ? 'selected' : '' }}>{{ $project->name }}</option>
                   @endforeach
                 </select>
               </div>
@@ -1065,7 +1071,7 @@ $boot = $boot ?? [];
                 <select id="roFFleet" name="fleet_supervisor" class="form-control form-select">
                   <option value="">All supervisors</option>
                   @foreach(($fleetSupervisors ?? collect()) as $supervisor)
-                  <option value="{{ $supervisor }}">{{ $supervisor }}</option>
+                    <option value="{{ $supervisor }}">{{ $supervisor }}</option>
                   @endforeach
                 </select>
               </div>
@@ -1106,7 +1112,7 @@ $boot = $boot ?? [];
                     $label=$h12 . ' ' . $ampm;
                     @endphp
                     <option value="{{ $h }}">{{ $label }}</option>
-                    @endfor
+                  @endfor
                 </select>
               </div>
               <div class="rider-info-field">
@@ -1152,7 +1158,7 @@ $boot = $boot ?? [];
                   <option value="">All</option>
                   <option value="__none__">Not set</option>
                   @foreach(['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] as $day)
-                  <option value="{{ $day }}">{{ $day }}</option>
+                    <option value="{{ $day }}">{{ $day }}</option>
                   @endforeach
                 </select>
               </div>
@@ -1177,7 +1183,7 @@ $boot = $boot ?? [];
   </div>
 </aside>
 @else
-<div class="alert alert-danger">You do not have permission to view rider roster.</div>
+  <div class="alert alert-danger">You do not have permission to view rider roster.</div>
 @endcan
 @endsection
 

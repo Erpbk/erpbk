@@ -650,33 +650,52 @@ class RiderRosterService
         int $maxShifts = 4,
         ?int $userId = null
     ): array {
+        $date = $this->normalizeRosterDate($date);
+
         if (count($shifts) > $maxShifts) {
             throw new InvalidArgumentException('Maximum '.$maxShifts.' shifts per day.');
         }
 
         $normalized = [];
         foreach ($shifts as $i => $s) {
+            $rawEnd = (string) ($s['end_time'] ?? '');
+            $isEndOfDay = in_array($rawEnd, ['24:00', '24:00:00'], true);
             $start = $this->normalizeClock((string) ($s['start_time'] ?? ''));
-            $end = $this->normalizeClock((string) ($s['end_time'] ?? ''), true);
+            $end = $this->normalizeClock($rawEnd, true);
             if ($start === null || $end === null) {
                 throw new InvalidArgumentException('Invalid shift times.');
             }
             $startMin = $this->clockToMinutes($start);
-            $endMin = ! empty($s['end_next_day']) || ($s['end_time'] ?? '') === '24:00' || ($s['end_time'] ?? '') === '24:00:00'
-                ? 24 * 60
-                : $this->clockToMinutes($end);
-            if ($endMin !== null && $endMin === 0 && ! empty($s['end_next_day'])) {
-                $endMin = 24 * 60;
+            if ($startMin === null) {
+                throw new InvalidArgumentException('Invalid shift times.');
             }
-            if ($endMin === null || $endMin <= $startMin) {
+
+            // 2 PM → 2 AM means end is next calendar day (add 24h), not invalid.
+            if ($isEndOfDay) {
+                $endMin = 24 * 60;
+                $nextDay = true;
+                $endStored = '23:59:59';
+            } else {
+                $endMin = $this->clockToMinutes($end);
+                if ($endMin === null) {
+                    throw new InvalidArgumentException('Invalid shift times.');
+                }
+                $nextDay = ! empty($s['end_next_day']) || $endMin <= $startMin;
+                if ($nextDay) {
+                    $endMin += 24 * 60;
+                }
+                $endStored = $end;
+            }
+
+            if ($endMin <= $startMin) {
                 throw new InvalidArgumentException('Shift end must be after start.');
             }
             $normalized[] = [
                 'start_min' => $startMin,
                 'end_min' => $endMin,
                 'start_time' => $start,
-                'end_time' => $endMin === 24 * 60 ? '23:59:59' : $end,
-                'end_next_day' => $endMin >= 24 * 60,
+                'end_time' => $endStored,
+                'end_next_day' => $nextDay,
                 'zone' => isset($s['zone']) ? trim((string) $s['zone']) : null,
                 'hours' => round(($endMin - $startMin) / 60, 2),
             ];
@@ -685,7 +704,9 @@ class RiderRosterService
         usort($normalized, static fn ($a, $b) => $a['start_min'] <=> $b['start_min']);
 
         for ($i = 1; $i < count($normalized); $i++) {
-            if ($normalized[$i]['start_min'] < $normalized[$i - 1]['end_min']) {
+            // Overnight tails land on the next morning — only block overlap on this roster day.
+            $prevEndSameDay = min($normalized[$i - 1]['end_min'], 24 * 60);
+            if ($normalized[$i]['start_min'] < $prevEndSameDay) {
                 throw new InvalidArgumentException('Shift '.($i + 1).' overlaps shift '.$i);
             }
         }
@@ -693,7 +714,7 @@ class RiderRosterService
         DB::transaction(function () use ($projectId, $riderId, $date, $normalized, $userId) {
             RosterShift::query()
                 ->where('rider_id', $riderId)
-                ->where('roster_date', $date)
+                ->whereDate('roster_date', $date)
                 ->delete();
 
             $n = 1;
@@ -702,6 +723,7 @@ class RiderRosterService
                     'company_id' => \App\Support\CompanyContext::id(),
                     'project_id' => $projectId,
                     'rider_id' => $riderId,
+                    // Pass Y-m-d string only — never an int (date cast → Unix timestamp).
                     'roster_date' => $date,
                     'shift_no' => $n++,
                     'start_time' => $s['start_time'],
@@ -726,7 +748,7 @@ class RiderRosterService
                 Roster::query()
                     ->where('rider_id', $riderId)
                     ->where('project_id', $projectId)
-                    ->where('date', $date)
+                    ->whereDate('date', $date)
                     ->delete();
             }
         });
@@ -758,10 +780,32 @@ class RiderRosterService
 
     public function clearShiftsForDate(int $riderId, string $date): void
     {
+        $date = $this->normalizeRosterDate($date);
+
         RosterShift::query()
             ->where('rider_id', $riderId)
-            ->where('roster_date', $date)
+            ->whereDate('roster_date', $date)
             ->delete();
+    }
+
+    /**
+     * Calendar day only. Numeric strings are rejected — Eloquent's date cast treats
+     * them as Unix timestamps (e.g. rider id 2278 → 1970-01-01).
+     */
+    protected function normalizeRosterDate(string $date): string
+    {
+        $date = trim($date);
+        if ($date === '' || preg_match('/^\d+$/', $date)) {
+            throw new InvalidArgumentException('Invalid roster date.');
+        }
+        if (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m)) {
+            throw new InvalidArgumentException('Invalid roster date format.');
+        }
+        if ((int) $m[1] < 2000 || (int) $m[1] > 2100) {
+            throw new InvalidArgumentException('Invalid roster date.');
+        }
+
+        return sprintf('%04d-%02d-%02d', (int) $m[1], (int) $m[2], (int) $m[3]);
     }
 
     protected function normalizeClock(string $value, bool $allowEndOfDay = false): ?string

@@ -1995,6 +1995,16 @@ $riderPrintMeta = [
                   </li>
                   @endcan
 
+                  {{-- Salary / items & prices (route rider.items still active) --}}
+                  @canany(['item_view', 'items_item_view', 'riders_rider_view'])
+                  <li class="nav-item nav-priority-4">
+                    <a class="nav-link @if(Route::is('rider.items')) active @endif"
+                      href="{{ route('rider.items', $result['id']) }}">
+                      <i class="ti ti-cash-banknote ti-sm me-1_5"></i>Salary
+                    </a>
+                  </li>
+                  @endcanany
+
                   @if(\App\Support\CompanyModuleVisibility::enabled('visa_expense'))
                   @if(\App\Support\VisaExpenseAccess::visibleInRiderTab())
                   @isset($result)

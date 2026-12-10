@@ -1231,6 +1231,62 @@ td.c0 .az-desig.is-rider {
   text-align: center;
 }
 #az-pop .az-status-sec { padding-bottom: 6px; }
+#az-pop .az-live-sec { padding-top: 4px; }
+#az-pop .az-live-btns {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0;
+}
+#az-pop .az-live-btn {
+  flex: 1;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  font-weight: 700;
+  font-size: 11.5px;
+  cursor: pointer;
+  color: #334155;
+}
+#az-pop .az-live-btn.on.g { background: #16a34a; color: #fff; border-color: #15803d; }
+#az-pop .az-live-btn.on.r { background: #dc2626; color: #fff; border-color: #b91c1c; }
+#az-pop .az-live-btn.on.gy { background: #64748b; color: #fff; border-color: #475569; }
+#az-pop .az-live-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+#az-pop .az-live-grid label {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  color: #64748b;
+}
+#az-pop .az-live-grid input {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 3px;
+  height: 30px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0f172a;
+}
+#az-pop .az-live-grid input[readonly] {
+  background: #f8fafc;
+  color: #1e3a8a;
+}
+#az-pop .az-live-calc {
+  margin-top: 6px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  padding: 7px 8px;
+  font-size: 11.5px;
+  color: #1e3a8a;
+}
 #az-pop .lst {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -1631,7 +1631,10 @@ class RidersController extends AppBaseController
       return redirect(route('riders.index'));
     }
 
-    return view('riders.items', compact('riders'));
+    $riders->load('items');
+    $rider = $riders;
+
+    return view('riders.items', compact('riders', 'rider'));
   }
 
   public function additems($company_slug, $rider_id)

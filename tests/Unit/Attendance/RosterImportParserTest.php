@@ -188,4 +188,131 @@ class RosterImportParserTest extends TestCase
         $total = array_sum(array_column($result['shifts'], 'hours'));
         $this->assertSame(11.0, $total);
     }
+
+    public function test_fleetvalue_shift_single_multi_range(): void
+    {
+        $result = $this->parser->parseFleetValueRow(
+            ['2026-03-10', 'TR-1', '02:00-14:00, 16:00-22:00'],
+            ['date' => 0, 'transporter_id' => 1, 'shift_single' => 2]
+        );
+
+        $this->assertNull($result['error']);
+        $this->assertCount(2, $result['shifts']);
+        $this->assertSame(12.0, $result['shifts'][0]['hours']);
+        $this->assertSame(6.0, $result['shifts'][1]['hours']);
+    }
+
+    public function test_fleetvalue_parses_time_range_when_landed_in_status_column(): void
+    {
+        // Old Status→C mapping + 3-col file with Shift in C.
+        $result = $this->parser->parseFleetValueRow(
+            ['2026-03-10', 'TR-1', '09:00-18:00'],
+            ['date' => 0, 'transporter_id' => 1, 'status' => 2]
+        );
+
+        $this->assertNull($result['error']);
+        $this->assertCount(1, $result['shifts']);
+        $this->assertSame(9.0, $result['shifts'][0]['hours']);
+    }
+
+    public function test_fleetvalue_unparsed_shift_returns_error_not_silent_zero(): void
+    {
+        $result = $this->parser->parseFleetValueRow(
+            ['2026-03-10', 'TR-1', 'not-a-shift'],
+            ['date' => 0, 'transporter_id' => 1, 'shift_single' => 2]
+        );
+
+        $this->assertNotNull($result['error']);
+        $this->assertSame('BAD_TIME', $result['error']['type']);
+        $this->assertSame([], $result['shifts']);
+    }
+
+    public function test_fleetvalue_overnight_range(): void
+    {
+        $result = $this->parser->parseFleetValueRow(
+            ['2026-03-10', 'TR-1', '22:00-06:00'],
+            ['date' => 0, 'transporter_id' => 1, 'shift_single' => 2]
+        );
+
+        $this->assertNull($result['error']);
+        $this->assertCount(1, $result['shifts']);
+        $this->assertSame(8.0, $result['shifts'][0]['hours']);
+        $this->assertTrue($result['shifts'][0]['end_next_day']);
+    }
+
+    public function test_resolve_columns_maps_shift_heading_even_with_old_status_letter(): void
+    {
+        $sheet = [
+            ['Date', 'Transporter ID', 'Shift'],
+            ['2026-03-10', 'TR-1', '09:00-18:00'],
+        ];
+        $oldMap = [
+            ['col' => 'A', 'heading' => 'Date', 'field' => 'date'],
+            ['col' => 'B', 'heading' => 'Transporter ID', 'field' => 'transporter_id'],
+            ['col' => 'C', 'heading' => 'Status', 'field' => 'status'],
+        ];
+
+        $resolved = $this->parser->resolveColumns(
+            $sheet,
+            0,
+            $oldMap,
+            RosterImportMappingService::FORMAT_FLEETVALUE
+        );
+
+        $this->assertArrayHasKey('shift_single', $resolved['field_index']);
+        $this->assertSame(2, $resolved['field_index']['shift_single']);
+        $this->assertArrayNotHasKey('status', $resolved['field_index']);
+    }
+
+    public function test_parse_clock_midnight_12_am(): void
+    {
+        $this->assertSame(0, $this->parser->parseClockToMinutes('12 AM'));
+        $this->assertSame(0, $this->parser->parseClockToMinutes('12:00 AM'));
+        $this->assertSame(0, $this->parser->parseClockToMinutes('12 A.M.'));
+        $this->assertSame(0, $this->parser->parseClockToMinutes("12\xC2\xA0AM"));
+        $this->assertSame(1, $this->parser->parseClockToMinutes('12:01 AM'));
+        $this->assertSame(12 * 60, $this->parser->parseClockToMinutes('12 PM'));
+    }
+
+    public function test_fleetvalue_excel_midnight_integer_zero(): void
+    {
+        $result = $this->parser->parseFleetValueRow(
+            ['2026-03-10', 'TR-1', 0],
+            ['date' => 0, 'transporter_id' => 1, 'shift_single' => 2]
+        );
+
+        $this->assertNull($result['error']);
+        $this->assertCount(1, $result['shifts']);
+        $this->assertSame(0, $result['shifts'][0]['start_minutes']);
+        $this->assertSame(8.0, $result['shifts'][0]['hours']);
+    }
+
+    public function test_fleetvalue_12_am_text_and_range(): void
+    {
+        $single = $this->parser->parseFleetValueRow(
+            ['2026-03-10', 'TR-1', '12 AM'],
+            ['date' => 0, 'transporter_id' => 1, 'shift_single' => 2]
+        );
+        $this->assertNull($single['error']);
+        $this->assertSame(0, $single['shifts'][0]['start_minutes']);
+
+        $range = $this->parser->parseFleetValueRow(
+            ['2026-03-10', 'TR-1', '12 AM - 8 AM'],
+            ['date' => 0, 'transporter_id' => 1, 'shift_single' => 2]
+        );
+        $this->assertNull($range['error']);
+        $this->assertSame(8.0, $range['shifts'][0]['hours']);
+    }
+
+    public function test_fleetvalue_week_off_in_shift_column(): void
+    {
+        $result = $this->parser->parseFleetValueRow(
+            ['2026-03-10', 'TR-1', 'week off'],
+            ['date' => 0, 'transporter_id' => 1, 'shift_single' => 2]
+        );
+
+        $this->assertNull($result['error']);
+        $this->assertSame([], $result['shifts']);
+        $this->assertSame('Week off', $result['legacy_value']);
+    }
 }

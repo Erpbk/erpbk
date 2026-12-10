@@ -9,6 +9,7 @@ use App\Models\RosterImportError;
 use App\Models\RosterShift;
 use App\Models\Riders;
 use App\Support\CompanyContext;
+use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
@@ -16,7 +17,8 @@ class RosterImportService
 {
     public function __construct(
         private readonly RosterImportMappingService $mappingService = new RosterImportMappingService,
-        private readonly RosterImportParser $parser = new RosterImportParser
+        private readonly RosterImportParser $parser = new RosterImportParser,
+        private readonly RiderRosterService $rosterService = new RiderRosterService
     ) {
     }
 
@@ -256,20 +258,28 @@ class RosterImportService
             RosterImportError::insert($chunk);
         }
 
-        // Only rider-days present in this upload are touched.
-        // Dates / riders not in the file are left unchanged (even on multi-day imports).
+        // Prefer date order so later file rows overwrite Week-off regen from setCell().
         $datasetRows = array_values(array_filter(
             $result['rows'],
             static fn ($r) => in_array($r['result'], ['import', 'import_under_min'], true)
                 && ! empty($r['rider_db_id'])
                 && ! empty($r['date'])
         ));
+        usort($datasetRows, static function ($a, $b) {
+            $byDate = strcmp((string) $a['date'], (string) $b['date']);
+            if ($byDate !== 0) {
+                return $byDate;
+            }
+
+            return ((int) $a['rider_db_id']) <=> ((int) $b['rider_db_id']);
+        });
 
         $shiftsImported = 0;
+        $runtimeErrors = [];
         $chunks = array_chunk($datasetRows, 200);
 
         foreach ($chunks as $chunk) {
-            DB::transaction(function () use ($chunk, $batch, $existingMode, $userId, &$shiftsImported) {
+            DB::transaction(function () use ($chunk, $batch, $existingMode, $userId, &$shiftsImported, &$runtimeErrors) {
                 foreach ($chunk as $row) {
                     $riderId = (int) $row['rider_db_id'];
                     $projectId = (int) $row['project_id'];
@@ -282,6 +292,45 @@ class RosterImportService
                         ->count();
 
                     if ($existingMode === 'skip' && $existingCount > 0) {
+                        continue;
+                    }
+
+                    $legacyValue = $row['legacy_value'] ?? null;
+                    if (is_string($legacyValue)) {
+                        $legacyValue = trim($legacyValue);
+                        if ($legacyValue === '') {
+                            $legacyValue = null;
+                        }
+                    } else {
+                        $legacyValue = null;
+                    }
+
+                    // Status in Shift cell → same path as roster form updateCell (clear shifts + setCell).
+                    if ($shifts === [] && $legacyValue !== null) {
+                        try {
+                            $this->rosterService->clearShiftsForDate($riderId, $date);
+                            // Week off is capped to +30 days inside setCell; other statuses ignore rangeEnd.
+                            $rangeEnd = $this->rosterService->weekOffRangeEnd(Carbon::parse($date));
+                            $this->rosterService->setCell(
+                                $projectId,
+                                $riderId,
+                                $date,
+                                $legacyValue,
+                                $rangeEnd
+                            );
+                        } catch (\InvalidArgumentException $e) {
+                            $runtimeErrors[] = [
+                                'batch_id' => $batch->id,
+                                'row_number' => $row['row_number'] ?? null,
+                                'rider_id_raw' => $row['rider_id_raw'] ?? null,
+                                'date_raw' => $row['date_raw'] ?? $date,
+                                'error_type' => 'STATUS_REJECTED',
+                                'message' => $e->getMessage(),
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ];
+                        }
+
                         continue;
                     }
 
@@ -323,14 +372,7 @@ class RosterImportService
                         $shiftsImported++;
                     }
 
-                    // Keep legacy roster.value in sync for the same rider+date only
-                    if ($existingMode === 'replace' && $shifts === []) {
-                        Roster::query()
-                            ->where('rider_id', $riderId)
-                            ->where('project_id', $projectId)
-                            ->where('date', $date)
-                            ->delete();
-                    } elseif ($shifts !== []) {
+                    if ($shifts !== []) {
                         $label = $this->shiftLabel($shifts[0]);
                         Roster::query()->updateOrCreate(
                             [
@@ -340,9 +382,21 @@ class RosterImportService
                             ],
                             ['value' => $label]
                         );
+                    } elseif ($existingMode === 'replace') {
+                        Roster::query()
+                            ->where('rider_id', $riderId)
+                            ->where('project_id', $projectId)
+                            ->where('date', $date)
+                            ->delete();
                     }
                 }
             });
+        }
+
+        if ($runtimeErrors !== []) {
+            foreach (array_chunk($runtimeErrors, 500) as $chunk) {
+                RosterImportError::insert($chunk);
+            }
         }
 
         if ($missingMode === 'not_marked') {

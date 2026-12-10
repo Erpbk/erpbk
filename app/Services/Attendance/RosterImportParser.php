@@ -130,6 +130,7 @@ class RosterImportParser
 
             $shifts = [];
             $rowError = null;
+            $legacyValue = null;
 
             if ($format === RosterImportMappingService::FORMAT_KEETA) {
                 $summary = $this->cellAsText($raw, $fieldIndex['scheduling_status_summary'] ?? null);
@@ -152,6 +153,14 @@ class RosterImportParser
                 $shifts = $shiftResult['shifts'];
                 if ($shiftResult['error']) {
                     $rowError = $shiftResult['error'];
+                }
+                if (array_key_exists('legacy_value', $shiftResult)) {
+                    $legacyValue = $shiftResult['legacy_value'];
+                    if (is_string($legacyValue) && $legacyValue !== '') {
+                        $legacyValue = $this->normalizeLegacyStatus($legacyValue) ?? $legacyValue;
+                    } else {
+                        $legacyValue = null;
+                    }
                 }
             }
 
@@ -190,6 +199,10 @@ class RosterImportParser
 
             $zone = $shifts[0]['zone'] ?? $this->cellAsText($raw, $fieldIndex['zone'] ?? null);
             $vehicle = $this->cellAsText($raw, $fieldIndex['vehicle_type'] ?? null);
+            $statusCell = $this->cellAsText($raw, $fieldIndex['status'] ?? null);
+            $rowStatus = $legacyValue
+                ?? ($statusCell !== '' ? $statusCell : null)
+                ?? ($shifts[0]['status'] ?? null);
 
             $parsed[] = [
                 'row_number' => $excelRowNumber,
@@ -208,7 +221,8 @@ class RosterImportParser
                 'zone' => $zone,
                 'vehicle_type' => $vehicle,
                 'result' => $result,
-                'status' => $this->cellAsText($raw, $fieldIndex['status'] ?? null) ?: ($shifts[0]['status'] ?? null),
+                'status' => $rowStatus,
+                'legacy_value' => $legacyValue,
             ];
         }
 
@@ -218,6 +232,10 @@ class RosterImportParser
 
         $importable = array_filter($parsed, static fn ($r) => in_array($r['result'], ['import', 'import_under_min'], true));
         $shiftsToImport = array_sum(array_map(static fn ($r) => count($r['shifts']), $importable));
+        $statusDaysToImport = count(array_filter(
+            $importable,
+            static fn ($r) => empty($r['shifts']) && ! empty($r['legacy_value'])
+        ));
 
         return [
             'rows' => array_values($parsed),
@@ -234,6 +252,7 @@ class RosterImportParser
                 'confirmed_slots' => $confirmedSlots,
                 'no_shift_slots' => $noShiftSlots,
                 'shifts_to_import' => $shiftsToImport,
+                'status_days_to_import' => $statusDaysToImport,
                 'rider_days_under_min' => count(array_filter($parsed, static fn ($r) => ! empty($r['under_min']) && in_array($r['result'], ['import', 'import_under_min'], true))),
                 'date_min' => $this->minDate($parsed),
                 'date_max' => $this->maxDate($parsed),
@@ -387,44 +406,78 @@ class RosterImportParser
      */
     public function parseFleetValueRow(array $raw, array $fieldIndex, int $maxShifts = 4): array
     {
-        $status = $this->cellAsText($raw, $fieldIndex['status'] ?? null);
-        $single = $this->cellAsText($raw, $fieldIndex['shift_single'] ?? null);
-        $startRaw = $this->cellAsText($raw, $fieldIndex['shift_start'] ?? null);
-        $endRaw = $this->cellAsText($raw, $fieldIndex['shift_end'] ?? null);
+        $status = $this->cellAsShiftText($raw, $fieldIndex['status'] ?? null);
+        $single = $this->cellAsShiftText($raw, $fieldIndex['shift_single'] ?? null);
+        $startRaw = $this->cellAsShiftText($raw, $fieldIndex['shift_start'] ?? null);
+        $endRaw = $this->cellAsShiftText($raw, $fieldIndex['shift_end'] ?? null);
         $zone = $this->cellAsText($raw, $fieldIndex['zone'] ?? null) ?: null;
 
-        $special = ['week off', 'suspended', 'accident', 'absent', 'extra work', 'not marked'];
-        if ($status !== '' && in_array(strtolower($status), $special, true)) {
-            return ['shifts' => [], 'error' => null, 'legacy_value' => $status];
+        if ($this->isLegacyStatusToken($status, $legacy)) {
+            return ['shifts' => [], 'error' => null, 'legacy_value' => $legacy];
         }
 
-        if ($single !== '' && in_array(strtolower($single), $special, true)) {
-            return ['shifts' => [], 'error' => null, 'legacy_value' => $single];
+        if ($this->isLegacyStatusToken($single, $legacy)) {
+            return ['shifts' => [], 'error' => null, 'legacy_value' => $legacy];
         }
 
-        $startMin = null;
-        $endMin = null;
+        $ranges = [];
 
+        // Explicit start/end columns → one shift.
         if ($startRaw !== '' && $endRaw !== '') {
             $startMin = $this->parseClockToMinutes($startRaw);
             $endMin = $this->parseClockToMinutes($endRaw);
+            if ($startMin === null || $endMin === null) {
+                return [
+                    'shifts' => [],
+                    'error' => ['type' => 'BAD_TIME', 'message' => 'Invalid shift start/end.'],
+                ];
+            }
+            if ($endMin <= $startMin) {
+                $endMin += 24 * 60; // overnight (e.g. 22:00 → 06:00)
+            }
+            $ranges[] = ['start' => $startMin, 'end' => $endMin];
         } elseif ($single !== '') {
-            // Single time like "1 PM" → treat as start, assume 8h or parse range "9 AM - 5 PM"
-            if (preg_match('/(\d{1,2}(?::\d{2})?\s*(?:AM|PM)?)\s*[-–]\s*(\d{1,2}(?::\d{2})?\s*(?:AM|PM)?|24:00)/i', $single, $m)) {
-                $startMin = $this->parseClockToMinutes($m[1]);
-                $endMin = $this->parseClockToMinutes($m[2]);
-            } else {
-                $startMin = $this->parseClockToMinutes($single);
-                if ($startMin !== null) {
-                    $endMin = $startMin + 8 * 60;
-                }
+            $parsed = $this->rangesFromShiftCell($single);
+            if ($parsed['error']) {
+                return ['shifts' => [], 'error' => $parsed['error']];
+            }
+            $ranges = $parsed['ranges'];
+        } elseif ($status !== '') {
+            // Old maps often put Status on column C; 3-col files put Shift there.
+            // If the "status" cell looks like a time range, treat it as the shift.
+            $parsed = $this->rangesFromShiftCell($status);
+            if ($parsed['ranges'] !== []) {
+                $ranges = $parsed['ranges'];
+                $status = 'Confirmed';
+            } elseif ($parsed['error']) {
+                return ['shifts' => [], 'error' => $parsed['error']];
             }
         }
 
-        if ($startMin === null || $endMin === null) {
-            if ($status !== '' || $single !== '') {
-                // Non-shift status stored as legacy — no shifts
-                return ['shifts' => [], 'error' => null, 'legacy_value' => $single ?: $status];
+        if ($ranges === []) {
+            if ($this->isLegacyStatusToken($status, $legacy)) {
+                return ['shifts' => [], 'error' => null, 'legacy_value' => $legacy];
+            }
+
+            if ($single !== '' || $startRaw !== '' || $endRaw !== '') {
+                // Use strlen — PHP treats "0" as falsy with ?: (Excel midnight).
+                $shown = strlen($single) > 0 ? $single : trim($startRaw.'-'.$endRaw, '-');
+
+                return [
+                    'shifts' => [],
+                    'error' => [
+                        'type' => 'BAD_TIME',
+                        'message' => 'Could not parse shift time: '.$shown,
+                    ],
+                ];
+            }
+
+            if ($status !== '') {
+                // Plain status with no shift columns (e.g. "Confirmed") — not importable.
+                return [
+                    'shifts' => [],
+                    'error' => ['type' => 'BAD_TIME', 'message' => 'Missing shift start/end.'],
+                ];
             }
 
             return [
@@ -433,37 +486,152 @@ class RosterImportParser
             ];
         }
 
-        if ($endMin <= $startMin) {
-            return [
-                'shifts' => [],
-                'error' => ['type' => 'BAD_TIME', 'message' => 'Shift end must be after start.'],
-            ];
+        usort($ranges, static fn ($a, $b) => $a['start'] <=> $b['start']);
+
+        for ($i = 1; $i < count($ranges); $i++) {
+            if ($ranges[$i]['start'] < $ranges[$i - 1]['end']) {
+                return [
+                    'shifts' => [],
+                    'error' => [
+                        'type' => 'BAD_TIME',
+                        'message' => 'Shift '.($i + 1).' overlaps shift '.$i.'.',
+                    ],
+                ];
+            }
         }
 
-        $hours = ($endMin - $startMin) / 60;
-        $endNextDay = $endMin >= 24 * 60;
-        $endTime = $endMin === 24 * 60 ? '23:59:59' : $this->minutesToTime($endMin % (24 * 60));
-
-        $shifts = [[
-            'shift_no' => 1,
-            'start_time' => $this->minutesToTime($startMin),
-            'end_time' => $endTime,
-            'end_minutes' => $endMin,
-            'start_minutes' => $startMin,
-            'end_next_day' => $endNextDay,
-            'hours' => round($hours, 2),
-            'zone' => $zone,
-            'status' => $status !== '' ? $status : 'Confirmed',
-        ]];
-
-        if (count($shifts) > $maxShifts) {
+        if (count($ranges) > $maxShifts) {
             return [
                 'shifts' => [],
                 'error' => ['type' => 'TOO_MANY_SHIFTS', 'message' => 'More than '.$maxShifts.' shifts.'],
             ];
         }
 
+        $shifts = [];
+        $n = 1;
+        foreach ($ranges as $range) {
+            $startMin = (int) $range['start'];
+            $endMin = (int) $range['end'];
+            if ($endMin <= $startMin) {
+                return [
+                    'shifts' => [],
+                    'error' => ['type' => 'BAD_TIME', 'message' => 'Shift end must be after start.'],
+                ];
+            }
+
+            $hours = ($endMin - $startMin) / 60;
+            $endNextDay = $endMin >= 24 * 60;
+            $endTime = $endMin === 24 * 60 ? '23:59:59' : $this->minutesToTime($endMin % (24 * 60));
+
+            $shifts[] = [
+                'shift_no' => $n++,
+                'start_time' => $this->minutesToTime($startMin),
+                'end_time' => $endTime,
+                'end_minutes' => $endMin,
+                'start_minutes' => $startMin,
+                'end_next_day' => $endNextDay,
+                'hours' => round($hours, 2),
+                'zone' => $zone,
+                'status' => $status !== '' ? $status : 'Confirmed',
+            ];
+        }
+
         return ['shifts' => $shifts, 'error' => null];
+    }
+
+    /**
+     * Parse FleetValue Shift cell into one or more ranges.
+     * Accepts: "02:00-14:00", "2-14", "02:00-14:00, 16:00-22:00", pipe-separated lists.
+     *
+     * @return array{ranges:list<array{start:int,end:int}>,error:?array{type:string,message:string}}
+     */
+    public function parseFleetValueShiftList(string $value): array
+    {
+        $value = trim($value);
+        if ($value === '') {
+            return ['ranges' => [], 'error' => null];
+        }
+
+        // Prefer comma/pipe lists of 24h ranges (Keeta-like). Ignore AM/PM free text here.
+        $parts = preg_split('/\s*[,|]\s*/', $value) ?: [];
+        $parts = array_values(array_filter(array_map('trim', $parts), static fn ($p) => $p !== ''));
+        if ($parts === []) {
+            return ['ranges' => [], 'error' => null];
+        }
+
+        $ranges = [];
+        foreach ($parts as $part) {
+            $times = $this->parseTimeRange($part);
+            if ($times === null) {
+                // Single non-24h token (e.g. "9 AM") → let caller use AM/PM fallbacks.
+                if (count($parts) === 1) {
+                    return ['ranges' => [], 'error' => null];
+                }
+
+                return [
+                    'ranges' => [],
+                    'error' => ['type' => 'BAD_TIME', 'message' => "Invalid time range: {$part}"],
+                ];
+            }
+            $ranges[] = $times;
+        }
+
+        return ['ranges' => $ranges, 'error' => null];
+    }
+
+    /**
+     * Parse a FleetValue Shift cell into minute ranges (24h list, AM/PM range, or single start + 8h).
+     *
+     * @return array{ranges:list<array{start:int,end:int}>,error:?array{type:string,message:string}}
+     */
+    protected function rangesFromShiftCell(string $value): array
+    {
+        $value = $this->normalizeClockToken($value);
+        if ($value === '') {
+            return ['ranges' => [], 'error' => null];
+        }
+
+        $parsedRanges = $this->parseFleetValueShiftList($value);
+        if ($parsedRanges['error']) {
+            return $parsedRanges;
+        }
+        $ranges = $parsedRanges['ranges'];
+
+        if ($ranges === []) {
+            // "12 AM - 8 PM", "12AM-8PM", "12 - 8 AM" (meridian on one side only)
+            if (preg_match(
+                '/^(\d{1,2}(?::\d{2})?\s*(?:AM|PM)?)\s*[-–]\s*(\d{1,2}(?::\d{2})?\s*(?:AM|PM)?|24:00)$/i',
+                $value,
+                $m
+            )) {
+                $startTok = trim($m[1]);
+                $endTok = trim($m[2]);
+                $startMin = $this->parseClockToMinutes($startTok);
+                $endMin = $this->parseClockToMinutes($endTok);
+
+                // Infer missing AM/PM from the other side (e.g. "12 - 8 AM", "12 AM-8").
+                if ($startMin === null && $endMin !== null && preg_match('/\b(AM|PM)\b/i', $endTok, $ampm)) {
+                    $startMin = $this->parseClockToMinutes($startTok.' '.strtoupper($ampm[1]));
+                }
+                if ($endMin === null && $startMin !== null && preg_match('/\b(AM|PM)\b/i', $startTok, $ampm)) {
+                    $endMin = $this->parseClockToMinutes($endTok.' '.strtoupper($ampm[1]));
+                }
+
+                if ($startMin !== null && $endMin !== null) {
+                    if ($endMin <= $startMin) {
+                        $endMin += 24 * 60;
+                    }
+                    $ranges[] = ['start' => $startMin, 'end' => $endMin];
+                }
+            } else {
+                $startMin = $this->parseClockToMinutes($value);
+                if ($startMin !== null) {
+                    $ranges[] = ['start' => $startMin, 'end' => $startMin + 8 * 60];
+                }
+            }
+        }
+
+        return ['ranges' => $ranges, 'error' => null];
     }
 
     /**
@@ -553,14 +721,15 @@ class RosterImportParser
     public function parseTimeRange(string $range): ?array
     {
         $range = trim($range);
-        if (! preg_match('/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/', $range, $m)) {
+        // Minutes optional: "02:00-14:00", "2:00-14", "2-14", en-dash allowed.
+        if (! preg_match('/^(\d{1,2})(?::(\d{2}))?\s*[-–]\s*(\d{1,2})(?::(\d{2}))?$/', $range, $m)) {
             return null;
         }
 
         $sh = (int) $m[1];
-        $sm = (int) $m[2];
+        $sm = isset($m[2]) && $m[2] !== '' ? (int) $m[2] : 0;
         $eh = (int) $m[3];
-        $em = (int) $m[4];
+        $em = isset($m[4]) && $m[4] !== '' ? (int) $m[4] : 0;
 
         if ($sm > 59 || $em > 59 || $sh > 24 || $eh > 24) {
             return null;
@@ -572,8 +741,9 @@ class RosterImportParser
             $end = 24 * 60;
         }
 
+        // Overnight single-cell range (e.g. 22:00-06:00).
         if ($end <= $start) {
-            return null;
+            $end += 24 * 60;
         }
 
         return ['start' => $start, 'end' => $end];
@@ -581,7 +751,7 @@ class RosterImportParser
 
     public function parseClockToMinutes(string $value): ?int
     {
-        $value = trim($value);
+        $value = $this->normalizeClockToken($value);
         if ($value === '') {
             return null;
         }
@@ -590,26 +760,29 @@ class RosterImportParser
             return 24 * 60;
         }
 
+        // Bare 0 / 00:00 from Excel midnight serials.
+        if (preg_match('/^0+$/', $value) || preg_match('/^00:00$/', $value)) {
+            return 0;
+        }
+
         if (preg_match('/^(\d{1,2}):(\d{2})$/', $value, $m)) {
-            return ((int) $m[1]) * 60 + (int) $m[2];
-        }
-
-        if (preg_match('/^(\d{1,2})\s*(AM|PM)$/i', $value, $m)) {
-            $h = (int) $m[1];
-            $ampm = strtoupper($m[2]);
-            if ($h === 12) {
-                $h = $ampm === 'AM' ? 0 : 12;
-            } elseif ($ampm === 'PM') {
-                $h += 12;
-            }
-
-            return $h * 60;
-        }
-
-        if (preg_match('/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i', $value, $m)) {
             $h = (int) $m[1];
             $min = (int) $m[2];
+            if ($h > 24 || $min > 59 || ($h === 24 && $min !== 0)) {
+                return null;
+            }
+
+            return $h === 24 ? 24 * 60 : $h * 60 + $min;
+        }
+
+        // "12 AM", "12AM", "12 A.M.", optional minutes: "12:00 AM"
+        if (preg_match('/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/i', $value, $m)) {
+            $h = (int) $m[1];
+            $min = isset($m[2]) && $m[2] !== '' ? (int) $m[2] : 0;
             $ampm = strtoupper($m[3]);
+            if ($h < 1 || $h > 12 || $min > 59) {
+                return null;
+            }
             if ($h === 12) {
                 $h = $ampm === 'AM' ? 0 : 12;
             } elseif ($ampm === 'PM') {
@@ -620,6 +793,28 @@ class RosterImportParser
         }
 
         return null;
+    }
+
+    /**
+     * Normalize clock text: NBSP, A.M./P.M., and excess whitespace.
+     */
+    protected function normalizeClockToken(string $value): string
+    {
+        $value = trim($value);
+        if ($value === '') {
+            return '';
+        }
+
+        // Excel / Word often insert NBSP or narrow NBSP between time and AM/PM.
+        $value = preg_replace('/[\x{00A0}\x{202F}\x{2007}\x{2060}]/u', ' ', $value) ?? $value;
+        $value = preg_replace('/\s+/u', ' ', $value) ?? $value;
+        $value = trim($value);
+
+        // "A.M." / "P.M." / "AM." → "AM" / "PM"
+        $value = preg_replace('/\bA\.?\s*M\.?/i', 'AM', $value) ?? $value;
+        $value = preg_replace('/\bP\.?\s*M\.?/i', 'PM', $value) ?? $value;
+
+        return trim($value);
     }
 
     public function minutesToTime(int $minutes): string
@@ -777,12 +972,19 @@ class RosterImportParser
                 continue;
             }
 
-            // Fall back to configured column letter even when heading text differs.
+            // Letter fallback only when header is blank or fuzzy-matches expected heading.
+            // Avoids Status→C when the file's C header is actually "Shift".
             if (array_key_exists($letterIdx, $headerRow)) {
-                $fieldIndex[$field] = $letterIdx;
-                if ($heading !== '') {
-                    $actual = $this->normalizeHeading($headerRow[$letterIdx] ?? '');
-                    if ($actual !== '' && $actual !== $heading) {
+                $actual = $this->normalizeHeading($headerRow[$letterIdx] ?? '');
+                $letterOk = $heading === ''
+                    || $actual === ''
+                    || $actual === $heading
+                    || str_contains($actual, $heading)
+                    || str_contains($heading, $actual);
+
+                if ($letterOk) {
+                    $fieldIndex[$field] = $letterIdx;
+                    if ($heading !== '' && $actual !== '' && $actual !== $heading) {
                         $errors[] = $this->err(
                             $headerSkip + 1,
                             null,
@@ -795,9 +997,9 @@ class RosterImportParser
             }
         }
 
-        // Keeta convenience aliases if mapping omitted headings but file has standard Keeta headers.
-        if ($format === RosterImportMappingService::FORMAT_KEETA) {
-            $aliases = [
+        // Convenience aliases when mapping omitted a field but the file has a standard heading.
+        $aliases = $format === RosterImportMappingService::FORMAT_KEETA
+            ? [
                 'date' => ['date', 'scheduling date'],
                 'rider_id' => ['courier id', 'courier_id', 'rider id', 'rider_id'],
                 'rider_name' => ['courier first name', 'courier name', 'rider name'],
@@ -806,16 +1008,25 @@ class RosterImportParser
                 'total_shift_hours' => ['total shift hours', 'shift hours'],
                 'branch' => ['branch'],
                 'supervisor' => ['supervisor'],
+            ]
+            : [
+                'date' => ['date', 'duty date', 'roster date'],
+                'rider_id' => ['rider id', 'rider_id', 'courier id'],
+                'transporter_id' => ['transporter id', 'transporter_id', 'transporter', 'fleet id'],
+                'shift_single' => ['shift', 'shifts', 'shift time', 'duty', 'duty time', 'working hours'],
+                'shift_start' => ['shift start', 'start', 'start time'],
+                'shift_end' => ['shift end', 'end', 'end time'],
+                'status' => ['status', 'attendance status'],
+                'zone' => ['zone', 'area'],
             ];
-            foreach ($aliases as $field => $names) {
-                if (isset($fieldIndex[$field])) {
-                    continue;
-                }
-                foreach ($names as $name) {
-                    if (isset($byHeading[$name])) {
-                        $fieldIndex[$field] = $byHeading[$name];
-                        break;
-                    }
+        foreach ($aliases as $field => $names) {
+            if (isset($fieldIndex[$field])) {
+                continue;
+            }
+            foreach ($names as $name) {
+                if (isset($byHeading[$name])) {
+                    $fieldIndex[$field] = $byHeading[$name];
+                    break;
                 }
             }
         }
@@ -903,6 +1114,59 @@ class RosterImportParser
     }
 
     /**
+     * Read a shift/time cell: Excel time serials and time-only DateTimes become H:i.
+     *
+     * @param  array<int, mixed>  $raw
+     */
+    protected function cellAsShiftText(array $raw, ?int $index): string
+    {
+        if ($index === null || ! array_key_exists($index, $raw)) {
+            return '';
+        }
+
+        $value = $raw[$index];
+        if ($value === null) {
+            return '';
+        }
+
+        if ($value instanceof \DateTimeInterface) {
+            // Time cells (and datetimes) → H:i for shift parsing.
+            return Carbon::instance(\DateTimeImmutable::createFromInterface($value))->format('H:i');
+        }
+
+        // Excel midnight is often the integer 0 (displays as "12:00 AM").
+        if ($value === 0 || $value === 0.0) {
+            return '00:00';
+        }
+
+        if (is_int($value) && $value > 0 && $value < 24 * 60) {
+            // Rare: minutes-from-midnight integers
+            return sprintf('%02d:%02d', intdiv($value, 60), $value % 60);
+        }
+
+        if (is_float($value)) {
+            $serial = $value;
+            // Pure Excel time fraction (0.0–1.0).
+            if ($serial > 0 && $serial < 1) {
+                $minutes = (int) round(($serial * 24 * 60) % (24 * 60));
+
+                return sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
+            }
+            if ($serial > 1 && $serial < 100000 && fmod($serial, 1.0) > 0) {
+                try {
+                    $dt = ExcelDate::excelToDateTimeObject($serial);
+
+                    return Carbon::instance($dt)->format('H:i');
+                } catch (\Throwable) {
+                    // fall through to text
+                }
+            }
+        }
+
+        return $this->normalizeClockToken($this->cellAsText($raw, $index));
+    }
+
+    /**
      * @param  mixed  $rawCell
      */
     public function parseDate(string $dateRaw, string $format, $rawCell = null): ?string
@@ -958,6 +1222,53 @@ class RosterImportParser
             RosterImportMappingService::MATCH_NAME => strtolower($this->cellAsText($raw, $fieldIndex['rider_name'] ?? null)),
             default => $riderRaw,
         };
+    }
+
+    /**
+     * Map Shift/Status cell text to roster form labels (Week off, Suspended, …).
+     * "not marked" matches as a status token with null value (clear the day).
+     */
+    protected function normalizeLegacyStatus(string $value): ?string
+    {
+        $compact = strtolower(trim(preg_replace('/\s+/', ' ', $value) ?? ''));
+        if ($compact === '' || $compact === 'not marked' || $compact === 'blank' || $compact === '.') {
+            return null;
+        }
+
+        return match ($compact) {
+            'week off' => 'Week off',
+            'suspended' => 'Suspended',
+            'accident' => 'Accident',
+            'absent' => 'Absent',
+            'extra work' => 'Extra work',
+            default => null,
+        };
+    }
+
+    /**
+     * @param  mixed  $legacy  Set to canonical label, or null when clearing ("not marked")
+     */
+    protected function isLegacyStatusToken(string $value, mixed &$legacy = null): bool
+    {
+        $compact = strtolower(trim(preg_replace('/\s+/', ' ', $value) ?? ''));
+        if ($compact === '') {
+            return false;
+        }
+
+        if (in_array($compact, ['not marked', 'blank', '.'], true)) {
+            $legacy = null;
+
+            return true;
+        }
+
+        $canonical = $this->normalizeLegacyStatus($value);
+        if ($canonical === null) {
+            return false;
+        }
+
+        $legacy = $canonical;
+
+        return true;
     }
 
     /**

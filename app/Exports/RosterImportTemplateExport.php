@@ -72,7 +72,9 @@ class RosterImportTemplateExport implements FromArray, ShouldAutoSize, WithStyle
             'status' => 'Confirmed',
             'shift_start' => '09:00',
             'shift_end' => '18:00',
-            'shift_single' => '9 AM',
+            'shift_single' => $format === RosterImportMappingService::FORMAT_FLEETVALUE
+                ? '02:00-14:00, 16:00-22:00'
+                : '9 AM',
             'break_time' => '1h',
             'week_off_day' => 'Sunday',
             'zone' => 'Deira & Mirdif (sub-area)',

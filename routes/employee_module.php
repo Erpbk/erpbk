@@ -56,6 +56,7 @@ Route::match(['get', 'post'], 'attendance/roster/import', [RiderRosterController
 Route::get('attendance/roster/import/template', [RiderRosterController::class, 'importTemplate'])->name('attendance.roster.import.template');
 
 Route::get('attendance/roster-import/page', [\App\Http\Controllers\RosterImportController::class, 'page'])->name('attendance.roster_import.page');
+Route::get('attendance/roster-import/download-sample', [\App\Http\Controllers\RosterImportController::class, 'downloadSample'])->name('attendance.roster_import.download_sample');
 Route::post('attendance/roster-import/preview', [\App\Http\Controllers\RosterImportController::class, 'preview'])->name('attendance.roster_import.preview');
 Route::post('attendance/roster-import/start', [\App\Http\Controllers\RosterImportController::class, 'start'])->name('attendance.roster_import.start');
 Route::get('attendance/roster-import/errors', [\App\Http\Controllers\RosterImportController::class, 'errors'])->name('attendance.roster_import.errors');

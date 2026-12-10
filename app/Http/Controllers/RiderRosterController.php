@@ -632,7 +632,10 @@ class RiderRosterController extends Controller
 
         $this->assertRiderInProject((int) $data['project_id'], (int) $data['rider_id']);
 
-        $rangeEnd = Carbon::parse($data['range_end'] ?? Carbon::parse($data['date'])->endOfMonth()->addDays(45));
+        $rangeEnd = Carbon::parse(
+            $data['range_end']
+                ?? $this->roster->weekOffRangeEnd(Carbon::parse($data['date']))->format('Y-m-d')
+        );
 
         try {
             // Status / single-value edits clear multi-shift rows for that day.
@@ -751,7 +754,8 @@ class RiderRosterController extends Controller
         $this->assertRiderInProject((int) $data['project_id'], (int) $data['rider_id']);
 
         $from = Carbon::parse($data['from_date'] ?? now()->addDay()->format('Y-m-d'))->startOfDay();
-        $rangeEnd = Carbon::parse($data['range_end'] ?? $from->copy()->endOfMonth()->addDays(45));
+        // Week-off regen always uses +30 days inside setWeekOffDay (ignores longer client range_end).
+        $rangeEnd = $this->roster->weekOffRangeEnd($from);
 
         try {
             $result = $this->roster->setWeekOffDay(

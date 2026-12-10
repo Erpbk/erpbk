@@ -355,7 +355,7 @@
   const previewUrl = @json(route('attendance.roster_import.preview', ['company_slug' => $slug]));
   const startUrl = @json(route('attendance.roster_import.start', ['company_slug' => $slug]));
   const settingsBase = @json($settingsUrl);
-  const sampleBase = @json(route('settings-panel.roster-import-settings.download-sample', ['company_slug' => $slug]));
+  const sampleBase = @json(route('attendance.roster_import.download_sample', ['company_slug' => $slug]));
   const csrf = @json(csrf_token());
   const fixedProjectId = @json($primaryId);
 
@@ -466,6 +466,7 @@
     });
     kpis.innerHTML += `<div class="tile bad">Rider ID not found ${meta.not_found || 0}</div>`;
     kpis.innerHTML += `<div class="tile ok">shifts to import ${meta.shifts_to_import || 0}</div>`;
+    kpis.innerHTML += `<div class="tile ok">status days ${meta.status_days_to_import || 0}</div>`;
     kpis.innerHTML += `<div class="tile warn">rider-days under minh ${meta.rider_days_under_min || 0}</div>`;
     kpis.innerHTML += `<div class="tile info">in projects not selected ${meta.other_project || 0}</div>`;
 
@@ -480,8 +481,12 @@
     }
 
     const shifts = meta.shifts_to_import || 0;
-    startBtn.disabled = shifts <= 0;
-    startBtn.innerHTML = `<i class="ti ti-upload"></i> Start Import (${shifts} shifts)`;
+    const statusDays = meta.status_days_to_import || 0;
+    startBtn.disabled = (shifts + statusDays) <= 0;
+    const btnBits = [];
+    if (shifts) btnBits.push(shifts + ' shifts');
+    if (statusDays) btnBits.push(statusDays + ' status');
+    startBtn.innerHTML = `<i class="ti ti-upload"></i> Start Import${btnBits.length ? ' (' + btnBits.join(', ') + ')' : ''}`;
     syncSteps();
 
     const byRider = {};

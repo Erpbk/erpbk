@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\RosterImportTemplateExport;
 use App\Models\Customers;
 use App\Models\RosterImportBatch;
 use App\Models\RosterImportError;
@@ -9,6 +10,7 @@ use App\Services\Attendance\RosterImportMappingService;
 use App\Services\Attendance\RosterImportService;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class RosterImportController extends Controller
@@ -18,7 +20,7 @@ class RosterImportController extends Controller
         private readonly RosterImportMappingService $mappingService
     ) {
         $this->middleware('auth');
-        $this->middleware('permission:riders_attendance_view')->only(['page', 'errors', 'errorsExport']);
+        $this->middleware('permission:riders_attendance_view')->only(['page', 'errors', 'errorsExport', 'downloadSample']);
         $this->middleware('permission:riders_attendance_create|riders_attendance_edit')->only(['preview', 'start']);
     }
 
@@ -79,11 +81,31 @@ class RosterImportController extends Controller
                 'company_slug' => $request->route('company_slug'),
                 'project_id' => $preselected[0] ?? null,
             ])),
-            'sampleUrl' => route('settings-panel.roster-import-settings.download-sample', [
+            'sampleUrl' => route('attendance.roster_import.download_sample', [
                 'company_slug' => $request->route('company_slug'),
                 'project_id' => $preselected[0] ?? ($projects->first()->id ?? 0),
             ]),
         ]);
+    }
+
+    /**
+     * Sample xlsx for the import page (attendance permission — not settings-panel admin gate).
+     */
+    public function downloadSample(Request $request)
+    {
+        if (! \App\Support\RoleFieldAccess::canAccessModule('attendance')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $projectId = (int) ($request->input('project_id', $request->query('project_id')) ?: 0);
+        $settings = $projectId
+            ? $this->mappingService->resolve($projectId)
+            : RosterImportMappingService::defaultsForProject(null);
+
+        return Excel::download(
+            new RosterImportTemplateExport($settings, true),
+            'roster-import-sample.xlsx'
+        );
     }
 
     public function preview(Request $request)

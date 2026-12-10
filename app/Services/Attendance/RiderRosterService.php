@@ -66,6 +66,14 @@ class RiderRosterService
         'Saturday',
     ];
 
+    /** How far ahead Week off / off-day regen writes (from the edited date). */
+    public const WEEK_OFF_FORWARD_DAYS = 30;
+
+    public function weekOffRangeEnd(Carbon $from): Carbon
+    {
+        return $from->copy()->startOfDay()->addDays(self::WEEK_OFF_FORWARD_DAYS);
+    }
+
     public function allowedValues(): array
     {
         return array_values(array_unique(array_merge(self::SHIFTS, self::STATUS_VALUES)));
@@ -221,13 +229,14 @@ class RiderRosterService
                     }
                 }
 
-                $cells = $this->applyWeekOffFromDate($projectId, $riderId, $date, $rangeEnd);
+                $weekOffEnd = $this->weekOffRangeEnd($date);
+                $cells = $this->applyWeekOffFromDate($projectId, $riderId, $date, $weekOffEnd);
                 $this->upsertSetting($projectId, $riderId, ['week_off_day' => $day]);
 
                 return [
                     'cells' => $cells,
                     'settings' => $this->settingFor($projectId, $riderId),
-                    'toast' => 'Next week offs set every 7 days from ' . $date->format('D, M j'),
+                    'toast' => 'Week offs set every 7 days for the next '.self::WEEK_OFF_FORWARD_DAYS.' days from '.$date->format('D, M j'),
                 ];
             }
 
@@ -288,8 +297,9 @@ class RiderRosterService
 
             $cells = [];
             if ($day !== null) {
-                $cells = $this->regenFrom($projectId, $riderId, $fromDate, $rangeEnd, $day);
-                $toast = 'Schedule updated from tomorrow (' . $fromDate->format('D, M j') . ') — ' . $day . ' off every week';
+                $weekOffEnd = $this->weekOffRangeEnd($fromDate);
+                $cells = $this->regenFrom($projectId, $riderId, $fromDate, $weekOffEnd, $day);
+                $toast = 'Schedule updated from '.$fromDate->format('D, M j').' for the next '.self::WEEK_OFF_FORWARD_DAYS.' days — '.$day.' off every week';
             } else {
                 $toast = 'Off day cleared';
             }

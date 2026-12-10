@@ -49,7 +49,7 @@ class RosterImportMappingService
             'status' => 'Status',
             'shift_start' => 'Shift start',
             'shift_end' => 'Shift end',
-            'shift_single' => 'Shift (single time)',
+            'shift_single' => 'Shift',
             'break_time' => 'Break time',
             'week_off_day' => 'Week off day',
             'zone' => 'Zone',
@@ -187,12 +187,8 @@ class RosterImportMappingService
     {
         return [
             ['col' => 'A', 'heading' => 'Date', 'field' => 'date'],
-            ['col' => 'B', 'heading' => 'Rider Name', 'field' => 'rider_name'],
-            ['col' => 'C', 'heading' => 'Transporter ID', 'field' => 'transporter_id'],
-            ['col' => 'D', 'heading' => 'Status', 'field' => 'status'],
-            ['col' => 'E', 'heading' => 'Break Time', 'field' => 'break_time'],
-            ['col' => 'F', 'heading' => 'Week Off Day', 'field' => 'week_off_day'],
-            ['col' => 'G', 'heading' => 'Shift / Status', 'field' => 'shift_single'],
+            ['col' => 'B', 'heading' => 'Transporter ID', 'field' => 'transporter_id'],
+            ['col' => 'C', 'heading' => 'Shift', 'field' => 'shift_single'],
         ];
     }
 

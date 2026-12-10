@@ -390,20 +390,42 @@
     });
   }
 
+  function exactLoginLabel(mins, live, wentOff) {
+    if (mins == null) return '';
+    if (live === 'online') {
+      var login = new Date(Date.now() - mins * 60000);
+      return login.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: opsTimezone() });
+    }
+    if (live === 'offline' && wentOff) {
+      var offMins = hmToMin(wentOff);
+      if (offMins == null) return '';
+      var startMins = offMins - mins;
+      while (startMins < 0) startMins += 1440;
+      var h = Math.floor(startMins / 60) % 24;
+      var m = startMins % 60;
+      var ap = h >= 12 ? 'PM' : 'AM';
+      var h12 = h % 12; if (!h12) h12 = 12;
+      return m ? (h12 + ':' + String(m).padStart(2, '0') + ' ' + ap) : (h12 + ' ' + ap);
+    }
+    return '';
+  }
+
   function calcBox() {
     if (!editPop || !state) return;
     var box = editPop.querySelector('#lmu-calc');
-    if (!box) return;
+    var exact = editPop.querySelector('#lmu-exact');
     var live = state.live_status;
     var mins = parseOnline(editPop.querySelector('#lmu-online')?.value);
     var off = editPop.querySelector('#lmu-went')?.value;
-    if (live === 'online' && mins != null) {
-      var login = new Date(Date.now() - mins * 60000);
-      box.innerHTML = '🕒 Now − ' + esc(minutesToHmm(mins)) + ' h online = logged in at <b>' + esc(login.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: opsTimezone() })) + '</b>';
-    } else if (live === 'offline' && mins != null && off) {
-      box.innerHTML = '🕒 Offline at ' + esc(displayHm(off)) + ' − ' + esc(minutesToHmm(mins)) + ' h online = logged in calculated on save';
+    var exactLbl = exactLoginLabel(mins, live, off);
+    if (exact) exact.value = exactLbl || '—';
+    if (!box) return;
+    if (live === 'online' && mins != null && exactLbl) {
+      box.innerHTML = '🕒 Now − ' + esc(minutesToHmm(mins)) + ' h online = logged in at <b>' + esc(exactLbl) + '</b>';
+    } else if (live === 'offline' && mins != null && off && exactLbl) {
+      box.innerHTML = '🕒 Offline at ' + esc(displayHm(off)) + ' − ' + esc(minutesToHmm(mins)) + ' h online = logged in at <b>' + esc(exactLbl) + '</b>';
     } else {
-      box.textContent = 'Fill Live now + online time to calculate login time.';
+      box.textContent = 'Set Live now + online time to calculate exact login time.';
     }
   }
 
@@ -526,13 +548,14 @@
       '<div class="hd"><div class="ic">🗓</div><div class="tx"><span>MANUAL UPDATE</span><b>' + esc(payload.name || 'Rider')
       + '</b></div><button type="button" class="x" id="lmu-x">×</button></div>'
       + '<div class="bd">'
-      + '<div class="sec"><div class="lbl">LIVE NOW</div><div class="livebtns">'
+      + '<div class="sec"><div class="lbl">LIVE NOW · ONLINE TIME · ORDERS</div><div class="livebtns">'
       + '<button type="button" data-live="online" class="' + (state.live_status === 'online' ? 'on g' : '') + '">Online</button>'
       + '<button type="button" data-live="offline" class="' + (state.live_status === 'offline' ? 'on r' : '') + '">Offline</button>'
       + '<button type="button" data-live="" class="' + (!state.live_status ? 'on gy' : '') + '">Not set</button></div>'
       + '<div class="grid2"><label>Online time today (h:mm)<input id="lmu-online" value="' + esc(minutesToHmm(r.online_minutes || 0)) + '" placeholder="3:12 or 3.2"></label>'
       + '<label>Orders today<input id="lmu-orders" type="number" min="0" value="' + esc(String(r.orders != null ? r.orders : r.imported_orders || 0)) + '" placeholder="' + esc(String(r.imported_orders || 0)) + '"></label></div>'
-      + '<div id="lmu-went-wrap" style="' + (state.live_status === 'offline' ? '' : 'display:none') + '"><label>Went offline at<select id="lmu-went">' + hmOptions(r.went_offline_at || '00:00') + '</select></label></div>'
+      + '<div class="grid2" style="margin-top:6px"><label>Exact login time<input id="lmu-exact" type="text" readonly value="' + esc(r.login_display || '—') + '" title="Calculated from online time when Online"></label>'
+      + '<div id="lmu-went-wrap" style="' + (state.live_status === 'offline' ? '' : 'display:none') + '"><label>Went offline at<select id="lmu-went">' + hmOptions(r.went_offline_at || '00:00') + '</select></label></div></div>'
       + '<div class="calc" id="lmu-calc"></div></div>'
       + '<div class="sec"><div class="row"><span class="lbl">SHIFTS — from Roster today</span><span id="lmu-shift-hd"></span></div>'
       + '<div id="lmu-shift-note" class="snote"></div><div id="lmu-shifts"></div>'

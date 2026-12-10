@@ -31,8 +31,15 @@ class ReportController extends Controller
   {
     $riders = [];
     $riderStatusFilterOptions = $this->riderStatusFilterOptions();
+    $wpsSalary = (float) config('rider_report.wps_salary', 2200);
+    $wpsMohreValue = (string) config('rider_report.wps_mohre_value', 'WPS (Mohre)');
 
-    return view('reports.rider_report', compact('riders', 'riderStatusFilterOptions'));
+    return view('reports.rider_report', compact(
+      'riders',
+      'riderStatusFilterOptions',
+      'wpsSalary',
+      'wpsMohreValue'
+    ));
   }
   public function rider_monthly_report()
   {
@@ -84,19 +91,24 @@ class ReportController extends Controller
     }
     $salikMonthValues = array_values(array_unique($salikMonthValues));
 
+    $reportMode = strtolower((string) $request->input('report_mode', 'report')) === 'wps' ? 'wps' : 'report';
+    $wpsSalary = (float) config('rider_report.wps_salary', 2200);
+    $wpsMohreValue = (string) config('rider_report.wps_mohre_value', 'WPS (Mohre)');
+
     $result = Riders::with(['customer', 'bikes']);
 
     if ($request->rider_id && $request->rider_id !== '') {
       $result = $result->where('id', $request->rider_id);
     }
-    $this->applyRiderStatusFilter($result, $request);
     if ($request->customer_id && $request->customer_id !== '') {
       $result = $result->where('customer_id', $request->customer_id);
     }
     if ($request->designation && $request->designation !== '') {
       $result = $result->where('designation', $request->designation);
     }
-    if ($request->has('wps_status') && !empty($request->wps_status)) {
+    if ($reportMode === 'wps') {
+      $result = $result->where('wps', $wpsMohreValue);
+    } elseif ($request->filled('wps_status')) {
       $result = $result->where('wps', $request->wps_status);
     }
     if ($quickSearch = trim((string) $request->quick_search)) {
@@ -106,9 +118,17 @@ class ReportController extends Controller
           ->orWhere('person_code', 'like', '%' . $quickSearch . '%')
           ->orWhere('wps', 'like', '%' . $quickSearch . '%')
           ->orWhere('emirate_hub', 'like', '%' . $quickSearch . '%')
-          ->orWhere('designation', 'like', '%' . $quickSearch . '%');
+          ->orWhere('designation', 'like', '%' . $quickSearch . '%')
+          ->orWhereHas('customer', function ($customerQuery) use ($quickSearch) {
+            $customerQuery->where('name', 'like', '%' . $quickSearch . '%');
+          });
       });
     }
+
+    // Status counts for the multi-select (before status filter so counts stay stable).
+    $statusCounts = $this->riderReportStatusCounts((clone $result)->setEagerLoads([]));
+
+    $this->applyRiderStatusFilter($result, $request);
 
     $perPage = $request->get('per_page', 25);
     if ($perPage === 'all' || $perPage === '-1' || $perPage == -1) {
@@ -127,13 +147,23 @@ class ReportController extends Controller
     $allRiderAccountMap = (clone $result)->pluck('account_id', 'id');
     $allRiderIds = $allRiderAccountMap->keys()->filter()->values()->all();
     $allAccountIds = $allRiderAccountMap->filter()->unique()->values()->all();
-    $overallStats = $this->aggregateRiderReportStats(
-      $allRiderIds,
-      $allAccountIds,
-      $fromMonth,
-      $toMonth,
-      $salikMonthValues
-    );
+    if ($reportMode === 'wps') {
+      $overallStats = $this->aggregateWpsRiderReportStats(
+        $allRiderAccountMap,
+        $fromMonth,
+        $toMonth,
+        $salikMonthValues,
+        $wpsSalary
+      );
+    } else {
+      $overallStats = $this->aggregateRiderReportStats(
+        $allRiderIds,
+        $allAccountIds,
+        $fromMonth,
+        $toMonth,
+        $salikMonthValues
+      );
+    }
 
     $result = $result->orderBy('rider_id')->forPage($page, $perPage)->get();
 
@@ -326,80 +356,121 @@ class ReportController extends Controller
         $hvPhoto = (string) (storage_url('profile/' . $rider->image_name) ?? '');
       }
 
-      $data .= '<tr>';
-      $data .= '<td class="excel-text" style="mso-number-format:\'\@\';">' . e($rider->rider_id) . '</td>';
-      $data .= '<td><a target="_blank" href="' . route('riders.show', $rider->id) . '" class="emp-name-link"'
+      $nameCell = '<a target="_blank" href="' . route('riders.show', $rider->id) . '" class="emp-name-link"'
         . ' data-hv-id="' . e($rider->rider_id) . '"'
         . ' data-hv-name="' . e($rider->name) . '"'
         . ' data-hv-photo="' . e($hvPhoto) . '"'
         . ' data-hv-initials="' . e(strtoupper($hvInitials)) . '">'
-        . e($rider->name) . '</a></td>';
-      $data .= '<td><span class="badge ' . $badgeClass . '">' . e($statusText) . '</span></td>';
-      $data .= '<td>' . e($rider->emirate_hub) . '</td>';
-      $data .= '<td>' . e($rider->designation) . '</td>';
-      $data .= '<td class="excel-text" style="mso-number-format:\'\@\';">' . e($rider->person_code) . '</td>';
-      $data .= '<td>' . e($rider->wps) . '</td>';
-      $data .= '<td>' . e(optional($rider->customer)->name) . '</td>';
-      $data .= '<td><a target="_blank" href="' . e($detailUrl) . '" title="View rider report details">' . e($billingMonthLabel) . '</a></td>';
-      $data .= '<td align="center">' . $fmt($totalAmount) . '</td>';
-      $data .= '<td align="center">' . $fmt($vc) . '</td>';
-      $data .= '<td align="center">' . $fmt($cod) . '</td>';
-      $data .= '<td align="center">' . $fmt($rta) . '</td>';
-      $data .= '<td align="center">' . $fmt($salik) . '</td>';
-      $data .= '<td align="center">' . $fmt($fuel) . '</td>';
-      $data .= '<td align="center">' . $fmt($ma) . '</td>';
-      $data .= '<td align="center">' . $fmt($visa) . '</td>';
-      $data .= '<td align="center">' . $fmt($jv) . '</td>';
-      $data .= '<td align="center">' . $fmt($advance) . '</td>';
-      $data .= '<td align="center">' . $fmt($penalty) . '</td>';
-      $data .= '<td align="center">' . $fmt($incentive) . '</td>';
-      $data .= '<td align="center">' . $fmt($previousBalance) . '</td>';
-      $data .= '<td align="center">' . $fmt($payable) . '</td>';
-      $data .= '<td align="center">' . $fmt($paid) . '</td>';
-      $data .= '<td align="center">' . $fmt($balance) . '</td>';
-      $data .= '</tr>';
+        . e($rider->name) . '</a>';
 
-      $sumTotalAmount += $totalAmount;
-      $sumVc += $vc;
-      $sumCod += $cod;
-      $sumRta += $rta;
-      $sumSalik += $salik;
-      $sumFuel += $fuel;
-      $sumMa += $ma;
-      $sumVisa += $visa;
-      $sumJv += $jv;
-      $sumAdvance += $advance;
-      $sumPenalty += $penalty;
-      $sumIncentive += $incentive;
-      $sumPrevious += $previousBalance;
-      $sumPayable += $payable;
-      $sumPaid += $paid;
-      $sumBalance += $balance;
+      if ($reportMode === 'wps') {
+        $wpsPayable = max(0.0, $payable - $previousBalance);
+        $amountExact = $wpsPayable - $wpsSalary;
+        $wpsAmount = $amountExact >= 0
+          ? 0.0
+          : -1.0 * (float) (ceil(abs($amountExact) / 100) * 100);
+
+        $payableClass = $wpsPayable > 0 ? 'rr-num pos' : 'rr-num zero';
+        $amountClass = $wpsAmount < 0 ? 'rr-num neg' : 'rr-num zero';
+        $amountTitle = 'title="' . e('Exact: ' . number_format($amountExact, 2)) . '"';
+
+        $data .= '<tr>';
+        $data .= '<td class="excel-text" style="mso-number-format:\'\@\';">' . e($rider->person_code) . '</td>';
+        $data .= '<td class="excel-text" style="mso-number-format:\'\@\';">' . e($rider->rider_id) . '</td>';
+        $data .= '<td class="rr-name-cell">' . $nameCell . '</td>';
+        $data .= '<td><span class="badge ' . $badgeClass . '">' . e($statusText) . '</span></td>';
+        $data .= '<td>' . e($wpsMohreValue) . '</td>';
+        $data .= '<td>' . e(optional($rider->customer)->name) . '</td>';
+        $data .= '<td><a target="_blank" href="' . e($detailUrl) . '" title="View rider report details"><span class="rr-mon">' . e($billingMonthLabel) . '</span></a></td>';
+        $data .= '<td align="center"><span class="' . $payableClass . '">' . $fmt($wpsPayable) . '</span></td>';
+        $data .= '<td align="center"><span class="rr-num bold">' . $fmt($wpsSalary) . '</span></td>';
+        $data .= '<td align="center"><span class="' . $amountClass . '" ' . $amountTitle . '>' . $fmt($wpsAmount) . '</span></td>';
+        $data .= '</tr>';
+
+        $sumPayable += $wpsPayable;
+        $sumTotalAmount += $wpsAmount;
+        $sumBalance += $balance;
+      } else {
+        $data .= '<tr>';
+        $data .= '<td class="excel-text" style="mso-number-format:\'\@\';">' . e($rider->rider_id) . '</td>';
+        $data .= '<td>' . $nameCell . '</td>';
+        $data .= '<td><span class="badge ' . $badgeClass . '">' . e($statusText) . '</span></td>';
+        $data .= '<td>' . e($rider->emirate_hub) . '</td>';
+        $data .= '<td>' . e($rider->designation) . '</td>';
+        $data .= '<td class="excel-text" style="mso-number-format:\'\@\';">' . e($rider->person_code) . '</td>';
+        $data .= '<td>' . e($rider->wps) . '</td>';
+        $data .= '<td>' . e(optional($rider->customer)->name) . '</td>';
+        $data .= '<td><a target="_blank" href="' . e($detailUrl) . '" title="View rider report details">' . e($billingMonthLabel) . '</a></td>';
+        $data .= '<td align="center">' . $fmt($totalAmount) . '</td>';
+        $data .= '<td align="center">' . $fmt($vc) . '</td>';
+        $data .= '<td align="center">' . $fmt($cod) . '</td>';
+        $data .= '<td align="center">' . $fmt($rta) . '</td>';
+        $data .= '<td align="center">' . $fmt($salik) . '</td>';
+        $data .= '<td align="center">' . $fmt($fuel) . '</td>';
+        $data .= '<td align="center">' . $fmt($ma) . '</td>';
+        $data .= '<td align="center">' . $fmt($visa) . '</td>';
+        $data .= '<td align="center">' . $fmt($jv) . '</td>';
+        $data .= '<td align="center">' . $fmt($advance) . '</td>';
+        $data .= '<td align="center">' . $fmt($penalty) . '</td>';
+        $data .= '<td align="center">' . $fmt($incentive) . '</td>';
+        $data .= '<td align="center">' . $fmt($previousBalance) . '</td>';
+        $data .= '<td align="center">' . $fmt($payable) . '</td>';
+        $data .= '<td align="center">' . $fmt($paid) . '</td>';
+        $data .= '<td align="center">' . $fmt($balance) . '</td>';
+        $data .= '</tr>';
+
+        $sumTotalAmount += $totalAmount;
+        $sumVc += $vc;
+        $sumCod += $cod;
+        $sumRta += $rta;
+        $sumSalik += $salik;
+        $sumFuel += $fuel;
+        $sumMa += $ma;
+        $sumVisa += $visa;
+        $sumJv += $jv;
+        $sumAdvance += $advance;
+        $sumPenalty += $penalty;
+        $sumIncentive += $incentive;
+        $sumPrevious += $previousBalance;
+        $sumPayable += $payable;
+        $sumPaid += $paid;
+        $sumBalance += $balance;
+      }
     }
 
     if ($result->count() > 0) {
       $fmt = static fn ($n) => number_format((float) $n, 2);
       // One cell per column (no colspan) so column re-ordering / hiding stays aligned.
-      $data .= '<tr class="font-weight-bold total-row">';
-      $data .= '<td style="font-weight:700;color:#000;">Totals</td>';
-      $data .= str_repeat('<td></td>', 8);
-      $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumTotalAmount) . '</td>';
-      $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumVc) . '</td>';
-      $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumCod) . '</td>';
-      $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumRta) . '</td>';
-      $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumSalik) . '</td>';
-      $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumFuel) . '</td>';
-      $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumMa) . '</td>';
-      $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumVisa) . '</td>';
-      $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumJv) . '</td>';
-      $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumAdvance) . '</td>';
-      $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumPenalty) . '</td>';
-      $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumIncentive) . '</td>';
-      $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumPrevious) . '</td>';
-      $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumPayable) . '</td>';
-      $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumPaid) . '</td>';
-      $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumBalance) . '</td>';
-      $data .= '</tr>';
+      if ($reportMode === 'wps') {
+        $data .= '<tr class="font-weight-bold total-row">';
+        $data .= '<td style="font-weight:700;color:#000;">Totals</td>';
+        $data .= str_repeat('<td></td>', 6);
+        $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumPayable) . '</td>';
+        $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($wpsSalary * $result->count()) . '</td>';
+        $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumTotalAmount) . '</td>';
+        $data .= '</tr>';
+      } else {
+        $data .= '<tr class="font-weight-bold total-row">';
+        $data .= '<td style="font-weight:700;color:#000;">Totals</td>';
+        $data .= str_repeat('<td></td>', 8);
+        $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumTotalAmount) . '</td>';
+        $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumVc) . '</td>';
+        $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumCod) . '</td>';
+        $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumRta) . '</td>';
+        $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumSalik) . '</td>';
+        $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumFuel) . '</td>';
+        $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumMa) . '</td>';
+        $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumVisa) . '</td>';
+        $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumJv) . '</td>';
+        $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumAdvance) . '</td>';
+        $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumPenalty) . '</td>';
+        $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumIncentive) . '</td>';
+        $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumPrevious) . '</td>';
+        $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumPayable) . '</td>';
+        $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumPaid) . '</td>';
+        $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumBalance) . '</td>';
+        $data .= '</tr>';
+      }
     }
 
     // Pass the current page collection so paginator->count() is not 0
@@ -418,13 +489,17 @@ class ReportController extends Controller
 
     return [
       'data' => $data,
+      'report_mode' => $reportMode,
+      'wps_salary' => $wpsSalary,
+      'billing_month_label' => $billingMonthLabel,
       'riders_count' => $totalCount,
       'total_amount' => $overallStats['total_amount'],
-      'total_additions' => $overallStats['total_additions'],
-      'total_deductions' => $overallStats['total_deductions'],
+      'total_additions' => $overallStats['total_additions'] ?? 0,
+      'total_deductions' => $overallStats['total_deductions'] ?? 0,
       'total_payable' => $overallStats['total_payable'],
-      'total_paid' => $overallStats['total_paid'],
+      'total_paid' => $overallStats['total_paid'] ?? 0,
       'total_balance' => $overallStats['total_balance'],
+      'status_counts' => $statusCounts,
       'paginationLinks' => $paginationLinks,
       'totalCount' => $totalCount,
       'perPage' => $perPage,
@@ -1256,6 +1331,7 @@ class ReportController extends Controller
 
   /**
    * Restrict the report query to the rider's display_status (employment label fallback).
+   * Accepts a single value, comma-separated list, or array (Status multi-select).
    */
   private function applyRiderStatusFilter($query, Request $request): void
   {
@@ -1263,18 +1339,245 @@ class ReportController extends Controller
       ? $request->input('bike_assignment_status')
       : $request->input('status');
 
-    $status = trim((string) $raw);
-    if ($status === '') {
+    if (is_array($raw)) {
+      $statuses = $raw;
+    } else {
+      $statuses = preg_split('/\s*,\s*/', trim((string) $raw), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    }
+
+    $normalized = [];
+    foreach ($statuses as $status) {
+      $status = trim((string) $status);
+      if ($status === '') {
+        continue;
+      }
+      if (preg_match('/^\d+$/', $status)) {
+        $mapped = General::RiderStatus((int) $status);
+        if ($mapped !== 'not-set') {
+          $status = $mapped;
+        }
+      }
+      $normalized[] = $status;
+    }
+    $normalized = array_values(array_unique($normalized));
+
+    if ($normalized === []) {
       return;
     }
 
-    if (preg_match('/^\d+$/', $status)) {
-      $mapped = General::RiderStatus((int) $status);
-      if ($mapped !== 'not-set') {
-        $status = $mapped;
-      }
+    if (count($normalized) === 1) {
+      Riders::applyCurrentStatusFilter($query, $normalized[0]);
+
+      return;
     }
 
-    Riders::applyCurrentStatusFilter($query, $status);
+    $query->where(function ($outer) use ($normalized) {
+      foreach ($normalized as $status) {
+        $outer->orWhere(function ($inner) use ($status) {
+          Riders::applyCurrentStatusFilter($inner, $status);
+        });
+      }
+    });
+  }
+
+  /**
+   * Build Status multi-select counts from the current tab's rider pool (pre status filter).
+   *
+   * @param  \Illuminate\Database\Eloquent\Builder  $query
+   * @return list<array{label: string, count: int}>
+   */
+  private function riderReportStatusCounts($query): array
+  {
+    $rows = $query->get(['id', 'status', 'display_status']);
+    $counts = [];
+    foreach ($rows as $rider) {
+      $label = Riders::currentStatusDisplay($rider)['label'] ?: 'Unknown';
+      $counts[$label] = ($counts[$label] ?? 0) + 1;
+    }
+    arsort($counts);
+
+    $out = [];
+    foreach ($counts as $label => $count) {
+      $out[] = ['label' => (string) $label, 'count' => (int) $count];
+    }
+
+    return $out;
+  }
+
+  /**
+   * WPS tab banner totals: this-month payable, ATM-rounded Amount, and balance.
+   *
+   * @param  \Illuminate\Support\Collection<int|string, mixed>  $riderAccountMap  rider id => account_id
+   * @param  array<int, string>  $salikMonthValues
+   * @return array{total_amount: float, total_payable: float, total_balance: float, total_additions: float, total_deductions: float, total_paid: float}
+   */
+  private function aggregateWpsRiderReportStats(
+    $riderAccountMap,
+    string $fromMonth,
+    string $toMonth,
+    array $salikMonthValues,
+    float $wpsSalary
+  ): array {
+    $zeros = [
+      'total_amount' => 0.0,
+      'total_payable' => 0.0,
+      'total_balance' => 0.0,
+      'total_additions' => 0.0,
+      'total_deductions' => 0.0,
+      'total_paid' => 0.0,
+    ];
+
+    $riderIds = $riderAccountMap->keys()->filter()->values()->all();
+    if ($riderIds === []) {
+      return $zeros;
+    }
+
+    $accountIds = $riderAccountMap->filter()->unique()->values()->all();
+
+    $invoiceTotals = company_table('rider_invoices')
+      ->whereIn('rider_id', $riderIds)
+      ->whereDate('billing_month', '>=', $fromMonth)
+      ->whereDate('billing_month', '<=', $toMonth)
+      ->select('rider_id', DB::raw('SUM(total_amount) as total'))
+      ->groupBy('rider_id')
+      ->pluck('total', 'rider_id');
+
+    $voucherByRider = [];
+    $voucherRows = company_table('vouchers')
+      ->whereIn('ref_id', $riderIds)
+      ->whereIn('voucher_type', ['VC', 'COD', 'AL', 'PN', 'INC'])
+      ->whereDate('billing_month', '>=', $fromMonth)
+      ->whereDate('billing_month', '<=', $toMonth)
+      ->select('ref_id', 'voucher_type', DB::raw('SUM(amount) as total'))
+      ->groupBy('ref_id', 'voucher_type')
+      ->get();
+    foreach ($voucherRows as $row) {
+      $voucherByRider[$row->ref_id][$row->voucher_type] = (float) $row->total;
+    }
+
+    $rtaTotals = company_table('rta_fines')
+      ->whereIn('rider_id', $riderIds)
+      ->whereDate('billing_month', '>=', $fromMonth)
+      ->whereDate('billing_month', '<=', $toMonth)
+      ->select('rider_id', DB::raw('SUM(total_amount) as total'))
+      ->groupBy('rider_id')
+      ->pluck('total', 'rider_id');
+
+    $salikTotals = company_table('saliks')
+      ->whereIn('rider_id', $riderIds)
+      ->where(function ($q) use ($fromMonth, $toMonth, $salikMonthValues) {
+        $q->where(function ($dateQ) use ($fromMonth, $toMonth) {
+          $dateQ->whereDate('billing_month', '>=', $fromMonth)
+            ->whereDate('billing_month', '<=', $toMonth);
+        })->orWhereIn('billing_month', $salikMonthValues);
+      })
+      ->select('rider_id', DB::raw('SUM(total_amount) as total'))
+      ->groupBy('rider_id')
+      ->pluck('total', 'rider_id');
+
+    $fuelTotals = $this->fuelChargeTotalsByRider($riderIds, $fromMonth, $toMonth);
+    $maByAccount = !empty($accountIds)
+      ? $this->maintenanceChargeTotalsByAccount($accountIds, $fromMonth, $toMonth)
+      : collect();
+    $visaTotals = $this->visaInstallmentTotalsByRider(
+      $riderIds,
+      $accountIds,
+      $fromMonth,
+      $toMonth,
+      $salikMonthValues
+    );
+
+    $previousBalances = collect();
+    $paidByAccount = collect();
+    $jvByAccount = collect();
+    if (!empty($accountIds)) {
+      $previousBalances = Transactions::whereIn('account_id', $accountIds)
+        ->whereDate('billing_month', '<', $fromMonth)
+        ->select('account_id', DB::raw('SUM(credit - debit) as balance'))
+        ->groupBy('account_id')
+        ->pluck('balance', 'account_id');
+
+      $paidByAccount = \App\Models\Payment::whereIn('payee_account_id', $accountIds)
+        ->whereDate('billing_month', '>=', $fromMonth)
+        ->whereDate('billing_month', '<=', $toMonth)
+        ->select('payee_account_id', DB::raw('SUM(amount) as total'))
+        ->groupBy('payee_account_id')
+        ->pluck('total', 'payee_account_id');
+
+      $jvByAccount = Transactions::whereIn('account_id', $accountIds)
+        ->whereDate('billing_month', '>=', $fromMonth)
+        ->whereDate('billing_month', '<=', $toMonth)
+        ->where(function ($q) {
+          $q->where('reference_type', 'JV')
+            ->orWhere(function ($inner) {
+              $inner->where('reference_type', 'Voucher')
+                ->whereIn('reference_id', company_table('vouchers')
+                  ->where('voucher_type', 'JV')
+                  ->select('id'));
+            });
+        })
+        ->select('account_id', DB::raw('SUM(credit - debit) as total'))
+        ->groupBy('account_id')
+        ->pluck('total', 'account_id');
+    }
+
+    $sumPayable = 0.0;
+    $sumAmount = 0.0;
+    $sumBalance = 0.0;
+    $sumPaid = 0.0;
+
+    foreach ($riderAccountMap as $riderId => $accountId) {
+      $vouchers = $voucherByRider[$riderId] ?? [];
+      $totalAmount = (float) ($invoiceTotals[$riderId] ?? 0);
+      $vc = (float) ($vouchers['VC'] ?? 0);
+      $cod = (float) ($vouchers['COD'] ?? 0);
+      $rta = (float) ($rtaTotals[$riderId] ?? 0);
+      $salik = (float) ($salikTotals[$riderId] ?? 0);
+      $fuel = (float) ($fuelTotals[$riderId] ?? 0);
+      $ma = $accountId ? (float) ($maByAccount[$accountId] ?? 0) : 0.0;
+      $visa = (float) ($visaTotals[$riderId] ?? 0);
+      $jv = $accountId ? (float) ($jvByAccount[$accountId] ?? 0) : 0.0;
+      $advance = (float) ($vouchers['AL'] ?? 0);
+      $penalty = (float) ($vouchers['PN'] ?? 0);
+      $incentive = (float) ($vouchers['INC'] ?? 0);
+      $paid = $accountId ? (float) ($paidByAccount[$accountId] ?? 0) : 0.0;
+      $previousBalance = $accountId ? (float) ($previousBalances[$accountId] ?? 0) : 0.0;
+
+      $components = $this->riderReportPayableComponents(
+        $totalAmount,
+        $vc,
+        $cod,
+        $rta,
+        $salik,
+        $fuel,
+        $ma,
+        $advance,
+        $penalty,
+        $visa,
+        $jv,
+        $incentive,
+        $previousBalance
+      );
+      $payable = $components['payable'];
+      $wpsPayable = max(0.0, $payable - $previousBalance);
+      $amountExact = $wpsPayable - $wpsSalary;
+      $wpsAmount = $amountExact >= 0
+        ? 0.0
+        : -1.0 * (float) (ceil(abs($amountExact) / 100) * 100);
+
+      $sumPayable += $wpsPayable;
+      $sumAmount += $wpsAmount;
+      $sumPaid += $paid;
+      $sumBalance += ($payable - $paid);
+    }
+
+    return [
+      'total_amount' => $sumAmount,
+      'total_payable' => $sumPayable,
+      'total_balance' => $sumBalance,
+      'total_additions' => 0.0,
+      'total_deductions' => 0.0,
+      'total_paid' => $sumPaid,
+    ];
   }
 }

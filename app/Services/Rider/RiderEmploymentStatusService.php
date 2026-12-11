@@ -93,7 +93,7 @@ class RiderEmploymentStatusService
             $rider->status = $fields['status'];
         }
         if (array_key_exists('display_status', $fields) && Schema::hasColumn('riders', 'display_status')) {
-            $rider->display_status = $fields['display_status'];
+            $rider->display_status = self::normalizeDisplayStatusLabel(trim((string) ($fields['display_status'] ?? '')));
         }
         if (array_key_exists('rider_status_option', $fields) && Schema::hasColumn('riders', 'rider_status_option')) {
             $rider->rider_status_option = $fields['rider_status_option'];
@@ -445,14 +445,15 @@ class RiderEmploymentStatusService
      */
     public static function displayBadge(?string $displayStatus, $employmentStatus = null): array
     {
-        $label = trim((string) ($displayStatus ?? ''));
+        $label = self::normalizeDisplayStatusLabel(trim((string) ($displayStatus ?? '')));
         if ($label !== '') {
             $lower = strtolower($label);
             $badge = match (true) {
                 in_array($lower, ['active'], true) => 'bg-label-success',
-                in_array($lower, ['absconder', 'absconded'], true) => 'bg-label-danger',
+                in_array($lower, ['absconder', 'absconded'], true) || str_contains($lower, 'abscond') => 'bg-label-danger',
                 in_array($lower, ['vacation'], true) => 'bg-label-warning',
-                in_array($lower, ['return', 'accident', 'visa canceled', 'learner license', 'travel ban', 'inactive'], true) => 'bg-label-secondary',
+                in_array($lower, ['return', 'accident', 'visa canceled', 'learner license', 'travel ban', 'inactive'], true)
+                    || str_contains($lower, 'cancel') => 'bg-label-secondary',
                 default => 'bg-label-info',
             };
 
@@ -460,6 +461,50 @@ class RiderEmploymentStatusService
         }
 
         return Riders::employmentStatusDisplay($employmentStatus);
+    }
+
+    /**
+     * Legacy rows stored "Employment · Option" (e.g. "Absconded · Absconded", "Inactive · Cancel").
+     * Collapse duplicate / synonym parts so badges show a single clear status.
+     */
+    public static function normalizeDisplayStatusLabel(string $label): string
+    {
+        $label = trim($label);
+        if ($label === '') {
+            return '';
+        }
+
+        // Split on middle-dot / pipe / slash compounds from older writers.
+        $parts = preg_split('/\s*[·|\/]\s*/u', $label) ?: [$label];
+        $normalized = [];
+        $seen = [];
+
+        foreach ($parts as $part) {
+            $part = trim((string) $part);
+            if ($part === '') {
+                continue;
+            }
+
+            $key = strtolower($part);
+            // Absconded / Absconder are the same employment status.
+            if (in_array($key, ['absconded', 'absconder'], true)) {
+                $part = self::DISPLAY_ABSCONDER;
+                $key = strtolower($part);
+            }
+
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $normalized[] = $part;
+        }
+
+        if ($normalized === []) {
+            return '';
+        }
+
+        // Single Absconder is enough; don't keep Absconder · Travel Ban style unless distinct.
+        return implode(' · ', $normalized);
     }
 
     public static function logStatusChange(

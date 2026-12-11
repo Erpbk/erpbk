@@ -347,10 +347,10 @@ class Riders extends BaseModel
     }
 
     $wantedLower = strtolower($wanted);
-    // Absconder filter also matches legacy display_status "Absconded".
-    $displayMatches = [$wantedLower];
-    if (in_array($wantedLower, ['absconder', 'absconded'], true)) {
-      $displayMatches = ['absconder', 'absconded'];
+    $isAbscond = in_array($wantedLower, ['absconder', 'absconded'], true);
+    // Absconder filter also matches legacy "Absconded" and compounds like "Absconded · Absconded".
+    $displayMatches = $isAbscond ? ['absconder', 'absconded'] : [$wantedLower];
+    if ($isAbscond) {
       $wantedLower = 'absconder';
     }
 
@@ -358,13 +358,12 @@ class Riders extends BaseModel
     foreach ([0, 1, 2, 3, 4, 5] as $code) {
       $labelLower = strtolower(self::employmentStatusDisplay($code)['label']);
       if ($labelLower === $wantedLower || (
-        in_array($wantedLower, ['absconder', 'absconded'], true)
-        && in_array($labelLower, ['absconder', 'absconded'], true)
+        $isAbscond && in_array($labelLower, ['absconder', 'absconded'], true)
       )) {
         $employmentCodes[] = $code;
       }
     }
-    if (in_array($wantedLower, ['absconder', 'absconded'], true)) {
+    if ($isAbscond) {
       $employmentCodes[] = 5;
       $employmentCodes = array_values(array_unique($employmentCodes));
     }
@@ -372,11 +371,15 @@ class Riders extends BaseModel
     $statusCol = $table . '.status';
     $displayCol = $table . '.display_status';
 
-    $query->where(function ($q) use ($displayMatches, $employmentCodes, $statusCol, $displayCol) {
-      $q->where(function ($primary) use ($displayMatches, $displayCol) {
+    $query->where(function ($q) use ($displayMatches, $employmentCodes, $statusCol, $displayCol, $isAbscond) {
+      $q->where(function ($primary) use ($displayMatches, $displayCol, $isAbscond) {
         $primary->whereNotNull($displayCol)
-          ->whereRaw("TRIM({$displayCol}) != ''")
-          ->whereRaw('LOWER(TRIM(' . $displayCol . ')) in ('.implode(',', array_fill(0, count($displayMatches), '?')).')', $displayMatches);
+          ->whereRaw("TRIM({$displayCol}) != ''");
+        if ($isAbscond) {
+          $primary->whereRaw('LOWER(' . $displayCol . ') LIKE ?', ['%abscond%']);
+        } else {
+          $primary->whereRaw('LOWER(TRIM(' . $displayCol . ')) in ('.implode(',', array_fill(0, count($displayMatches), '?')).')', $displayMatches);
+        }
       });
 
       if ($employmentCodes !== []) {

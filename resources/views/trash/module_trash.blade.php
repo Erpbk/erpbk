@@ -1,7 +1,7 @@
 @extends('layouts.app')
-@section('title', $config['name'] . ' - Recycle Bin')
+@section('title', $trashConfig['name'] . ' - Recycle Bin')
 @php
-    $moduleKey = $config['module_key'] ?? str_replace('.trash', '', ($config['trash_view'] ?? ''));
+    $moduleKey = $trashConfig['module_key'] ?? str_replace('.trash', '', ($trashConfig['trash_view'] ?? ''));
 @endphp
 
 @section('content')
@@ -12,15 +12,15 @@
             <div class="row align-items-center">
                 <div class="col-md-6">
                     <h4 class="mb-0">
-                        <i class="fa fa-trash-o text-danger"></i> {{ $config['name'] }} Recycle Bin
+                        <i class="fa fa-trash-o text-danger"></i> {{ $trashConfig['name'] }} Recycle Bin
                     </h4>
                     <p class="text-muted mb-0">
-                        <small>View and restore deleted {{ strtolower($config['name']) }} records</small>
+                        <small>View and restore deleted {{ strtolower($trashConfig['name']) }} records</small>
                     </p>
                 </div>
                 <div class="col-md-6 text-end">
-                    <a href="{{ route($config['index_route']) }}" class="btn btn-primary">
-                        <i class="fa fa-arrow-left"></i> Back to {{ $config['name'] }}
+                    <a href="{{ route($trashConfig['index_route']) }}" class="btn btn-primary">
+                        <i class="fa fa-arrow-left"></i> Back to {{ $trashConfig['name'] }}
                     </a>
                     <span class="badge bg-info fs-6 ms-2">
                         <i class="fa fa-database"></i> {{ $data->total() }} Deleted Items
@@ -71,7 +71,7 @@
                         <tr>
                             <td><strong>#{{ $item->id }}</strong></td>
                             <td>
-                                @foreach($config['display_columns'] as $column)
+                                @foreach($trashConfig['display_columns'] as $column)
                                 @if(!empty($item->$column))
                                 <span class="me-3">
                                     <strong>{{ ucfirst(str_replace('_', ' ', $column)) }}:</strong>
@@ -95,7 +95,7 @@
                                       method="POST" style="display: inline-block;">
                                     @csrf
                                     <button type="submit" class="btn btn-success btn-sm"
-                                        onclick="return confirm('Restore this {{ strtolower($config['name']) }}?')">
+                                        onclick="return confirm('Restore this {{ strtolower($trashConfig['name']) }}?')">
                                         <i class="fa fa-undo"></i> Restore
                                     </button>
                                 </form>
@@ -142,7 +142,7 @@
                 @if($searchQuery)
                 No Results Found
                 @else
-                No Deleted {{ $config['name'] }}
+                No Deleted {{ $trashConfig['name'] }}
                 @endif
             </h3>
 
@@ -150,14 +150,14 @@
                 @if($searchQuery)
                 No deleted records match your search query "<strong>{{ $searchQuery }}</strong>".
                 @else
-                Great! There are no deleted {{ strtolower($config['name']) }} records in the recycle bin.
+                Great! There are no deleted {{ strtolower($trashConfig['name']) }} records in the recycle bin.
                 @endif
             </p>
 
             <div class="mt-4">
-                <a href="{{ route($config['index_route']) }}" class="btn btn-primary btn-lg px-5 py-3" 
+                <a href="{{ route($trashConfig['index_route']) }}" class="btn btn-primary btn-lg px-5 py-3" 
                    style="border-radius: 50px; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);">
-                    <i class="fa fa-arrow-left me-2"></i> Back to {{ $config['name'] }}
+                    <i class="fa fa-arrow-left me-2"></i> Back to {{ $trashConfig['name'] }}
                 </a>
             </div>
         </div>

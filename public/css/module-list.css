@@ -26,6 +26,14 @@
   font-family: var(--rl-font);
   font-size: 13px;
   box-sizing: border-box;
+  background: transparent;
+}
+
+/* Soft page canvas behind white cards / wave stack / pager (contrast vs #fff surfaces) */
+body:has(.module-list) .layout-page,
+body:has(.module-list) .content-wrapper,
+body:has(.module-list) .container-p-y {
+  background-color: #dde4f4 !important;
 }
 
 .module-list *,
@@ -1277,26 +1285,41 @@ body:has(.module-list) .column-control-sidebar.open {
   right: auto;
 }
 
-body:has(.module-list) .column-control-header {
-  background: #fff;
-  border-bottom: 1px solid #e0ecff;
-  padding: 14px 18px;
+body:has(.module-list) .column-control-sidebar {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #dde4f4;
 }
 
-body:has(.module-list) .column-control-header h5 {
+body:has(.module-list) .column-control-header.nb-wave-banner {
+  flex: 0 0 auto;
+  border-radius: 14px 14px 0 0 !important;
+  padding: 12px 14px;
+  min-height: 64px;
+}
+
+body:has(.module-list) .column-control-header .nb-wave-banner__title {
   margin: 0;
-  font-size: 14.5px;
-  color: #1e3a8a;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+}
+
+body:has(.module-list) .column-control-header .nb-wave-banner__sub {
+  margin: 2px 0 0;
+  opacity: 0.92;
 }
 
 body:has(.module-list) .column-control-body {
   height: auto;
-  max-height: calc(100vh - 100px);
-  padding: 16px 18px;
+  max-height: calc(100vh - 120px);
+  padding: 14px;
+  background: #dde4f4;
 }
 
-body:has(.module-list) .column-item .border {
+body:has(.module-list) .column-item .border,
+body:has(.module-list) .cc-colrow.column-item {
   border-color: #e0ecff !important;
   border-radius: 9px !important;
   background: #f8fbff !important;
@@ -1339,6 +1362,9 @@ body:has(.module-list) .export-btn[data-format="pdf"] {
   right: 0 !important;
 }
 .filter-sidebar.riders-filter-sidebar .filter-header {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   background: linear-gradient(
     90deg,
     var(--nb-navy, #1E4B8E) 0%,
@@ -1349,6 +1375,25 @@ body:has(.module-list) .export-btn[data-format="pdf"] {
   border-left: 5px solid #F2A900;
   padding: 12px 16px;
   flex: none;
+  color: #fff;
+}
+.filter-sidebar.riders-filter-sidebar .filter-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 65%;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30 C100 5 200 55 300 30 S500 5 600 30 V60 H0Z' fill='rgba(255,255,255,0.16)'/%3E%3C/svg%3E") 0 100%/600px 100% repeat-x,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 40 C150 20 150 60 300 40 S450 20 600 40 V60 H0Z' fill='rgba(255,255,255,0.13)'/%3E%3C/svg%3E") 0 100%/600px 80% repeat-x;
+  animation: efdWave 5s linear infinite;
+}
+.filter-sidebar.riders-filter-sidebar .filter-header > * {
+  position: relative;
+  z-index: 1;
 }
 .filter-sidebar.riders-filter-sidebar .filter-header .rider-htt {
   display: flex;
@@ -1679,6 +1724,6 @@ body:has(.module-list) .export-btn[data-format="pdf"] {
 .module-list .rl-pg:not(.cur):not(.disabled),
 .module-list .rl-per-page,
 .module-list .gp-per-page {
-  border-color: #E0ECFF !important;
+  border-color: #93C5FD !important;
 }
 

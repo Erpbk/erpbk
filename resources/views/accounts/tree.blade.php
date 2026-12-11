@@ -1,315 +1,613 @@
 @extends('layouts.app')
 @section('title', 'Chart of Accounts')
-@section('content')
-@php $__companySlug = \App\Support\CompanyRouteContext::slug(); @endphp
+@php
+  $__companySlug = \App\Support\CompanyRouteContext::slug();
+  $hideModuleTopBarSlider = true;
+  $globalLinkedAccountIds = $globalLinkedAccountIds ?? [];
+  $rootTotal = $accounts->count();
+  $rootActive = $accounts->where('status', 1)->count();
+  $rootInactive = max(0, $rootTotal - $rootActive);
+@endphp
+
 @push('third_party_stylesheets')
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}?v={{ @filemtime(public_path('css/riders-styles.css')) ?: time() }}">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
+@endpush
+
+@push('page-styles')
 <style>
-    /* Right-side sliding ledger panel */
-    #ledgerSlidePanel {
-        position: fixed;
-        top: 0;
-        right: 0;
-        width: 60%;
-        max-width: 95vw;
-        height: 100%;
-        background: #fff;
-        box-shadow: -2px 0 16px rgba(0, 0, 0, 0.12);
-        z-index: 10500;
-        transform: translateX(100%);
-        transition: transform 0.3s ease;
-        overflow: hidden;
-        display: flex;
-        flex-direction: column;
-    }
+  /* Fill remaining viewport so the CoA card uses the full page */
+  .coa-demo.module-list {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - 110px);
+  }
+  .coa-demo.module-list .rl-wrap {
+    gap: 12px;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+  }
+  .coa-demo .rl-toolbar { flex: 0 0 auto; }
+  .coa-demo .nb-wave-stack {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .coa-demo .nb-wave-stack > .coa-panel {
+    margin: 0 !important;
+    border-radius: 0 0 16px 16px;
+    background: #fff;
+    border: 1px solid #e5ebf5;
+    border-top: 0 !important;
+    overflow: hidden;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .coa-demo .nb-wave-banner__stat { cursor: default; }
+  .coa-demo .coa-table-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    height: 100%;
+    overflow: auto;
+  }
 
-    #ledgerSlidePanel.open {
-        transform: translateX(0);
-    }
+  /* Right-side sliding ledger panel — module-list chrome */
+  #ledgerSlidePanel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 60%;
+    max-width: 95vw;
+    height: 100%;
+    background: #dde4f4;
+    box-shadow: -8px 0 28px rgba(15, 30, 54, 0.16);
+    z-index: 10500;
+    transform: translateX(100%);
+    transition: transform 0.3s ease;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    font-family: Inter, system-ui, sans-serif;
+  }
+  #ledgerSlidePanel.open { transform: translateX(0); }
+  #ledgerSlidePanel .ledger-panel-header.nb-wave-banner {
+    flex-shrink: 0;
+    margin: 0;
+    border-radius: 0;
+    min-height: 64px;
+    width: 100%;
+  }
+  #ledgerSlidePanel .ledger-panel-header h6 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: #fff;
+    position: relative;
+    z-index: 1;
+  }
+  #ledgerSlidePanel .ledger-panel-close {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    cursor: pointer;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto;
+  }
+  #ledgerSlidePanel .ledger-panel-close:hover {
+    background: rgba(255, 255, 255, 0.22);
+    color: #fff;
+  }
+  #ledgerSlidePanel .ledger-panel-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 14px;
+    background: #dde4f4;
+  }
+  #ledgerSlidePanel .ledger-placeholder {
+    color: #64748b;
+    text-align: center;
+    padding: 3rem 1rem;
+    background: #fff;
+    border: 1px dashed #c7d7f5;
+    border-radius: 12px;
+  }
+  #ledgerSlidePanel .coa-parent-hint {
+    border: 1px dashed #c7d7f5;
+    border-radius: 12px;
+    background: #fff;
+    padding: 1.5rem;
+    text-align: center;
+    color: #64748b;
+  }
 
-    #ledgerSlidePanel .ledger-panel-header {
-        flex-shrink: 0;
-        padding: 1rem 1.25rem;
-        border-bottom: 1px solid #dee2e6;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        background: #f8f9fa;
-    }
+  /* Loaded account detail (AJAX) */
+  #ledgerSlidePanel .coa-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 100%;
+  }
+  #ledgerSlidePanel .coa-detail__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    background: #fff;
+    border: 1px solid #E0ECFF;
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(30, 64, 175, 0.04);
+  }
+  #ledgerSlidePanel .coa-detail__badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  #ledgerSlidePanel .coa-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #1e3a8a;
+    background: #dbeafe;
+    border: 1px solid #bfdbfe;
+  }
+  #ledgerSlidePanel .coa-pill--code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: #475569;
+    background: #f1f5f9;
+    border-color: #e2e8f0;
+  }
+  #ledgerSlidePanel .coa-pill--fixed {
+    color: #1d4ed8;
+    background: #eff6ff;
+    border-color: #bfdbfe;
+  }
+  #ledgerSlidePanel .coa-pill--ok {
+    color: #15803d;
+    background: #dcfce7;
+    border-color: #bbf7d0;
+  }
+  #ledgerSlidePanel .coa-detail__title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    color: #0f1e36;
+    line-height: 1.25;
+    word-break: break-word;
+  }
+  #ledgerSlidePanel .coa-detail__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  #ledgerSlidePanel .coa-detail-dd {
+    position: relative;
+  }
+  #ledgerSlidePanel .coa-detail-menu.rl-menu {
+    left: auto;
+    right: 0;
+    top: calc(100% + 8px);
+    z-index: 10600;
+    width: min(320px, calc(100vw - 48px));
+    transform-origin: top right;
+  }
+  #ledgerSlidePanel .coa-detail-menu .mi-danger b {
+    color: #b91c1c;
+  }
+  #ledgerSlidePanel .coa-detail-menu .mi-danger svg {
+    color: #b91c1c;
+  }
+  #ledgerSlidePanel .coa-detail-menu .mi-danger:hover {
+    background: #dc2626;
+  }
+  #ledgerSlidePanel .coa-detail-menu .mi-danger:hover b,
+  #ledgerSlidePanel .coa-detail-menu .mi-danger:hover small,
+  #ledgerSlidePanel .coa-detail-menu .mi-danger:hover svg {
+    color: #fff;
+  }
+  #ledgerSlidePanel .coa-ico-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #93C5FD;
+    border-radius: 9px;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
+    color: #2563EB;
+    box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  #ledgerSlidePanel .coa-ico-btn:hover {
+    background: #eff6ff;
+    color: #1d4ed8;
+  }
+  #ledgerSlidePanel .coa-balance {
+    padding: 14px 16px;
+    background: #fff;
+    border: 1px solid #E0ECFF;
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(30, 64, 175, 0.04);
+  }
+  #ledgerSlidePanel .coa-balance__label {
+    margin: 0 0 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #64748b;
+  }
+  #ledgerSlidePanel .coa-balance__value {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 800;
+    color: #2563EB;
+    line-height: 1.2;
+  }
+  #ledgerSlidePanel .coa-balance__side {
+    font-size: 14px;
+    font-weight: 700;
+    margin-left: 4px;
+  }
+  #ledgerSlidePanel .coa-balance__notes {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: #64748b;
+  }
+  #ledgerSlidePanel .coa-ledger {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border: 1px solid #E0ECFF;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(30, 64, 175, 0.04);
+  }
+  #ledgerSlidePanel .coa-ledger__head {
+    padding: 10px 14px 0;
+  }
+  #ledgerSlidePanel .coa-ledger__title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f1e36;
+  }
+  #ledgerSlidePanel .coa-ledger__table-wrap,
+  #ledgerSlidePanel .ledger-table-scroll {
+    flex: 1 1 auto;
+    min-height: 180px;
+    max-height: none;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 10px 0 0;
+  }
+  #ledgerSlidePanel .coa-ledger__table,
+  #ledgerSlidePanel .ledger-table {
+    width: 100%;
+    margin: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  #ledgerSlidePanel .coa-ledger__table thead th,
+  #ledgerSlidePanel .ledger-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #dbeafe;
+    color: #1e3a8a;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    padding: 10px 12px;
+    border-bottom: 1px solid #E0ECFF;
+    box-shadow: 0 2px 4px rgba(96, 165, 250, 0.18);
+  }
+  #ledgerSlidePanel .coa-ledger__table td,
+  #ledgerSlidePanel .ledger-table td {
+    padding: 9px 12px;
+    font-size: 12.5px;
+    color: #1e293b;
+    border-bottom: 1px solid #eef2f7;
+    vertical-align: middle;
+  }
+  #ledgerSlidePanel .coa-ledger__table tbody tr:hover td,
+  #ledgerSlidePanel .ledger-table tbody tr:hover td {
+    background: #eef4ff;
+  }
+  #ledgerSlidePanel .coa-vch-link {
+    color: #2563EB;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  #ledgerSlidePanel .coa-vch-link:hover {
+    color: #1d4ed8;
+    text-decoration: underline;
+  }
+  /* Separate pager card under ledger table (rider-list style) */
+  #ledgerSlidePanel .coa-ledger__pager.rl-pager {
+    margin: 10px 0 0 !important;
+    flex: 0 0 auto;
+  }
+  #ledgerSlidePanel .coa-ledger__pager .rl-pages {
+    gap: 4px !important;
+  }
+  #ledgerSlidePanel .coa-detail__footer {
+    padding-top: 2px;
+  }
+  #ledgerSlidePanel .coa-detail__full-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #2563EB;
+    text-decoration: none;
+  }
+  #ledgerSlidePanel .coa-detail__full-link:hover { color: #1d4ed8; text-decoration: underline; }
+  #ledgerSlidePanel .rl-pg:disabled,
+  #ledgerSlidePanel .rl-pg[disabled] {
+    color: #94A3B8 !important;
+    background: #fff !important;
+    border-color: #E0ECFF !important;
+    cursor: default !important;
+    pointer-events: none !important;
+    opacity: 1 !important;
+  }
 
-    #ledgerSlidePanel .ledger-panel-header h6 {
-        margin: 0;
-        font-weight: 600;
-    }
+  #chartAccountsTable { table-layout: fixed; width: 100%; margin: 0; }
+  #chartAccountsTable thead th {
+    font-weight: 600;
+    white-space: nowrap;
+    background: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  #chartAccountsTable .chart-account-row.child-row { display: none; }
+  #chartAccountsTable .chart-account-row.child-row.expanded { display: table-row !important; }
+  #chartAccountsTable .chart-account-row:hover { background-color: #f8f9fa; }
+  #chartAccountsTable .chart-account-row.selected { background-color: rgba(105, 108, 255, 0.1) !important; }
+  #chartAccountsTable .chart-account-row.is-parent .view-ledger { color: #495057; font-weight: 600; }
 
-    #ledgerSlidePanel .ledger-panel-close {
-        width: 32px;
-        height: 32px;
-        padding: 0;
-        border: none;
-        background: transparent;
-        color: #6c757d;
-        cursor: pointer;
-        border-radius: 4px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-    }
+  #chartAccountsTable th.coa-cc-pad,
+  #chartAccountsTable td.coa-cc-pad {
+    width: 0 !important;
+    max-width: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    overflow: hidden;
+    font-size: 0;
+    line-height: 0;
+  }
 
-    #ledgerSlidePanel .ledger-panel-close:hover {
-        background: #e9ecef;
-        color: #212529;
-    }
+  #chartAccountsTable .tree-cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  #chartAccountsTable .tree-toggle {
+    width: 22px;
+    height: 22px;
+    border: 1px solid #d0d7de;
+    border-radius: 4px;
+    background: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    flex: 0 0 22px;
+  }
+  #chartAccountsTable .tree-toggle i { transition: transform 0.2s ease; }
+  #chartAccountsTable .chart-account-row.is-collapsed .tree-toggle i { transform: rotate(-90deg); }
+  #chartAccountsTable .tree-leaf-spacer {
+    width: 22px;
+    height: 22px;
+    display: inline-block;
+    flex: 0 0 22px;
+  }
+  #chartAccountsTable .chart-account-row.is-parent { cursor: pointer; }
+  #chartAccountsTable .chart-account-row.loading-children .tree-toggle {
+    opacity: 0.6;
+    pointer-events: none;
+  }
 
-    #ledgerSlidePanel .ledger-panel-body {
-        flex: 1;
-        overflow: auto;
-        padding: 1rem;
-    }
-
-    #ledgerSlidePanel .ledger-placeholder {
-        color: #6c757d;
-        text-align: center;
-        padding: 2rem 1rem;
-    }
-
-    #ledgerSlidePanel .coa-parent-hint {
-        border: 1px dashed #ced4da;
-        border-radius: 0.375rem;
-        background: #f8f9fa;
-        padding: 1.5rem;
-        text-align: center;
-        color: #6c757d;
-    }
-
-    #ledgerSlidePanel .ledger-table-scroll {
-        max-height: 50vh;
-        overflow: auto;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    #ledgerSlidePanel .ledger-table thead th {
-        position: sticky;
-        top: 0;
-        background: #f8f9fa;
-        z-index: 1;
-    }
-
-    /* Chart table */
-    #chartAccountsTable {
-        table-layout: fixed;
-    }
-
-    #chartAccountsTable thead th {
-        font-weight: 600;
-        white-space: nowrap;
-        background: #f8f9fa;
-        border-bottom: 1px solid #dee2e6;
-    }
-
-    #chartAccountsTable .chart-account-row.child-row {
-        display: none;
-    }
-
-    #chartAccountsTable .chart-account-row.child-row.expanded {
-        display: table-row !important;
-    }
-
-    #chartAccountsTable .chart-account-row:hover {
-        background-color: #f8f9fa;
-    }
-
-    #chartAccountsTable .chart-account-row.selected {
-        background-color: rgba(105, 108, 255, 0.1) !important;
-    }
-
-    #chartAccountsTable .chart-account-row.is-parent .view-ledger {
-        color: #495057;
-        font-weight: 600;
-    }
-
-    #chartAccountsTable .tree-lines {
-        position: relative;
-        display: inline-block;
-        width: 20px;
-        vertical-align: middle;
-    }
-
-    #chartAccountsTable .tree-lines::before {
-        content: '';
-        position: absolute;
-        left: 9px;
-        top: 0;
-        bottom: 0;
-        width: 1px;
-        background: #dee2e6;
-    }
-
-    #chartAccountsTable .tree-lines .tree-joint {
-        position: absolute;
-        left: 9px;
-        top: 50%;
-        width: 10px;
-        height: 1px;
-        background: #dee2e6;
-    }
-
-    .chart-table-filter-bar {
-        background: #f8f9fa;
-        border: 1px solid #dee2e6;
-        border-bottom: none;
-        padding: 0.75rem 1rem;
-        border-radius: 0.25rem 0.25rem 0 0;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    /* Hidden pads so shared column-control (expects 2 trailing fixed cols) stays aligned */
-    #chartAccountsTable th.coa-cc-pad,
-    #chartAccountsTable td.coa-cc-pad {
-        width: 0 !important;
-        max-width: 0 !important;
-        padding: 0 !important;
-        border: none !important;
-        overflow: hidden;
-        font-size: 0;
-        line-height: 0;
-    }
-
-    /* Tree expand arrows (same pattern as Profit & Loss) */
-    #chartAccountsTable .tree-cell {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-    }
-    #chartAccountsTable .tree-toggle {
-        width: 22px;
-        height: 22px;
-        border: 1px solid #d0d7de;
-        border-radius: 4px;
-        background: #fff;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0;
-        cursor: pointer;
-        flex: 0 0 22px;
-    }
-    #chartAccountsTable .tree-toggle i {
-        transition: transform 0.2s ease;
-    }
-    #chartAccountsTable .chart-account-row.is-collapsed .tree-toggle i {
-        transform: rotate(-90deg);
-    }
-    #chartAccountsTable .tree-leaf-spacer {
-        width: 22px;
-        height: 22px;
-        display: inline-block;
-        flex: 0 0 22px;
-    }
-    #chartAccountsTable .chart-account-row.is-parent {
-        cursor: pointer;
-    }
-    #chartAccountsTable .chart-account-row.loading-children .tree-toggle {
-        opacity: 0.6;
-        pointer-events: none;
-    }
+  @media print {
+    .rl-toolbar,
+    .nb-wave-banner,
+    .no-print,
+    #ledgerSlidePanel,
+    .layout-menu,
+    .layout-navbar { display: none !important; }
+  }
 </style>
 @endpush
 
-<section class="content-header">
-    <div class="container-fluid">
-        <div class="row mb-2 align-items-center">
-            <div class="col-sm-6">
-                <h3 class="mb-0">Chart of Accounts</h3>
-            </div>
-            <div class="col-sm-6 text-sm-end">
-                @can('accounts_coa_create')
-                <a class="btn btn-primary action-btn show-modal" href="javascript:void(0);"
-                    data-action="{{ route('accounts.create', ['company_slug' => $__companySlug]) }}"
-                    data-size="lg" data-title="New Account">
-                    <i class="fa fa-plus me-1"></i> Add New
-                </a>
-                @endcan
-            </div>
-        </div>
-    </div>
-</section>
+@section('content')
+@php
+  $tableColumns = [
+    ['data' => 'account_name', 'title' => 'Account Name'],
+    ['data' => 'account_code', 'title' => 'Account Code'],
+    ['data' => 'branch', 'title' => 'Branch'],
+    ['data' => 'account_type', 'title' => 'Account Type'],
+    ['data' => 'parent_account', 'title' => 'Parent Account'],
+    ['data' => 'status', 'title' => 'Status'],
+    ['data' => 'action', 'title' => 'Actions'],
+    ['data' => 'search', 'title' => 'Search'],
+    ['data' => 'control', 'title' => 'Control'],
+  ];
+@endphp
 
-<div class="content px-3">
+<div class="module-list coa-demo" id="chartOfAccounts">
+  <div class="rl-wrap">
     @include('flash::message')
-    <div class="clearfix"></div>
 
-    @php
-    $tableColumns = [
-        ['data' => 'account_name', 'title' => 'Account Name'],
-        ['data' => 'account_code', 'title' => 'Account Code'],
-        ['data' => 'branch', 'title' => 'Branch'],
-        ['data' => 'account_type', 'title' => 'Account Type'],
-        ['data' => 'parent_account', 'title' => 'Parent Account'],
-        ['data' => 'status', 'title' => 'Status'],
-        ['data' => 'action', 'title' => 'Actions'],
-        ['data' => 'search', 'title' => 'Search'],
-        ['data' => 'control', 'title' => 'Control'],
-    ];
-    @endphp
-    @include('components.column-control-panel', [
-        'tableId' => 'chartAccountsTable',
-        'tableColumns' => $tableColumns,
-        'tableIdentifier' => 'chart_accounts_table',
-    ])
-
-    <div class="card">
-        <div class="container-fluid p-0">
-            <div class="chart-table-filter-bar">
-                <div class="input-group input-group-sm flex-grow-1" style="max-width: 300px;">
-                    <span class="input-group-text bg-white"><i class="fa fa-search text-muted"></i></span>
-                    <input type="text" id="chartQuickSearch" class="form-control" placeholder="Search by name, code, type..." autocomplete="off">
-                </div>
-                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto openColumnControlSidebar" title="Column Control">
-                    <i class="fa fa-columns me-1"></i> Columns
-                </button>
+    <div class="rl-toolbar no-print">
+      <div class="rl-tb-left">
+        <div class="rl-dd">
+          <button type="button" class="rl-btn" id="actBtn" aria-haspopup="true" aria-expanded="false">
+            Actions
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          <div class="rl-menu" id="actMenu" hidden role="menu">
+            <div class="rl-menu-hd">
+              <span class="rl-menu-hd-bar" aria-hidden="true"></span>
+              <b>Account Actions</b>
             </div>
-            <div class="table-responsive">
-                <table class="table table-hover table-striped mb-0" id="chartAccountsTable">
-                    <thead>
-                        <tr>
-                            <th data-col="account-name" style="width: 32%;">Account Name</th>
-                            <th data-col="account-code" class="text-nowrap" style="width: 12%;">Account Code</th>
-                            <th data-col="branch" class="text-nowrap" style="width: 12%;">Branch</th>
-                            <th data-col="account-type" class="text-nowrap" style="width: 12%;">Account Type</th>
-                            <th data-col="parent-account" class="text-nowrap" style="width: 14%;">Parent Account</th>
-                            <th data-col="status" class="text-nowrap" style="width: 10%;">Status</th>
-                            <th data-col="actions" class="text-end text-nowrap" style="width: 8%;">Actions</th>
-                            <th class="coa-cc-pad" aria-hidden="true"></th>
-                            <th class="coa-cc-pad" aria-hidden="true"></th>
-                        </tr>
-                    </thead>
-                    <tbody id="chartAccountsTbody">
-                        @include('accounts.tree_tbody', [
-                            'accounts' => $accounts,
-                            'globalLinkedAccountIds' => $globalLinkedAccountIds ?? [],
-                            'includeChildren' => false,
-                        ])
-                    </tbody>
-                </table>
+            <div class="rl-menu-body">
+              @php $coaActCount = 0; @endphp
+              @can('accounts_coa_create')
+              @php $coaActCount++; @endphp
+              <a role="menuitem" class="mi show-modal" href="javascript:void(0);"
+                 data-action="{{ route('accounts.create', ['company_slug' => $__companySlug]) }}"
+                 data-size="lg" data-title="New Account">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                <span><b>Add New</b><small>Create a chart of accounts entry</small></span>
+              </a>
+              @endcan
+              @php $coaActCount++; @endphp
+              <button type="button" role="menuitem" class="mi openColumnControlSidebar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+                <span><b>Column Control</b><small>Show or hide table columns</small></span>
+              </button>
+              @can('trash_view')
+              @php $coaActCount++; @endphp
+              <a role="menuitem" class="mi" href="{{ route('accounts.trash', ['company_slug' => $__companySlug]) }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
+                </svg>
+                <span><b>View Trash</b><small>Deleted accounts</small></span>
+              </a>
+              @endcan
+              @php $coaActCount++; @endphp
+              <a role="menuitem" class="mi" href="{{ route('accounts.ledger', ['company_slug' => $__companySlug]) }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                </svg>
+                <span><b>Ledger</b><small>Open account ledger report</small></span>
+              </a>
             </div>
+            <div class="rl-menu-ft">Chart of Accounts · {{ $coaActCount }} actions</div>
+          </div>
         </div>
+      </div>
+      <div class="rl-tb-right">
+        <input class="rl-search" type="search" id="chartQuickSearch" placeholder="Quick Search..." autocomplete="off" aria-label="Quick search">
+      </div>
     </div>
+
+    <div class="nb-wave-stack">
+      <div class="nb-wave-banner" aria-label="Chart of accounts summary">
+        <div class="nb-wave-banner__brand">
+          <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-sitemap"></i></div>
+          <div>
+            <h2 class="nb-wave-banner__title">Chart of Accounts</h2>
+            <p class="nb-wave-banner__sub">Expand parents to load child accounts</p>
+          </div>
+        </div>
+        <div class="nb-wave-banner__stats">
+          <div class="nb-wave-banner__stat is-info" title="Root accounts">
+            <div class="nb-wave-banner__stat-value">{{ number_format($rootTotal) }}</div>
+            <div class="nb-wave-banner__stat-label">Roots</div>
+          </div>
+          <div class="nb-wave-banner__stat is-success" title="Active root accounts">
+            <div class="nb-wave-banner__stat-value">{{ number_format($rootActive) }}</div>
+            <div class="nb-wave-banner__stat-label">Active</div>
+          </div>
+          <div class="nb-wave-banner__stat is-danger" title="Inactive root accounts">
+            <div class="nb-wave-banner__stat-value">{{ number_format($rootInactive) }}</div>
+            <div class="nb-wave-banner__stat-label">Inactive</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="coa-panel">
+        <div class="coa-table-wrap table-responsive">
+          <table class="table table-hover table-striped mb-0" id="chartAccountsTable">
+            <thead>
+              <tr>
+                <th data-col="account-name" style="width: 32%;">Account Name</th>
+                <th data-col="account-code" class="text-nowrap" style="width: 12%;">Account Code</th>
+                <th data-col="branch" class="text-nowrap" style="width: 12%;">Branch</th>
+                <th data-col="account-type" class="text-nowrap" style="width: 12%;">Account Type</th>
+                <th data-col="parent-account" class="text-nowrap" style="width: 14%;">Parent Account</th>
+                <th data-col="status" class="text-nowrap" style="width: 10%;">Status</th>
+                <th data-col="actions" class="text-end text-nowrap" style="width: 8%;">Actions</th>
+                <th class="coa-cc-pad" aria-hidden="true"></th>
+                <th class="coa-cc-pad" aria-hidden="true"></th>
+              </tr>
+            </thead>
+            <tbody id="chartAccountsTbody">
+              @include('accounts.tree_tbody', [
+                'accounts' => $accounts,
+                'globalLinkedAccountIds' => $globalLinkedAccountIds,
+                'includeChildren' => false,
+              ])
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
+@include('components.column-control-panel', [
+  'tableId' => 'chartAccountsTable',
+  'tableColumns' => $tableColumns,
+  'tableIdentifier' => 'chart_accounts_table',
+])
+
 {{-- Right-side sliding ledger panel --}}
-<div id="ledgerSlidePanel">
-    <div class="ledger-panel-header">
-        <h6>Account details</h6>
-        <button type="button" class="ledger-panel-close" id="ledgerPanelClose" title="Close" aria-label="Close"><i class="fa fa-times"></i></button>
-    </div>
-    <div class="ledger-panel-body">
-        <div class="ledger-placeholder" id="chartLedgerPlaceholder">Select an account to view its ledger</div>
-        <div id="chartLedgerContent" style="display: none;"></div>
-    </div>
+<div id="ledgerSlidePanel" class="no-print">
+  <div class="ledger-panel-header nb-wave-banner">
+    <h6>Account details</h6>
+    <button type="button" class="ledger-panel-close" id="ledgerPanelClose" title="Close" aria-label="Close"><i class="fa fa-times"></i></button>
+  </div>
+  <div class="ledger-panel-body">
+    <div class="ledger-placeholder" id="chartLedgerPlaceholder">Select an account to view its ledger</div>
+    <div id="chartLedgerContent" style="display: none;"></div>
+  </div>
 </div>
 @endsection
 
@@ -330,6 +628,29 @@ document.addEventListener('DOMContentLoaded', function() {
     var csrf = document.querySelector('meta[name="csrf-token"]') && document.querySelector('meta[name="csrf-token"]').getAttribute('content');
     var rootsHtmlCache = tbody.innerHTML;
     var searchMode = false;
+
+    // Actions dropdown
+    (function () {
+      var dd = document.querySelector('#chartOfAccounts .rl-dd');
+      var btn = document.getElementById('actBtn');
+      var menu = document.getElementById('actMenu');
+      function setMenu(open) {
+        if (!dd || !btn || !menu) return;
+        dd.classList.toggle('is-open', open);
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        menu.hidden = !open;
+      }
+      btn?.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setMenu(menu.hidden);
+      });
+      document.addEventListener('click', function (e) {
+        if (!e.target.closest('.rl-dd')) setMenu(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') setMenu(false);
+      });
+    })();
 
     function openLedgerPanel() {
         panel.classList.add('open');
@@ -356,6 +677,41 @@ document.addEventListener('DOMContentLoaded', function() {
         var closeInContent = content.querySelector('.chart-detail-close');
         if (closeInContent) {
             closeInContent.addEventListener('click', closeLedgerPanel);
+        }
+
+        // Account actions rl-menu (inside AJAX panel)
+        var dd = content.querySelector('.coa-detail-dd');
+        var btn = content.querySelector('#coaDetailActBtn');
+        var menu = content.querySelector('#coaDetailActMenu');
+        function setDetailMenu(open) {
+            if (!dd || !btn || !menu) return;
+            dd.classList.toggle('is-open', open);
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            menu.hidden = !open;
+        }
+        if (btn && menu) {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                setDetailMenu(menu.hidden);
+            });
+            menu.addEventListener('click', function(e) {
+                if (e.target.closest('.mi')) setDetailMenu(false);
+            });
+            document.addEventListener('click', function detailMenuOutside(e) {
+                if (!content.contains(dd)) {
+                    document.removeEventListener('click', detailMenuOutside);
+                    return;
+                }
+                if (!e.target.closest('.coa-detail-dd')) setDetailMenu(false);
+            });
+            document.addEventListener('keydown', function detailMenuEsc(e) {
+                if (!content.contains(dd)) {
+                    document.removeEventListener('keydown', detailMenuEsc);
+                    return;
+                }
+                if (e.key === 'Escape') setDetailMenu(false);
+            });
         }
     }
 
@@ -558,41 +914,107 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Ledger pagination
-    document.addEventListener('click', function(e) {
-        var prevBtn = e.target.closest('#chartLedgerContent .ledger-page-prev');
-        var nextBtn = e.target.closest('#chartLedgerContent .ledger-page-next');
-        var btn = prevBtn || nextBtn;
-        if (!btn || btn.disabled) return;
-        e.preventDefault();
+    // Ledger pagination (rider-list style: separate rl-pager + page chips)
+    function ledgerPageNums(current, last) {
+        var nums = [];
+        var p;
+        for (p = 1; p <= last; p++) {
+            if (p === 1 || p === last || Math.abs(p - current) <= 1) {
+                nums.push(p);
+            } else if (nums[nums.length - 1] !== '…') {
+                nums.push('…');
+            }
+        }
+        return nums;
+    }
+
+    function renderLedgerPager(paginationEl, p) {
+        if (!paginationEl || !p) return;
+        var current = parseInt(p.current_page, 10) || 1;
+        var last = Math.max(1, parseInt(p.last_page, 10) || 1);
+        var total = parseInt(p.total, 10) || 0;
+        var from = p.from || 0;
+        var to = p.to || 0;
+        paginationEl.setAttribute('data-per-page', String(p.per_page || paginationEl.getAttribute('data-per-page') || 25));
+
+        var infoEl = paginationEl.querySelector('.ledger-pagination-info');
+        if (infoEl) {
+            infoEl.textContent = total > 0
+                ? ('Showing ' + from + '-' + to + ' of ' + total.toLocaleString() + ' entries')
+                : '0 entries';
+        }
+
+        var perPageSel = paginationEl.querySelector('.ledger-per-page');
+        if (perPageSel && p.per_page) {
+            perPageSel.value = String(p.per_page);
+        }
+
+        var pagesEl = paginationEl.querySelector('.ledger-pagination-controls');
+        if (!pagesEl) return;
+        var html = '';
+        if (current <= 1) {
+            html += '<span class="rl-pg disabled ledger-page-prev">‹ Previous</span>';
+        } else {
+            html += '<button type="button" class="rl-pg ledger-page-prev" data-page="' + (current - 1) + '">‹ Previous</button>';
+        }
+        ledgerPageNums(current, last).forEach(function(n) {
+            if (n === '…') {
+                html += '<span class="rl-pg disabled">…</span>';
+            } else if (n === current) {
+                html += '<span class="rl-pg cur ledger-page-info" aria-current="page">' + n + '</span>';
+            } else {
+                html += '<button type="button" class="rl-pg ledger-page-num" data-page="' + n + '">' + n + '</button>';
+            }
+        });
+        if (current >= last) {
+            html += '<span class="rl-pg disabled ledger-page-next">Next ›</span>';
+        } else {
+            html += '<button type="button" class="rl-pg ledger-page-next" data-page="' + (current + 1) + '">Next ›</button>';
+        }
+        pagesEl.innerHTML = html;
+    }
+
+    function loadLedgerPage(page, perPage) {
         var paginationEl = document.getElementById('ledgerPagination');
         if (!paginationEl) return;
         var accountId = paginationEl.getAttribute('data-account-id');
-        var perPage = paginationEl.getAttribute('data-per-page') || '25';
-        var page = btn.getAttribute('data-page');
-        if (!page || !accountId) return;
+        if (!accountId) return;
+        perPage = perPage || paginationEl.getAttribute('data-per-page') || '25';
         var ledgerTbody = document.getElementById('ledgerTableBody');
-        if (ledgerTbody) ledgerTbody.innerHTML = '<tr><td colspan="6" class="text-center py-3"><i class="fa fa-spinner fa-spin"></i> Loading...</td></tr>';
+        if (ledgerTbody) {
+            ledgerTbody.innerHTML = '<tr><td colspan="6" class="text-center py-3"><i class="fa fa-spinner fa-spin"></i> Loading...</td></tr>';
+        }
         fetch(ledgerEntriesUrl + '/' + accountId + '/ledger-entries?page=' + page + '&per_page=' + perPage, {
             headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
         })
         .then(function(r) { return r.json(); })
         .then(function(data) {
-            if (ledgerTbody) ledgerTbody.innerHTML = data.html || '<tr><td colspan="6" class="text-center text-muted py-3">No entries.</td></tr>';
-            var p = data.pagination;
-            if (!p || !paginationEl) return;
-            var infoEl = paginationEl.querySelector('.ledger-pagination-info');
-            if (infoEl) infoEl.textContent = 'Showing ' + (p.from || 0) + '–' + (p.to || 0) + ' of ' + (p.total || 0);
-            var pageInfoEl = paginationEl.querySelector('.ledger-page-info');
-            if (pageInfoEl) pageInfoEl.textContent = 'Page ' + p.current_page + ' of ' + p.last_page;
-            var prev = paginationEl.querySelector('.ledger-page-prev');
-            var next = paginationEl.querySelector('.ledger-page-next');
-            if (prev) { prev.disabled = p.current_page <= 1; prev.setAttribute('data-page', p.current_page - 1); }
-            if (next) { next.disabled = p.current_page >= p.last_page; next.setAttribute('data-page', p.current_page + 1); }
+            if (ledgerTbody) {
+                ledgerTbody.innerHTML = data.html || '<tr><td colspan="6" class="text-center text-muted py-3">No entries.</td></tr>';
+            }
+            renderLedgerPager(paginationEl, data.pagination);
         })
         .catch(function() {
-            if (ledgerTbody) ledgerTbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger py-3">Failed to load.</td></tr>';
+            if (ledgerTbody) {
+                ledgerTbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger py-3">Failed to load.</td></tr>';
+            }
         });
+    }
+
+    document.addEventListener('click', function(e) {
+        var btn = e.target.closest('#chartLedgerContent .ledger-page-prev, #chartLedgerContent .ledger-page-next, #chartLedgerContent .ledger-page-num');
+        if (!btn || btn.disabled || btn.classList.contains('disabled') || !btn.getAttribute('data-page')) return;
+        e.preventDefault();
+        loadLedgerPage(btn.getAttribute('data-page'));
+    });
+
+    document.addEventListener('change', function(e) {
+        var sel = e.target.closest('#chartLedgerContent .ledger-per-page');
+        if (!sel) return;
+        var paginationEl = document.getElementById('ledgerPagination');
+        if (!paginationEl) return;
+        paginationEl.setAttribute('data-per-page', sel.value);
+        loadLedgerPage(1, sel.value);
     });
 
     // Delete
@@ -665,10 +1087,16 @@ document.addEventListener('DOMContentLoaded', function() {
         .then(function(r) { return r.json(); })
         .then(function(data) {
             if (!data.success) return;
-            el.innerHTML = data.is_active
-                ? '<i class="fa fa-pause-circle-o me-2"></i> Mark as Inactive'
-                : '<i class="fa fa-play-circle-o me-2"></i> Mark as Active';
             el.setAttribute('data-active', data.is_active ? '1' : '0');
+            if (el.classList.contains('mi')) {
+                el.innerHTML = data.is_active
+                    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" /><path d="M10 9v6M14 9v6" /></svg><span><b>Mark as Inactive</b><small>Disable this account</small></span>'
+                    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" /><path d="M10 8l6 4-6 4V8z" /></svg><span><b>Mark as Active</b><small>Enable this account</small></span>';
+            } else {
+                el.innerHTML = data.is_active
+                    ? '<i class="fa fa-pause-circle-o me-2"></i> Mark as Inactive'
+                    : '<i class="fa fa-play-circle-o me-2"></i> Mark as Active';
+            }
         });
     });
 });

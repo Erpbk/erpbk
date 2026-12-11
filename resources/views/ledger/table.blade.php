@@ -41,7 +41,7 @@
 </table>
 
 @if(isset($data))
-<div class="pagination-wrapper">
-    {!! $data->appends(request()->query())->links('pagination') !!}
+<div id="rlPagerWrap" class="pagination-wrapper">
+    {!! $data->appends(request()->query())->links('pagination', ['itemLabel' => 'entries']) !!}
 </div>
 @endif

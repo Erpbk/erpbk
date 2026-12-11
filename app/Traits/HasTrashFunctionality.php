@@ -47,7 +47,8 @@ trait HasTrashFunctionality
         return view($config['trash_view'], [
             'data' => $trashedRecords,
             'searchQuery' => $searchQuery,
-            'config' => $config,
+            // Avoid InfyOm View::composer('*') which overwrites shared `$config` with GeneratorConfig.
+            'trashConfig' => $config,
         ]);
     }
 

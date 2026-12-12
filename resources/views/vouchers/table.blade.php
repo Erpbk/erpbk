@@ -184,18 +184,21 @@ $dh = '<svg class="vc-dh" viewBox="0 0 20 18" width="11" height="10"><path d="M4
         @if($voucher->attach_file)
           @php
             $attachRel = ltrim((string) $voucher->attach_file, '/');
-            $storageRel = in_array($voucher->voucher_type, ['RFV', 'LV', 'VR'], true)
-              ? $attachRel
-              : (str_contains($attachRel, '/') ? $attachRel : 'vouchers/'.$attachRel);
-            $fileUrl = url('storage/'.$storageRel);
+            $fileUrl = voucher_attachment_url($attachRel);
             $fileName = basename($attachRel);
-            $diskPath = storage_path('app/public/'.$storageRel);
+            $diskRel = str_contains($attachRel, '/') ? $attachRel : 'vouchers/'.$attachRel;
+            if (! \App\Support\PublicStorageDisk::exists($diskRel) && \App\Support\PublicStorageDisk::exists($attachRel)) {
+              $diskRel = $attachRel;
+            }
             $sizeLabel = null;
-            if (is_file($diskPath)) {
-              $bytes = (int) filesize($diskPath);
-              $sizeLabel = $bytes >= 1048576
-                ? round($bytes / 1048576, 1).' MB'
-                : max(1, (int) round($bytes / 1024)).' KB';
+            if (\App\Support\PublicStorageDisk::exists($diskRel)) {
+              $readable = \App\Support\PublicStorageDisk::readablePath($diskRel);
+              if ($readable && is_file($readable)) {
+                $bytes = (int) filesize($readable);
+                $sizeLabel = $bytes >= 1048576
+                  ? round($bytes / 1048576, 1).' MB'
+                  : max(1, (int) round($bytes / 1024)).' KB';
+              }
             }
             $uploadedAt = $voucher->updated_at ?? $voucher->created_at ?? null;
             $uploadedLabel = $uploadedAt

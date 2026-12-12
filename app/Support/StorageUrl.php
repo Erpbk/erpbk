@@ -18,21 +18,21 @@ class StorageUrl
         $path = self::normalizePath($path);
 
         if (Storage::disk('public')->exists($path)) {
-            return PublicStorageDisk::url($path) ?? asset('storage/' . $path);
+            return PublicStorageDisk::url($path) ?? PublicStorageDisk::localPublicUrl($path);
         }
 
         if (Storage::disk('local')->exists($path)) {
-            return url('storage2/' . $path);
+            return self::localAppUrl('storage2/'.$path);
         }
 
         if (Storage::disk('local')->exists('public/' . $path)) {
-            return url('storage2/' . $path);
+            return self::localAppUrl('storage2/'.$path);
         }
 
         if (str_starts_with($path, 'public/')) {
             $trimmed = substr($path, 7);
             if (Storage::disk('public')->exists($trimmed)) {
-                return PublicStorageDisk::url($trimmed) ?? asset('storage/' . $trimmed);
+                return PublicStorageDisk::url($trimmed) ?? PublicStorageDisk::localPublicUrl($trimmed);
             }
         }
 
@@ -40,16 +40,37 @@ class StorageUrl
             foreach (self::bareFilenamePrefixes() as $prefix) {
                 $publicPath = $prefix . $path;
                 if (Storage::disk('public')->exists($publicPath)) {
-                    return PublicStorageDisk::url($publicPath) ?? asset('storage/' . $publicPath);
+                    return PublicStorageDisk::url($publicPath) ?? PublicStorageDisk::localPublicUrl($publicPath);
                 }
                 $localPath = 'public/' . $publicPath;
                 if (Storage::disk('local')->exists($localPath)) {
-                    return url('storage2/' . $publicPath);
+                    return self::localAppUrl('storage2/'.$publicPath);
                 }
             }
         }
 
-        return asset('storage/' . $path);
+        // Prefer vouchers/ for bare voucher attachment names even when the file
+        // is temporarily missing — callers still get a consistent public path.
+        if (! str_contains($path, '/')) {
+            return PublicStorageDisk::localPublicUrl('vouchers/'.$path);
+        }
+
+        return PublicStorageDisk::localPublicUrl($path);
+    }
+
+    private static function localAppUrl(string $path): string
+    {
+        $path = ltrim(str_replace('\\', '/', $path), '/');
+        try {
+            $request = request();
+            if ($request) {
+                return rtrim($request->getBasePath(), '/').'/'.$path;
+            }
+        } catch (\Throwable $e) {
+            // CLI / early boot.
+        }
+
+        return '/'.$path;
     }
 
     /**

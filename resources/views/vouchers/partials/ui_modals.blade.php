@@ -1,20 +1,24 @@
 {{-- Delete confirm (single or bulk) — reason required --}}
 <div class="vc-modal-ov" id="vcDelM" hidden>
-  <div class="vc-mbox" role="dialog" aria-labelledby="vcDelT">
-    <div class="vc-mhd">
-      <div class="vc-mic" aria-hidden="true">🗑</div>
-      <div style="flex:1">
-        <h5 id="vcDelT">Delete vouchers?</h5>
-        <small id="vcDelSub">These vouchers and their posted transactions will be removed.</small>
+  <div class="vc-mbox vc-mbox--wave" role="dialog" aria-labelledby="vcDelT">
+    <div class="vc-mhd nb-wave-banner">
+      <div class="nb-wave-banner__brand">
+        <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-trash"></i></div>
+        <div>
+          <h5 id="vcDelT" class="nb-wave-banner__title">Delete vouchers?</h5>
+          <p id="vcDelSub" class="nb-wave-banner__sub">These vouchers and their posted transactions will be removed.</p>
+        </div>
       </div>
-      <button type="button" class="x" data-vc-mclose aria-label="Close">×</button>
+      <button type="button" class="x vc-mx" data-vc-mclose aria-label="Close">×</button>
     </div>
-    <div id="vcDelL" class="vc-del-list"></div>
-    <label for="vcDelR" class="vc-del-lbl">Reason</label>
-    <textarea id="vcDelR" placeholder="Why are these vouchers being deleted?" rows="3"></textarea>
-    <div class="vc-mft">
-      <button type="button" class="vc-ireset" data-vc-mclose>Cancel</button>
-      <button type="button" class="vc-igo vc-del-go" id="vcDelGo">Delete vouchers</button>
+    <div class="vc-mbody">
+      <div id="vcDelL" class="vc-del-list"></div>
+      <label for="vcDelR" class="vc-del-lbl">Reason</label>
+      <textarea id="vcDelR" placeholder="Why are these vouchers being deleted?" rows="3"></textarea>
+      <div class="vc-mft">
+        <button type="button" class="vc-ireset" data-vc-mclose>Cancel</button>
+        <button type="button" class="vc-igo vc-del-go" id="vcDelGo">Delete vouchers</button>
+      </div>
     </div>
   </div>
 </div>
@@ -43,11 +47,16 @@
      data-csrf="{{ csrf_token() }}"
      data-has-draft="{{ $vcImportDraft ? '1' : '0' }}">
   <script type="application/json" id="vcImpDraftJson">@json($vcImportDraft)</script>
-  <div class="vc-mbox ibox" role="dialog" aria-labelledby="vcImpTitle">
-    <div class="vc-ihd">
-      <h4 id="vcImpTitle">Import Voucher</h4>
-      <small>Create payment lines for many riders at once from an Excel file</small>
-      <button type="button" class="x" data-vc-mclose aria-label="Close">×</button>
+  <div class="vc-mbox ibox vc-mbox--wave" role="dialog" aria-labelledby="vcImpTitle">
+    <div class="vc-ihd nb-wave-banner">
+      <div class="nb-wave-banner__brand">
+        <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-file-spreadsheet"></i></div>
+        <div>
+          <h4 id="vcImpTitle" class="nb-wave-banner__title">Import Voucher</h4>
+          <p class="nb-wave-banner__sub">Create payment lines for many riders at once from an Excel file</p>
+        </div>
+      </div>
+      <button type="button" class="x vc-mx" data-vc-mclose aria-label="Close">×</button>
     </div>
     <div class="vc-ibody" id="vcImpBody">
       <div class="vc-drop-ov" id="vcImpDropOv" hidden>
@@ -170,20 +179,24 @@
 
 {{-- Flag note modal --}}
 <div class="vc-modal-ov" id="vcFlagM" hidden>
-  <div class="vc-mbox" role="dialog" aria-labelledby="vcFlagT" style="max-width:420px">
-    <div class="vc-mhd">
-      <div class="vc-mic" aria-hidden="true">🚩</div>
-      <div style="flex:1">
-        <h5 id="vcFlagT">Flag Voucher</h5>
-        <small id="vcFlagSub"></small>
+  <div class="vc-mbox vc-mbox--wave" role="dialog" aria-labelledby="vcFlagT" style="max-width:420px">
+    <div class="vc-mhd nb-wave-banner">
+      <div class="nb-wave-banner__brand">
+        <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-flag"></i></div>
+        <div>
+          <h5 id="vcFlagT" class="nb-wave-banner__title">Flag Voucher</h5>
+          <p id="vcFlagSub" class="nb-wave-banner__sub"></p>
+        </div>
       </div>
-      <button type="button" class="x" data-vc-mclose aria-label="Close">×</button>
+      <button type="button" class="x vc-mx" data-vc-mclose aria-label="Close">×</button>
     </div>
-    <label for="vcFlagNote" class="vc-del-lbl">Note <span style="font-weight:400;color:#94a3b8">(optional)</span></label>
-    <textarea id="vcFlagNote" placeholder="Why is this voucher being flagged?" rows="3" style="width:100%;resize:vertical;border:1px solid #cbd5e1;border-radius:6px;padding:8px 10px;font-size:13px;"></textarea>
-    <div class="vc-mft">
-      <button type="button" class="vc-ireset" data-vc-mclose>Cancel</button>
-      <button type="button" class="vc-igo" id="vcFlagGo">Flag Voucher</button>
+    <div class="vc-mbody">
+      <label for="vcFlagNote" class="vc-del-lbl">Note <span style="font-weight:400;color:#94a3b8">(optional)</span></label>
+      <textarea id="vcFlagNote" placeholder="Why is this voucher being flagged?" rows="3"></textarea>
+      <div class="vc-mft">
+        <button type="button" class="vc-ireset" data-vc-mclose>Cancel</button>
+        <button type="button" class="vc-igo" id="vcFlagGo">Flag Voucher</button>
+      </div>
     </div>
   </div>
 </div>

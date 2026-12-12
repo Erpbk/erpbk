@@ -88,44 +88,53 @@ foreach ($tableColumns as $index => $column) {
 @endphp
 
 <div class="rl-ov" id="columnControlOverlay" hidden>
-  <div class="rl-modal sm" id="columnControlSidebar" role="dialog" aria-labelledby="colT" onclick="event.stopPropagation()">
-    <div class="mh">
-      <h3 id="colT">Column Control</h3>
-      <button type="button" class="x" id="closeColumnControlSidebar" aria-label="Close">×</button>
+  <div class="rl-modal sm rl-cc-modal" id="columnControlSidebar" role="dialog" aria-labelledby="colT" onclick="event.stopPropagation()">
+    <div class="mh nb-wave-banner rl-cc-hd">
+      <div class="nb-wave-banner__brand">
+        <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-columns"></i></div>
+        <div>
+          <h3 id="colT" class="nb-wave-banner__title">Column Control</h3>
+          <p class="nb-wave-banner__sub">Show, hide &amp; reorder columns</p>
+        </div>
+      </div>
+      <button type="button" class="x rl-cc-x" id="closeColumnControlSidebar" aria-label="Close">×</button>
     </div>
-    <div class="mb">
-      <div>
+    <div class="mb rl-cc-body">
+      <div class="rl-cc-sect">
         <div class="sect">Column visibility</div>
         <div class="rl-note">Tick to show, untick to hide. Drag rows to change order.</div>
+        <div class="cols" id="columnList">
+          @foreach($controllableColumns as $col)
+          <label class="colrow column-item" draggable="false" data-column-index="{{ $col['index'] }}" data-column-key="{{ $col['key'] }}">
+            <span class="grip drag-handle" title="Drag to reorder">⋮⋮</span>
+            <input class="column-visibility-checkbox" type="checkbox" checked
+                   data-column-index="{{ $col['index'] }}" id="cc_{{ $col['key'] }}">
+            <span class="col-label">{{ $col['title'] }}</span>
+            <code>{{ $col['key'] }}</code>
+          </label>
+          @endforeach
+        </div>
       </div>
 
-      <div class="cols" id="columnList">
-        @foreach($controllableColumns as $col)
-        <label class="colrow column-item" draggable="false" data-column-index="{{ $col['index'] }}" data-column-key="{{ $col['key'] }}">
-          <span class="grip drag-handle" title="Drag to reorder">⋮⋮</span>
-          <input class="column-visibility-checkbox" type="checkbox" checked
-                 data-column-index="{{ $col['index'] }}" id="cc_{{ $col['key'] }}">
-          <span class="col-label">{{ $col['title'] }}</span>
-          <code>{{ $col['key'] }}</code>
-        </label>
-        @endforeach
-      </div>
-
-      <div class="sect">Quick actions</div>
-      <div class="row3">
-        <button type="button" class="rl-ghost" id="showAllColumns">Show All</button>
-        <button type="button" class="rl-ghost" id="hideAllColumns">Hide All</button>
-        <button type="button" class="rl-ghost" id="resetColumns">Reset to Default</button>
+      <div class="rl-cc-sect">
+        <div class="sect">Quick actions</div>
+        <div class="row3">
+          <button type="button" class="rl-ghost" id="showAllColumns">Show All</button>
+          <button type="button" class="rl-ghost" id="hideAllColumns">Hide All</button>
+          <button type="button" class="rl-ghost" id="resetColumns">Reset to Default</button>
+        </div>
       </div>
 
       @if($showExportOptions)
-      <div class="sect">Export options</div>
-      <div class="row3">
-        <button type="button" class="exp e-x export-btn" data-format="excel">Export to Excel</button>
-        <button type="button" class="exp e-c export-btn" data-format="csv">Export to CSV</button>
-        <button type="button" class="exp e-p export-btn" data-format="pdf">Export to PDF</button>
+      <div class="rl-cc-sect">
+        <div class="sect">Export options</div>
+        <div class="row3">
+          <button type="button" class="exp e-x export-btn" data-format="excel">Export to Excel</button>
+          <button type="button" class="exp e-c export-btn" data-format="csv">Export to CSV</button>
+          <button type="button" class="exp e-p export-btn" data-format="pdf">Export to PDF</button>
+        </div>
+        <div class="rl-note">{{ $exportNote }}</div>
       </div>
-      <div class="rl-note">{{ $exportNote }}</div>
       @endif
 
       <span id="visibleCount" hidden>{{ count($controllableColumns) }}</span>
@@ -135,6 +144,70 @@ foreach ($tableColumns as $index => $column) {
 </div>
 
 <style>
+  .rl-ov .rl-cc-modal {
+    overflow: hidden;
+    background: #dde4f4;
+  }
+  .rl-ov .rl-cc-hd.nb-wave-banner {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    border-bottom: 0;
+    flex-wrap: nowrap;
+    gap: 12px;
+    min-height: 64px;
+    padding: 12px 14px;
+    align-items: center;
+  }
+  .rl-ov .rl-cc-hd .nb-wave-banner__title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff;
+  }
+  .rl-ov .rl-cc-hd .nb-wave-banner__sub {
+    margin: 2px 0 0;
+    font-size: 11px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.92);
+  }
+  .rl-ov .rl-cc-x {
+    width: 32px;
+    height: 32px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    line-height: 30px;
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto;
+  }
+  .rl-ov .rl-cc-x:hover {
+    background: rgba(255, 255, 255, 0.24);
+    color: #fff;
+  }
+  .rl-ov .rl-cc-body {
+    padding: 14px;
+    background: #dde4f4;
+    gap: 12px;
+  }
+  .rl-ov .rl-cc-sect {
+    background: #fff;
+    border: 1px solid #E0ECFF;
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: 0 1px 2px rgba(30, 64, 175, 0.04);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .rl-ov .rl-cc-sect .sect {
+    margin: 0;
+  }
+  .rl-ov .rl-cc-sect .rl-note {
+    margin: 0;
+  }
   .rl-ov .cols {
     display: flex;
     flex-direction: column;
@@ -155,6 +228,11 @@ foreach ($tableColumns as $index => $column) {
     margin: 0;
     font-size: 13px;
     color: #1e293b;
+    transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+  }
+  .rl-ov .colrow:hover {
+    border-color: #93C5FD;
+    transform: translateX(2px);
   }
   .rl-ov .colrow.sortable-ghost,
   .rl-ov .colrow.drag {
@@ -169,6 +247,7 @@ foreach ($tableColumns as $index => $column) {
     cursor: grab;
     user-select: none;
     flex: none;
+    font-weight: 700;
   }
   .rl-ov .colrow .grip:active {
     cursor: grabbing;
@@ -176,6 +255,7 @@ foreach ($tableColumns as $index => $column) {
   .rl-ov .colrow .col-label {
     flex: 1;
     min-width: 0;
+    font-weight: 600;
   }
   .rl-ov .colrow code {
     margin-left: auto;
@@ -186,7 +266,7 @@ foreach ($tableColumns as $index => $column) {
   .rl-ov .colrow input[type="checkbox"] {
     width: 16px;
     height: 16px;
-    accent-color: #3b3fd8;
+    accent-color: #2563EB;
     flex: none;
     margin: 0;
     cursor: pointer;

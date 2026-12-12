@@ -89,12 +89,8 @@ class RiderModuleVoucherViewData
             $amountInWords = '—';
         }
 
-        $attach = (string) ($voucher->attach_file ?? '');
-        $attachmentUrl = $attach !== ''
-            ? (in_array($typeCode, ['RFV', 'LV'], true)
-                ? url('storage/'.ltrim($attach, '/'))
-                : url('storage/vouchers/'.ltrim($attach, '/')))
-            : null;
+        $attach = trim((string) ($voucher->attach_file ?? ''));
+        $attachmentUrl = $attach !== '' ? voucher_attachment_url($attach) : null;
 
         $paymentMode = $this->resolvePaymentMode($voucher, $counterAccount);
         $lines = $this->buildLineRows($voucher);

@@ -566,13 +566,12 @@ class LedgerDataTable extends DataTable
         $creditIdx = $isProfileLedger ? 6 : 7;
         $balanceIdx = $isProfileLedger ? 7 : 8;
 
-        // Profile ledgers use a custom demo pager in blade (not DataTables i/l/p).
+        // Accounts / profile ledgers use a custom rl-pager in blade (not DataTables i/l/p).
         $dom = $isProfileLedger
             ? 't'
             : "<'row'<'col-md-6'><'col-md-6 d-flex justify-content-end'B>>" .
                 "<'row'<'col-md-6'><'col-md-6'f>>" .
-                "<'row'<'col-md-12'tr>>" .
-                "<'row'<'col-md-5'i l><'col-md-7'p>>";
+                "<'row'<'col-md-12'tr>>";
 
         $buttons = $isProfileLedger ? [] : [
             [
@@ -616,7 +615,9 @@ class LedgerDataTable extends DataTable
                     }
                     return params.toString();
                   };
-                  if (typeof window.onProfileLedgerReady === 'function') {
+                  if (typeof window.onAccountsLedgerReady === 'function') {
+                    window.onAccountsLedgerReady(this.api());
+                  } else if (typeof window.onProfileLedgerReady === 'function') {
                     window.onProfileLedgerReady(this.api());
                   } else if (typeof window.onRiderLedgerReady === 'function') {
                     window.onRiderLedgerReady(this.api());

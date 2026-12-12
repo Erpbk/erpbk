@@ -26,6 +26,9 @@
     if (!el) return;
     el.hidden = false;
     el.classList.add('open');
+    if (window.NbWaveBanner && typeof window.NbWaveBanner.refresh === 'function') {
+      window.NbWaveBanner.refresh(el);
+    }
   }
 
   function closeModal(el) {
@@ -38,17 +41,26 @@
     var $actBtn = $('#vcActBtn');
     var $actMenu = $('#vcActMenu');
 
+    function setActMenu(open) {
+      $actMenu.toggleClass('open', open);
+      $actBtn.closest('.vc-dd, .rl-dd').toggleClass('is-open', open);
+      $actBtn.attr('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        $actMenu.prop('hidden', false);
+      } else {
+        $actMenu.prop('hidden', true);
+      }
+    }
+
     $actBtn.on('click', function (e) {
       e.preventDefault();
       e.stopPropagation();
-      $actMenu.toggleClass('open');
-      $actBtn.attr('aria-expanded', $actMenu.hasClass('open') ? 'true' : 'false');
+      setActMenu(!$actMenu.hasClass('open'));
     });
 
     $(document).on('click', function (e) {
       if (!$(e.target).closest('#vcActBtn, #vcActMenu').length) {
-        $actMenu.removeClass('open');
-        $actBtn.attr('aria-expanded', 'false');
+        setActMenu(false);
       }
       if (!$(e.target).closest('.vc-dots, #vcRowMenu').length) {
         var rm = document.getElementById('vcRowMenu');
@@ -60,8 +72,7 @@
     });
 
     $('#vcExportBtn').on('click', function () {
-      $actMenu.removeClass('open');
-      $actBtn.attr('aria-expanded', 'false');
+      setActMenu(false);
       // Open Column Control so the user can pick Excel / CSV / PDF with visible columns.
       $('.openColumnControlSidebar').first().trigger('click');
       toast('Choose Excel, CSV, or PDF in Column Control');
@@ -104,19 +115,7 @@
       else vcImpSetRestored(null);
     }
 
-    $('#vcImportBtn').on('click', function () {
-      $actMenu.removeClass('open');
-      openModal('vcImpM');
-      vcImpInitSelect2();
-      var draft = vcImp.draft || vcImpReadEmbeddedDraft();
-      if (draft && draft.rows && draft.rows.length) {
-        vcImpRestoreDraft(draft, false);
-      } else {
-        vcImpReset(true);
-        vcImpUpdateResumeUi(null);
-      }
-      vcImpRefreshBalance();
-    });
+    // Import opens full page (vouchers.jv-import.page) via #vcImportBtn href.
 
     $(document).on('click', '[data-vc-mclose]', function () {
       closeModal($(this).closest('.vc-modal-ov')[0]);
@@ -1368,43 +1367,89 @@
       toast((matrix.length - 1) + ' vouchers copied — File column includes link to open the file');
     });
 
-    // Ticker drag + auto-scroll
-    var strip = document.getElementById('vcStrip');
-    if (strip) {
-      var paused = false, drag = false, dragged = false, sx = 0, sl = 0, acc = 0;
-      strip.addEventListener('mouseenter', function () { paused = true; });
-      strip.addEventListener('mouseleave', function () { paused = false; drag = false; strip.classList.remove('dragging'); });
-      strip.addEventListener('mousedown', function (e) {
-        drag = true; dragged = false; sx = e.pageX; sl = strip.scrollLeft; strip.classList.add('dragging');
+    // Ticker: same CSS auto-scroll + drag as rider list
+    var tk = document.getElementById('vcStrip');
+    var track = document.getElementById('vcTrack');
+    if (tk && track && track.querySelector('.rl-card, .vc-card')) {
+      if (window.RlTicker && typeof window.RlTicker.fill === 'function') {
+        window.RlTicker.fill(tk, track);
+      }
+      var down = false, moved = false, sx = 0, baseX = 0, half = 0;
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var measure = function () { half = track.scrollWidth / 2; };
+      measure();
+      window.addEventListener('resize', function () {
+        if (window.RlTicker && typeof window.RlTicker.fill === 'function') {
+          window.RlTicker.fill(tk, track);
+        }
+        measure();
       });
-      window.addEventListener('mouseup', function () {
-        drag = false; strip.classList.remove('dragging');
-        setTimeout(function () { dragged = false; }, 0);
+      var readX = function () {
+        var t = getComputedStyle(track).transform;
+        if (!t || t === 'none') return 0;
+        try { return new DOMMatrixReadOnly(t).m41; } catch (err) { return 0; }
+      };
+      var wrapX = function (x) {
+        if (half <= 0) return x;
+        while (x <= -half) x += half;
+        while (x > 0) x -= half;
+        return x;
+      };
+      var applyX = function (x) {
+        track.style.transform = 'translate3d(' + wrapX(x) + 'px,0,0)';
+      };
+      var enterManual = function () {
+        baseX = readX();
+        tk.classList.add('is-manual');
+        applyX(baseX);
+      };
+      var exitManual = function () {
+        tk.classList.remove('is-manual', 'dragging');
+        if (!reduce) track.style.removeProperty('transform');
+      };
+      tk.addEventListener('mouseleave', function () {
+        if (down) return;
+        if (!reduce) exitManual();
       });
-      strip.addEventListener('mousemove', function (e) {
-        if (!drag) return;
-        if (Math.abs(e.pageX - sx) > 4) dragged = true;
-        strip.scrollLeft = sl - (e.pageX - sx);
+      tk.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        down = true;
+        moved = false;
+        sx = e.clientX;
+        enterManual();
+        baseX = readX();
+        tk.classList.add('dragging');
+        try { tk.setPointerCapture(e.pointerId); } catch (err) {}
       });
-      strip.addEventListener('click', function (e) {
-        if (dragged) {
+      tk.addEventListener('pointermove', function (e) {
+        if (!down) return;
+        var dx = e.clientX - sx;
+        if (Math.abs(dx) > 4) moved = true;
+        applyX(baseX + dx);
+      });
+      var endDrag = function (e) {
+        if (!down) return;
+        down = false;
+        tk.classList.remove('dragging');
+        try {
+          if (e && e.pointerId != null) tk.releasePointerCapture(e.pointerId);
+        } catch (err) {}
+      };
+      tk.addEventListener('pointerup', endDrag);
+      tk.addEventListener('pointercancel', endDrag);
+      tk.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        enterManual();
+        baseX = wrapX(readX() - (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY));
+        applyX(baseX);
+      }, { passive: false });
+      tk.addEventListener('click', function (e) {
+        if (moved) {
           e.preventDefault();
           e.stopPropagation();
+          moved = false;
         }
       }, true);
-      (function step() {
-        if (!paused) {
-          acc += 0.4;
-          if (acc >= 1) {
-            strip.scrollLeft += Math.floor(acc);
-            acc %= 1;
-          }
-        }
-        var track = document.getElementById('vcTrack');
-        var h = track ? track.scrollWidth / 2 : 0;
-        if (h && strip.scrollLeft >= h) strip.scrollLeft -= h;
-        requestAnimationFrame(step);
-      })();
     }
   });
 })();

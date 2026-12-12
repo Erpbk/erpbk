@@ -60,19 +60,37 @@ if ($resolvedModuleKey && class_exists(\App\Models\ModuleFieldCategoryAssignment
 }
 @endphp
 
+@php
+$ccControllableCount = 0;
+foreach ($tableColumns as $__i => $__col) {
+    $__key = $__col['data'] ?? $__col['key'] ?? $__i;
+    $__fixed = ['search', 'control'];
+    if ($fixedColumnsCount >= 3) {
+        $__fixed[] = 'action';
+    }
+    if (!in_array($__key, $__fixed, true)
+        && !str_contains((string) $__key, 'search')
+        && !str_contains((string) $__key, 'control')) {
+        $ccControllableCount++;
+    }
+}
+@endphp
 <div id="columnControlSidebar" class="column-control-sidebar" style="z-index: 1111;">
-    <div class="column-control-header">
-        <h5><i class="fa fa-columns"></i> Column Control</h5>
-        <button type="button" class="btn-close" id="closeColumnControlSidebar"></button>
+    <div class="column-control-header nb-wave-banner">
+        <div class="nb-wave-banner__brand">
+            <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-columns"></i></div>
+            <div>
+                <h5 class="nb-wave-banner__title">Column Control</h5>
+                <p class="nb-wave-banner__sub">Show, hide &amp; reorder columns</p>
+            </div>
+        </div>
+        <button type="button" class="column-control-close" id="closeColumnControlSidebar" aria-label="Close">&times;</button>
     </div>
     <div class="column-control-body">
-        {{-- Column Visibility Section --}}
-        <div class="mb-4">
-            <h6 class="mb-3">
-                <i class="fa fa-eye"></i> Column Visibility
-                <small class="text-muted d-block">Check to show, uncheck to hide columns</small>
-            </h6>
-            <div class="column-list" id="columnList">
+        <div class="cc-sect">
+            <div class="cc-sect-label">Column visibility</div>
+            <div class="cc-sect-note">Tick to show, untick to hide. Drag rows to change order.</div>
+            <div class="column-list cc-cols" id="columnList">
                 @foreach($tableColumns as $index => $column)
                 @php
                 $columnKey = $column['data'] ?? $column['key'] ?? $index;
@@ -88,71 +106,48 @@ if ($resolvedModuleKey && class_exists(\App\Models\ModuleFieldCategoryAssignment
                 @endphp
 
                 @if(!$isActionColumn)
-                <div class="column-item" data-column-index="{{ $index }}" data-column-key="{{ $columnKey }}">
-                    <div class="d-flex align-items-center p-2 border rounded mb-2 bg-light">
-                        <div class="drag-handle me-2" style="cursor: grab;">
-                            <i class="fa fa-grip-vertical text-muted"></i>
-                        </div>
-                        <div class="form-check me-2">
-                            <input class="form-check-input column-visibility-checkbox"
-                                type="checkbox"
-                                checked
-                                data-column-index="{{ $index }}"
-                                id="col_{{ $index }}">
-                        </div>
-                        <label class="form-check-label flex-grow-1" for="col_{{ $index }}">
-                            {{ $column['title'] ?? $column['name'] ?? 'Column ' . ($index + 1) }}
-                        </label>
-                        <small class="text-muted">{{ $columnKey }}</small>
-                    </div>
-                </div>
+                <label class="column-item cc-colrow" data-column-index="{{ $index }}" data-column-key="{{ $columnKey }}" for="col_{{ $index }}">
+                    <span class="drag-handle cc-grip" title="Drag to reorder" aria-hidden="true">⋮⋮</span>
+                    <input class="form-check-input column-visibility-checkbox"
+                        type="checkbox"
+                        checked
+                        data-column-index="{{ $index }}"
+                        id="col_{{ $index }}">
+                    <span class="cc-col-label">{{ $column['title'] ?? $column['name'] ?? 'Column ' . ($index + 1) }}</span>
+                    <code>{{ $columnKey }}</code>
+                </label>
                 @endif
                 @endforeach
             </div>
         </div>
 
-        {{-- Quick Actions --}}
-        <div class="mb-4">
-            <h6 class="mb-3"><i class="fa fa-bolt"></i> Quick Actions</h6>
-            <div class="d-grid gap-2">
-                <button type="button" class="btn btn-outline-primary btn-sm" id="showAllColumns">
-                    <i class="fa fa-check-square"></i> Show All
-                </button>
-                <button type="button" class="btn btn-outline-secondary btn-sm" id="hideAllColumns">
-                    <i class="fa fa-square"></i> Hide All
-                </button>
-                <button type="button" class="btn btn-outline-info btn-sm" id="resetColumns">
-                    <i class="fa fa-undo"></i> Reset to Default
-                </button>
+        <div class="cc-sect">
+            <div class="cc-sect-label">Quick actions</div>
+            <div class="cc-row3">
+                <button type="button" class="cc-ghost" id="showAllColumns">Show All</button>
+                <button type="button" class="cc-ghost" id="hideAllColumns">Hide All</button>
+                <button type="button" class="cc-ghost" id="resetColumns">Reset to Default</button>
             </div>
         </div>
 
-        {{-- Export Section --}}
         @if($exportRoute)
-        <div class="mb-4">
-            <h6 class="mb-3"><i class="fa fa-download"></i> Export Options</h6>
-            <div class="d-grid gap-2">
-                <button type="button" class="btn btn-success btn-sm export-btn" data-format="excel">
-                    <i class="fa fa-file-excel"></i> Export to Excel
-                </button>
-                <button type="button" class="btn btn-info btn-sm export-btn" data-format="csv">
-                    <i class="fa fa-file-csv"></i> Export to CSV
-                </button>
-                <button type="button" class="btn btn-danger btn-sm export-btn" data-format="pdf">
-                    <i class="fa fa-file-pdf"></i> Export to PDF
-                </button>
+        <div class="cc-sect">
+            <div class="cc-sect-label">Export options</div>
+            <div class="cc-row3">
+                <button type="button" class="exp e-x export-btn" data-format="excel">Export to Excel</button>
+                <button type="button" class="exp e-c export-btn" data-format="csv">Export to CSV</button>
+                <button type="button" class="exp e-p export-btn" data-format="pdf">Export to PDF</button>
             </div>
-            <small class="text-muted d-block mt-2">
-                <i class="fa fa-info-circle"></i> Only visible columns will be exported in the current order
-            </small>
+            <div class="cc-sect-note">Only visible columns will be exported in the current order.</div>
         </div>
         @endif
 
-        {{-- Column Statistics --}}
-        <div class="column-stats mt-4 p-3 bg-light rounded">
-            <small class="text-muted">
-                <strong>Visible:</strong> <span id="visibleCount">{{ count($tableColumns) }}</span> of <span id="totalCount">{{ count($tableColumns) }}</span> columns
-            </small>
+        <div class="column-stats cc-stats">
+            <strong>Visible:</strong>
+            <span id="visibleCount">{{ $ccControllableCount }}</span>
+            of
+            <span id="totalCount">{{ $ccControllableCount }}</span>
+            columns
         </div>
     </div>
 </div>
@@ -194,50 +189,185 @@ if ($resolvedModuleKey && class_exists(\App\Models\ModuleFieldCategoryAssignment
         display: block;
     }
 
-    .column-control-header {
-        display: flex;
-        justify-content: space-between;
+    .column-control-header.nb-wave-banner {
+        margin: 0;
+        border-radius: 0;
+        flex-wrap: nowrap;
+        gap: 12px;
+        min-height: 64px;
+        padding: 12px 14px;
+    }
+    .column-control-header .nb-wave-banner__title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 800;
+        color: #fff;
+    }
+    .column-control-header .nb-wave-banner__sub {
+        margin: 2px 0 0;
+        font-size: 11px;
+        font-weight: 500;
+        color: rgba(255, 255, 255, 0.9);
+    }
+    .column-control-close {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.14);
+        color: #fff;
+        font-size: 22px;
+        line-height: 1;
+        cursor: pointer;
+        display: inline-flex;
         align-items: center;
-        padding: 1rem;
-        border-bottom: 1px solid #eee;
-        background: #f8f9fa;
+        justify-content: center;
+        position: relative;
+        z-index: 1;
+        flex: 0 0 auto;
+    }
+    .column-control-close:hover {
+        background: rgba(255, 255, 255, 0.24);
+        color: #fff;
     }
 
     .column-control-body {
-        padding: 1rem;
+        padding: 14px;
         height: calc(100vh - 70px);
         overflow-y: auto;
+        background: #dde4f4;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        font-family: Inter, system-ui, sans-serif;
     }
 
-    .column-control-sidebar .btn-close {
-        box-shadow: none;
+    .cc-sect {
+        background: #fff;
+        border: 1px solid #E0ECFF;
+        border-radius: 12px;
+        padding: 12px;
+        box-shadow: 0 1px 2px rgba(30, 64, 175, 0.04);
     }
-
-    .column-item {
-        transition: all 0.2s ease;
+    .cc-sect-label {
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #1e3a8a;
+        margin-bottom: 4px;
     }
-
-    .column-item:hover {
+    .cc-sect-note {
+        font-size: 12px;
+        color: #64748b;
+        margin-bottom: 10px;
+        line-height: 1.4;
+    }
+    .cc-cols.column-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: min(320px, 40vh);
+        overflow-y: auto;
+        padding-right: 2px;
+    }
+    .cc-colrow.column-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        margin: 0;
+        border: 1px solid #e0ecff;
+        border-radius: 9px;
+        background: #f8fbff;
+        font-size: 13px;
+        color: #1e293b;
+        cursor: default;
+        transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+    }
+    .cc-colrow.column-item:hover {
+        border-color: #93C5FD;
         transform: translateX(2px);
     }
-
-    .column-item.dragging {
-        opacity: 0.5;
-        transform: rotate(2deg);
+    .cc-colrow.column-item.dragging,
+    .cc-colrow.column-item.sortable-ghost {
+        opacity: 0.45;
     }
-
-    .drag-handle:hover {
-        color: #495057 !important;
+    .cc-grip.drag-handle {
+        color: #64748b;
+        letter-spacing: -2px;
+        cursor: grab;
+        user-select: none;
+        flex: none;
+        font-weight: 700;
     }
-
-    .drag-handle:active {
-        cursor: grabbing !important;
+    .cc-grip.drag-handle:active { cursor: grabbing; }
+    .cc-col-label {
+        flex: 1;
+        min-width: 0;
+        font-weight: 600;
     }
-
-    .column-list {
-        max-height: 400px;
-        overflow-y: auto;
+    .cc-colrow code {
+        margin-left: auto;
+        font-size: 11px;
+        color: #64748b;
+        flex: none;
     }
+    .cc-colrow .column-visibility-checkbox {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        flex: none;
+        accent-color: #2563EB;
+        cursor: pointer;
+    }
+    .cc-row3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .cc-ghost {
+        min-height: 34px;
+        padding: 8px 10px;
+        border: 1px solid #93C5FD;
+        border-radius: 9px;
+        background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
+        color: #2563EB;
+        font: 700 12.5px Inter, system-ui, sans-serif;
+        box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
+        cursor: pointer;
+        white-space: nowrap;
+    }
+    .cc-ghost:hover {
+        background: #eff6ff;
+        color: #1d4ed8;
+    }
+    .column-control-body .exp {
+        min-height: 34px;
+        padding: 8px 10px;
+        border: 0;
+        border-radius: 9px;
+        color: #fff;
+        font: 700 12px Inter, system-ui, sans-serif;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+    .column-control-body .e-x { background: #16a34a; }
+    .column-control-body .e-c { background: #0891b2; }
+    .column-control-body .e-p { background: #dc2626; }
+    .cc-stats.column-stats {
+        margin: 0;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: #fff;
+        border: 1px solid #E0ECFF;
+        color: #64748b;
+        font-size: 12.5px;
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(30, 64, 175, 0.04);
+    }
+    .cc-stats strong { color: #0f1e36; }
 
     /* Custom scrollbar */
     .column-control-body::-webkit-scrollbar,

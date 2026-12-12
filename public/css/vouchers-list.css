@@ -1,15 +1,15 @@
-/* Vouchers module redesign — scoped under .vc-list (matches shared module-list tokens) */
+/* Vouchers module redesign — scoped under .vc-list (matches shared module-list / rider list) */
 .vc-list {
-  --vc-bg: #f5f8fe;
+  --vc-bg: transparent;
   --vc-surface: #ffffff;
   --vc-ink: #1e293b;
   --vc-ink2: #64748b;
   --vc-head-ink: #1e3a8a;
-  --vc-blue: #3b3fd8;
-  --vc-blue-h: #2f33b8;
-  --vc-edge: #bfdbfe;
-  --vc-edge-soft: #e0ecff;
-  --vc-edge-strong: #93c5fd;
+  --vc-blue: #2563EB;
+  --vc-blue-h: #1d4ed8;
+  --vc-edge: #E0ECFF;
+  --vc-edge-soft: #E0ECFF;
+  --vc-edge-strong: #93C5FD;
   --vc-head: #dbeafe;
   --vc-zebra: #f8fbff;
   --vc-hover: #eef4ff;
@@ -22,13 +22,16 @@
   --vc-pend: #b45309;
   --vc-bad-bg: #fee2e2;
   --vc-bad: #b91c1c;
-  --vc-link: #3b3fd8; /* same accent as Riders name links */
+  --vc-link: #2563EB;
   --vc-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --nb-navy: #1E4B8E;
+  --nb-blue: #2F5FCF;
+  --nb-blue2: #4A84E8;
   color: var(--vc-ink);
   font-family: var(--vc-font);
   font-size: 13px;
   box-sizing: border-box;
-  background: var(--vc-bg);
+  background: transparent;
 }
 
 .vc-list *,
@@ -38,126 +41,23 @@
 }
 
 .vc-list .vc-wrap {
-  padding-block: 18px 24px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: 0;
+  padding-bottom: 24px;
+  padding-left: 0;
+  padding-right: 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-/* Type ticker */
-.vc-list .vc-strip {
-  overflow-x: auto;
-  padding: 4px 2px 8px;
-  scrollbar-width: none;
-  cursor: grab;
-  user-select: none;
+/* Type ticker — reuse rider-list rl-ticker / rl-card chrome */
+.vc-list .rl-ticker.vc-strip {
   margin: 0;
 }
-
-.vc-list .vc-strip::-webkit-scrollbar {
-  display: none;
-}
-
-.vc-list .vc-strip.dragging {
-  cursor: grabbing;
-}
-
-.vc-list .vc-track {
-  display: flex;
-  gap: 10px;
-  width: max-content;
-}
-
-.vc-list .vc-card {
-  width: 160px;
-  flex: 0 0 160px;
-  background: var(--vc-surface);
-  border: 1px solid var(--vc-edge-soft);
-  border-radius: 10px;
-  padding: 10px 12px;
-  box-shadow: var(--vc-glow);
-  cursor: pointer;
-  transition: border-color 0.15s, box-shadow 0.15s;
+.vc-list a.rl-card.vc-card {
   text-decoration: none;
   color: inherit;
   display: block;
-}
-
-.vc-list .vc-card:hover,
-.vc-list .vc-card.sel {
-  border-color: var(--vc-edge-strong);
-}
-
-.vc-list .vc-card.sel {
-  box-shadow: var(--vc-ring);
-}
-
-.vc-list .vc-card h4 {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--vc-ink);
-}
-
-.vc-list .vc-card small {
-  display: block;
-  font-size: 9px;
-  color: var(--vc-ink2);
-  margin-bottom: 7px;
-}
-
-.vc-list .vc-bx {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
-.vc-list .vc-bx div {
-  border-radius: 7px;
-  padding: 4px 4px 5px;
-  text-align: center;
-  border: 1px solid var(--vc-head);
-  font-size: 8px;
-  letter-spacing: 0.06em;
-  font-weight: 600;
-  line-height: 1.15;
-}
-
-.vc-list .vc-bx svg {
-  width: 10px;
-  height: 10px;
-  display: block;
-  margin: 0 auto 1px;
-}
-
-.vc-list .vc-bx span {
-  display: block;
-  font-size: 8px;
-  letter-spacing: 0.06em;
-  font-weight: 600;
-}
-
-.vc-list .vc-bx b {
-  display: block;
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.15;
-}
-
-/* Same as Riders ACTIVE / INACTIVE cards */
-.vc-list .vc-bx .a {
-  background: var(--vc-ok-bg);
-  color: var(--vc-ok);
-}
-
-.vc-list .vc-bx .p {
-  background: var(--vc-bad-bg);
-  color: var(--vc-bad);
 }
 
 /* Toolbar */
@@ -182,27 +82,45 @@
 .vc-list a.vc-btn,
 .vc-list a.vc-btn:link,
 .vc-list a.vc-btn:visited {
-  height: 38px;
+  height: 36px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  background: var(--vc-blue);
-  color: #fff !important;
-  border: 2px solid var(--vc-edge);
-  border-radius: 10px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
+  color: #2563EB !important;
+  border: 1px solid #93C5FD;
+  border-radius: 9px;
   padding: 0 14px;
-  font: 600 12.5px var(--vc-font);
-  box-shadow: var(--vc-ring);
+  font: 700 13px var(--vc-font);
+  box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
   cursor: pointer;
   white-space: nowrap;
   text-decoration: none;
   line-height: 1;
+  transition:
+    background .2s ease,
+    border-color .2s ease,
+    color .2s ease,
+    box-shadow .2s ease,
+    transform .2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .vc-list .vc-btn:hover,
-.vc-list a.vc-btn:hover {
-  background: var(--vc-blue-h);
+.vc-list a.vc-btn:hover,
+.vc-list .vc-dd.is-open > .vc-btn,
+.vc-list .vc-btn[aria-expanded="true"] {
+  background: linear-gradient(90deg, var(--nb-navy) 0%, var(--nb-blue) 55%, var(--nb-blue2) 100%) !important;
+  border-color: #1E4B8E !important;
+  color: #fff !important;
+  box-shadow: 0 6px 16px rgba(30, 75, 142, 0.35);
+  transform: translateY(-2px);
+}
+
+.vc-list .vc-btn:hover svg,
+.vc-list a.vc-btn:hover svg,
+.vc-list .vc-dd.is-open > .vc-btn svg,
+.vc-list .vc-btn[aria-expanded="true"] svg {
   color: #fff !important;
 }
 
@@ -234,17 +152,17 @@
 }
 
 .vc-list .vc-search {
-  height: 38px;
+  height: 36px;
   width: 220px;
   max-width: 100%;
-  border: 2px solid var(--vc-edge);
-  border-radius: 10px;
+  border: 1px solid #93C5FD;
+  border-radius: 9px;
   padding: 0 12px;
-  box-shadow: var(--vc-ring);
-  font: 13px var(--vc-font);
+  box-shadow: none;
+  font: 600 13px var(--vc-font);
   outline: none;
   color: var(--vc-ink);
-  background: var(--vc-surface);
+  background: #fff;
 }
 
 .vc-list .vc-search:focus {
@@ -377,32 +295,52 @@
 #vcRowMenu.vc-menu {
   display: none;
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + 8px);
   left: 0;
   z-index: 60;
   background: #fff;
-  border: 1px solid var(--vc-edge, #bfdbfe);
-  border-radius: 10px;
-  box-shadow: 0 10px 30px rgba(30, 58, 138, 0.15);
-  padding: 6px;
+  border: 1px solid #D5DEEC;
+  border-radius: 12px;
+  box-shadow:
+    0 4px 6px rgba(15, 30, 54, 0.04),
+    0 16px 40px rgba(15, 30, 54, 0.18),
+    0 0 0 1px rgba(37, 99, 235, 0.06);
+  padding: 0;
+  width: 320px;
   min-width: 300px;
+  overflow: hidden;
   font-family: var(--vc-font, Inter, system-ui, sans-serif);
+  transform-origin: top left;
 }
 
 .vc-list .vc-menu.open,
-#vcRowMenu.vc-menu.open {
+#vcRowMenu.vc-menu.open,
+.vc-list .vc-menu:not([hidden]).open {
   display: block;
+}
+
+.vc-list .vc-menu[hidden] {
+  display: none !important;
+}
+
+.vc-list .vc-menu .rl-menu-body {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .vc-list .vc-menu .mi,
 .vc-list .vc-menu a.mi,
+.vc-list .vc-menu button.mi,
 #vcRowMenu .mi,
-#vcRowMenu a.mi {
+#vcRowMenu a.mi,
+#vcRowMenu button.mi {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 9px 10px;
-  border-radius: 8px;
+  padding: 10px 11px;
+  border-radius: 9px;
   cursor: pointer;
   text-decoration: none;
   background: transparent;
@@ -412,38 +350,70 @@
   text-align: left;
   color: inherit;
   font: inherit;
+  transition: background .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease;
 }
 
 .vc-list .vc-menu .mi:hover,
 .vc-list .vc-menu a.mi:hover,
+.vc-list .vc-menu button.mi:hover,
 #vcRowMenu .mi:hover,
-#vcRowMenu a.mi:hover {
-  background: var(--vc-hover, #eef4ff);
+#vcRowMenu a.mi:hover,
+#vcRowMenu button.mi:hover {
+  background: #2563EB;
+  color: #fff;
+  transform: translateX(3px);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+}
+
+.vc-list .vc-menu .mi:hover svg,
+.vc-list .vc-menu a.mi:hover svg,
+.vc-list .vc-menu button.mi:hover svg,
+#vcRowMenu .mi:hover svg,
+#vcRowMenu a.mi:hover svg {
+  color: #fff;
+}
+
+.vc-list .vc-menu .mi:hover b,
+.vc-list .vc-menu a.mi:hover b,
+.vc-list .vc-menu button.mi:hover b,
+#vcRowMenu .mi:hover b,
+#vcRowMenu a.mi:hover b {
+  color: #fff;
+}
+
+.vc-list .vc-menu .mi:hover small,
+.vc-list .vc-menu a.mi:hover small,
+.vc-list .vc-menu button.mi:hover small,
+#vcRowMenu .mi:hover small,
+#vcRowMenu a.mi:hover small {
+  color: rgba(255, 255, 255, 0.88);
 }
 
 .vc-list .vc-menu .mi svg,
 #vcRowMenu .mi svg {
   flex: none;
   margin-top: 2px;
-  color: var(--vc-ink2, #64748b);
-  width: 15px;
-  height: 15px;
+  color: #64748B;
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
 }
 
 .vc-list .vc-menu .mi b,
 #vcRowMenu .mi b {
   display: block;
-  font: 600 12.5px var(--vc-font, Inter, system-ui, sans-serif);
-  color: var(--vc-blue, #3b3fd8);
+  font: 700 13px var(--vc-font, Inter, system-ui, sans-serif);
+  color: #0F1E36;
   margin-bottom: 2px;
+  line-height: 1.25;
 }
 
 .vc-list .vc-menu .mi small,
 #vcRowMenu .mi small {
   display: block;
-  font: 400 11px var(--vc-font, Inter, system-ui, sans-serif);
-  color: var(--vc-ink2, #64748b);
-  line-height: 1.4;
+  font: 500 11px var(--vc-font, Inter, system-ui, sans-serif);
+  color: #64748B;
+  line-height: 1.35;
 }
 
 .vc-list .vc-menu .mi.del b,
@@ -890,111 +860,21 @@
   color: var(--vc-pend);
 }
 
-/* Pager — reuse module-list pagination class names inside .vc-list */
+/* Pager — separate rider-list card (demo-pagination.css owns the look) */
+.vc-list #vcPagerWrap.rl-pager-host,
+.vc-list #vcPagerWrap {
+  margin-top: 10px;
+}
+
 .vc-list .rl-pager,
 .vc-list .vc-pager {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  background: var(--vc-surface);
-  border: 1px solid var(--vc-edge);
-  border-radius: 12px;
-  padding: 12px 16px;
-  margin-top: 12px;
-  box-shadow: var(--vc-glow);
+  /* Keep layout helpers; visual chrome comes from demo-pagination.css */
+  margin-top: 0 !important;
 }
 
-.vc-list .rl-pager .info,
-.vc-list .vc-pager .info {
-  color: var(--vc-ink2);
-  font-size: 12px;
-}
-
-.vc-list .rl-pages,
-.vc-list .vc-pages {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.vc-list .rl-pg,
-.vc-list .vc-pg {
-  height: 36px;
-  min-width: 38px;
-  padding: 0 12px;
-  border: 1px solid var(--vc-edge);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--vc-head-ink);
-  font: 600 13px var(--vc-font);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-}
-
-.vc-list .rl-pg.cur,
-.vc-list .vc-pg.on,
-.vc-list .rl-pg.cur {
-  background: var(--vc-blue);
-  border-color: var(--vc-blue);
-  color: #fff;
-  box-shadow: 0 0 0 3px rgba(191, 219, 254, 0.6);
-}
-
-.vc-list .rl-pg.disabled,
-.vc-list .rl-pg[disabled] {
-  opacity: 0.45;
-  cursor: default;
-  pointer-events: none;
-}
-
-.vc-list .rl-per-page {
-  height: 34px;
-  border-radius: 9px;
-  border: 1px solid var(--vc-edge);
-  padding: 0 8px;
-  font: 600 12px var(--vc-font);
-  color: var(--vc-head-ink);
-  background: #fff;
-}
-
-/* Filter drawer restyle */
-/* Must sit above .filter-overlay.show from module-list.css (z-index 11050) */
-.vc-filter-drawer.filter-sidebar {
-  width: 380px;
-  right: -400px;
-  box-shadow: -10px 0 40px rgba(15, 23, 42, 0.15);
-  border-left: 1px solid #e2e8f0;
-  font-family: var(--vc-font, Inter, system-ui, sans-serif);
+/* Filter drawer — rider sidebar chrome (module-list.css owns header/fields) */
+.vc-filter-drawer.filter-sidebar.riders-filter-sidebar {
   z-index: 11060 !important;
-}
-
-.vc-filter-drawer.filter-sidebar.open {
-  right: 0 !important;
-}
-
-@media (max-width: 560px) {
-  .vc-filter-drawer.filter-sidebar {
-    width: 100%;
-    right: -100%;
-  }
-}
-
-.vc-filter-drawer .filter-header {
-  padding: 14px 18px;
-  background: #eef2f7;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.vc-filter-drawer .filter-header h5 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: #1e293b;
 }
 
 .vc-filter-drawer .filter-body {
@@ -1311,6 +1191,97 @@
   overflow: auto;
 }
 
+.vc-mbox.vc-mbox--wave {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #dde4f4;
+  border: 1px solid #bfdbfe;
+  box-shadow: 0 20px 50px rgba(30, 58, 138, 0.25);
+}
+
+.vc-mbox.vc-mbox--wave .vc-mhd.nb-wave-banner,
+.vc-mbox.vc-mbox--wave .vc-ihd.nb-wave-banner {
+  margin: 0 0 0 !important;
+  border-radius: 0;
+  flex-wrap: nowrap;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 14px;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  border-bottom: 0;
+  position: relative;
+  display: flex;
+}
+
+.vc-mbox.vc-mbox--wave .nb-wave-banner__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.vc-mbox.vc-mbox--wave .nb-wave-banner__sub {
+  margin: 2px 0 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.vc-mbox.vc-mbox--wave .vc-mx {
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  line-height: 30px;
+  text-align: center;
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  right: auto;
+  top: auto;
+  cursor: pointer;
+}
+
+.vc-mbox.vc-mbox--wave .vc-mx:hover {
+  background: rgba(255, 255, 255, 0.24);
+  color: #fff;
+}
+
+.vc-mbox.vc-mbox--wave .vc-mbody {
+  padding: 14px;
+  background: #dde4f4;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vc-mbox.vc-mbox--wave .vc-mft {
+  margin-top: 6px;
+}
+
+.vc-mbox.vc-mbox--wave textarea {
+  margin-top: 0;
+  border: 1px solid #D5DEEC;
+  border-left: 3px solid #2F5FCF;
+  border-radius: 8px;
+  background: #fff;
+  font: 600 13px Inter, system-ui, sans-serif;
+  color: #0F1E36;
+}
+
+.vc-mbox.vc-mbox--wave .vc-del-lbl {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: #51627F;
+}
+
 .vc-mbox.jbox {
   width: 1040px;
 }
@@ -1596,7 +1567,7 @@
 .vc-ibody {
   flex: 1;
   overflow: auto;
-  background: #f4f6fb;
+  background: #dde4f4;
   position: relative;
 }
 

@@ -702,9 +702,9 @@ $('body').on('click', '.show-modal', function () {
       var partyTitle = $partyForm.data('modal-title') || 'Voucher';
       var partySubtitle = $partyForm.data('modal-subtitle') || '';
       $('#modalTopTitle').html(
-        '<span style="color:#1e4b8f;font-weight:700;">' + partyTitle + '</span>' +
+        '<span class="nb-wave-modal-title">' + partyTitle + '</span>' +
           (partySubtitle
-            ? '<div style="font-size:0.85rem;color:#3a6db5;font-weight:400;margin-top:2px;">' + partySubtitle + '</div>'
+            ? '<div class="nb-wave-modal-sub">' + partySubtitle + '</div>'
             : '')
       );
       $('#modalTopbody [data-rpf-inline-header]').addClass('d-none');
@@ -713,8 +713,8 @@ $('body').on('click', '.show-modal', function () {
       var rpfTitle = $rpf.data('modal-title') || 'Record Rider Payment';
       var rpfSubtitle = $rpf.data('modal-subtitle') || 'Allocate a payment to rider invoices';
       $('#modalTopTitle').html(
-        '<span style="color:#1e4b8f;font-weight:700;">' + rpfTitle + '</span>' +
-          '<div style="font-size:0.85rem;color:#3a6db5;font-weight:400;margin-top:2px;">' + rpfSubtitle + '</div>'
+        '<span class="nb-wave-modal-title">' + rpfTitle + '</span>' +
+          '<div class="nb-wave-modal-sub">' + rpfSubtitle + '</div>'
       );
       $('#modalTopbody [data-rpf-inline-header]').addClass('d-none');
     } else if ($('#modalTopbody [data-uvf-journal="1"]').length) {
@@ -722,9 +722,9 @@ $('body').on('click', '.show-modal', function () {
       var journalTitle = $journalForm.data('modal-title') || 'Journal Voucher';
       var journalSubtitle = $journalForm.data('modal-subtitle') || '';
       $('#modalTopTitle').html(
-        '<span style="color:#1e4b8f;font-weight:700;">' + journalTitle + '</span>' +
+        '<span class="nb-wave-modal-title">' + journalTitle + '</span>' +
           (journalSubtitle
-            ? '<div style="font-size:0.85rem;color:#3a6db5;font-weight:400;margin-top:2px;">' + journalSubtitle + '</div>'
+            ? '<div class="nb-wave-modal-sub">' + journalSubtitle + '</div>'
             : '')
       );
       $('#modalTopbody [data-rpf-inline-header]').addClass('d-none');
@@ -746,7 +746,11 @@ $('body').on('click', '.show-modal', function () {
 });
 
 $('#modalTop').on('hidden.bs.modal', function () {
-  $('#modalTop').removeClass('visa-expense-modal rider-doc-modal');
+  $('#modalTop').removeClass('visa-expense-modal rider-doc-modal vc-voucher-modal coa-account-modal');
+  var $hdr = $('#modalTop .modal-header');
+  if ($hdr.length) {
+    $hdr.removeClass('nb-wave-banner nb-wave-banner--sm nb-wave-modal nb-wave-modal--plus');
+  }
   // Keep module menu state while All Vouchers is open.
   if (!$('body').hasClass('voucher-panels-open')) {
     $('.layout-wrapper').removeClass('layout-menu-collapsed');

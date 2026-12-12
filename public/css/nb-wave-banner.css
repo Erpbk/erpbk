@@ -150,6 +150,39 @@
   text-overflow: ellipsis;
 }
 
+/* Nested title/subtitle (UVF / payment forms inject these) — keep readable on blue wave */
+.nb-wave-modal .modal-title .nb-wave-modal-title,
+.nb-wave-modal .modal-title span,
+.modal-header.nb-wave-modal .modal-title .nb-wave-modal-title,
+.modal-header.nb-wave-modal .modal-title span {
+  color: #fff !important;
+  font-weight: 700 !important;
+}
+
+.nb-wave-modal .modal-title .nb-wave-modal-sub,
+.nb-wave-modal .modal-title div,
+.modal-header.nb-wave-modal .modal-title .nb-wave-modal-sub,
+.modal-header.nb-wave-modal .modal-title div {
+  color: rgba(255, 255, 255, 0.92) !important;
+  font-size: 0.85rem !important;
+  font-weight: 500 !important;
+  margin-top: 2px !important;
+  line-height: 1.25 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Allow two-line title + subtitle inside wave header */
+.nb-wave-modal:has(.nb-wave-modal-sub),
+.modal-header.nb-wave-modal:has(.nb-wave-modal-sub) {
+  height: auto !important;
+  max-height: none !important;
+  min-height: 69px !important;
+  padding-top: 10px !important;
+  padding-bottom: 12px !important;
+}
+
 /* Kill theme absolute/floating close button on wave modals */
 .modal .nb-wave-modal .btn-close,
 .modal-header.nb-wave-modal .btn-close,

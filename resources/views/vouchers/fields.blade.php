@@ -103,7 +103,7 @@ $currencyCode = \App\Helpers\Currency::code();
                     'showHint' => true,
                     'variant' => 'dropzone',
                     'uploadLabel' => 'Upload File',
-                    'existingUrl' => !empty($vouchers?->attach_file) ? url('storage/vouchers/' . ltrim($vouchers->attach_file, '/')) : null,
+                    'existingUrl' => !empty($vouchers?->attach_file) ? voucher_attachment_url($vouchers->attach_file) : null,
                     'existingName' => !empty($vouchers?->attach_file) ? basename($vouchers->attach_file) : null,
                 ])
                 <div class="rpf-attach-hint">Multiple pages combined into one PDF.</div>

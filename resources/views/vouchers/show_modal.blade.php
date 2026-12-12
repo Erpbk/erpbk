@@ -176,8 +176,9 @@ $pdfUrl = route('vouchers.show', array_merge($voucherRouteParams($voucher->id), 
   <div class="text-center py-2 border-top">
     @if($voucher->attach_file)
     @php
-    $attach_url = in_array($voucher->voucher_type, ['RFV', 'LV']) ? url('storage/' . $voucher->attach_file) : url('storage/vouchers/' . $voucher->attach_file);
-    $attach_name = basename((string) $voucher->attach_file);
+    $attachRel = ltrim((string) $voucher->attach_file, '/');
+    $attach_url = voucher_attachment_url($attachRel);
+    $attach_name = basename($attachRel);
     @endphp
     <a href="{{ $attach_url }}"
       class="js-vc-doc-view text-decoration-none text-body d-inline-flex align-items-center gap-1"

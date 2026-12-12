@@ -39,6 +39,18 @@
   .docs-demo .nb-wave-banner__stat { cursor: pointer; text-decoration: none; color: inherit; }
   .docs-demo .nb-wave-banner__stat.is-static { cursor: default; }
   .docs-demo #rlPagerWrap { margin-top: 0; padding: 0 4px 4px; }
+  .docs-demo .rl-pager-left {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+  .docs-demo .rl-per-page {
+    width: auto !important;
+    max-width: 88px !important;
+    flex: 0 0 auto !important;
+  }
   .docs-demo .docs-actions {
     display: inline-flex;
     align-items: center;

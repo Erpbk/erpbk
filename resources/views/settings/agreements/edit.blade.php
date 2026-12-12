@@ -2,6 +2,11 @@
 
 @section('title', 'Edit Agreement – Settings')
 
+@push('third_party_stylesheets')
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
+@endpush
+
 @section('content')
 @include('flash::message')
 
@@ -11,45 +16,54 @@ $groupLabel = $groups[$category->group_key]['label'] ?? $category->group_key;
 $letterheadMargins = $letterheadMargins ?? $category->resolvedLetterheadMarginsMm();
 @endphp
 
-<div class="row">
-  <div class="col-12">
-    <div class="card">
-      <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <div>
-          <h4 class="card-title mb-0">Edit Agreement</h4>
-          <div class="text-muted small mt-1">Group: {{ $groupLabel }}</div>
-        </div>
-        <div class="d-flex gap-2 flex-wrap">
-          <a href="{{ route('agreements.index', ['company_slug' => $companySlug]) }}" class="btn btn-outline-secondary btn-sm">
-            Back
-          </a>
+<div class="module-list docs-demo agreement-edit-page">
+  <div class="rl-wrap">
+    <div class="rl-toolbar">
+      <div class="rl-tb-left">
+        <a class="rl-btn" href="{{ route('agreements.index', ['company_slug' => $companySlug]) }}">
+          <i class="ti ti-arrow-left"></i> Back to Agreements
+        </a>
+      </div>
+    </div>
+
+    <div class="nb-wave-stack">
+      <div class="nb-wave-banner" aria-label="Edit agreement">
+        <div class="nb-wave-banner__brand">
+          <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-file-text"></i></div>
+          <div>
+            <h2 class="nb-wave-banner__title">Edit Agreement</h2>
+            <p class="nb-wave-banner__sub">{{ $category->name }} · {{ $groupLabel }}</p>
+          </div>
         </div>
       </div>
 
-      <div class="card-body">
-        <form method="POST" action="{{ route('agreements.update-agreement', ['company_slug' => $companySlug, 'category' => $category->id]) }}" id="agreement-edit-form">
+      <div class="docs-panel" style="padding:18px;border:1px solid #e5ebf5;border-top:0;border-radius:0 0 16px 16px;background:#fff;">
+        <form method="POST" action="{{ route('agreements.update-agreement', ['company_slug' => $companySlug, 'category' => $category->id]) }}" id="agreement-edit-form" class="rider-doc-upload-form">
           @csrf
           @method('PUT')
 
-          <div class="row">
-            <div class="col-lg-6">
-              <div class="mb-3">
-                <label class="form-label">Agreement Name</label>
-                <input type="text" name="agreement_name" class="form-control" value="{{ old('agreement_name', $category->name) }}" required>
-              </div>
-            </div>
-            <div class="col-lg-6">
-              <div class="mb-3">
-                <label class="form-label">Agreement Code</label>
-                <input type="text" name="agreement_code" class="form-control" value="{{ old('agreement_code', $category->agreement_code ?? $category->slug) }}" required>
+          <div class="rider-doc-upload rider-dz-ui mb-3">
+            <div class="rider-dz-card rider-dz-details">
+              <h4><span>Agreement details</span></h4>
+              <div class="rider-dz-in rider-dz-details-body">
+                <div class="row g-3 text-start">
+                  <div class="col-lg-6">
+                    <label class="form-label" for="agreement_name">Agreement name</label>
+                    <input type="text" name="agreement_name" id="agreement_name" class="form-control" value="{{ old('agreement_name', $category->name) }}" required>
+                  </div>
+                  <div class="col-lg-6">
+                    <label class="form-label" for="agreement_code">Agreement code</label>
+                    <input type="text" name="agreement_code" id="agreement_code" class="form-control" value="{{ old('agreement_code', $category->agreement_code ?? $category->slug) }}" required>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label" for="agreement_description">Description</label>
+                    <textarea name="description" id="agreement_description" class="form-control" rows="3">{{ old('description', $category->description) }}</textarea>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-
-          <div class="mb-3">
-            <label class="form-label">Description</label>
-            <textarea name="description" class="form-control" rows="3">{{ old('description', $category->description) }}</textarea>
-          </div>
+          @include('files.partials.documents_upload_modal_styles')
 
           <div class="mb-4">
             <label class="form-label">Page layout</label>

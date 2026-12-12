@@ -1,106 +1,44 @@
 @extends($layout ?? 'layouts.app', ['hideModuleTopBarSlider' => true])
 
-@section('title', 'Create Agreement – Settings')
+@section('title', 'Create Agreement')
+
+@push('third_party_stylesheets')
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
+@endpush
 
 @section('content')
 @include('flash::message')
-
 @php
-$companySlug = request()->route('company_slug');
-$assignModule = $assignModule ?? '';
-$preselectedModule = old('assigned_modules', $assignModule !== '' ? $assignModule : '');
+  $companySlug = request()->route('company_slug');
+  $backUrl = ($assignModule ?? '') !== ''
+    ? route('module-agreements.index', ['company_slug' => $companySlug, 'module' => $assignModule])
+    : route('agreements.index', ['company_slug' => $companySlug]);
 @endphp
 
-<div class="row">
-  <div class="col-lg-10 mx-auto">
-    <div class="card">
-      <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <div>
-          <h4 class="card-title mb-0">Create Agreement</h4>
-        </div>
-        @if($assignModule !== '')
-        <a href="{{ route('module-agreements.index', ['company_slug' => $companySlug, 'module' => $assignModule]) }}" class="btn btn-outline-secondary btn-sm">
-          Back
+<div class="module-list docs-demo agreement-create-page">
+  <div class="rl-wrap" style="max-width:720px;margin:0 auto;">
+    <div class="rl-toolbar">
+      <div class="rl-tb-left">
+        <a class="rl-btn" href="{{ $backUrl }}">
+          <i class="ti ti-arrow-left"></i> Back
         </a>
-        @else
-        <a href="{{ route('agreements.index', ['company_slug' => $companySlug]) }}" class="btn btn-outline-secondary btn-sm">
-          Back
-        </a>
-        @endif
       </div>
-
-      <div class="card-body">
-        <form method="POST" action="{{ route('agreements.store-agreement', ['company_slug' => $companySlug]) }}">
-          @csrf
-          <input type="hidden" name="group_key" value="{{ $groupKey }}">
-          @if($assignModule !== '')
-          <input type="hidden" name="return_module" value="{{ $assignModule }}">
-          @endif
-
-          <div class="mb-3">
-            <label class="form-label">Agreement Name</label>
-            <input type="text" name="agreement_name" class="form-control" value="{{ old('agreement_name') }}" required>
+    </div>
+    <div class="nb-wave-stack">
+      <div class="nb-wave-banner" aria-label="Create agreement">
+        <div class="nb-wave-banner__brand">
+          <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-file-plus"></i></div>
+          <div>
+            <h2 class="nb-wave-banner__title">New Agreement</h2>
+            <p class="nb-wave-banner__sub">Name, code, module assignment, and status</p>
           </div>
-
-          <div class="mb-3">
-            <label class="form-label">Agreement Code</label>
-            <input type="text" name="agreement_code" class="form-control" value="{{ old('agreement_code') }}" required placeholder="e.g. RIDER_CONTRACT">
-          </div>
-
-          <div class="mb-3">
-            <label class="form-label">Description</label>
-            <textarea name="description" class="form-control" rows="3">{{ old('description') }}</textarea>
-          </div>
-
-          <p class="alert alert-info py-2 small">
-            After creating this agreement, open <strong>Edit</strong> to upload your company letterhead, choose a contract template style, and customize its content.
-          </p>
-
-          <div class="mb-3">
-            <label class="form-label">Module <span class="text-danger">*</span></label>
-            <p class="text-muted small mb-2">Each agreement is assigned to one module. Choose <strong>General</strong> to make it available in every module. General templates only offer system placeholders (company name and current date).</p>
-            <div class="row g-2">
-              @foreach($modules as $moduleKey => $label)
-              <div class="col-md-4 col-lg-3">
-                <div class="form-check">
-                  <input class="form-check-input" type="radio" name="assigned_modules" value="{{ $moduleKey }}"
-                    id="mod_{{ $moduleKey }}"
-                    {{ $preselectedModule === $moduleKey ? 'checked' : '' }}
-                    required>
-                  <label class="form-check-label" for="mod_{{ $moduleKey }}">
-                    {{ $label }}
-                  </label>
-                </div>
-              </div>
-              @endforeach
-            </div>
-            @error('assigned_modules')
-            <div class="text-danger small mt-1">{{ $message }}</div>
-            @enderror
-          </div>
-
-          <div class="row mb-3">
-            <div class="col-md-6">
-              <div class="form-check form-switch">
-                <input class="form-check-input" type="checkbox" name="status" value="1" id="statusSwitch"
-                  {{ old('status', true) ? 'checked' : '' }}>
-                <label class="form-check-label" for="statusSwitch">Agreement enabled</label>
-              </div>
-            </div>
-          </div>
-
-          <div class="d-flex flex-wrap gap-2">
-            <button type="submit" class="btn btn-primary">
-              <i class="ti ti-device-floppy me-1"></i> Create Agreement
-            </button>
-            <a href="{{ route('agreements.index', ['company_slug' => $companySlug]) }}" class="btn btn-outline-secondary">
-              Cancel
-            </a>
-          </div>
-        </form>
+        </div>
+      </div>
+      <div class="docs-panel" style="padding:18px;">
+        @include('settings.agreements.partials.create_form')
       </div>
     </div>
   </div>
 </div>
-
 @endsection

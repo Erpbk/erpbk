@@ -52,14 +52,36 @@ class AgreementSettingsController extends Controller
             });
         }
 
+        // Banner stats ignore status filter so Active/Inactive chips stay meaningful.
+        $totalCount = (clone $query)->count();
+        $activeCount = (clone $query)->where('status', true)->count();
+        $inactiveCount = max(0, $totalCount - $activeCount);
+
         if ($filters['status'] === '1' || $filters['status'] === '0') {
             $query->where('status', (bool) (int) $filters['status']);
         }
 
-        $categories = $query->with('defaultTemplate')->get();
+        $filteredCount = (clone $query)->count();
+        $perPageRaw = $request->input('per_page', 10);
+        if ($perPageRaw === 'all' || (int) $perPageRaw <= 0) {
+            $perPage = max(1, $filteredCount);
+        } else {
+            $perPage = max(1, (int) $perPageRaw);
+        }
+
+        $categories = $query->with('defaultTemplate')
+            ->paginate($perPage)
+            ->withQueryString();
         $modules = $this->moduleOptions();
 
-        return view('settings.agreements.index', compact('categories', 'modules', 'filters'));
+        return view('settings.agreements.index', compact(
+            'categories',
+            'modules',
+            'filters',
+            'totalCount',
+            'activeCount',
+            'inactiveCount'
+        ));
     }
 
     public function createAgreement(Request $request, $company_slug)
@@ -74,7 +96,13 @@ class AgreementSettingsController extends Controller
             $assignModule = '';
         }
 
-        return view('settings.agreements.create', compact('groupKey', 'groups', 'modules', 'assignModule'));
+        $viewData = compact('groupKey', 'groups', 'modules', 'assignModule');
+
+        if ($request->ajax() || $request->wantsJson() || $request->header('X-Requested-With') === 'XMLHttpRequest') {
+            return view('settings.agreements.partials.create_form', $viewData);
+        }
+
+        return view('settings.agreements.create', $viewData);
     }
 
     public function storeAgreement(Request $request, $company_slug)
@@ -124,20 +152,31 @@ class AgreementSettingsController extends Controller
 
         $this->seedAgreementTemplates($category, $category->status);
 
-        Flash::success('Agreement created and assigned to: ' . $this->moduleAssignmentLabel($category->assigned_modules) . '.');
+        $message = 'Agreement created and assigned to: ' . $this->moduleAssignmentLabel($category->assigned_modules) . '.';
+        Flash::success($message);
 
         $returnModule = (string) $request->input('return_module', '');
         if ($returnModule !== '' && in_array($returnModule, $this->assignableModuleKeys(), true)) {
-            return redirect()->route('module-agreements.index', [
+            $redirect = route('module-agreements.index', [
                 'company_slug' => $company_slug,
                 'module' => $returnModule,
             ]);
+        } else {
+            $redirect = route('agreements.edit-agreement', [
+                'company_slug' => $company_slug,
+                'category' => $category->id,
+            ]);
         }
 
-        return redirect()->route('agreements.edit-agreement', [
-            'company_slug' => $company_slug,
-            'category' => $category->id,
-        ]);
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'redirect' => $redirect,
+            ]);
+        }
+
+        return redirect()->to($redirect);
     }
 
     public function editAgreement(Request $request, $company_slug, $category)
@@ -386,14 +425,39 @@ class AgreementSettingsController extends Controller
         $this->authorizeAgreement('agreements_view');
 
         $category = AgreementCategory::findOrFail($category);
-        $templates = AgreementTemplate::where('category_id', $category->id)
+        $query = AgreementTemplate::where('category_id', $category->id)
             ->orderByDesc('is_default')
-            ->orderBy('template_name')
-            ->get();
+            ->orderBy('template_name');
 
+        $name = trim((string) $request->get('name', ''));
+        if ($name !== '') {
+            $term = '%'.$name.'%';
+            $query->where('template_name', 'like', $term);
+        }
+
+        $totalCount = (clone $query)->count();
+        $activeCount = (clone $query)->where('status', true)->count();
+        $defaultCount = (clone $query)->where('is_default', true)->count();
+
+        $perPageRaw = $request->input('per_page', 10);
+        if ($perPageRaw === 'all' || (int) $perPageRaw <= 0) {
+            $perPage = max(1, $totalCount);
+        } else {
+            $perPage = max(1, (int) $perPageRaw);
+        }
+
+        $templates = $query->paginate($perPage)->withQueryString();
         $pdfBranding = app(AgreementPdfBranding::class)->forCompany(CompanyContext::id());
 
-        return view('settings.agreements.templates', compact('category', 'templates', 'pdfBranding'));
+        return view('settings.agreements.templates', compact(
+            'category',
+            'templates',
+            'pdfBranding',
+            'totalCount',
+            'activeCount',
+            'defaultCount',
+            'name'
+        ));
     }
 
     public function create($company_slug, $category)

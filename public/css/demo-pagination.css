@@ -43,15 +43,23 @@
 .rl-pager-left,
 .records-info,
 .rider-inv-pager > [class*="col-"]:first-child {
-  display: flex !important;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex-wrap: nowrap !important;
   width: auto !important;
   max-width: none !important;
-  flex: 0 1 auto !important;
+  flex: 0 0 auto !important;
   padding: 0 !important;
   float: none !important;
+}
+
+.rl-pager .info,
+.rl-pager-info {
+  flex: 0 1 auto !important;
+  width: auto !important;
+  max-width: none !important;
 }
 
 .rl-per-page,
@@ -59,8 +67,10 @@
 .rider-inv-pager .dataTables_length select {
   height: 28px !important;
   min-height: 28px !important;
-  min-width: 52px;
+  min-width: 52px !important;
   width: auto !important;
+  max-width: 88px !important;
+  flex: 0 0 auto !important;
   padding: 0 22px 0 8px !important;
   border: 1px solid #93C5FD !important;
   border-radius: 6px !important;
@@ -71,6 +81,7 @@
   box-shadow: none !important;
   display: inline-block !important;
   line-height: 1.2 !important;
+  vertical-align: middle !important;
 }
 
 .rider-inv-pager .dataTables_length {

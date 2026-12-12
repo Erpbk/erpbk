@@ -22,6 +22,59 @@ class DocumentExpiry
     }
 
     /**
+     * Documents module files: general uploads + Company Documents (settings) uploads.
+     */
+    public static function generalDocumentsQuery(): Builder
+    {
+        return self::baseQuery()->where(function ($q) {
+            $q->where(function ($inner) {
+                $inner->whereNull('type')
+                    ->orWhere('type', '')
+                    ->orWhere('type', 'documents');
+            })->where(function ($inner) {
+                $inner->whereNull('type_id')->orWhere('type_id', 0);
+            })->orWhere('type', 'company');
+        });
+    }
+
+    public static function generalDocumentsExpiringCount(?int $days = null): int
+    {
+        if (! Schema::hasTable('files') || ! Schema::hasColumn('files', 'expiry_date')) {
+            return 0;
+        }
+
+        return (int) self::applyFilter(self::generalDocumentsQuery(), 'expiring', $days)->count();
+    }
+
+    public static function generalDocumentsExpiredCount(): int
+    {
+        if (! Schema::hasTable('files') || ! Schema::hasColumn('files', 'expiry_date')) {
+            return 0;
+        }
+
+        return (int) self::applyFilter(self::generalDocumentsQuery(), 'expired')->count();
+    }
+
+    public static function generalDocumentsTotalCount(): int
+    {
+        if (! Schema::hasTable('files')) {
+            return 0;
+        }
+
+        return (int) company_table('files')
+            ->where(function ($q) {
+                $q->where(function ($inner) {
+                    $inner->whereNull('type')
+                        ->orWhere('type', '')
+                        ->orWhere('type', 'documents');
+                })->where(function ($inner) {
+                    $inner->whereNull('type_id')->orWhere('type_id', 0);
+                })->orWhere('type', 'company');
+            })
+            ->count();
+    }
+
+    /**
      * Tenant-scoped files query limited to types the user may access.
      */
     public static function scopedQuery(?\App\Models\User $user = null): Builder

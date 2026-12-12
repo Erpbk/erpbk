@@ -3,6 +3,7 @@
 namespace App\DataTables;
 
 use App\Http\Controllers\FilesController;
+use App\Models\CompanyDocumentType;
 use App\Models\Files;
 use App\Support\DocumentExpiryDashboard;
 use Yajra\DataTables\Services\DataTable;
@@ -20,13 +21,14 @@ class FilesDataTable extends DataTable
   {
     $dataTable = new EloquentDataTable($query);
     $isGeneralDocuments = $this->isGeneralDocuments();
+    $companyDocNames = $isGeneralDocuments ? $this->companyDocumentNamesById() : [];
 
-    $dataTable->editColumn('name', function (Files $file) {
-      $label = e((string) ($file->name ?: $file->file_name ?: __('Document')));
+    $dataTable->editColumn('name', function (Files $file) use ($companyDocNames) {
+      $label = e($this->displayNameForFile($file, $companyDocNames));
       $type = trim((string) ($file->type ?? ''));
       $typeId = (int) ($file->type_id ?? 0);
 
-      if ($type !== '' && $typeId > 0) {
+      if ($type !== '' && $type !== 'company' && $typeId > 0 && method_exists(DocumentExpiryDashboard::class, 'resourceUrlForFile')) {
         $url = DocumentExpiryDashboard::resourceUrlForFile($type, $typeId);
         if ($url) {
           return '<a href="' . e($url) . '" target="_blank" rel="noopener noreferrer">' . $label . '</a>';
@@ -46,7 +48,7 @@ class FilesDataTable extends DataTable
       $dataTable
         ->addColumn('module', function (Files $file) {
           $type = trim((string) ($file->type ?? ''));
-          if ($type === '') {
+          if ($type === '' || $type === 'documents') {
             return __('Documents');
           }
           $config = DocumentExpiryDashboard::typeConfig()[$type] ?? null;
@@ -75,15 +77,15 @@ class FilesDataTable extends DataTable
   {
     $query = $model->newQuery();
 
-    // Documents module index: only general uploads (no linked resource).
+    // Documents module: general uploads + Company Documents from settings.
     if ($this->isGeneralDocuments()) {
-      return $query
-        ->where(function ($q) {
-          $q->whereNull('type')->orWhere('type', '');
-        })
-        ->where(function ($q) {
-          $q->whereNull('type_id')->orWhere('type_id', 0);
-        });
+      return $query->where(function ($q) {
+        $q->where(function ($inner) {
+          $inner->whereNull('type')->orWhere('type', '')->orWhere('type', 'documents');
+        })->where(function ($inner) {
+          $inner->whereNull('type_id')->orWhere('type_id', 0);
+        })->orWhere('type', 'company');
+      });
     }
 
     $type = $this->resolvedType();
@@ -109,19 +111,38 @@ class FilesDataTable extends DataTable
       $ajaxUrl .= (str_contains($ajaxUrl, '?') ? '&' : '?') . 'documents=1';
     }
 
+    $isGeneralDocuments = $this->isGeneralDocuments();
+
+    $parameters = [
+      // General Documents list uses module-list chrome (search + pager in blade).
+      'dom' => $isGeneralDocuments ? 't' : 'Bfrtip',
+      'stateSave' => false,
+      'order' => [[0, 'desc']],
+      'pageLength' => $isGeneralDocuments ? 10 : 25,
+      'lengthMenu' => $isGeneralDocuments
+        ? [[10, 25, 50, 100, 1000], [10, 25, 50, 100, 'All']]
+        : [[10, 25, 50, 100], [10, 25, 50, 100]],
+      'buttons' => [],
+      'language' => [
+        'processing' => '<div class="loading-overlay"><div class="spinner-border text-primary" role="status"></div></div>',
+        'emptyTable' => 'No data available in table',
+        'zeroRecords' => 'No matching documents found',
+      ],
+    ];
+
+    if ($isGeneralDocuments) {
+      $parameters['initComplete'] = 'function(settings, json) {
+              if (typeof window.onDocumentsTableReady === "function") {
+                window.onDocumentsTableReady(this.api());
+              }
+            }';
+    }
+
     return $this->builder()
       ->columns($this->getColumns())
       ->minifiedAjax($ajaxUrl)
       ->addAction(['width' => '120px', 'printable' => false])
-      ->parameters([
-        'dom' => 'Bfrtip',
-        'stateSave' => false,
-        'order' => [[0, 'desc']],
-        'buttons' => [],
-        'language' => [
-          'processing' => '<div class="loading-overlay"><div class="spinner-border text-primary" role="status"></div></div>'
-        ],
-      ]);
+      ->parameters($parameters);
   }
 
   /**
@@ -161,6 +182,47 @@ class FilesDataTable extends DataTable
   protected function resolvedTypeId(): int
   {
     return (int) request()->query('type_id', 0);
+  }
+
+  /**
+   * Prefer Company Documents settings name when linked.
+   *
+   * @param  array<int, string>  $companyDocNames
+   */
+  protected function displayNameForFile(Files $file, array $companyDocNames): string
+  {
+    $docTypeId = (int) ($file->document_type_id ?? 0);
+    if ($docTypeId < 1) {
+      $docTypeId = (int) data_get($file->field_values, 'company_document_type_id', 0);
+    }
+
+    if ($docTypeId > 0 && isset($companyDocNames[$docTypeId])) {
+      return $companyDocNames[$docTypeId];
+    }
+
+    $name = trim((string) ($file->name ?: ''));
+    if ($name !== '' && $name !== '0' && strcasecmp($name, 'document') !== 0) {
+      return $name;
+    }
+
+    return (string) ($file->file_name ?: __('Document'));
+  }
+
+  /**
+   * @return array<int, string>
+   */
+  protected function companyDocumentNamesById(): array
+  {
+    try {
+      return CompanyDocumentType::query()
+        ->where('is_active', true)
+        ->orderBy('sort_order')
+        ->pluck('name', 'id')
+        ->map(static fn ($name) => (string) $name)
+        ->all();
+    } catch (\Throwable) {
+      return [];
+    }
   }
 
   /**

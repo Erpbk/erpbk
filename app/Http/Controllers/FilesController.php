@@ -10,6 +10,7 @@ use App\Repositories\FilesRepository;
 use App\Models\Banks;
 use App\Models\BikeRentCompany;
 use App\Models\Bikes;
+use App\Models\CompanyDocumentType;
 use App\Models\Customers;
 use App\Models\Employee;
 use App\Models\LeasingCompanies;
@@ -17,6 +18,7 @@ use App\Models\RiderDocumentType;
 use App\Models\RiderDocumentTypeField;
 use App\Models\RiderDocumentTypeSubtype;
 use App\Models\Riders;
+use App\Support\CompanyContext;
 use App\Support\DocumentExpiry;
 use App\Support\DocumentExpiryDashboard;
 use App\Support\RiderDocumentChecklist;
@@ -55,11 +57,20 @@ class FilesController extends AppBaseController
 
       $days = DocumentExpiry::windowDays((int) $request->query('days', DocumentExpiry::DEFAULT_WINDOW_DAYS));
       $user = auth()->user();
-      $section = DocumentExpiryDashboard::listSectionForUser($user, $expiry);
+      $scope = (string) $request->query('scope', '');
 
-      $filterLabel = $expiry === 'expired'
-        ? __('Expired documents')
-        : __('Documents expiring within :days days', ['days' => $days]);
+      // Documents module banner links: general uploads only (not rider/bike/etc.).
+      if ($scope === 'documents') {
+        $section = DocumentExpiryDashboard::listGeneralDocumentsSection($expiry);
+        $filterLabel = $expiry === 'expired'
+          ? __('Expired documents (Documents module)')
+          : __('Documents module expiring within :days days', ['days' => $days]);
+      } else {
+        $section = DocumentExpiryDashboard::listSectionForUser($user, $expiry);
+        $filterLabel = $expiry === 'expired'
+          ? __('Expired documents')
+          : __('Documents expiring within :days days', ['days' => $days]);
+      }
 
       return view('files.expiry', [
         'expiry' => $expiry,
@@ -68,6 +79,7 @@ class FilesController extends AppBaseController
         'items' => $section['items'] ?? [],
         'byModule' => $section['by_module'] ?? [],
         'total' => (int) ($section['total'] ?? 0),
+        'scope' => $scope,
       ]);
     }
 
@@ -77,9 +89,14 @@ class FilesController extends AppBaseController
     if ($type === '') {
       abort_unless(auth()->user()?->can('documents_view'), 403);
 
-      return $filesDataTable
-        ->with(['all_files' => true])
-        ->render('files.index');
+      $companyId = (int) (CompanyContext::id() ?? 0);
+      $documentRows = $companyId > 0
+        ? CompanyDocumentType::documentsModuleRows($companyId)
+        : collect();
+
+      return view('files.index', [
+        'documentRows' => $documentRows,
+      ]);
     }
 
     $bikes = null;
@@ -125,7 +142,7 @@ class FilesController extends AppBaseController
       ->where('is_active', true)
       ->orderedForAdmin()
       ->get()
-      ->map(fn (RiderDocumentTypeSubtype $s) => [
+      ->map(fn(RiderDocumentTypeSubtype $s) => [
         'id' => $s->id,
         'document_type_id' => $s->document_type_id,
         'key' => $s->key,
@@ -169,7 +186,7 @@ class FilesController extends AppBaseController
       ->where('is_active', true)
       ->orderedForAdmin()
       ->get()
-      ->map(fn (RiderDocumentTypeField $f) => [
+      ->map(fn(RiderDocumentTypeField $f) => [
         'id' => $f->id,
         'document_type_id' => $f->document_type_id,
         'subtype_id' => $f->subtype_id,
@@ -368,6 +385,36 @@ class FilesController extends AppBaseController
       );
     }
 
+    // Documents module: bind name to Company Documents settings when selected.
+    $companyDocTypeId = (int) ($input['company_document_type_id'] ?? 0);
+    if ($type === '' && $companyDocTypeId > 0) {
+      $companyDocType = \App\Models\CompanyDocumentType::query()
+        ->where('id', $companyDocTypeId)
+        ->where('is_active', true)
+        ->first();
+      if ($companyDocType) {
+        $input['suggested_name'] = (string) $companyDocType->name;
+        $input['name'] = (string) $companyDocType->name;
+        $normalizedFields['document_type_id'] = $companyDocType->id;
+        $normalizedFields['field_values'] = array_merge(
+          (array) ($normalizedFields['field_values'] ?? []),
+          [
+            'company_document_type_id' => $companyDocType->id,
+            'key' => $companyDocType->key,
+          ]
+        );
+      }
+    }
+
+    if ($type === '' && array_key_exists('document_number', $input)) {
+      $docNumber = trim((string) ($input['document_number'] ?? ''));
+      $normalizedFields['field_values'] = array_merge(
+        (array) ($normalizedFields['field_values'] ?? []),
+        ['number' => $docNumber !== '' ? $docNumber : null]
+      );
+      unset($input['document_number']);
+    }
+
     if (isset($input['file_name'])) {
       $extension = $input['file_name']->extension();
       $storageDir = ($type !== '' && $typeId > 0)
@@ -558,6 +605,40 @@ class FilesController extends AppBaseController
       $input['field_values'] = $normalizedFields['field_values'];
     }
 
+    $companyDocTypeId = (int) ($input['company_document_type_id'] ?? 0);
+    if ($type === '' && $companyDocTypeId > 0) {
+      $companyDocType = \App\Models\CompanyDocumentType::query()
+        ->where('id', $companyDocTypeId)
+        ->where('is_active', true)
+        ->first();
+      if ($companyDocType) {
+        $input['suggested_name'] = (string) $companyDocType->name;
+        $input['name'] = (string) $companyDocType->name;
+        $normalizedFields['document_type_id'] = $companyDocType->id;
+        $normalizedFields['field_values'] = array_merge(
+          (array) ($normalizedFields['field_values'] ?? []),
+          [
+            'company_document_type_id' => $companyDocType->id,
+            'key' => $companyDocType->key,
+          ]
+        );
+      }
+    }
+
+    if ($type === '' && array_key_exists('document_number', $input)) {
+      $docNumber = trim((string) ($input['document_number'] ?? ''));
+      $normalizedFields['field_values'] = array_merge(
+        (array) ($normalizedFields['field_values'] ?? []),
+        ['number' => $docNumber !== '' ? $docNumber : null]
+      );
+      unset($input['document_number']);
+    }
+
+    if ($type === '') {
+      $input['document_type_id'] = $normalizedFields['document_type_id'];
+      $input['field_values'] = $normalizedFields['field_values'];
+    }
+
     if ($request->hasFile('file_name')) {
       $uploaded = $request->file('file_name');
       $extension = $uploaded->extension();
@@ -682,7 +763,12 @@ class FilesController extends AppBaseController
   {
     $type = trim((string) ($files->type ?? ''));
     $typeId = (int) ($files->type_id ?? 0);
-    $fileName = (string) ($files->file_name ?? '');
+    $fileName = ltrim((string) ($files->file_name ?? ''), '/');
+
+    // Company Details uploads store a full relative path (e.g. company-documents/1/…).
+    if ($fileName !== '' && str_contains($fileName, '/')) {
+      return $fileName;
+    }
 
     if ($type !== '' && $typeId > 0) {
       return $type . '/' . $typeId . '/' . $fileName;

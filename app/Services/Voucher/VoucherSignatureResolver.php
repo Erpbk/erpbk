@@ -227,7 +227,7 @@ class VoucherSignatureResolver
         }
         if (! $preparedStamp) {
             // Creator/auth may not have a stamp — use any company stamp allowed for Vouchers.
-            $preparedStamp = $this->stampService->firstEligible(
+            $preparedStamp = $this->firstEligibleStamp(
                 $company,
                 self::MODULE_VOUCHERS,
                 self::DOC_KIND_VOUCHER
@@ -331,5 +331,34 @@ class VoucherSignatureResolver
             'user_id' => $userId ? (int) $userId : null,
             '_blocked' => $blocked,
         ];
+    }
+
+    /**
+     * Prefer UserStampSignatureService::firstEligible when present (newer deploys).
+     * Fall back for hosts that got the resolver update without the service method.
+     */
+    protected function firstEligibleStamp(Company $company, string $module, string $kind): ?array
+    {
+        if (method_exists($this->stampService, 'firstEligible')) {
+            return $this->stampService->firstEligible($company, $module, $kind);
+        }
+
+        $fallback = null;
+        foreach ($this->stampService->listUsers($company) as $user) {
+            $userId = (int) ($user['id'] ?? 0);
+            if ($userId < 1) {
+                continue;
+            }
+            $stamp = $this->stampService->forUser($company, $userId);
+            if (! $stamp || ! $this->stampService->canApply($stamp, $module, $kind)) {
+                continue;
+            }
+            if (! empty($stamp['stampimg']) || ! empty($stamp['signimg'])) {
+                return $stamp;
+            }
+            $fallback ??= $stamp;
+        }
+
+        return $fallback;
     }
 }

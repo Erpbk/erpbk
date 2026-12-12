@@ -380,6 +380,14 @@ class CompanyDetailsService
             $banks = $this->normalizeBanks((array) ($payload['banks'] ?? $profile->banks ?? []));
             $useHoBank = (bool) ($payload['use_ho_bank'] ?? $profile->use_ho_bank);
             $docsMeta = (array) ($payload['docs_meta'] ?? $profile->docs_meta ?? []);
+            // Keep Documents module in sync with Company Documents settings (+ Add document).
+            // Only prune missing custom types from Head Office saves — branch UIs show a subset.
+            CompanyDocumentType::syncFromDocsMeta(
+                (int) $company->id,
+                $docsMeta,
+                $profile->isHeadOffice()
+            );
+            $docsMeta = $this->normalizeDocsMeta((int) $company->id, $docsMeta);
             $fieldOrders = $payload['field_orders'] ?? null;
 
             $profile->fill([
@@ -657,14 +665,38 @@ class CompanyDetailsService
             ];
         }
 
-        // Custom docs stored only in docs_meta
+        // Custom docs stored only in docs_meta (skip rows already rendered from company_document_types).
+        $shownTypeIds = [];
+        $shownNames = [];
+        foreach ($docs as $doc) {
+            $tid = (int) ($doc['document_type_id'] ?? 0);
+            if ($tid > 0) {
+                $shownTypeIds[$tid] = true;
+            }
+            $shownName = mb_strtolower(trim((string) ($doc['n'] ?? '')));
+            if ($shownName !== '') {
+                $shownNames[$shownName] = true;
+            }
+        }
+
         foreach ((array) $profile->docs_meta as $extra) {
-            if (! empty($extra['document_type_id'])) {
+            if (! is_array($extra)) {
                 continue;
+            }
+            $extraTypeId = (int) ($extra['document_type_id'] ?? 0);
+            if ($extraTypeId > 0 && isset($shownTypeIds[$extraTypeId])) {
+                continue;
+            }
+            $extraName = mb_strtolower(trim((string) ($extra['n'] ?? $extra['name'] ?? '')));
+            if ($extraName !== '' && isset($shownNames[$extraName])) {
+                continue;
+            }
+            if ($extraName === '' && $extraTypeId < 1) {
+                // Keep blank "+ Add document" drafts only when they are not typed.
             }
             $docs[] = array_merge([
                 'id' => null,
-                'document_type_id' => null,
+                'document_type_id' => $extraTypeId > 0 ? $extraTypeId : null,
                 'n' => '',
                 'key' => '',
                 'no' => '',
@@ -675,9 +707,75 @@ class CompanyDetailsService
                 'up' => '',
                 'status' => 'none',
             ], $extra);
+            if ($extraTypeId > 0) {
+                $shownTypeIds[$extraTypeId] = true;
+            }
+            if ($extraName !== '') {
+                $shownNames[$extraName] = true;
+            }
         }
 
         return $docs;
+    }
+
+    /**
+     * Attach document_type_id and drop duplicate name rows from docs_meta.
+     *
+     * @param  array<int, mixed>  $docsMeta
+     * @return array<int, array<string, mixed>>
+     */
+    protected function normalizeDocsMeta(int $companyId, array $docsMeta): array
+    {
+        $types = CompanyDocumentType::query()
+            ->where('company_id', $companyId)
+            ->where('is_active', true)
+            ->get(['id', 'name']);
+
+        $byId = $types->keyBy('id');
+        $byName = $types->keyBy(static function ($type) {
+            return mb_strtolower(trim((string) $type->name));
+        });
+
+        $normalized = [];
+        $seen = [];
+
+        foreach ($docsMeta as $extra) {
+            if (! is_array($extra)) {
+                continue;
+            }
+
+            $name = trim((string) ($extra['n'] ?? $extra['name'] ?? ''));
+            $typeId = (int) ($extra['document_type_id'] ?? 0);
+
+            if ($typeId > 0 && $byId->has($typeId)) {
+                $name = trim((string) $byId->get($typeId)->name) ?: $name;
+            } elseif ($name !== '') {
+                $match = $byName->get(mb_strtolower($name));
+                if ($match) {
+                    $typeId = (int) $match->id;
+                }
+            }
+
+            $dedupeKey = $typeId > 0
+                ? 'id:'.$typeId
+                : 'name:'.mb_strtolower($name);
+
+            if ($name === '' && $typeId < 1) {
+                $dedupeKey = 'blank:'.count($normalized);
+            }
+
+            if (isset($seen[$dedupeKey])) {
+                continue;
+            }
+            $seen[$dedupeKey] = true;
+
+            $normalized[] = array_merge($extra, [
+                'n' => $name,
+                'document_type_id' => $typeId > 0 ? $typeId : null,
+            ]);
+        }
+
+        return $normalized;
     }
 
     protected function ensureDocumentTypes(Company $company): void

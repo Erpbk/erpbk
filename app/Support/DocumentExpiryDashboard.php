@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\CompanyDocumentType;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -36,6 +37,76 @@ class DocumentExpiryDashboard
         $slug = (string) (request()->route('company_slug') ?? session('company_slug') ?? '');
 
         return self::buildSection($user, $filter, $slug, null);
+    }
+
+    /**
+     * Expiry list for the Documents module only (general / unlinked uploads).
+     *
+     * @return array{total: int, by_module: list<array{label: string, count: int}>, items: list<array<string, mixed>>, list_url: string}
+     */
+    public static function listGeneralDocumentsSection(string $filter): array
+    {
+        $slug = (string) (request()->route('company_slug') ?? session('company_slug') ?? '');
+        $days = DocumentExpiry::windowDays();
+        $items = collect();
+
+        if (Schema::hasTable('files') && Schema::hasColumn('files', 'expiry_date')) {
+            $rows = DocumentExpiry::applyFilter(DocumentExpiry::generalDocumentsQuery(), $filter)
+                ->orderBy('expiry_date')
+                ->orderBy('id')
+                ->get(['id', 'type', 'type_id', 'name', 'file_name', 'expiry_date', 'document_type_id', 'field_values']);
+
+            $companyNames = [];
+            if (Schema::hasTable('company_document_types')) {
+                $companyNames = CompanyDocumentType::query()
+                    ->pluck('name', 'id')
+                    ->map(static fn ($n) => (string) $n)
+                    ->all();
+            }
+
+            foreach ($rows as $row) {
+                $type = trim((string) ($row->type ?? ''));
+                $label = $type === 'company' ? __('Company') : __('Documents');
+                $title = (string) ($row->name ?: $row->file_name ?: __('Document'));
+                $docTypeId = (int) ($row->document_type_id ?? 0);
+                if ($docTypeId < 1) {
+                    $docTypeId = (int) data_get($row->field_values, 'company_document_type_id', 0);
+                }
+                if ($docTypeId > 0 && isset($companyNames[$docTypeId])) {
+                    $title = $companyNames[$docTypeId];
+                }
+
+                $mapped = self::mapFileRow($row, [
+                    'label' => $label,
+                    'route' => null,
+                ], $type !== '' ? $type : 'documents', $filter);
+                $mapped['title'] = $title;
+                $items->push($mapped);
+            }
+        }
+
+        $items = $items->sortBy([
+            ['expiry_sort', 'asc'],
+            ['module_label', 'asc'],
+        ])->values();
+
+        $params = array_filter([
+            'company_slug' => $slug !== '' ? $slug : null,
+            'expiry' => $filter,
+            'scope' => 'documents',
+            'days' => $days,
+        ], static fn ($v) => $v !== null && $v !== '');
+
+        return [
+            'total' => $items->count(),
+            'by_module' => $items->isEmpty()
+                ? []
+                : [['label' => __('Documents'), 'count' => $items->count()]],
+            'items' => $items->all(),
+            'list_url' => Route::has('files.index')
+                ? route('files.index', $params)
+                : self::listUrl($filter, $slug, $days),
+        ];
     }
 
     /**

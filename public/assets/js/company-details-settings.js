@@ -918,7 +918,7 @@ document.getElementById('save').onclick=async function(){
   if(adminLocked.length && !IS_ADMIN){toast('Administrator access required for: '+adminLocked.map(k=>(SECS.find(s=>s.k===k)||{}).t).filter(Boolean).join(', '));return;}
   const payload={
     vals:cur.vals, inh:cur.inh, banks:cur.banks.map(normalizeBank), use_ho_bank:!!cur.useHoBank,
-    docs_meta:(cur.docs||[]).filter(d=>!d.key).map(d=>({n:d.n,no:d.no,exp:d.exp,file:d.file,key:d.key||''})),
+    docs_meta:(cur.docs||[]).filter(d=>!d.key).map(d=>({n:d.n,no:d.no,exp:d.exp,file:d.file,key:d.key||'',document_type_id:d.document_type_id||null})),
     field_orders:order, dirty_sections:[...dirty], label:cur.label, place:cur.place, code:cur.code,
     theme:(window.__thmGet?window.__thmGet():(CFG.theme||null)),
     confirm_admin:false

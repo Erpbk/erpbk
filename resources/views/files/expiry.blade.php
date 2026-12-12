@@ -8,7 +8,13 @@
     <div class="row mb-2 align-items-center">
       <div class="col-sm-8">
         <h3 class="mb-0">{{ $filterLabel }}</h3>
-        <p class="text-muted small mb-0">{{ __('Showing :total document(s) for modules you are allowed to access.', ['total' => $total ?? 0]) }}</p>
+        <p class="text-muted small mb-0">
+          @if(($scope ?? '') === 'documents')
+            {{ __('Showing :total document(s) from the Documents module.', ['total' => $total ?? 0]) }}
+          @else
+            {{ __('Showing :total document(s) for modules you are allowed to access.', ['total' => $total ?? 0]) }}
+          @endif
+        </p>
       </div>
       <div class="col-sm-4 text-sm-end">
         <a href="{{ route('files.index', ['company_slug' => request()->route('company_slug')]) }}" class="btn btn-outline-secondary btn-sm">

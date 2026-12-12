@@ -12,6 +12,13 @@ return [
         'permissions' => ['documents_view', 'documents_create', 'documents_edit', 'documents_delete'],
         'route' => 'files.index',
     ],
+    'company' => [
+        'label' => 'Company',
+        'visibility' => 'documents',
+        'permissions' => ['documents_view', 'documents_create', 'documents_edit', 'documents_delete'],
+        'route' => 'files.index',
+        'route_query' => ['scope' => 'documents'],
+    ],
     'rider' => [
         'label' => 'Riders',
         'visibility' => 'riders',

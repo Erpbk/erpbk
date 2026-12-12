@@ -90,16 +90,11 @@
                 $projectName = company_table('customers')->where('id', $rowRider->customer_id ?? 0)->value('name') ?? '—';
                 $orders = (float) ($r->delivered_orders ?? 0);
                 $hours = (float) ($r->login_hr ?? 0);
-                if ($hours == 0.0) {
-                    $dayStatus = 'Off';
-                    $dayClass = 'bad';
-                } elseif (($orders >= 5 && $hours >= 10) || ($orders >= 10)) {
-                    $dayStatus = 'Valid';
-                    $dayClass = 'ok';
-                } else {
-                    $dayStatus = 'Invalid';
-                    $dayClass = 'bad';
+                if ($rowRider && method_exists($rowRider, 'loadMissing')) {
+                    $rowRider->loadMissing('customer');
                 }
+                $dayStatus = \App\Models\Customers::validDayLabel($rowRider->customer ?? null, $hours, $orders);
+                $dayClass = $dayStatus === 'Valid' ? 'ok' : 'bad';
             @endphp
             <tr>
                 <td>{{ \Carbon\Carbon::parse($r->date)->format('d M Y') }}</td>

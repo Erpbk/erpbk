@@ -167,7 +167,8 @@ class RiderActivityInsightCardsService
             ];
         });
 
-        $workedToday = $byRider->filter(fn ($row) => $row->login_hr > 0)->keyBy('rider_id');
+        // Worked = any hours or orders; Off / absent only when both are zero.
+        $workedToday = $byRider->filter(fn ($row) => $row->login_hr > 0 || $row->delivered_orders > 0)->keyBy('rider_id');
         $activeRiders = $this->activeRidersScoped($projectId, $supervisor !== '' ? $supervisor : null, $request);
         $lastWorked = $this->lastWorkedMap($activeRiders->pluck('id')->map(fn ($id) => (int) $id)->all());
         // Off-streak cards are opened on the activities list — only count riders that
@@ -225,13 +226,56 @@ class RiderActivityInsightCardsService
             return $activeRiders->contains('id', $row->rider_id);
         });
 
-        $lowHours = $scopedDay->filter(fn ($row) => $row->login_hr > 0 && $row->login_hr < self::HOURS_TARGET)->values();
+        $customersById = Customers::query()
+            ->whereIn('id', $activeRiders->pluck('customer_id')->filter()->unique()->all())
+            ->get()
+            ->keyBy('id');
+        $customerForRider = function (int $riderId) use ($activeRiders, $customersById): ?Customers {
+            $rider = $activeRiders->firstWhere('id', $riderId);
+            $cid = (int) ($rider->customer_id ?? 0);
+
+            return $cid > 0 ? ($customersById->get($cid) ?: null) : null;
+        };
+
+        $lowHours = $scopedDay->filter(function ($row) use ($customerForRider) {
+            if ($row->login_hr <= 0) {
+                return false;
+            }
+            $customer = $customerForRider((int) $row->rider_id);
+            $minHours = $customer
+                ? $customer->effectiveDutyReqHours(self::HOURS_TARGET)
+                : self::HOURS_TARGET;
+
+            return $row->login_hr < $minHours;
+        })->values();
         $highRejections = $scopedDay->filter(fn ($row) => $row->rejected_orders >= self::DAILY_REJECTION_LIMIT)->values();
-        $lowOrders = $scopedDay->filter(fn ($row) => $row->login_hr > 0 && $row->delivered_orders < self::ORDERS_TARGET)->values();
-        $perfect = $scopedDay->filter(function ($row) {
+        $lowOrders = $scopedDay->filter(function ($row) use ($customerForRider) {
+            if ($row->login_hr <= 0 && $row->delivered_orders <= 0) {
+                return false;
+            }
+            $customer = $customerForRider((int) $row->rider_id);
+            $minOrders = $customer?->effectiveDutyReqOrders();
+            if ($minOrders === null) {
+                $minOrders = self::ORDERS_TARGET;
+            }
+
+            return $row->delivered_orders < $minOrders;
+        })->values();
+        $perfect = $scopedDay->filter(function ($row) use ($customerForRider) {
+            if ((int) $row->rejected_orders !== 0) {
+                return false;
+            }
+            $customer = $customerForRider((int) $row->rider_id);
+            if ($customer) {
+                return $customer->meetsDutyRequirements(
+                    (float) $row->login_hr,
+                    (float) $row->delivered_orders,
+                    self::HOURS_TARGET
+                );
+            }
+
             return $row->login_hr >= self::HOURS_TARGET
-                && $row->delivered_orders >= self::ORDERS_TARGET
-                && $row->rejected_orders === 0;
+                && $row->delivered_orders >= self::ORDERS_TARGET;
         })->values();
 
         $notWorked = $off2->concat($off4)->concat($off6)->unique('rider_id')->values();
@@ -847,7 +891,9 @@ class RiderActivityInsightCardsService
         $query = RiderActivities::query()
             ->select('rider_id', DB::raw('MAX(date) as last_login'))
             ->whereNotNull('rider_id')
-            ->where('login_hr', '>', 0);
+            ->where(function ($q) {
+                $q->where('login_hr', '>', 0)->orWhere('delivered_orders', '>', 0);
+            });
         if (is_array($riderIds)) {
             $query->whereIn('rider_id', $riderIds);
         }

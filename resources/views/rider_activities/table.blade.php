@@ -39,13 +39,10 @@ $favoriteIds = collect(auth()->user()->favorite_rider_ids ?? [])->map(fn ($id) =
       } else {
         $orders = (float) ($r->delivered_orders ?? 0);
         $hours = (float) ($r->login_hr ?? 0);
-        if ($hours == 0) {
-          $dayStatus = 'Off';
-        } elseif (($orders >= 5 && $hours >= 10) || $orders >= 10) {
-          $dayStatus = 'Valid';
-        } else {
-          $dayStatus = 'Invalid';
+        if ($rider && method_exists($rider, 'loadMissing')) {
+          $rider->loadMissing('customer');
         }
+        $dayStatus = \App\Models\Customers::validDayLabel($rider->customer ?? null, $hours, $orders);
         $validCount = $dayStatus === 'Valid' ? 1 : 0;
         $invalidCount = $dayStatus === 'Invalid' ? 1 : 0;
         $offCount = $dayStatus === 'Off' ? 1 : 0;

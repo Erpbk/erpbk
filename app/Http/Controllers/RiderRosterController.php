@@ -322,6 +322,11 @@ class RiderRosterController extends Controller
             'can_email' => (bool) auth()->user()?->can('email_create'),
         ];
 
+        $alertsCount = 0;
+        if (auth()->user()?->can('riders_activities_view')) {
+            $alertsCount = app(RiderActivityInsightCardsService::class)->alertsCount($request, 'activities');
+        }
+
         $viewData = [
             'userType' => 'rider',
             'projectId' => $projectId,
@@ -329,6 +334,7 @@ class RiderRosterController extends Controller
             'projects' => $projects,
             'projectAttendanceCards' => $projectAttendanceCards,
             'fleetSupervisors' => $fleetSupervisors,
+            'alertsCount' => $alertsCount,
             'date' => $date,
             'viewMode' => $viewMode,
             'boot' => $boot,
@@ -515,15 +521,12 @@ class RiderRosterController extends Controller
 
     private function resolveRiderActivityDayStatus(float $hours, float $orders, float $minHours = 11.0): string
     {
+        // Fallback when no project customer is loaded — hours-only threshold.
         if ($hours <= 0 && $orders <= 0) {
             return 'absent';
         }
 
-        if ($hours >= $minHours) {
-            return 'present';
-        }
-
-        return 'invalid';
+        return $hours >= $minHours ? 'present' : 'invalid';
     }
 
     public function export(Request $request)

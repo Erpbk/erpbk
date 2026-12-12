@@ -119,16 +119,30 @@ body.sidebar-collapse #raWaDrawer {
   background: #e4e7ea;
 }
 
-/* ---- toolbar: tabs + filters on one line ---- */
+/* ---- toolbar: optional mode tabs + type tabs + filters ---- */
 #raWaDrawer .wa-bar {
   grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid #e9edef;
+}
+#raWaDrawer .wa-modes {
+  display: flex;
+  align-items: center;
+}
+#raWaDrawer .wa-seg-modes button {
+  min-width: 118px;
+  justify-content: center;
+}
+#raWaDrawer .wa-bar-main {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 16px;
   flex-wrap: wrap;
-  border-bottom: 1px solid #e9edef;
 }
 #raWaDrawer .wa-seg {
   display: flex;

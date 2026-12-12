@@ -369,7 +369,11 @@ class RiderActivityWhatsAppAlertService
                 'labs' => [
                     'reference_date' => $refStr,
                     'rows' => $activeRiders
-                        ->reject(fn ($r) => (($byRider[(int) $r->id]->login_hr ?? 0) > 0))
+                        ->reject(function ($r) use ($byRider) {
+                            $row = $byRider[(int) $r->id] ?? null;
+
+                            return (($row->login_hr ?? 0) > 0) || (($row->delivered_orders ?? 0) > 0);
+                        })
                         ->map(fn ($r) => ['id' => (int) $r->id, 'days_absent' => 1])
                         ->values()
                         ->all(),
@@ -412,7 +416,7 @@ class RiderActivityWhatsAppAlertService
             $rows = [];
             foreach ($activeRiders as $rider) {
                 $id = (int) $rider->id;
-                $worked = ($byRider[$id]->login_hr ?? 0) > 0;
+                $worked = (($byRider[$id]->login_hr ?? 0) > 0) || (($byRider[$id]->delivered_orders ?? 0) > 0);
                 if ($worked) {
                     continue;
                 }

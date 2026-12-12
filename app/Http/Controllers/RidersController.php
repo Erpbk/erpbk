@@ -1884,19 +1884,15 @@ class RidersController extends AppBaseController
       ->whereMonth('date', $monthNum);
 
     $data = $query->orderBy('date', 'desc')->get();
+    $riders->loadMissing('customer');
 
-    // Match Valid Day badge logic used in the activities table.
-    $dayStatus = static function ($item): string {
+    // Match Valid Day badge logic: project Orders / Hours / Both|Either.
+    $dayStatus = static function ($item) use ($riders): string {
       $orders = (float) ($item->delivered_orders ?? 0);
       $hours = (float) ($item->login_hr ?? 0);
-      if ($hours == 0.0) {
-        return 'off';
-      }
-      if (($orders >= 5 && $hours >= 10) || ($orders >= 10)) {
-        return 'valid';
-      }
+      $label = \App\Models\Customers::validDayLabel($riders->customer ?? null, $hours, $orders);
 
-      return 'invalid';
+      return strtolower($label);
     };
 
     $totals = [

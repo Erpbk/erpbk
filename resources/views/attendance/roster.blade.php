@@ -960,6 +960,15 @@
         @endif
       </div>
       <div class="rl-tb-right">
+        @can('riders_activities_view')
+        <button type="button" class="rl-btn ra-wa-btn" id="raWaBtn" title="WhatsApp alerts">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.3L3 20l1.3-5.1A8.5 8.5 0 1 1 21 11.5z" />
+          </svg>
+          WhatsApp
+          <span class="rl-wa-cnt" id="raWaCnt">{{ number_format((int) ($alertsCount ?? 0)) }}</span>
+        </button>
+        @endcan
         <input class="rl-search" id="roQuickSearch" type="search" placeholder="Quick Search..." aria-label="Quick search">
         <button type="button" class="rl-btn" id="roFilterBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
@@ -1179,6 +1188,23 @@
     </form>
   </div>
 </aside>
+
+@can('riders_activities_view')
+@include('rider_activities.partials.whatsapp_alerts_drawer', [
+  'demoMode' => 'activities',
+  'showWaModeTabs' => true,
+  'projects' => $projects ?? collect(),
+  'fleetSupervisors' => $fleetSupervisors ?? collect(),
+])
+@if(!empty($projectId))
+<script>
+  (function () {
+    var el = document.getElementById('raWaProj');
+    if (el) el.value = @json((string) $projectId);
+  })();
+</script>
+@endif
+@endcan
 @else
   <div class="alert alert-danger">You do not have permission to view rider roster.</div>
 @endcan
@@ -1187,12 +1213,12 @@
 @push('third_party_scripts')
 @can('riders_attendance_view')
 @php
-$lmuCanEdit = (bool) ($canEditManual ?? false);
-$lmuTodayUrl = route('rider.live_activities_manual_today', ['rider' => '__RIDER__']);
-$lmuSaveUrl = route('rider.live_activities_manual_save', ['rider' => '__RIDER__']);
-$lmuResetUrl = route('rider.live_activities_manual_reset', ['rider' => '__RIDER__']);
-$lmuSendEmailUrl = safe_route('rider.sendemail', ['id' => '__RIDER__'], 'riders/sendemail/__RIDER__');
-$lmuCanEmail = (bool) auth()->user()?->can('email_create');
+  $lmuCanEdit = (bool) ($canEditManual ?? false);
+  $lmuTodayUrl = route('rider.live_activities_manual_today', ['rider' => '__RIDER__']);
+  $lmuSaveUrl = route('rider.live_activities_manual_save', ['rider' => '__RIDER__']);
+  $lmuResetUrl = route('rider.live_activities_manual_reset', ['rider' => '__RIDER__']);
+  $lmuSendEmailUrl = safe_route('rider.sendemail', ['id' => '__RIDER__'], 'riders/sendemail/__RIDER__');
+  $lmuCanEmail = (bool) auth()->user()?->can('email_create');
 @endphp
 <script type="text/javascript">
   window.LMU_BOOT = {
@@ -1207,5 +1233,8 @@ $lmuCanEmail = (bool) auth()->user()?->can('email_create');
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="{{ asset('js/live-activities-manual.js') }}?v={{ @filemtime(public_path('js/live-activities-manual.js')) ?: time() }}"></script>
 <script src="{{ asset('js/roster-demo.js') }}?v={{ @filemtime(public_path('js/roster-demo.js')) ?: time() }}"></script>
+@can('riders_activities_view')
+@include('rider_activities.partials.demo_scripts')
+@endcan
 @endcan
 @endpush

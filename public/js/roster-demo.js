@@ -537,46 +537,50 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
   function exportVisibleRoster() {
-    var pack = visibleRosterMatrix();
-    if (!pack.riders.length && pack.rows.length <= 2) {
-      toast('Nothing to export', true);
-      return;
-    }
-    var days = pack.days;
-    var from = days.length ? ymd(dateOf(days[0])) : ymd(today);
-    var to = days.length ? ymd(dateOf(days[days.length - 1])) : from;
-    var proj = String(RO.project_name || 'roster').replace(/[^A-Za-z0-9_-]+/g, '-').toLowerCase() || 'roster';
-    var csv = '\uFEFF' + matrixToCsv(pack.rows);
-    downloadTextFile('roster-' + proj + '-' + from + '_to_' + to + '.csv', csv, 'text/csv;charset=utf-8');
-    toast('Exported ' + pack.riders.length + ' riders');
+    fetchActivities(false).then(function () {
+      var pack = visibleRosterMatrix();
+      if (!pack.riders.length && pack.rows.length <= 2) {
+        toast('Nothing to export', true);
+        return;
+      }
+      var days = pack.days;
+      var from = days.length ? ymd(dateOf(days[0])) : ymd(today);
+      var to = days.length ? ymd(dateOf(days[days.length - 1])) : from;
+      var proj = String(RO.project_name || 'roster').replace(/[^A-Za-z0-9_-]+/g, '-').toLowerCase() || 'roster';
+      var csv = '\uFEFF' + matrixToCsv(pack.rows);
+      downloadTextFile('roster-' + proj + '-' + from + '_to_' + to + '.csv', csv, 'text/csv;charset=utf-8');
+      toast('Exported ' + pack.riders.length + ' riders');
+    });
   }
   function copyVisibleRoster() {
-    var pack = visibleRosterMatrix();
-    if (!pack.riders.length && pack.rows.length <= 2) {
-      toast('Nothing to copy', true);
-      return;
-    }
-    var text = matrixToTsv(pack.rows);
-    var done = function () { toast('Copied ' + pack.riders.length + ' riders'); };
-    var fail = function () { toast('Could not copy', true); };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done).catch(fail);
-      return;
-    }
-    try {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
-      document.body.appendChild(ta);
-      ta.select();
-      var ok = document.execCommand('copy');
-      ta.remove();
-      if (ok) done(); else fail();
-    } catch (err) {
-      fail();
-    }
+    fetchActivities(false).then(function () {
+      var pack = visibleRosterMatrix();
+      if (!pack.riders.length && pack.rows.length <= 2) {
+        toast('Nothing to copy', true);
+        return;
+      }
+      var text = matrixToTsv(pack.rows);
+      var done = function () { toast('Copied ' + pack.riders.length + ' riders'); };
+      var fail = function () { toast('Could not copy', true); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fail);
+        return;
+      }
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand('copy');
+        ta.remove();
+        if (ok) done(); else fail();
+      } catch (err) {
+        fail();
+      }
+    });
   }
 
   var d0 = parseYmd(RO.range_start);
@@ -886,6 +890,7 @@
     var pageIds = (RO.riders || []).map(function (r) { return String(r.id); }).sort().join(',');
     var key = (RO.project_id ? String(RO.project_id) : 'all') + '|' + from + '|' + to + '|' + pageIds;
     if (actCache.key !== key) return;
+    var windowOrders = 0;
     root.querySelectorAll('tr[data-id]').forEach(function (tr) {
       var rid = tr.getAttribute('data-id');
       var rider = riderById(rid) || { id: rid };
@@ -899,7 +904,18 @@
         if (!stack) return;
         stack.innerHTML = dayStackInnerHtml(rider, idx);
       });
+      // Orders column: include past activity + today live once overlay is loaded.
+      var tot = ordersTotal(rider, daysNow);
+      windowOrders += tot;
+      var ordTd = tr.querySelector('td.ordc');
+      if (ordTd) {
+        ordTd.innerHTML = tot > 0
+          ? '<span class="az-ord-total">📦 ' + esc(String(tot)) + '</span>'
+          : '<span class="az-ord-total is-zero">0</span>';
+      }
     });
+    var sumOrd = root.querySelector('tr.az-sum td.ordc b');
+    if (sumOrd) sumOrd.textContent = windowOrders.toLocaleString('en-US');
   }
   function val(r, i) {
     var key = ymd(dateOf(i));
@@ -908,7 +924,25 @@
   }
   function ordersOf(r, i) {
     var key = ymd(dateOf(i));
-    return (r.orders && r.orders[key]) || '';
+    var rid = String(r && r.id != null ? r.id : '');
+    // Past days: attendance boot omits orders — use rider activities overlay.
+    if (i < ti) {
+      var act = actCache.activities && actCache.activities[rid] && actCache.activities[rid][key];
+      if (act && act.orders != null && act.orders !== '') return Number(act.orders) || 0;
+      return '';
+    }
+    // Today: prefer live resolved orders when the overlay has loaded.
+    if (i === ti) {
+      var live = actCache.live && actCache.live[rid];
+      var resolved = live && live.resolved;
+      if (resolved && resolved.orders != null && resolved.orders !== '') {
+        return Number(resolved.orders) || 0;
+      }
+    }
+    // Today/future boot from attendance.total_orders.
+    var boot = r.orders && r.orders[key];
+    if (boot !== '' && boot != null) return Number(boot) || 0;
+    return '';
   }
   function ordersTotal(r, days) {
     var total = 0;

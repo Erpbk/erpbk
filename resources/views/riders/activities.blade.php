@@ -243,15 +243,15 @@
         <tbody>
           @foreach($data as $r)
           @php
+            $rider = company_table('riders')->where('id', $r->rider_id)->first();
+            if ($rider && method_exists($rider, 'loadMissing')) {
+              $rider->loadMissing('customer');
+            }
             $rowOrders = (float) ($r->delivered_orders ?? 0);
             $rowHours = (float) ($r->login_hr ?? 0);
-            if ($rowHours == 0.0) {
-              $rowDayType = 'off';
-            } elseif (($rowOrders >= 5 && $rowHours >= 10) || ($rowOrders >= 10)) {
-              $rowDayType = 'valid';
-            } else {
-              $rowDayType = 'invalid';
-            }
+            $status = \App\Models\Customers::validDayLabel($rider->customer ?? null, $rowHours, $rowOrders);
+            $rowDayType = strtolower($status);
+            $badgeClass = $status === 'Valid' ? 'bg-success' : ($status === 'Invalid' ? 'bg-warning' : 'bg-danger');
           @endphp
           <tr class="text-center"
             data-delivered="{{ $r->delivered_orders ?? 0 }}"
@@ -264,12 +264,9 @@
             <td>{{ \Carbon\Carbon::parse($r->date)->format('d M Y') }}</td>
             <td>{{ \Carbon\Carbon::parse($r->date)->format('l') }}</td>
             <td>{{ $r->d_rider_id }}</td>
-            @php
-            $rider = company_table('riders')->where('id' , $r->rider_id)->first();
-            @endphp
             <td> <a href="{{route('rider.activities',$r->rider_id)}}">{{ $rider->name }}</a> </td>
             <td>{{ $rider->fleet_supervisor }}</td>
-            <td>{{ company_table('customers')->where('id', $rider->customer_id)->first()->name ?? '-' }}</td>
+            <td>{{ optional($rider->customer)->name ?? (company_table('customers')->where('id', $rider->customer_id)->value('name') ?: '-') }}</td>
             <td class="text-center">
               @include('riders._status_badges', [
                 'current' => \App\Models\Riders::currentStatusDisplay($rider->status ?? null, $rider->display_status ?? null),
@@ -282,22 +279,6 @@
             <td>@if($r->ontime_orders_percentage){{ number_format($r->ontime_orders_percentage * 100, 2) }}% @else - @endif</td>
             <td>{{ $r->rejected_orders }}</td>
             <td>
-              @php
-              $orders = $r->delivered_orders ?? 0;
-              $hours = $r->login_hr ?? 0;
-
-              // Determine status based on new logic
-              if ($hours == 0) {
-              $status = 'Off';
-              $badgeClass = 'bg-danger';
-              } elseif (($orders >= 5 && $hours >= 10) || ($orders >= 10)) {
-              $status = 'Valid';
-              $badgeClass = 'bg-success';
-              } else {
-              $status = 'Invalid';
-              $badgeClass = 'bg-warning';
-              }
-              @endphp
               <span class="badge {{ $badgeClass }}">{{ $status }}</span>
             </td>
           </tr>

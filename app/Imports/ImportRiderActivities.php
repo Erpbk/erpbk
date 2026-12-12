@@ -377,7 +377,15 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
       $data['login_hr'] = $loginHours;
     }
 
-    if ($this->isMapped('delivery_rating')) {
+    // Prefer project duty rules (Orders / Hours / Both|Either) over sheet Valid Day.
+    if ($this->isMapped('login_hr') || $this->isMapped('delivered_orders')) {
+      $rider->loadMissing('customer');
+      $data['delivery_rating'] = \App\Models\Customers::deliveryRatingValue(
+        $rider->customer,
+        (float) ($loginHours ?? ($data['login_hr'] ?? 0)),
+        (float) ($data['delivered_orders'] ?? 0)
+      );
+    } elseif ($this->isMapped('delivery_rating')) {
       $validDay = $this->columnValue($row, 'delivery_rating');
       if ($validDay === null || $validDay === '' || $validDay === 0 || $validDay === '0') {
         $data['delivery_rating'] = '-';

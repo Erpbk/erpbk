@@ -124,10 +124,111 @@
   var waDr = document.getElementById('raWaDrawer');
   var waX = document.getElementById('raWaX');
   var waPayload = { types: {}, bindings: {}, mode: (waDr && waDr.getAttribute('data-wa-mode')) || 'activities' };
+  var waCacheByMode = {};
   var waTypeBtn = document.querySelector('#raWaTypes button.on');
   var waType = waTypeBtn ? (waTypeBtn.getAttribute('data-type') || 'abs') : 'abs';
   var waSelected = null;
   var waLoadedType = null;
+
+  function waEscAttr(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  }
+
+  function waModeTypesMap() {
+    if (!waDr) return null;
+    var raw = waDr.getAttribute('data-wa-mode-types');
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch (err) { return null; }
+  }
+
+  function saveWaModeCache() {
+    var mode = (waDr && waDr.getAttribute('data-wa-mode')) || 'activities';
+    waCacheByMode[mode] = {
+      types: waPayload.types || {},
+      bindings: waPayload.bindings || {},
+      loadedType: waLoadedType,
+      selectedId: waSelected && waSelected.id != null ? waSelected.id : null
+    };
+  }
+
+  function restoreWaModeCache(mode) {
+    var pack = waCacheByMode[mode];
+    waPayload.mode = mode;
+    waPayload.types = (pack && pack.types) ? pack.types : {};
+    waPayload.bindings = (pack && pack.bindings) ? pack.bindings : {};
+    waLoadedType = pack ? pack.loadedType : null;
+    waSelected = null;
+    if (pack && pack.selectedId != null && waPayload.types) {
+      Object.keys(waPayload.types).some(function (k) {
+        var list = waPayload.types[k] || [];
+        for (var i = 0; i < list.length; i++) {
+          if (String(list[i].id) === String(pack.selectedId)) {
+            waSelected = list[i];
+            return true;
+          }
+        }
+        return false;
+      });
+    }
+  }
+
+  function renderWaTypeButtons(types, preferredType) {
+    var host = document.getElementById('raWaTypes');
+    if (!host || !types || !types.length) return;
+    var preferred = preferredType ? String(preferredType) : '';
+    var hasPreferred = preferred && types.some(function (t) { return String(t.key) === preferred; });
+    var activeKey = hasPreferred ? preferred : String(types[0].key || '');
+    var html = '';
+    types.forEach(function (type) {
+      var key = String(type.key || '');
+      var label = String(type.label || key);
+      var fields = String(type.fields || 'project,supervisor');
+      var cnt = (waPayload.types && waPayload.types[key]) ? waPayload.types[key].length : 0;
+      html += '<button type="button" class="' + (key === activeKey ? 'on' : '') + '" data-type="' + waEscAttr(key) +
+        '" data-fields="' + waEscAttr(fields) + '">' + esc(label) +
+        '<span data-cnt="' + waEscAttr(key) + '">' + cnt + '</span></button>';
+    });
+    host.innerHTML = html;
+    waType = activeKey || waType;
+  }
+
+  function setWaMode(mode, opts) {
+    if (!waDr) return;
+    mode = mode === 'live' ? 'live' : 'activities';
+    var cur = waDr.getAttribute('data-wa-mode') || 'activities';
+    if (!opts || !opts.force) {
+      if (cur === mode) return;
+      saveWaModeCache();
+    }
+    waDr.setAttribute('data-wa-mode', mode);
+    restoreWaModeCache(mode);
+    var preferredType = waLoadedType;
+    var map = waModeTypesMap();
+    if (map && map[mode]) {
+      renderWaTypeButtons(map[mode], preferredType);
+    } else {
+      var first = document.querySelector('#raWaTypes button');
+      if (first) {
+        document.querySelectorAll('#raWaTypes button').forEach(function (x) { x.classList.remove('on'); });
+        first.classList.add('on');
+        waType = first.getAttribute('data-type') || waType;
+      }
+    }
+    document.querySelectorAll('#raWaModes button[data-mode]').forEach(function (b) {
+      var on = b.getAttribute('data-mode') === mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    var title = document.getElementById('raChTitle');
+    if (title && waModeTypesMap()) {
+      title.textContent = mode === 'live' ? 'WhatsApp Alerts · Live' : 'WhatsApp Alerts · Activities';
+    }
+    // Force date field to re-default when switching alert types after a mode change.
+    var dateEl = document.getElementById('raWaDate');
+    if (dateEl) dateEl._waType = null;
+    syncFilterFields();
+    renderWaRows();
+  }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -467,15 +568,29 @@
   if (waX) waX.addEventListener('click', function () { openWa(false); });
   if (waOv) waOv.addEventListener('click', function () { openWa(false); });
 
-  document.querySelectorAll('#raWaTypes button').forEach(function (b) {
-    b.addEventListener('click', function () {
-      document.querySelectorAll('#raWaTypes button').forEach(function (x) { x.classList.toggle('on', x === b); });
+  var waTypesHost = document.getElementById('raWaTypes');
+  if (waTypesHost) {
+    waTypesHost.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-type]');
+      if (!b || !waTypesHost.contains(b)) return;
+      waTypesHost.querySelectorAll('button[data-type]').forEach(function (x) { x.classList.toggle('on', x === b); });
       waType = b.getAttribute('data-type') || waType;
       syncFilterFields();
       renderWaRows();
     });
-  });
-  syncFilterFields();
+  }
+  var waModesHost = document.getElementById('raWaModes');
+  if (waModesHost) {
+    waModesHost.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-mode]');
+      if (!b || !waModesHost.contains(b)) return;
+      setWaMode(b.getAttribute('data-mode') || 'activities');
+    });
+    // Align title / cache with initial mode when mode tabs are present.
+    setWaMode((waDr && waDr.getAttribute('data-wa-mode')) || 'activities', { force: true });
+  } else {
+    syncFilterFields();
+  }
 
   var waAll = document.getElementById('raWaAll');
   if (waAll) {
@@ -509,8 +624,14 @@
       fetch(url, { method: 'POST', body: body, headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
         .then(function (r) { return r.json(); })
         .then(function (data) {
-          waPayload = data || { types: {}, bindings: {} };
+          var mode = waDr.getAttribute('data-wa-mode') || 'activities';
+          waPayload = {
+            types: (data && data.types) || {},
+            bindings: (data && data.bindings) || {},
+            mode: mode
+          };
           waLoadedType = waType;
+          saveWaModeCache();
           renderWaRows();
           var excluded = parseInt((data && data.excluded_already_sent) || 0, 10) || 0;
           toast(excluded > 0

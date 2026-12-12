@@ -322,35 +322,7 @@ class RiderActivitiesController extends AppBaseController
         }
 
         if ($request->filled('valid_day')) {
-            $validDay = $request->valid_day;
-            if ($validDay == 'Off') {
-                // Filter for records where hours = 0
-                $query->where('login_hr', 0);
-            } elseif ($validDay == 'Yes') {
-                // Valid: (orders >= 5 AND hours >= 10) OR (orders >= 10 and hours > 0)
-                $query->where(function ($q) {
-                    $q->where(function ($subQ) {
-                        // Case 1: 5+ orders AND 10+ hours
-                        $subQ->where('delivered_orders', '>=', 5)
-                            ->where('login_hr', '>=', 10);
-                    })->orWhere(function ($subQ) {
-                        // Case 2: 10+ orders (with hours > 0)
-                        $subQ->where('delivered_orders', '>=', 10)
-                            ->where('login_hr', '>', 0);
-                    });
-                });
-            } elseif ($validDay == 'No') {
-                // Invalid: hours > 0 but doesn't meet valid criteria
-                $query->where('login_hr', '>', 0)
-                    ->where(function ($q) {
-                        // Not valid: neither (5+ orders AND 10+ hours) nor (10+ orders)
-                        $q->where(function ($subQ) {
-                            // Less than 5 orders OR less than 10 hours
-                            $subQ->where('delivered_orders', '<', 5)
-                                ->orWhere('login_hr', '<', 10);
-                        })->where('delivered_orders', '<', 10); // AND less than 10 orders
-                    });
-            }
+            $this->applyValidDayFilter($query, (string) $request->valid_day);
         }
 
         if ($request->filled('fleet_supervisor')) {
@@ -879,21 +851,94 @@ class RiderActivitiesController extends AppBaseController
 
     /**
      * Resolve Valid / Invalid / Off status for an activity day.
+     * Uses the rider's project (customer) Orders / Hours / Both|Either settings.
      */
     protected function resolveActivityDayStatus($activity): string
     {
         $orders = (float) ($activity->delivered_orders ?? 0);
         $hours = (float) ($activity->login_hr ?? 0);
-
-        if ($hours == 0) {
-            return 'Off';
+        $rider = $activity->rider ?? null;
+        if ($rider && method_exists($rider, 'loadMissing')) {
+            $rider->loadMissing('customer');
         }
 
-        if (($orders >= 5 && $hours >= 10) || $orders >= 10) {
-            return 'Valid';
+        return Customers::validDayLabel($rider->customer ?? null, $hours, $orders);
+    }
+
+    /**
+     * Filter activities by Valid Day using each rider's project duty requirements.
+     */
+    protected function applyValidDayFilter($query, string $validDay): void
+    {
+        if ($validDay === 'Off') {
+            $query->where('login_hr', '<=', 0)->where('delivered_orders', '<=', 0);
+
+            return;
         }
 
-        return 'Invalid';
+        $fallbackHours = 11.0;
+        $activitiesTable = $query->getModel()->getTable();
+        $ridersTable = (new Riders)->getTable();
+        $customersTable = (new Customers)->getTable();
+        $meetsSql = $this->customerDutyMeetsSqlExpression($activitiesTable, $customersTable, $fallbackHours);
+        $companyId = CompanyContext::id();
+
+        $exists = function ($sub) use ($ridersTable, $customersTable, $activitiesTable, $meetsSql, $companyId) {
+            $sub->selectRaw('1')
+                ->from($ridersTable)
+                ->leftJoin($customersTable, "{$customersTable}.id", '=', "{$ridersTable}.customer_id")
+                ->whereColumn("{$ridersTable}.id", "{$activitiesTable}.rider_id")
+                ->whereRaw($meetsSql);
+            if ($companyId) {
+                $sub->where("{$ridersTable}.company_id", $companyId);
+            }
+        };
+
+        // Some activity (not Off).
+        $query->where(function ($q) {
+            $q->where('login_hr', '>', 0)->orWhere('delivered_orders', '>', 0);
+        });
+
+        if ($validDay === 'Yes') {
+            $query->whereExists($exists);
+
+            return;
+        }
+
+        if ($validDay === 'No') {
+            $query->whereNotExists($exists);
+        }
+    }
+
+    /**
+     * SQL boolean expression mirroring Customers::meetsDutyRequirements (Both / Either).
+     */
+    protected function customerDutyMeetsSqlExpression(string $activitiesTable, string $customersTable, float $fallbackHours): string
+    {
+        $fallback = number_format((float) $fallbackHours, 2, '.', '');
+
+        return "
+            CASE
+                WHEN {$customersTable}.id IS NULL
+                  OR (
+                    {$customersTable}.duty_req_hours IS NULL
+                    AND {$customersTable}.duty_req_orders IS NULL
+                  )
+                    THEN {$activitiesTable}.login_hr >= {$fallback}
+                WHEN {$customersTable}.duty_req_hours IS NOT NULL
+                  AND {$customersTable}.duty_req_orders IS NOT NULL
+                  AND LOWER(COALESCE({$customersTable}.duty_req_mode, 'both')) = 'either'
+                    THEN (
+                        {$activitiesTable}.login_hr >= {$customersTable}.duty_req_hours
+                        OR {$activitiesTable}.delivered_orders >= {$customersTable}.duty_req_orders
+                    )
+                ELSE (
+                    ({$customersTable}.duty_req_hours IS NULL OR {$activitiesTable}.login_hr >= {$customersTable}.duty_req_hours)
+                    AND
+                    ({$customersTable}.duty_req_orders IS NULL OR {$activitiesTable}.delivered_orders >= {$customersTable}.duty_req_orders)
+                )
+            END
+        ";
     }
 
     /**
@@ -1400,35 +1445,7 @@ class RiderActivitiesController extends AppBaseController
         }
 
         if ($request->filled('valid_day')) {
-            $validDay = $request->valid_day;
-            if ($validDay == 'Off') {
-                // Filter for records where hours = 0
-                $query->where('login_hr', 0);
-            } elseif ($validDay == 'Yes') {
-                // Valid: (orders >= 5 AND hours >= 10) OR (orders >= 10 and hours > 0)
-                $query->where(function ($q) {
-                    $q->where(function ($subQ) {
-                        // Case 1: 5+ orders AND 10+ hours
-                        $subQ->where('delivered_orders', '>=', 5)
-                            ->where('login_hr', '>=', 10);
-                    })->orWhere(function ($subQ) {
-                        // Case 2: 10+ orders (with hours > 0)
-                        $subQ->where('delivered_orders', '>=', 10)
-                            ->where('login_hr', '>', 0);
-                    });
-                });
-            } elseif ($validDay == 'No') {
-                // Invalid: hours > 0 but doesn't meet valid criteria
-                $query->where('login_hr', '>', 0)
-                    ->where(function ($q) {
-                        // Not valid: neither (5+ orders AND 10+ hours) nor (10+ orders)
-                        $q->where(function ($subQ) {
-                            // Less than 5 orders OR less than 10 hours
-                            $subQ->where('delivered_orders', '<', 5)
-                                ->orWhere('login_hr', '<', 10);
-                        })->where('delivered_orders', '<', 10); // AND less than 10 orders
-                    });
-            }
+            $this->applyValidDayFilter($query, (string) $request->valid_day);
         }
 
         if ($request->filled('fleet_supervisor')) {

@@ -1,26 +1,33 @@
 @php
   $demoMode = $demoMode ?? 'activities';
+  $showWaModeTabs = (bool) ($showWaModeTabs ?? false);
   $projects = $projects ?? collect();
   $fleetSupervisors = $fleetSupervisors ?? collect();
-  $alertTypes = $demoMode === 'live'
-    ? [
-        // Live alerts always use today — no date picker.
-        ['key' => 'labs', 'label' => 'Absent today', 'fields' => 'project,supervisor'],
-        ['key' => 'lhrs', 'label' => 'Low hours today', 'fields' => 'project,supervisor,hours'],
-        ['key' => 'lord', 'label' => 'Low orders today', 'fields' => 'project,supervisor,orders'],
-      ]
-    : ($demoMode === 'summary'
-      ? [
-          ['key' => 'off', 'label' => 'Not working', 'fields' => 'project,supervisor,date,days'],
-          ['key' => 'hrs', 'label' => 'Less than 10 hours', 'fields' => 'project,supervisor,date,hours'],
-          ['key' => 'ord', 'label' => 'Less than 15 orders', 'fields' => 'project,supervisor,date,orders'],
-        ]
-      : [
-          ['key' => 'abs', 'label' => 'Absent', 'fields' => 'project,supervisor,date'],
-          ['key' => 'off', 'label' => 'Not working', 'fields' => 'project,supervisor,date,days'],
-          ['key' => 'hrs', 'label' => 'Duty hours not completed', 'fields' => 'project,supervisor,date,hours'],
-          ['key' => 'ord', 'label' => 'Daily target not met', 'fields' => 'project,supervisor,date,orders'],
-        ]);
+  $waAlertTypesByMode = [
+    'live' => [
+      // Live alerts always use today — no date picker.
+      ['key' => 'labs', 'label' => 'Absent today', 'fields' => 'project,supervisor'],
+      ['key' => 'lhrs', 'label' => 'Low hours today', 'fields' => 'project,supervisor,hours'],
+      ['key' => 'lord', 'label' => 'Low orders today', 'fields' => 'project,supervisor,orders'],
+    ],
+    'summary' => [
+      ['key' => 'off', 'label' => 'Not working', 'fields' => 'project,supervisor,date,days'],
+      ['key' => 'hrs', 'label' => 'Less than 10 hours', 'fields' => 'project,supervisor,date,hours'],
+      ['key' => 'ord', 'label' => 'Less than 15 orders', 'fields' => 'project,supervisor,date,orders'],
+    ],
+    'activities' => [
+      ['key' => 'abs', 'label' => 'Absent', 'fields' => 'project,supervisor,date'],
+      ['key' => 'off', 'label' => 'Not working', 'fields' => 'project,supervisor,date,days'],
+      ['key' => 'hrs', 'label' => 'Duty hours not completed', 'fields' => 'project,supervisor,date,hours'],
+      ['key' => 'ord', 'label' => 'Daily target not met', 'fields' => 'project,supervisor,date,orders'],
+    ],
+  ];
+  $alertTypes = $waAlertTypesByMode[$demoMode]
+    ?? $waAlertTypesByMode['activities'];
+  $waModeTabsTypes = [
+    'activities' => $waAlertTypesByMode['activities'],
+    'live' => $waAlertTypesByMode['live'],
+  ];
   $waDefaultAlertDate = now()->subDay()->toDateString();
   $waTodayDate = now()->toDateString();
   $waCompanyId = (int) (\App\Support\CompanyContext::id() ?? 0);
@@ -36,16 +43,17 @@
     : \App\Support\WhatsApp\WhatsAppUiPreferences::defaults();
 @endphp
 
-<link rel="stylesheet" href="{{ asset('css/whatsapp-ui.css') }}?v=20261124-wa-av-link">
+<link rel="stylesheet" href="{{ asset('css/whatsapp-ui.css') }}?v=20261212-wa-modes">
 
 <div id="raWaOv" class="wa-ui-ov" hidden></div>
-<aside id="raWaDrawer" class="wa-ui" hidden aria-label="WhatsApp Alerts"
+<aside id="raWaDrawer" class="wa-ui{{ $showWaModeTabs ? ' has-wa-modes' : '' }}" hidden aria-label="WhatsApp Alerts"
        data-wa-mode="{{ $demoMode }}"
        data-wa-filter-url="{{ route('rider.activities.whatsapp_filter') }}"
        data-wa-send-url="{{ route('rider.activities.whatsapp_send') }}"
        data-wa-prefs-url="{{ $waPrefsUrl }}"
        data-wa-prefs='@json($waUiPrefs)'
-       data-wa-csrf="{{ csrf_token() }}">
+       data-wa-csrf="{{ csrf_token() }}"
+       @if($showWaModeTabs) data-wa-mode-types='@json($waModeTabsTypes)' @endif>
 
   {{-- Header --}}
   <div class="wa-hd">
@@ -57,45 +65,55 @@
     <button type="button" class="wa-icon-btn" id="raWaX" aria-label="Close">&times;</button>
   </div>
 
-  {{-- Toolbar: type tabs + filters --}}
+  {{-- Toolbar: optional Activities/Live mode tabs + type tabs + filters --}}
   <div class="wa-bar">
-    <div class="wa-seg" id="raWaTypes">
-      @foreach($alertTypes as $i => $type)
-        <button type="button" class="{{ $i === 0 ? 'on' : '' }}" data-type="{{ $type['key'] }}" data-fields="{{ $type['fields'] }}">
-          {{ $type['label'] }}
-          <span data-cnt="{{ $type['key'] }}">0</span>
-        </button>
-      @endforeach
+    @if($showWaModeTabs)
+    <div class="wa-modes" id="raWaModesWrap">
+      <div class="wa-seg wa-seg-modes" id="raWaModes" role="tablist" aria-label="Alert source">
+        <button type="button" class="{{ $demoMode !== 'live' ? 'on' : '' }}" data-mode="activities" role="tab" aria-selected="{{ $demoMode !== 'live' ? 'true' : 'false' }}">Activities</button>
+        <button type="button" class="{{ $demoMode === 'live' ? 'on' : '' }}" data-mode="live" role="tab" aria-selected="{{ $demoMode === 'live' ? 'true' : 'false' }}">Live Activities</button>
+      </div>
     </div>
+    @endif
+    <div class="wa-bar-main">
+      <div class="wa-seg" id="raWaTypes">
+        @foreach($alertTypes as $i => $type)
+          <button type="button" class="{{ $i === 0 ? 'on' : '' }}" data-type="{{ $type['key'] }}" data-fields="{{ $type['fields'] }}">
+            {{ $type['label'] }}
+            <span data-cnt="{{ $type['key'] }}">0</span>
+          </button>
+        @endforeach
+      </div>
 
-    <div class="wa-filters" id="raWaSet">
-      <label data-wa-field="project" class="wa-fw">
-        <select id="raWaProj" class="wa-fld proj no-select2" data-no-select2 aria-label="Project">
-          <option value="">All Projects</option>
-          @foreach($projects as $project)
-            <option value="{{ $project->id }}">{{ $project->name }}</option>
-          @endforeach
-        </select>
-      </label>
-      <label data-wa-field="supervisor" class="wa-fw">
-        <select id="raWaSup" class="wa-fld sup no-select2" data-no-select2 aria-label="Supervisor">
-          <option value="">All Supervisors</option>
-          @foreach($fleetSupervisors as $supervisor)
-            <option value="{{ $supervisor }}">{{ $supervisor }}</option>
-          @endforeach
-        </select>
-      </label>
-      <label data-wa-field="date" class="wa-fw">
-        <input type="date" id="raWaDate" class="wa-fld date" aria-label="Date"
-               value="{{ $waDefaultAlertDate }}"
-               max="{{ $waDefaultAlertDate }}"
-               data-default-yesterday="{{ $waDefaultAlertDate }}"
-               data-default-today="{{ $waTodayDate }}">
-      </label>
-      <label data-wa-field="days" class="wa-num">Not working for <input type="number" id="raWaDays" min="1" max="30" value="2"> days or more</label>
-      <label data-wa-field="hours" class="wa-num">Daily duty <input type="number" id="raWaHrs" min="1" max="16" step="0.5" value="10"> hours</label>
-      <label data-wa-field="orders" class="wa-num">Daily target <input type="number" id="raWaOrd" min="1" max="60" value="15"> orders</label>
-      <button type="button" class="wa-go" id="raWaFilter">Filter</button>
+      <div class="wa-filters" id="raWaSet">
+        <label data-wa-field="project" class="wa-fw">
+          <select id="raWaProj" class="wa-fld proj no-select2" data-no-select2 aria-label="Project">
+            <option value="">All Projects</option>
+            @foreach($projects as $project)
+              <option value="{{ $project->id }}">{{ $project->name }}</option>
+            @endforeach
+          </select>
+        </label>
+        <label data-wa-field="supervisor" class="wa-fw">
+          <select id="raWaSup" class="wa-fld sup no-select2" data-no-select2 aria-label="Supervisor">
+            <option value="">All Supervisors</option>
+            @foreach($fleetSupervisors as $supervisor)
+              <option value="{{ $supervisor }}">{{ $supervisor }}</option>
+            @endforeach
+          </select>
+        </label>
+        <label data-wa-field="date" class="wa-fw">
+          <input type="date" id="raWaDate" class="wa-fld date" aria-label="Date"
+                 value="{{ $waDefaultAlertDate }}"
+                 max="{{ $waDefaultAlertDate }}"
+                 data-default-yesterday="{{ $waDefaultAlertDate }}"
+                 data-default-today="{{ $waTodayDate }}">
+        </label>
+        <label data-wa-field="days" class="wa-num">Not working for <input type="number" id="raWaDays" min="1" max="30" value="2"> days or more</label>
+        <label data-wa-field="hours" class="wa-num">Daily duty <input type="number" id="raWaHrs" min="1" max="16" step="0.5" value="10"> hours</label>
+        <label data-wa-field="orders" class="wa-num">Daily target <input type="number" id="raWaOrd" min="1" max="60" value="15"> orders</label>
+        <button type="button" class="wa-go" id="raWaFilter">Filter</button>
+      </div>
     </div>
   </div>
 

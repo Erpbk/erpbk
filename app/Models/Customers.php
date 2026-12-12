@@ -228,6 +228,49 @@ class Customers extends BaseModel
       : 'invalid';
   }
 
+  /**
+   * Activities Valid Day badge: Off | Valid | Invalid.
+   * Uses this project's Orders / Hours targets and Both/Either mode.
+   */
+  public function resolveValidDayLabel(float $hours, float $orders, ?float $hoursFallback = 11.0): string
+  {
+    if ($hours <= 0 && $orders <= 0) {
+      return 'Off';
+    }
+
+    return $this->meetsDutyRequirements($hours, $orders, $hoursFallback)
+      ? 'Valid'
+      : 'Invalid';
+  }
+
+  /**
+   * Same as resolveValidDayLabel when a project is known; hours-only fallback otherwise.
+   */
+  public static function validDayLabel(?self $customer, float $hours, float $orders, ?float $hoursFallback = 11.0): string
+  {
+    if ($hours <= 0 && $orders <= 0) {
+      return 'Off';
+    }
+
+    if ($customer) {
+      return $customer->resolveValidDayLabel($hours, $orders, $hoursFallback);
+    }
+
+    return $hours >= (float) ($hoursFallback ?? 11.0) ? 'Valid' : 'Invalid';
+  }
+
+  /**
+   * Persistable Valid Day for rider_activities.delivery_rating: Yes | No | -
+   */
+  public static function deliveryRatingValue(?self $customer, float $hours, float $orders, ?float $hoursFallback = 11.0): string
+  {
+    return match (self::validDayLabel($customer, $hours, $orders, $hoursFallback)) {
+      'Valid' => 'Yes',
+      'Invalid' => 'No',
+      default => '-',
+    };
+  }
+
   public function resolvedCustomerNoteLabel(): string
   {
     $label = trim((string) ($this->customer_note_label ?? ''));

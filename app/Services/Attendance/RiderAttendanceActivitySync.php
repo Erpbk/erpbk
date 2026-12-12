@@ -3,6 +3,7 @@
 namespace App\Services\Attendance;
 
 use App\Models\Attendance;
+use App\Models\Customers;
 use App\Models\RiderActivities;
 use App\Models\Riders;
 use Carbon\Carbon;
@@ -141,9 +142,11 @@ class RiderAttendanceActivitySync
         }
 
         if ($deliveredOrders !== null || $loginHr !== null) {
+            $rider->loadMissing('customer');
             $activityPayload['delivery_rating'] = self::resolveDeliveryRating(
                 (float) ($loginHr ?? 0),
-                (int) ($deliveredOrders ?? 0)
+                (int) ($deliveredOrders ?? 0),
+                $rider->customer
             );
         }
 
@@ -310,17 +313,12 @@ class RiderAttendanceActivitySync
         return round($start->diffInMinutes($end) / 60, 2);
     }
 
-    private static function resolveDeliveryRating(float $loginHr, int $deliveredOrders): ?string
-    {
-        if ($loginHr <= 0) {
-            return null;
-        }
-
-        if (($deliveredOrders >= 5 && $loginHr >= 10) || $deliveredOrders >= 10) {
-            return 'Yes';
-        }
-
-        return 'No';
+    private static function resolveDeliveryRating(
+        float $loginHr,
+        int $deliveredOrders,
+        ?Customers $customer = null
+    ): string {
+        return Customers::deliveryRatingValue($customer, $loginHr, (float) $deliveredOrders);
     }
 
     private static function resolveDisplayRiderId(Riders $rider): ?string

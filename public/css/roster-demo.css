@@ -28,6 +28,39 @@
   padding-top: 0;
   padding-bottom: 0;
 }
+
+/* WhatsApp alerts button (same look as Activities) */
+.ro-page .rl-toolbar .ra-wa-btn {
+  border-color: #22c55e;
+  color: #15803d;
+}
+.ro-page .rl-toolbar .ra-wa-btn svg {
+  stroke: #16a34a;
+}
+.ro-page .rl-toolbar .ra-wa-btn:hover {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #fff;
+}
+.ro-page .rl-toolbar .ra-wa-btn:hover svg {
+  stroke: #fff;
+}
+.ro-page .rl-toolbar .rl-wa-cnt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  font: 700 10px/1 "Public Sans", system-ui, sans-serif;
+}
+.ro-page .rl-toolbar .ra-wa-btn:hover .rl-wa-cnt {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
 .ro-page .rl-btn.rl-btn-sm {
   height: 28px;
   min-height: 28px;

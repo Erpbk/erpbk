@@ -49,9 +49,6 @@ class FixedAssetController extends AppBaseController
         if ($request->filled('asset_category_id')) {
             $query->where('asset_category_id', $request->asset_category_id);
         }
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
         if ($request->filled('quick_search')) {
             $term = trim((string) $request->quick_search);
             $query->where(function ($q) use ($term) {
@@ -61,6 +58,7 @@ class FixedAssetController extends AppBaseController
             });
         }
 
+        // Banner stats ignore status filter so Active / Fully Depreciated chips stay meaningful.
         $stats = [
             'total' => (clone $query)->count(),
             'draft' => (clone $query)->where('status', FixedAsset::STATUS_DRAFT)->count(),
@@ -68,15 +66,21 @@ class FixedAssetController extends AppBaseController
             'fully_depreciated' => (clone $query)->where('status', FixedAsset::STATUS_FULLY_DEPRECIATED)->count(),
         ];
 
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
         $data = $this->applyPagination($query, $paginationParams);
         $categories = AssetCategory::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']);
 
         if ($request->ajax()) {
             return response()->json([
                 'tableData' => view('fixed_assets.table', ['data' => $data])->render(),
-                'paginationLinks' => method_exists($data, 'links')
-                    ? $data->links('components.global-pagination')->render()
-                    : '',
+                'paginationLinks' => view('pagination', [
+                    'paginator' => $data,
+                    'entityLabel' => 'assets',
+                    'perPageOptions' => [10, 25, 50, 100, 'all'],
+                ])->render(),
                 'stats' => $stats,
             ]);
         }

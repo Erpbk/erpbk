@@ -1,10 +1,10 @@
-<div id="asset-name-field-wrap" class="form-group col-sm-3">
-    {!! Form::label('name', 'Asset Name:') !!}
+<div id="asset-name-field-wrap" class="form-group col-md-4">
+    {!! Form::label('name', 'Asset Name', ['class' => 'form-label']) !!}
     {!! Form::text('name', $nameValue ?? null, ['class' => 'form-control', 'id' => 'asset_name', 'maxlength' => 255]) !!}
 </div>
 
-<div id="asset-bike-field-wrap" class="form-group col-sm-3" style="display: none;">
-    {!! Form::label('bike_id', 'Vehicle:') !!}
+<div id="asset-bike-field-wrap" class="form-group col-md-4" style="display: none;">
+    {!! Form::label('bike_id', 'Vehicle', ['class' => 'form-label']) !!}
     <select name="bike_id" id="bike_id" class="form-control select2">
         <option value="">Select vehicle</option>
         @foreach($availableBikes ?? [] as $bike)

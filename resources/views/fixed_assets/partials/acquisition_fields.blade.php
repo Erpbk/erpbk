@@ -1,16 +1,16 @@
-<div class="form-group col-sm-6">
-    {!! Form::label('acquisition_type', 'Acquisition Type:') !!}
+<div class="form-group col-md-6">
+    {!! Form::label('acquisition_type', 'Acquisition Type', ['class' => 'form-label']) !!}
     {!! Form::select('acquisition_type', \App\Models\FixedAsset::acquisitionTypes(), $acquisitionTypeValue ?? 'new_purchase', ['class' => 'form-control', 'id' => 'acquisition_type', 'required' => true]) !!}
 </div>
 
-<div id="opening-balance-fields" class="row" style="display: none;">
-    <div class="form-group col-sm-6">
-        {!! Form::label('opening_accumulated_depreciation', 'Opening Accumulated Depreciation:') !!}
+<div id="opening-balance-fields" class="row g-3" style="display: none;">
+    <div class="form-group col-md-6">
+        {!! Form::label('opening_accumulated_depreciation', 'Opening Accumulated Depreciation', ['class' => 'form-label']) !!}
         {!! Form::number('opening_accumulated_depreciation', $openingAccumulatedValue ?? 0, ['class' => 'form-control', 'step' => '0.01', 'min' => 0, 'id' => 'opening_accumulated_depreciation']) !!}
         <small class="text-muted">Depreciation already taken before this asset was added to the system.</small>
     </div>
-    <div class="form-group col-sm-6">
-        {!! Form::label('depreciation_as_of_date', 'Depreciation As Of Date:') !!}
+    <div class="form-group col-md-6">
+        {!! Form::label('depreciation_as_of_date', 'Depreciation As Of Date', ['class' => 'form-label']) !!}
         {!! Form::date('depreciation_as_of_date', $depreciationAsOfDateValue ?? date('Y-m-d'), ['class' => 'form-control', 'id' => 'depreciation_as_of_date']) !!}
         <small class="text-muted">Date the opening accumulated depreciation balance applies to.</small>
     </div>

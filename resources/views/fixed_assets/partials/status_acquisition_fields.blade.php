@@ -9,8 +9,8 @@
     $lockedStatusLabel = \App\Models\FixedAsset::allStatuses()[$lockedStatusValue] ?? ucfirst($lockedStatusValue);
 @endphp
 
-<div class="form-group col-sm-6" id="asset-status-select-wrap" style="{{ $lockStatusField ? 'display:none;' : '' }}">
-    {!! Form::label('status', 'Status:') !!}
+<div class="form-group col-md-6" id="asset-status-select-wrap" style="{{ $lockStatusField ? 'display:none;' : '' }}">
+    {!! Form::label('status', 'Status', ['class' => 'form-label']) !!}
     @if(!empty($isEdit))
         {!! Form::select('status', \App\Models\FixedAsset::allStatuses(), null, ['class' => 'form-control', 'id' => 'asset_status']) !!}
     @else
@@ -18,17 +18,17 @@
     @endif
 </div>
 
-<div class="form-group col-sm-6" id="asset-status-locked-wrap" style="{{ $lockStatusField ? '' : 'display:none;' }}">
-    {!! Form::label('status_display', 'Status:') !!}
+<div class="form-group col-md-6" id="asset-status-locked-wrap" style="{{ $lockStatusField ? '' : 'display:none;' }}">
+    {!! Form::label('status_display', 'Status', ['class' => 'form-label']) !!}
     <input type="text" class="form-control" id="asset_status_display" value="{{ $lockedStatusLabel }}" readonly disabled>
     <input type="hidden" name="status" id="asset_status_locked" value="{{ $lockedStatusValue }}">
 </div>
 
-<div class="form-group col-sm-6 pt-3" id="asset-status-help-wrap" style="{{ $lockStatusField ? 'display:none;' : '' }}">
+<div class="form-group col-md-6 pt-3" id="asset-status-help-wrap" style="{{ $lockStatusField ? 'display:none;' : '' }}">
     <small class="text-muted">Draft assets keep depreciation off the books until activated.</small>
 </div>
 
-<div class="form-group col-sm-6 pt-3" id="asset-status-opening-help-wrap" style="{{ $lockStatusField ? '' : 'display:none;' }}">
+<div class="form-group col-md-6 pt-3" id="asset-status-opening-help-wrap" style="{{ $lockStatusField ? '' : 'display:none;' }}">
     <small class="text-muted">Opening balance assets are always active. Acquisition entries post automatically.</small>
 </div>
 

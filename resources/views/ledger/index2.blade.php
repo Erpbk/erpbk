@@ -16,9 +16,6 @@
     request('month') ? 'Month ' . request('month') : null,
   ]);
   $periodLabel = $periodBits ? implode(' · ', $periodBits) : 'All periods';
-  $ledgerFilterCount = collect([request('from_date'), request('to_date'), request('month'), request('account')])
-    ->filter(fn ($v) => $v !== null && $v !== '')
-    ->count();
   $accounts = \App\Models\Accounts::query()->leafOnly()->orderBy('account_code')->get();
 @endphp
 
@@ -32,21 +29,6 @@
 @push('page-styles')
 <style>
   .ldg-demo.module-list .rl-wrap { gap: 12px; }
-  .ldg-demo .rl-btn .cnt {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    margin-left: 4px;
-    border-radius: 999px;
-    background: #1f4fbf;
-    color: #fff;
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1;
-  }
   .ldg-demo .nb-wave-stack > .ldg-panel {
     margin: 0 !important;
     border-radius: 0 0 16px 16px;
@@ -58,34 +40,97 @@
     min-width: 0;
   }
   .ldg-demo .nb-wave-banner__stat { cursor: default; }
-  .ldg-demo .ldg-panel {
-    padding: 0;
-  }
+  .ldg-demo .ldg-panel { padding: 0; }
   .ldg-demo .ldg-table-wrap {
-    max-height: calc(100vh - 320px);
+    max-height: calc(100vh - 360px);
     overflow: auto;
     padding: 0 4px 8px;
   }
-  .ldg-demo .ldg-empty {
-    margin: 24px;
+  .ldg-demo .ldg-empty { margin: 24px; }
+
+  /* Inline filter bar under wave banner (matches Account Ledger reference) */
+  .ldg-filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    flex-wrap: wrap;
+    padding: 12px 14px 10px;
+    border-bottom: 1px solid #e8eef8;
+    background: #fff;
   }
-  .ldg-filter-hint {
-    margin: 8px 0 0;
-    font: 500 12px/1.4 Inter, system-ui, sans-serif;
-    color: #94a3b8;
+  .ldg-filter-left,
+  .ldg-filter-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
   }
-  /* Soften default DataTables buttons chrome; toolbar owns Export/Print */
-  .ldg-demo .dt-buttons { display: none !important; }
-  .ldg-demo div.dataTables_wrapper div.dataTables_filter {
-    margin: 10px 12px 6px;
+  .ldg-filter-right {
+    flex: 1 1 220px;
+    justify-content: flex-end;
   }
-  .ldg-demo div.dataTables_wrapper div.dataTables_filter input {
+  .ldg-filter-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font: 600 12.5px Inter, system-ui, sans-serif;
+    color: #1e3a8a;
+    white-space: nowrap;
+  }
+  .ldg-filter-field input[type="date"],
+  .ldg-filter-field input[type="month"] {
     height: 36px;
+    min-width: 138px;
     border-radius: 9px;
-    border: 1px solid #bfdbfe;
-    padding: 0 12px;
+    border: 1px solid #93C5FD;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
+    box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
+    padding: 0 10px;
     font: 500 13px Inter, system-ui, sans-serif;
+    color: #0f172a;
+    outline: none;
   }
+  .ldg-filter-field input[type="date"]:focus,
+  .ldg-filter-field input[type="month"]:focus {
+    border-color: #2563EB;
+    box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.45);
+  }
+  .ldg-filter-bar .rl-btn i.fas.fa-file-pdf,
+  .ldg-filter-bar .rl-btn .fa-file-pdf {
+    color: #dc2626 !important;
+  }
+  .ldg-filter-bar .rl-btn:hover i.fas.fa-file-pdf,
+  .ldg-filter-bar .rl-btn:hover .fa-file-pdf {
+    color: #fff !important;
+  }
+  .ldg-account-select {
+    min-width: min(280px, 100%);
+    width: min(320px, 100%);
+  }
+  .ldg-filter-bar .select2-container { width: 100% !important; }
+  .ldg-filter-bar .select2-container .select2-selection--single {
+    height: 36px !important;
+    border-radius: 9px !important;
+    border: 1px solid #93C5FD !important;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
+    box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
+  }
+  .ldg-filter-bar .select2-container .select2-selection--single .select2-selection__rendered {
+    line-height: 34px !important;
+    padding-left: 12px !important;
+    font: 500 13px Inter, system-ui, sans-serif;
+    color: #0f172a;
+  }
+  .ldg-filter-bar .select2-container .select2-selection--single .select2-selection__arrow {
+    height: 34px !important;
+  }
+
+  /* Soften default DataTables buttons chrome; toolbar owns search / export actions */
+  .ldg-demo .dt-buttons { display: none !important; }
+  .ldg-demo div.dataTables_wrapper div.dataTables_filter { display: none !important; }
   .ldg-demo div.dataTables_wrapper div.dataTables_info,
   .ldg-demo div.dataTables_wrapper div.dataTables_paginate,
   .ldg-demo div.dataTables_wrapper div.dataTables_length {
@@ -96,10 +141,14 @@
     padding: 0 4px 4px;
   }
 
+  @media (max-width: 992px) {
+    .ldg-filter-right { justify-content: stretch; flex: 1 1 100%; }
+    .ldg-account-select { width: 100%; min-width: 0; }
+  }
+
   @media print {
     .rl-toolbar,
-    .filter-sidebar,
-    .filter-overlay,
+    .ldg-filter-bar,
     .nb-wave-banner,
     .no-print,
     .layout-menu,
@@ -131,29 +180,15 @@
         </a>
       </div>
       <div class="rl-tb-right">
-        <a class="rl-btn" id="ldgExportBtn" href="{{ route('ledger.export', request()->query()) }}">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
-            <path d="M14 3v6h6M12 12v6M9 15l3 3 3-3" />
-          </svg>
-          Export Excel
-        </a>
-        <button type="button" class="rl-btn" id="ldgPrintBtn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M6 9V3h12v6" />
-            <path d="M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2" />
-            <path d="M6 13h12v8H6z" />
-          </svg>
-          Print
-        </button>
-        <button type="button" class="rl-btn openFilterSidebar" id="filterBtn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
-          Filter
-          <span class="cnt" @if($ledgerFilterCount < 1) hidden @endif>{{ $ledgerFilterCount }}</span>
-        </button>
+        <input
+          class="rl-search"
+          id="ldgQuickSearch"
+          type="search"
+          placeholder="Quick Search..."
+          aria-label="Quick search ledger"
+          autocomplete="off"
+          @if(isset($data) && $data === false) disabled @endif
+        >
       </div>
     </div>
 
@@ -183,10 +218,69 @@
       </div>
 
       <div class="ldg-panel">
+        <form
+          id="filterForm"
+          class="ldg-filter-bar no-print"
+          action="{{ route('accounts.ledger', ['company_slug' => $__companySlug]) }}"
+          method="GET"
+        >
+          <div class="ldg-filter-left">
+            <label class="ldg-filter-field" for="from_date">
+              <span>From:</span>
+              <input type="date" name="from_date" id="from_date" value="{{ request('from_date') }}">
+            </label>
+            <label class="ldg-filter-field" for="to_date">
+              <span>To:</span>
+              <input type="date" name="to_date" id="to_date" value="{{ request('to_date') }}">
+            </label>
+            <label class="ldg-filter-field" for="month">
+              <span>Month:</span>
+              <input type="month" name="month" id="month" value="{{ request('month') }}">
+            </label>
+          </div>
+
+          <div class="ldg-filter-right">
+            <button type="button" class="rl-btn" id="ldgPdfBtn" title="Preview ledger and save as PDF">
+              <i class="fas fa-file-pdf" aria-hidden="true"></i>
+              PDF
+            </button>
+            <button type="button" class="rl-btn" id="ldgPrintBtn" title="Print ledger statement">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M6 9V3h12v6" />
+                <path d="M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2" />
+                <path d="M6 13h12v8H6z" />
+              </svg>
+              Print
+            </button>
+            <div class="ldg-account-select">
+              <select
+                name="account"
+                id="account"
+                class="form-control form-select select-2"
+                data-placeholder="Select Account"
+                aria-label="Account"
+              >
+                <option value="">Select Account</option>
+                @foreach($accounts as $account)
+                  <option value="{{ $account->id }}" {{ (string) request('account') === (string) $account->id ? 'selected' : '' }}>
+                    {{ $account->account_code . '-' . $account->name }}
+                  </option>
+                @endforeach
+              </select>
+            </div>
+            <button type="submit" class="rl-btn" id="ldgFilterBtn" title="Apply filters">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path d="M4 5h16l-6 7v5l-4 2v-7L4 5z" />
+              </svg>
+              Filter
+            </button>
+          </div>
+        </form>
+
         <div class="ldg-table-wrap table-responsive">
           @if(isset($data) && $data === false)
             <div class="alert alert-warning ldg-empty">
-              Please select an account from Filter to view the ledger.
+              Please select an account to view the ledger.
             </div>
           @else
             {!! $dataTable->table([
@@ -218,83 +312,17 @@
     @endif
   </div>
 </div>
-
-{{-- Filter sidebar outside list wrapper so fixed positioning / z-index work --}}
-<div id="filterOverlay" class="filter-overlay no-print"></div>
-<div id="filterSidebar" class="filter-sidebar riders-filter-sidebar no-print">
-  <div class="filter-header">
-    <div class="rider-htt"><b>Filter</b><span>Account &amp; period</span></div>
-    <button type="button" class="btn-close" id="closeSidebar" aria-label="Close"></button>
-  </div>
-  <div class="filter-body" id="searchTopbody">
-    <form id="filterForm" class="rider-form-layout" action="{{ route('accounts.ledger', ['company_slug' => $__companySlug]) }}" method="GET">
-      <div class="rider-info-group">
-        <div class="card riders-filter-card">
-          <div class="card-header">
-            <div class="rider-htt"><b>Account</b></div>
-          </div>
-          <div class="card-body">
-            <div class="rider-info-fields">
-              <div class="rider-info-field">
-                <label for="account">Account</label>
-                <select name="account" id="account" class="form-control form-select select-2" data-placeholder="Select Account">
-                  <option value="">Select Account</option>
-                  @foreach($accounts as $account)
-                    <option value="{{ $account->id }}" {{ (string) request('account') === (string) $account->id ? 'selected' : '' }}>
-                      {{ $account->account_code . '-' . $account->name }}
-                    </option>
-                  @endforeach
-                </select>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="rider-info-group">
-        <div class="card riders-filter-card">
-          <div class="card-header">
-            <div class="rider-htt"><b>Period</b></div>
-          </div>
-          <div class="card-body">
-            <div class="rider-info-fields">
-              <div class="rider-info-field">
-                <label for="from_date">From Date</label>
-                <input type="date" name="from_date" id="from_date" class="form-control" value="{{ request('from_date') }}">
-              </div>
-              <div class="rider-info-field">
-                <label for="to_date">To Date</label>
-                <input type="date" name="to_date" id="to_date" class="form-control" value="{{ request('to_date') }}">
-              </div>
-              <div class="rider-info-field">
-                <label for="month">Or Billing Month</label>
-                <input type="month" name="month" id="month" class="form-control" value="{{ request('month') }}">
-              </div>
-            </div>
-            <p class="ldg-filter-hint">A date range takes precedence over billing month. Account is required to load entries.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="riders-filter-ft">
-        <a href="{{ route('accounts.ledger', ['company_slug' => $__companySlug]) }}" class="rider-btn" id="clearFilterBtn">Reset</a>
-        <button type="submit" class="rider-btn">
-          <i class="ti ti-filter"></i>Generate
-        </button>
-      </div>
-    </form>
-  </div>
-</div>
 @endsection
 
 @push('third_party_scripts')
 @include('layouts.datatables_js')
 <script>
   $(document).ready(function () {
-    $('.select-2').select2({
+    $('#account').select2({
       width: '100%',
-      dropdownParent: $('#filterSidebar')
+      dropdownParent: $(document.body)
     });
+    // Date / month / account only apply when user clicks Filter
   });
 </script>
 @if(!(isset($data) && $data === false))
@@ -303,27 +331,55 @@
 <script>
   (function () {
     var printRoute = @json(route('ledger.print'));
-    var exportRoute = @json(route('ledger.export'));
     var ledgerApi = null;
 
-    function ledgerQuery() {
-      if (typeof window.getLedgerParams === 'function') {
+    /** Same query Filter would submit — used by Print & PDF */
+    function ledgerQueryFromForm() {
+      var form = document.getElementById('filterForm');
+      if (!form) {
+        return window.location.search.replace(/^\?/, '');
+      }
+      var params = new URLSearchParams();
+      var account = form.querySelector('#account');
+      var fromDate = form.querySelector('#from_date');
+      var toDate = form.querySelector('#to_date');
+      var month = form.querySelector('#month');
+      if (account && account.value) params.set('account', account.value);
+      if (fromDate && fromDate.value) params.set('from_date', fromDate.value);
+      if (toDate && toDate.value) params.set('to_date', toDate.value);
+      if (month && month.value) params.set('month', month.value);
+      if (!params.get('account') && typeof window.getLedgerParams === 'function') {
         return window.getLedgerParams();
       }
-      return window.location.search.replace(/^\?/, '');
+      return params.toString();
+    }
+
+    function openPrintView(autoPrint) {
+      var qs = ledgerQueryFromForm();
+      if (!qs || qs.indexOf('account=') === -1) {
+        alert('Please select an account, then click Filter before printing.');
+        return;
+      }
+      if (autoPrint) {
+        qs += (qs ? '&' : '') + 'autoprint=1';
+      }
+      window.open(printRoute + '?' + qs, '_blank');
     }
 
     document.getElementById('ldgPrintBtn')?.addEventListener('click', function () {
-      window.open(printRoute + '?' + ledgerQuery(), '_blank');
+      openPrintView(true);
+    });
+    document.getElementById('ldgPdfBtn')?.addEventListener('click', function () {
+      openPrintView(false);
     });
 
-    var exportBtn = document.getElementById('ldgExportBtn');
-    if (exportBtn) {
-      exportBtn.addEventListener('click', function (e) {
+    document.getElementById('filterForm')?.addEventListener('submit', function (e) {
+      var account = document.getElementById('account');
+      if (!account || !account.value) {
         e.preventDefault();
-        window.location.href = exportRoute + '?' + ledgerQuery();
-      });
-    }
+        alert('Please select an account before filtering.');
+      }
+    });
 
     function setStat(id, value) {
       var el = document.getElementById(id);
@@ -423,6 +479,17 @@
         }
       } catch (e) {}
     };
+
+    var searchEl = document.getElementById('ldgQuickSearch');
+    var searchTimer = null;
+    searchEl?.addEventListener('input', function () {
+      var q = this.value;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(function () {
+        var dt = getDt();
+        if (dt) dt.search(q).draw();
+      }, 200);
+    });
 
     document.getElementById('rlPerPage')?.addEventListener('change', function () {
       var dt = getDt();

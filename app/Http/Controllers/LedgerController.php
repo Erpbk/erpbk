@@ -390,6 +390,11 @@ class LedgerController extends Controller
                     $request->month.'-01'
                 )
                     ->sum(DB::raw('debit - credit'));
+            } else {
+                // All periods — opening is 0; closing is full account balance
+                $openingBalance = 0;
+                $closingBalance = Transactions::where('account_id', $request->account)
+                    ->sum(DB::raw('debit - credit'));
             }
         }
 

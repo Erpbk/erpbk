@@ -26,6 +26,7 @@ use App\Models\VoucherType;
 use App\Services\DeleteRequestService;
 use App\Services\TransactionService;
 use App\Services\Voucher\VoucherImportGridService;
+use App\Services\Voucher\VoucherJvImportService;
 use App\Services\VoucherService;
 use App\Support\PublicStorageDisk;
 use App\Support\RiderVoucherPermissions;
@@ -1501,6 +1502,173 @@ class VouchersController extends Controller
     }
 
     return view('vouchers.import');
+  }
+
+  /**
+   * Full-page Journal Voucher multi-account import (rider-activities import style).
+   */
+  public function jvImportPage(Request $request, VoucherJvImportService $service)
+  {
+    if (! user_can('vouchers_create') && ! user_can('voucher_create')) {
+      abort(403, 'Unauthorized action.');
+    }
+
+    if ($request->isMethod('post')) {
+      $wantsJson = $request->ajax() || $request->wantsJson();
+
+      $request->validate([
+        'file' => 'required|file|mimes:xlsx,xls,csv,txt|max:51200',
+      ], [
+        'file.required' => 'Excel / CSV file is required',
+      ]);
+
+      try {
+        $preview = $service->preview($request->file('file'));
+        $blocking = $service->blockingErrors($preview);
+        if ($blocking !== [] || (int) ($preview['counts']['err'] ?? 0) > 0) {
+          $summary = [
+            'created' => 0,
+            'skipped' => (int) ($preview['counts']['vouchers'] ?? 0),
+            'errors' => $blocking,
+            'counts' => $preview['counts'],
+            'filename' => $request->file('file')->getClientOriginalName(),
+            'blocked' => true,
+          ];
+          if ($wantsJson) {
+            return response()->json([
+              'success' => false,
+              'message' => 'Import blocked. Fix all errors (including missing Chart of Accounts codes) before uploading.',
+              'summary' => $summary,
+            ], 422);
+          }
+
+          return redirect()
+            ->route('vouchers.jv-import.page')
+            ->with('jv_import_summary', $summary)
+            ->with('error', 'Import blocked. Fix all errors (including missing Chart of Accounts codes) before uploading.');
+        }
+
+        $result = $service->commit($preview['rows']);
+        $summary = [
+          'created' => $result['created'],
+          'skipped' => $result['skipped'],
+          'errors' => $result['errors'],
+          'counts' => $preview['counts'],
+          'filename' => $request->file('file')->getClientOriginalName(),
+          'blocked' => ! empty($result['blocked']),
+        ];
+
+        if (! empty($result['blocked']) || $result['created'] === 0) {
+          if ($wantsJson) {
+            return response()->json([
+              'success' => false,
+              'message' => 'Import blocked. No vouchers were uploaded. Fix the file errors and try again.',
+              'summary' => $summary,
+            ], 422);
+          }
+
+          return redirect()
+            ->route('vouchers.jv-import.page')
+            ->with('jv_import_summary', $summary)
+            ->with('error', 'Import blocked. No vouchers were uploaded. Fix the file errors and try again.');
+        }
+
+        $okMsg = 'Imported '.$result['created'].' journal voucher'.($result['created'] === 1 ? '' : 's').' successfully.';
+        if ($wantsJson) {
+          return response()->json([
+            'success' => true,
+            'message' => $okMsg,
+            'summary' => $summary,
+            'redirect' => route('vouchers.index'),
+          ]);
+        }
+
+        Flash::success($okMsg);
+
+        return redirect()->route('vouchers.index')->with('jv_import_summary', $summary);
+      } catch (\Throwable $e) {
+        \Log::error('JV import page failed: '.$e->getMessage());
+
+        if ($wantsJson) {
+          return response()->json([
+            'success' => false,
+            'message' => 'Could not import this file: '.$e->getMessage(),
+          ], 500);
+        }
+
+        return redirect()
+          ->route('vouchers.jv-import.page')
+          ->with('error', 'Could not import this file: '.$e->getMessage());
+      }
+    }
+
+    $summary = session('jv_import_summary');
+    $samplePath = null;
+    foreach ([
+      'sample/jv_import_sample_20.xlsx',
+      'sample/jv_import_sample.xlsx',
+      'sample/voucher_jv_import_sample.xlsx',
+    ] as $rel) {
+      $full = public_path($rel);
+      if (is_file($full)) {
+        $samplePath = $full;
+        break;
+      }
+    }
+    $sampleUrl = $samplePath
+      ? asset('sample/'.basename($samplePath)).'?v='.(@filemtime($samplePath) ?: time())
+      : asset('sample/jv_import_sample.xlsx');
+    $backUrl = route('vouchers.index');
+    $formAction = route('vouchers.jv-import.page');
+    $previewUrl = route('vouchers.jv-import.preview');
+
+    return view('vouchers.jv_import_page', compact(
+      'summary',
+      'sampleUrl',
+      'backUrl',
+      'formAction',
+      'previewUrl'
+    ));
+  }
+
+  /**
+   * AJAX preview for JV multi-account import page (no DB writes).
+   */
+  public function jvImportPreview(Request $request, VoucherJvImportService $service)
+  {
+    if (! user_can('vouchers_create') && ! user_can('voucher_create')) {
+      abort(403, 'Unauthorized action.');
+    }
+
+    $request->validate([
+      'file' => 'required|file|mimes:xlsx,xls,csv,txt|max:51200',
+    ]);
+
+    try {
+      $result = $service->preview($request->file('file'));
+      $blocking = $service->blockingErrors($result);
+      $canImport = $blocking === []
+        && (int) ($result['counts']['err'] ?? 0) === 0
+        && (int) ($result['counts']['ok'] ?? 0) > 0
+        && (int) ($result['counts']['lines'] ?? 0) > 0;
+
+      return response()->json([
+        'success' => true,
+        'rows' => $result['rows'],
+        'vouchers' => $result['vouchers'],
+        'counts' => $result['counts'],
+        'blocking_errors' => $blocking,
+        'can_import' => $canImport,
+        'filename' => $request->file('file')->getClientOriginalName(),
+      ]);
+    } catch (\Throwable $e) {
+      \Log::error('JV import preview failed: '.$e->getMessage());
+
+      return response()->json([
+        'success' => false,
+        'message' => 'Could not read this file',
+      ], 422);
+    }
   }
 
   /**

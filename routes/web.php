@@ -997,6 +997,8 @@ Route::prefix('app/{company_slug}')->middleware(['web', 'tenant', 'company.route
     Route::get('vouchers-export-customizable', [VouchersController::class, 'exportCustomizable'])->name('vouchers.exportCustomizable');
     Route::post('vouchers/bulk-destroy', [VouchersController::class, 'bulkDestroy'])->name('vouchers.bulk-destroy');
     Route::post('vouchers/{id}/toggle-flag', [VouchersController::class, 'toggleFlag'])->name('vouchers.toggle-flag')->whereNumber('id');
+    Route::match(['get', 'post'], 'vouchers/jv-import', [VouchersController::class, 'jvImportPage'])->name('vouchers.jv-import.page');
+    Route::post('vouchers/jv-import/preview', [VouchersController::class, 'jvImportPreview'])->name('vouchers.jv-import.preview');
     Route::post('vouchers/import/preview', [VouchersController::class, 'importPreview'])->name('vouchers.import.preview');
     Route::post('vouchers/import/validate', [VouchersController::class, 'importValidate'])->name('vouchers.import.validate');
     Route::post('vouchers/import/commit', [VouchersController::class, 'importCommit'])->name('vouchers.import.commit');

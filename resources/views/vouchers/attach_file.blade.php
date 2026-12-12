@@ -17,7 +17,7 @@
     <div class="vc-voucher-form__card">
       @if($existingFile)
       <div class="mb-3">
-        <a href="{{ url('storage/vouchers/'.$existingFile) }}" class="vc-form-btn vc-form-btn--ghost" target="_blank">
+        <a href="{{ voucher_attachment_url($voucher->attach_file) }}" class="vc-form-btn vc-form-btn--ghost" target="_blank">
           @if(in_array(strtolower(pathinfo($existingFile, PATHINFO_EXTENSION)), ['jpeg','jpg','png','gif','webp'], true))
             <i class="fa fa-file-image text-primary"></i>
           @else

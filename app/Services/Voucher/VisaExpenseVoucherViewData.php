@@ -117,10 +117,8 @@ class VisaExpenseVoucherViewData
             $amountInWords = '—';
         }
 
-        $attach = (string) ($voucher->attach_file ?? '');
-        $attachmentUrl = $attach !== ''
-            ? url('storage/'.ltrim($attach, '/'))
-            : null;
+        $attach = trim((string) ($voucher->attach_file ?? ''));
+        $attachmentUrl = $attach !== '' ? voucher_attachment_url($attach) : null;
 
         $typedPaymentMode = $this->paymentTypeLabel($voucher->payment_type);
         $fallbackPaymentType = $typeCode === 'VL' ? 'Loan Installment' : 'Visa Expense';

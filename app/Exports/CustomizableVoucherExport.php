@@ -173,12 +173,6 @@ class CustomizableVoucherExport extends DefaultValueBinder implements FromCollec
             return '';
         }
 
-        $attachRel = ltrim($attach, '/');
-        // RFV / LV / VR may already store a path under storage/; others live in vouchers/.
-        $storageRel = in_array((string) ($voucher->voucher_type ?? ''), ['RFV', 'LV', 'VR'], true)
-            ? $attachRel
-            : (str_contains($attachRel, '/') ? $attachRel : 'vouchers/'.$attachRel);
-
-        return url('storage/'.$storageRel);
+        return (string) (voucher_attachment_url($attach) ?? '');
     }
 }

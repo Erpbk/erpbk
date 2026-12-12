@@ -13,6 +13,31 @@ if (! function_exists('storage_url')) {
     }
 }
 
+if (! function_exists('voucher_attachment_url')) {
+    /**
+     * Public URL for a voucher attach_file value (basename or vouchers/… path).
+     */
+    function voucher_attachment_url(?string $path): ?string
+    {
+        $path = trim((string) $path);
+        if ($path === '') {
+            return null;
+        }
+
+        $resolved = storage_url($path);
+        if ($resolved) {
+            return $resolved;
+        }
+
+        $rel = ltrim(str_replace('\\', '/', $path), '/');
+        if (! str_contains($rel, '/')) {
+            $rel = 'vouchers/'.$rel;
+        }
+
+        return \App\Support\PublicStorageDisk::localPublicUrl($rel);
+    }
+}
+
 if (! function_exists('user_avatar_url')) {
     /**
      * URL for a user profile image stored on the public disk.

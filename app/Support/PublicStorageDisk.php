@@ -36,6 +36,9 @@ class PublicStorageDisk
 
     /**
      * Browser URL for a file on the public disk (local route or cloud CDN URL).
+     *
+     * Local URLs are rooted on the current request (not forced APP_URL) so
+     * XAMPP (`/erpbk/public`) and `php artisan serve` both resolve correctly.
      */
     public static function url(?string $path): ?string
     {
@@ -48,7 +51,29 @@ class PublicStorageDisk
             return self::disk()->url($path);
         }
 
-        return url('/storage/' . $path);
+        return self::localPublicUrl($path);
+    }
+
+    /**
+     * Public /storage/... URL for the current host + base path.
+     */
+    public static function localPublicUrl(string $path): string
+    {
+        $path = ltrim(str_replace('\\', '/', $path), '/');
+        $relative = '/storage/'.$path;
+
+        try {
+            $request = request();
+            if ($request) {
+                $base = rtrim($request->getBasePath(), '/');
+
+                return $base.$relative;
+            }
+        } catch (\Throwable $e) {
+            // CLI / early boot — fall through.
+        }
+
+        return $relative;
     }
 
     /**
@@ -118,7 +143,14 @@ class PublicStorageDisk
         $storedName = $name ?? $file->hashName();
         $options = array_merge(['disk' => 'public'], self::putOptions());
 
-        return $file->storeAs($directory, $storedName, $options);
+        $stored = $file->storeAs($directory, $storedName, $options);
+        $path = self::normalize(is_string($stored) && $stored !== '' ? $stored : ($directory.'/'.$storedName));
+
+        if ($path === '' || ! self::disk()->exists($path)) {
+            throw new \RuntimeException('Failed to store uploaded file on the public disk.');
+        }
+
+        return $path;
     }
 
     public static function delete(?string $path): void

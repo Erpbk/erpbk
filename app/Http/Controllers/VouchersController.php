@@ -1450,14 +1450,14 @@ class VouchersController extends Controller
 
         $oldFile = $voucher->attach_file ? basename((string) $voucher->attach_file) : null;
 
-        // storeAs returns "vouchers/{fileName}"; views expect the basename only.
-        PublicStorageDisk::storeUploadedFile($photo, 'vouchers', $fileName);
+        $storedPath = PublicStorageDisk::storeUploadedFile($photo, 'vouchers', $fileName);
 
         if ($oldFile && $oldFile !== $fileName) {
           PublicStorageDisk::delete('vouchers/' . $oldFile);
         }
 
-        $voucher->attach_file = $fileName;
+        // Persist disk-relative path (vouchers/…) so viewers resolve consistently.
+        $voucher->attach_file = $storedPath;
         $voucher->updated_by = auth()->id();
         $voucher->save();
 

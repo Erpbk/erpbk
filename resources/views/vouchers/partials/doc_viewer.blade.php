@@ -166,14 +166,56 @@
     }
     if (!body) return;
     body.innerHTML = '';
-    if (isImg) {
-      body.innerHTML = '<div class="vc-docv-img-wrap"><img src="' + safeUrl + '" alt="' + safeName + '"></div>';
-    } else if (isPdf) {
-      var src = url + (url.indexOf('#') === -1 ? '#toolbar=1&navpanes=1&scrollbar=1&view=FitH' : '');
-      body.innerHTML = '<iframe title="Document preview" src="' + src.replace(/"/g, '&quot;') + '"></iframe>';
-    } else {
-      body.innerHTML = '<div class="vc-docv-fallback"><div>Preview is not available for this file type.</div><a href="' + safeUrl + '" target="_blank" rel="noopener">Open / Download</a></div>';
+
+    function showMissing() {
+      body.innerHTML =
+        '<div class="vc-docv-fallback">' +
+          '<div style="font-size:16px;font-weight:700;margin-bottom:8px">Attachment file not found</div>' +
+          '<div style="opacity:.9;margin-bottom:14px">The document record exists, but the file is missing from storage. Re-upload it from Attach File.</div>' +
+          '<a href="' + safeUrl + '" target="_blank" rel="noopener">Try Download / Open</a>' +
+        '</div>';
     }
+
+    function mountPreview() {
+      if (isImg) {
+        body.innerHTML = '<div class="vc-docv-img-wrap"><img src="' + safeUrl + '" alt="' + safeName + '"></div>';
+        var img = body.querySelector('img');
+        if (img) img.onerror = showMissing;
+      } else if (isPdf) {
+        var src = url + (url.indexOf('#') === -1 ? '#toolbar=1&navpanes=1&scrollbar=1&view=FitH' : '');
+        body.innerHTML = '<iframe title="Document preview" src="' + src.replace(/"/g, '&quot;') + '"></iframe>';
+      } else {
+        body.innerHTML = '<div class="vc-docv-fallback"><div>Preview is not available for this file type.</div><a href="' + safeUrl + '" target="_blank" rel="noopener">Open / Download</a></div>';
+      }
+    }
+
+    // Probe the file URL so missing storage objects don't leave a blank gray panel.
+    body.innerHTML = '<div class="vc-docv-fallback">Loading preview…</div>';
+    function probe(method) {
+      return fetch(url, {
+        method: method,
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: method === 'GET' ? { Range: 'bytes=0-0' } : undefined
+      }).then(function (res) {
+        // 200/206 = present; 404/403 = missing/forbidden.
+        if (res.status === 404 || res.status === 403 || res.status === 410) {
+          showMissing();
+          return;
+        }
+        if (!res.ok && res.status !== 416) {
+          // HEAD unsupported etc. — try GET range once, else mount anyway.
+          if (method === 'HEAD') {
+            return probe('GET');
+          }
+        }
+        mountPreview();
+      });
+    }
+    probe('HEAD').catch(function () {
+      // Some hosts block fetch/CORS; still attempt native preview.
+      mountPreview();
+    });
 
     var note = document.getElementById('vcDocVNote');
     if (note) {

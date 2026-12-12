@@ -39,10 +39,14 @@ $favoriteIds = collect(auth()->user()->favorite_rider_ids ?? [])->map(fn ($id) =
       } else {
         $orders = (float) ($r->delivered_orders ?? 0);
         $hours = (float) ($r->login_hr ?? 0);
-        if ($rider && method_exists($rider, 'loadMissing')) {
+        $customer = null;
+        if ($rider && $rider instanceof \Illuminate\Database\Eloquent\Model) {
           $rider->loadMissing('customer');
+          $customer = $rider->customer;
+        } elseif ($rider && ! empty($rider->customer_id)) {
+          $customer = \App\Models\Customers::query()->find($rider->customer_id);
         }
-        $dayStatus = \App\Models\Customers::validDayLabel($rider->customer ?? null, $hours, $orders);
+        $dayStatus = \App\Models\Customers::validDayLabel($customer, $hours, $orders);
         $validCount = $dayStatus === 'Valid' ? 1 : 0;
         $invalidCount = $dayStatus === 'Invalid' ? 1 : 0;
         $offCount = $dayStatus === 'Off' ? 1 : 0;

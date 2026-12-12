@@ -243,13 +243,20 @@
         <tbody>
           @foreach($data as $r)
           @php
-            $rider = company_table('riders')->where('id', $r->rider_id)->first();
-            if ($rider && method_exists($rider, 'loadMissing')) {
+            // Prefer the Eloquent rider from the controller (company_table returns stdClass).
+            $rider = $riders ?? null;
+            if (! $rider || (int) ($rider->id ?? 0) !== (int) $r->rider_id) {
+              $rider = \App\Models\Riders::withTrashed()->with('customer')->find($r->rider_id);
+            } elseif (method_exists($rider, 'loadMissing')) {
               $rider->loadMissing('customer');
+            }
+            $customer = ($rider && isset($rider->customer)) ? $rider->customer : null;
+            if (! $customer && $rider && ! empty($rider->customer_id)) {
+              $customer = \App\Models\Customers::query()->find($rider->customer_id);
             }
             $rowOrders = (float) ($r->delivered_orders ?? 0);
             $rowHours = (float) ($r->login_hr ?? 0);
-            $status = \App\Models\Customers::validDayLabel($rider->customer ?? null, $rowHours, $rowOrders);
+            $status = \App\Models\Customers::validDayLabel($customer, $rowHours, $rowOrders);
             $rowDayType = strtolower($status);
             $badgeClass = $status === 'Valid' ? 'bg-success' : ($status === 'Invalid' ? 'bg-warning' : 'bg-danger');
           @endphp
@@ -264,9 +271,9 @@
             <td>{{ \Carbon\Carbon::parse($r->date)->format('d M Y') }}</td>
             <td>{{ \Carbon\Carbon::parse($r->date)->format('l') }}</td>
             <td>{{ $r->d_rider_id }}</td>
-            <td> <a href="{{route('rider.activities',$r->rider_id)}}">{{ $rider->name }}</a> </td>
-            <td>{{ $rider->fleet_supervisor }}</td>
-            <td>{{ optional($rider->customer)->name ?? (company_table('customers')->where('id', $rider->customer_id)->value('name') ?: '-') }}</td>
+            <td> <a href="{{route('rider.activities',$r->rider_id)}}">{{ $rider->name ?? '—' }}</a> </td>
+            <td>{{ $rider->fleet_supervisor ?? '—' }}</td>
+            <td>{{ optional($customer)->name ?? '-' }}</td>
             <td class="text-center">
               @include('riders._status_badges', [
                 'current' => \App\Models\Riders::currentStatusDisplay($rider->status ?? null, $rider->display_status ?? null),

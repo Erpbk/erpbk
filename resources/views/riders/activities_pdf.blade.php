@@ -85,13 +85,14 @@
         @foreach($data as $r)
             @php
                 $rowRider = company_table('riders')->where('id', $r->rider_id)->first();
-                $projectName = company_table('customers')->where('id', $rowRider->customer_id ?? 0)->value('name') ?? '—';
+                $customer = ! empty($rowRider->customer_id)
+                    ? \App\Models\Customers::query()->find($rowRider->customer_id)
+                    : null;
+                $projectName = optional($customer)->name
+                    ?? (company_table('customers')->where('id', $rowRider->customer_id ?? 0)->value('name') ?: '—');
                 $orders = (float) ($r->delivered_orders ?? 0);
                 $hours = (float) ($r->login_hr ?? 0);
-                if ($rowRider && method_exists($rowRider, 'loadMissing')) {
-                    $rowRider->loadMissing('customer');
-                }
-                $dayStatus = \App\Models\Customers::validDayLabel($rowRider->customer ?? null, $hours, $orders);
+                $dayStatus = \App\Models\Customers::validDayLabel($customer, $hours, $orders);
                 $dayClass = $dayStatus === 'Valid' ? 'ok' : 'bad';
             @endphp
             <tr>

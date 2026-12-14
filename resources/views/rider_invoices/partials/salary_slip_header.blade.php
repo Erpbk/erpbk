@@ -34,8 +34,18 @@ if (!empty($brand['logo_src']) && !empty($isPdf)) {
 
 [, $plHeader] = app(\App\Services\Voucher\VoucherSignatureResolver::class)
     ->layoutPartsForCompany(\App\Support\CompanyContext::id());
-$plHeader = is_array($plHeader) ? array_merge($plHeader, ['align' => 'center']) : ['align' => 'center'];
+$headerAlign = in_array(($companyHeaderAlign ?? 'center'), ['left', 'center', 'right'], true)
+    ? (string) $companyHeaderAlign
+    : 'center';
+$headerWithBorder = (bool) ($headerWithBorder ?? false);
+$plHeader = is_array($plHeader)
+    ? array_merge($plHeader, [
+        'align' => $headerAlign,
+        'line' => $headerWithBorder ? true : ($plHeader['line'] ?? false),
+    ])
+    : ['align' => $headerAlign, 'line' => $headerWithBorder];
 $isPdfMode = !empty($isPdf);
+$forceCenterStack = $headerAlign === 'center';
 @endphp
 
 <style>
@@ -45,23 +55,22 @@ $isPdfMode = !empty($isPdf);
     --rpv-blue: {{ $accent }};
 }
 .ri-ss-company .rpv-print-hdr {
-    margin: 0 !important;
-    padding: 0 !important;
-    border-bottom: 0 !important;
-    min-height: 0 !important;
-    {{ $isPdfMode ? 'display: block !important; text-align: center !important; gap: 0 !important;' : '' }}
+    {{ $headerWithBorder
+        ? 'margin: 0 0 '.($isPdfMode ? '8px' : '12px').' !important;'
+        : 'margin: 0 !important; padding: 0 !important; border-bottom: 0 !important; min-height: 0 !important;' }}
+    {{ ($isPdfMode && $forceCenterStack) ? 'display: block !important; text-align: center !important; gap: 0 !important;' : '' }}
 }
 .ri-ss-company .rpv-print-hdr-logo {
-    {{ $isPdfMode ? 'display: block !important; text-align: center !important; margin: 0 auto 2px !important;' : '' }}
+    {{ ($isPdfMode && $forceCenterStack) ? 'display: block !important; text-align: center !important; margin: 0 auto 2px !important;' : '' }}
 }
 .ri-ss-company .rpv-print-hdr-logo img {
-    {{ $isPdfMode ? 'display: inline-block !important; margin: 0 auto !important; max-height: 44px !important;' : '' }}
+    {{ ($isPdfMode && $forceCenterStack) ? 'display: inline-block !important; margin: 0 auto !important; max-height: 44px !important;' : 'max-height: 52px !important;' }}
 }
 .ri-ss-company .rpv-print-hdr-text {
-    {{ $isPdfMode ? 'display: block !important; width: 100% !important; text-align: center !important;' : '' }}
+    {{ ($isPdfMode && $forceCenterStack) ? 'display: block !important; width: 100% !important; text-align: center !important;' : 'text-align: center !important;' }}
 }
 .ri-ss-company .rpv-company {
-    color: #0f172a !important;
+    color: {{ $headerWithBorder ? $accent : '#0f172a' }} !important;
     font-weight: 800;
 }
 .ri-ss-bar {
@@ -147,13 +156,15 @@ $isPdfMode = !empty($isPdf);
 <div class="ri-ss-company">
     @include('vouchers.partials.print_company_header', [
         'plHeader' => $plHeader,
-        'companyName' => ucwords((string) ($settings['company_name'] ?? '')),
+        'companyName' => ucwords((string) ($settings['company_name'] ?? ($brand['name'] ?? ''))),
         'logoSrc' => $logoSrc,
-        'companyPhone' => $settings['company_phone'] ?? '',
-        'companyEmail' => $settings['company_email'] ?? '',
-        'companyAddress' => isset($settings['company_address']) ? ucwords((string) $settings['company_address']) : '',
-        'companyTrn' => $settings['vat_number'] ?? '',
-        'headerWithBorder' => false,
+        'companyPhone' => $settings['company_phone'] ?? ($brand['phone'] ?? ''),
+        'companyEmail' => $settings['company_email'] ?? ($brand['email'] ?? ''),
+        'companyAddress' => isset($settings['company_address'])
+            ? ucwords((string) $settings['company_address'])
+            : ucwords((string) ($brand['address'] ?? '')),
+        'companyTrn' => $settings['vat_number'] ?? ($brand['trn'] ?? ($brand['vat_number'] ?? '')),
+        'headerWithBorder' => $headerWithBorder,
     ])
 </div>
 

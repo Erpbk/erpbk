@@ -142,7 +142,7 @@
                                         <input type="checkbox" name="invoice_ids[]" value="{{ $invoice->id }}" class="invoice-checkbox" checked>
                                     </td>
                                     <td>{{ $invoice->invoice_number }}</td>
-                                    <td>{{ $invoice->customer->name ?? $invoice->leasingCompany->name ?? '-' }}</td>
+                                    <td class="rpf-party-cell">{{ $invoice->customer->name ?? $invoice->leasingCompany->name ?? '-' }}</td>
                                     <td>{{ $invoice->billing_month ? date('M-Y', strtotime($invoice->billing_month)) : '-' }}</td>
                                     <td class="text-right">{{ number_format($invoice->total ?? $invoice->total_amount, 2) }}</td>
                                     <td class="text-right">{{ number_format($invoice->paid_amount - $invoice->partial_paid_amount[$receipt->id], 2) }}</td>
@@ -168,7 +168,7 @@
                                     <input type="checkbox" name="invoice_ids[]" value="{{ $invoice->id }}" class="invoice-checkbox">
                                 </td>
                                 <td>{{ $invoice->invoice_number ?? $invoice->id }}</td>
-                                <td>{{ $invoice->customer->name ?? $invoice->leasingCompany->name ?? '-' }}</td>
+                                <td class="rpf-party-cell">{{ $invoice->customer->name ?? $invoice->leasingCompany->name ?? '-' }}</td>
                                 <td>{{ $invoice->billing_month ? date('M-Y', strtotime($invoice->billing_month)) : '-' }}</td>
                                 <td class="text-right">{{ number_format($invoice->total ?? $invoice->total_amount, 2) }}</td>
                                 <td class="text-right">{{ number_format($invoice->paid_amount ?? 0, 2) }}</td>

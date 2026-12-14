@@ -295,6 +295,16 @@ $ssRadius = '6px';
         line-height: {{ $ssPdf ? '1.25' : 'inherit' }} !important;
         white-space: nowrap !important;
     }
+    /* Allow long Account / Narration cells to wrap onto a second line */
+    .invoice-box table.items-table td.acc,
+    .invoice-box table.items-table td.nar,
+    .vd-ss-wrap .invoice-box table.items-table td.acc,
+    .vd-ss-wrap .invoice-box table.items-table td.nar {
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
+        vertical-align: top !important;
+    }
 
     /* ===== Totals column ===== */
     .invoice-box .app-currency-icon {
@@ -602,6 +612,16 @@ $ssRadius = '6px';
             white-space: nowrap !important;
             word-wrap: normal !important;
             overflow-wrap: normal !important;
+        }
+        .invoice-box table.items-table td.acc,
+        .invoice-box table.items-table td.nar,
+        .vd-ss-wrap .invoice-box table.items-table td.acc,
+        .vd-ss-wrap .invoice-box table.items-table td.nar {
+            white-space: normal !important;
+            overflow-wrap: anywhere !important;
+            word-break: break-word !important;
+            word-wrap: break-word !important;
+            vertical-align: top !important;
         }
 
         .invoice-box .inv-totals-area {

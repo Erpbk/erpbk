@@ -13,7 +13,7 @@
 
 @section('content')
 <div style="display: none;" class="loading-overlay" id="loading-overlay">
-  <div class="spinner-border text-primary" role="status"></div>
+    <div class="spinner-border text-primary" role="status"></div>
 </div>
 
 @canany(['suppliers_purchase_order_view', 'suppliers_invoices_view'])
@@ -45,7 +45,7 @@
             </div>
             <div class="rl-menu-body">
               @php $rlActCount = 0; @endphp
-              @can('suppliers_purchase_order_create')
+                @can('suppliers_purchase_order_create')
               @php $rlActCount++; @endphp
               <a role="menuitem" class="mi show-modal" href="javascript:void(0);"
                 data-size="xl" data-title="Add New Order" data-action="{{ $poCreateUrl }}">
@@ -54,10 +54,10 @@
                 </svg>
                 <span><b>Create New</b><small>Add a new purchase order</small></span>
               </a>
-              @endcan
+                @endcan
             </div>
             <div class="rl-menu-ft">Purchase Orders · {{ $rlActCount }} actions</div>
-          </div>
+            </div>
         </div>
         <a class="rl-btn" id="allBtn" href="{{ $poIndexUrl }}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -101,47 +101,47 @@
   <div class="filter-header">
     <div class="rider-htt"><b>Filter</b><span>Narrow the purchase orders list</span></div>
     <button type="button" class="btn-close" id="closeSidebar" aria-label="Close"></button>
-  </div>
-  <div class="filter-body" id="searchTopbody">
+    </div>
+    <div class="filter-body" id="searchTopbody">
     <form id="filterForm" action="{{ $poIndexUrl }}" method="GET" data-rfp-skip-lock="1">
       @if(request()->filled('quick_search'))
       <input type="hidden" name="quick_search" id="filterQuickSearch" value="{{ request('quick_search') }}">
       @endif
-      <div class="row">
-        <div class="form-group col-md-12">
+            <div class="row">
+                <div class="form-group col-md-12">
           <label for="supplier_id">Supplier</label>
-          <select class="form-control" id="supplier_id" name="supplier_id">
-            @php
+                    <select class="form-control" id="supplier_id" name="supplier_id">
+                        @php
               $suppliers = \App\Models\Supplier::query()->orderBy('name')->get(['id', 'name']);
-            @endphp
+                        @endphp
             <option value="">Select</option>
             @foreach($suppliers as $company)
             <option value="{{ $company->id }}" {{ (string) request('supplier_id') === (string) $company->id ? 'selected' : '' }}>{{ $company->name }}</option>
-            @endforeach
-          </select>
-        </div>
-        <div class="form-group col-md-12">
+                        @endforeach
+                    </select>
+                </div>
+                <div class="form-group col-md-12">
           <label for="billing_month">Billing Month</label>
           <input type="month" name="billing_month" id="billing_month" class="form-control" value="{{ request('billing_month') }}">
-        </div>
-        <div class="form-group col-md-12">
+                </div>
+                <div class="form-group col-md-12">
           <label for="inv_id">Order ID</label>
           <input type="text" name="inv_id" id="inv_id" class="form-control" placeholder="Filter by Order ID" value="{{ request('inv_id') }}">
-        </div>
-        <div class="form-group col-md-12">
+                </div>
+                <div class="form-group col-md-12">
           <label for="inv_date_from">Order Date From</label>
           <input type="date" name="inv_date_from" id="inv_date_from" class="form-control" value="{{ request('inv_date_from') }}">
-        </div>
-        <div class="form-group col-md-12">
+                </div>
+                <div class="form-group col-md-12">
           <label for="inv_date_to">Order Date To</label>
           <input type="date" name="inv_date_to" id="inv_date_to" class="form-control" value="{{ request('inv_date_to') }}">
-        </div>
-        <div class="col-md-12 form-group text-center">
-          <button type="submit" class="btn btn-primary pull-right mt-3"><i class="fa fa-filter mx-2"></i> Filter Data</button>
-        </div>
-      </div>
-    </form>
-  </div>
+                </div>
+                <div class="col-md-12 form-group text-center">
+                    <button type="submit" class="btn btn-primary pull-right mt-3"><i class="fa fa-filter mx-2"></i> Filter Data</button>
+                </div>
+            </div>
+        </form>
+    </div>
 </div>
 <div class="rl-toast" id="rlToast" hidden></div>
 @else
@@ -153,9 +153,9 @@
 
 @section('page-script')
 @include('delete_requests._confirm_delete_script', [
-  'entityName' => 'Purchase Order',
-  'confirmText' => 'This will submit a delete request or move the purchase order to the Recycle Bin.',
-  'method' => 'GET',
+    'entityName' => 'Purchase Order',
+    'confirmText' => 'This will submit a delete request or move the purchase order to the Recycle Bin.',
+    'method' => 'GET',
 ])
 <script>
 (function () {

@@ -98,13 +98,11 @@ class VisaExpenseVoucherViewData
         $partyAccount = $context['partyAccount'];
         $counterAccount = $this->counterAccount($voucher, $partyAccount?->id);
 
-        $narration = trim((string) ($voucher->remarks ?? ''));
-        if ($narration === '') {
-            $narration = trim((string) ($context['defaultNarration'] ?? ''));
-        }
-        if ($narration === '') {
-            $narration = trim((string) ($voucher->transactions->first()->narration ?? '')) ?: '—';
-        }
+        $narration = $this->resolveDocumentNarration(
+            $voucher,
+            trim((string) ($context['defaultNarration'] ?? '')),
+            $typeLabel
+        );
         // Remarks may contain light markup (<b>); keep a safe HTML string for the document.
         if ($narration !== '' && $narration !== '—' && $narration !== '-') {
             $narration = strip_tags($narration, '<b><strong><i><em><br>');
@@ -561,6 +559,60 @@ class VisaExpenseVoucherViewData
         }
 
         return trim(($account->account_code ? $account->account_code.'-' : '').($account->name ?? '')) ?: '—';
+    }
+
+    /**
+     * Prefer ledger-line narration over generic remarks / type labels.
+     */
+    private function resolveDocumentNarration(Vouchers $voucher, string $defaultNarration, string $typeLabel): string
+    {
+        $remarks = trim((string) ($voucher->remarks ?? ''));
+        $candidate = $remarks !== '' ? $remarks : $defaultNarration;
+
+        $lineNarrations = $voucher->transactions
+            ->map(static fn ($t) => trim((string) ($t->narration ?? '')))
+            ->filter(static fn ($n) => $n !== '' && $n !== '-' && $n !== '—')
+            ->unique(static fn ($n) => mb_strtolower($n))
+            ->values();
+
+        $primaryLine = (string) ($lineNarrations->first() ?? '');
+        if ($this->isGenericNarration($candidate, $typeLabel) && $primaryLine !== '') {
+            return $lineNarrations->count() === 1
+                ? $primaryLine
+                : $lineNarrations->implode('; ');
+        }
+
+        if ($candidate !== '') {
+            return $candidate;
+        }
+
+        return $primaryLine !== '' ? $primaryLine : '—';
+    }
+
+    private function isGenericNarration(string $text, string $typeLabel = ''): bool
+    {
+        $n = trim($text);
+        if ($n === '' || $n === '—' || $n === '-') {
+            return true;
+        }
+
+        $lower = mb_strtolower($n);
+        $generics = [
+            'journal voucher',
+            'salary payment',
+            'advance payment',
+            'advance loan',
+            'payment',
+            'payments voucher',
+            'payment voucher',
+            'visa expense',
+            'loan installment',
+        ];
+        if (in_array($lower, $generics, true)) {
+            return true;
+        }
+
+        return $typeLabel !== '' && strcasecmp($n, $typeLabel) === 0;
     }
 
     private function paymentTypeLabel(mixed $paymentType): string

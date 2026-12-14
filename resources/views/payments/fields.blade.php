@@ -350,7 +350,7 @@ default => 'Receiving Account',
                                 <input type="checkbox" name="invoice_ids[]" value="{{ $invoice->id }}" class="invoice-checkbox" checked>
                             </td>
                             <td>{{ $invoice->invoice_number ?? $invoice->id }}</td>
-                            <td>{{ optional($invoice->customer)->name ?? optional($invoice->leasingCompany)->name ?? optional($invoice->supplier)->name ?? optional($invoice->employee)->name ?? optional($invoice->rider)->name ?? optional($invoice->company)->name ?? optional($invoice->vendor)->name ?? '-' }}</td>
+                            <td class="rpf-party-cell">{{ optional($invoice->customer)->name ?? optional($invoice->leasingCompany)->name ?? optional($invoice->supplier)->name ?? optional($invoice->employee)->name ?? optional($invoice->rider)->name ?? optional($invoice->company)->name ?? optional($invoice->vendor)->name ?? '-' }}</td>
                             <td>{{ $invoice->billing_month ? date('M-Y', strtotime($invoice->billing_month)) : '-' }}</td>
                             <td class="text-right">{{ number_format($invoice->total ?? $invoice->total_amount, 2) }}</td>
                             <td class="text-right">{{ number_format($existingPaid, 2) }}</td>
@@ -385,7 +385,7 @@ default => 'Receiving Account',
                                 <input type="checkbox" name="invoice_ids[]" value="{{ $invoice->id }}" class="invoice-checkbox" {{ (string) $openedInvoiceId === (string) $invoice->id ? 'checked' : '' }}>
                             </td>
                             <td>{{ $invoice->invoice_number ?? $invoice->id }}</td>
-                            <td>
+                            <td class="rpf-party-cell">
                               @if(($invoiceType ?? null) === 'vat_return')
                                 {{ ($invoice->quarter_label ?? ('Q'.$invoice->quarter_slot)) . ' ' . $invoice->year }}
                               @else
@@ -420,7 +420,7 @@ default => 'Receiving Account',
     </div>
     @endif
 
-    <div class="rpf-section mt-4">
+    <div class="rpf-section mt-3">
         <div class="row g-3">
             <div class="col-lg-7"></div>
             <div class="col-lg-5">

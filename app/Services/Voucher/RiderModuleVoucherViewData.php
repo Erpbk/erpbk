@@ -72,15 +72,7 @@ class RiderModuleVoucherViewData
         $typeLabel = General::VoucherType($typeCode) ?: $typeCode;
         $voucherNo = $typeCode.'-'.str_pad((string) $voucher->id, 4, '0', STR_PAD_LEFT);
 
-        $narration = trim((string) ($voucher->remarks ?? ''));
-        if ($narration === '' || strcasecmp($narration, 'Journal Voucher') === 0) {
-            $txNarration = trim((string) ($voucher->transactions->first()->narration ?? ''));
-            if ($txNarration !== '') {
-                $narration = $txNarration;
-            } elseif ($narration === '') {
-                $narration = '—';
-            }
-        }
+        $narration = $this->resolveDocumentNarration($voucher, $typeLabel);
 
         $amountInWords = Account::convertNumberToWord(number_format($amount, 2, '.', ''));
         if (is_string($amountInWords) && $amountInWords !== '') {
@@ -377,6 +369,71 @@ class RiderModuleVoucherViewData
         }
 
         return trim(($account->account_code ? $account->account_code.'-' : '').($account->name ?? '')) ?: '—';
+    }
+
+    /**
+     * Prefer meaningful ledger-line narration over generic remarks (e.g. "Salary Payment").
+     */
+    private function resolveDocumentNarration(Vouchers $voucher, string $typeLabel): string
+    {
+        $remarks = trim((string) ($voucher->remarks ?? ''));
+        $lineNarrations = $voucher->transactions
+            ->map(static fn ($t) => trim((string) ($t->narration ?? '')))
+            ->filter(static fn ($n) => $n !== '' && $n !== '-' && $n !== '—')
+            ->unique(static fn ($n) => mb_strtolower($n))
+            ->values();
+
+        // Skip generic line labels (often on the credit/cash side) so the header
+        // shows the real debit narration instead of "Salary Payment".
+        $meaningfulLines = $lineNarrations
+            ->reject(fn (string $n) => $this->isGenericNarration($n, $typeLabel))
+            ->values();
+        $preferred = $meaningfulLines->isNotEmpty() ? $meaningfulLines : $lineNarrations;
+        $primaryLine = (string) ($preferred->first() ?? '');
+
+        if ($primaryLine !== '' && $this->isGenericNarration($remarks, $typeLabel)) {
+            return $preferred->count() === 1
+                ? $primaryLine
+                : $preferred->implode('; ');
+        }
+
+        if ($remarks !== '' && ! $this->isGenericNarration($remarks, $typeLabel)) {
+            return $remarks;
+        }
+
+        if ($primaryLine !== '') {
+            return $preferred->count() === 1
+                ? $primaryLine
+                : $preferred->implode('; ');
+        }
+
+        return $remarks !== '' ? $remarks : '—';
+    }
+
+    private function isGenericNarration(string $text, string $typeLabel = ''): bool
+    {
+        $n = trim($text);
+        if ($n === '' || $n === '—' || $n === '-') {
+            return true;
+        }
+
+        $lower = mb_strtolower($n);
+        $generics = [
+            'journal voucher',
+            'salary payment',
+            'advance payment',
+            'advance loan',
+            'payment',
+            'payments voucher',
+            'payment voucher',
+            'receipt',
+            'receipt voucher',
+        ];
+        if (in_array($lower, $generics, true)) {
+            return true;
+        }
+
+        return $typeLabel !== '' && strcasecmp($n, $typeLabel) === 0;
     }
 
     private function paymentTypeLabel(mixed $paymentType): string

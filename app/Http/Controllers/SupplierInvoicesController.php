@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\DataTables\LedgerDataTable;
 use App\Http\Requests\CreateSupplierInvoicesRequest;
 use App\Http\Requests\UpdateSupplierInvoicesRequest;
+use App\Models\Banks;
 use App\Models\Items;
 use App\Models\Payment;
 use App\Models\Supplier;
@@ -669,21 +670,66 @@ class SupplierInvoicesController extends AppBaseController
 
     public function payments(Request $request)
     {
-        $accountIds = Supplier::pluck('account_id')->toArray();
+        $suppliers = Supplier::query()
+            ->whereNotNull('account_id')
+            ->get(['id', 'name', 'account_id', 'status']);
+
+        $accountIds = $suppliers->pluck('account_id')->filter()->unique()->values()->all();
 
         if (empty($accountIds)) {
+            if ($request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'No suppliers found',
+                ], 404);
+            }
             Flash::error('No Suppliers found');
 
             return redirect()->back();
         }
 
         $paginationParams = $this->getPaginationParams($request, $this->getDefaultPerPage());
-        $query = Payment::query()->latest('date_of_payment');
-        $query->whereIn('payee_account_id', $accountIds);
+        $query = Payment::query()
+            ->with(['payeeAccount', 'voucher', 'bank.account'])
+            ->latest('date_of_payment')
+            ->whereIn('payee_account_id', $accountIds)
+            ->applyListFilters($request);
 
-        // Apply pagination using the trait
+        if ($request->filled('supplier_id')) {
+            $supplierAccountId = $suppliers
+                ->firstWhere('id', (int) $request->input('supplier_id'))
+                ?->account_id;
+            if ($supplierAccountId) {
+                $query->where('payee_account_id', $supplierAccountId);
+            } else {
+                $query->whereRaw('1 = 0');
+            }
+        }
+
         $data = $this->applyPagination($query, $paginationParams);
+        $banks = Banks::active()->get();
 
-        return view('supplier.payments', compact('data'));
+        if ($request->ajax()) {
+            $tableData = view('supplier.payments_table', [
+                'data' => $data,
+            ])->render();
+            $paginationLinks = method_exists($data, 'total')
+                ? view('components.riders-demo-pagination', ['paginator' => $data])->render()
+                : '';
+
+            return response()->json([
+                'success' => true,
+                'html' => $tableData,
+                'pagination' => $paginationLinks,
+                'total' => method_exists($data, 'total') ? $data->total() : $data->count(),
+                'per_page' => method_exists($data, 'perPage') ? $data->perPage() : $data->count(),
+            ]);
+        }
+
+        return view('supplier.payments', [
+            'data' => $data,
+            'banks' => $banks,
+            'hideModuleTopBarSlider' => true,
+        ]);
     }
 }

@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\DataTables\LedgerDataTable;
 use App\Http\Requests\CreateSupplierInvoicesRequest;
 use App\Http\Requests\UpdateSupplierInvoicesRequest;
-use App\Imports\ImportSupplierInvoice;
 use App\Models\Items;
 use App\Models\Payment;
 use App\Models\Supplier;
@@ -13,6 +12,7 @@ use App\Models\SupplierInvoices;
 use App\Models\Transactions;
 use App\Repositories\SupplierInvoicesRepository;
 use App\Services\Email\CompanyEmailBrandingService;
+use App\Services\Supplier\SupplierInvoiceImportService;
 use App\Support\CompanyQuery;
 use App\Traits\GlobalPagination;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -21,7 +21,6 @@ use DB;
 use Flash;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
-use Maatwebsite\Excel\Facades\Excel;
 use Storage;
 
 class SupplierInvoicesController extends AppBaseController
@@ -35,7 +34,7 @@ class SupplierInvoicesController extends AppBaseController
     {
         $this->supplierInvoicesRepository = $supplierInvoicesRepo;
         $this->middleware('permission:suppliers_invoices_view')->only('index', 'show', 'download');
-        $this->middleware('permission:suppliers_invoices_create|suppliers_purchase_order_create')->only('create', 'store', 'import');
+        $this->middleware('permission:suppliers_invoices_create|suppliers_purchase_order_create')->only('create', 'store', 'import', 'importPreview');
         $this->middleware('permission:suppliers_invoices_edit|suppliers_purchase_order_edit')->only('edit', 'update');
         $this->middleware('permission:suppliers_invoices_delete|suppliers_purchase_order_delete')->only('destroy');
         $this->middleware('permission:suppliers_payments_view')->only('payments');
@@ -48,7 +47,6 @@ class SupplierInvoicesController extends AppBaseController
      */
     public function index(Request $request)
     {
-        // Use global pagination trait
         $paginationParams = $this->getPaginationParams($request, $this->getDefaultPerPage());
         $query = SupplierInvoices::query()
             ->where('is_invoice', true)
@@ -59,43 +57,70 @@ class SupplierInvoicesController extends AppBaseController
         if ($request->filled('garage_id')) {
             $query->where('garage_id', $request->garage_id);
         }
-        if ($request->has('inv_id') && ! empty($request->inv_id)) {
+        if ($request->filled('inv_id')) {
             $query->where('inv_id', 'like', '%'.$request->inv_id.'%');
         }
-
-        if ($request->has('supplier_id') && ! empty($request->supplier_id)) {
+        if ($request->filled('supplier_id')) {
             $query->where('supplier_id', $request->supplier_id);
         }
-        if ($request->filled('inv_date_to')) {
-            $fromDate = Carbon::createFromFormat('Y-d-m', $request->inv_date_to);
-            $query->where('inv_date', '>=', $fromDate);
+        if ($request->filled('inv_date_from')) {
+            try {
+                $fromDate = Carbon::parse($request->inv_date_from)->startOfDay();
+                $query->whereDate('inv_date', '>=', $fromDate);
+            } catch (\Throwable $e) {
+                // ignore invalid date
+            }
         }
-
         if ($request->filled('inv_date_to')) {
-            $toDate = Carbon::createFromFormat('Y-d-m', $request->inv_date_to);
-            $query->where('inv_date', '<=', $toDate);
+            try {
+                $toDate = Carbon::parse($request->inv_date_to)->endOfDay();
+                $query->whereDate('inv_date', '<=', $toDate);
+            } catch (\Throwable $e) {
+                // ignore invalid date
+            }
         }
-        if ($request->has('billing_month') && ! empty($request->billing_month)) {
+        if ($request->filled('billing_month')) {
             $billingMonth = Carbon::parse($request->billing_month);
             $query->whereYear('billing_month', $billingMonth->year)
                 ->whereMonth('billing_month', $billingMonth->month);
         }
-        // Apply pagination using the trait
+        if ($request->filled('quick_search')) {
+            $term = '%'.trim((string) $request->quick_search).'%';
+            $query->where(function ($q) use ($term) {
+                $q->where('inv_id', 'like', $term)
+                    ->orWhere('descriptions', 'like', $term)
+                    ->orWhere('total_amount', 'like', $term)
+                    ->orWhereHas('supplier', function ($sq) use ($term) {
+                        $sq->where('name', 'like', $term)
+                            ->orWhere('company_name', 'like', $term);
+                    })
+                    ->orWhereHas('garage', function ($gq) use ($term) {
+                        $gq->where('name', 'like', $term);
+                    });
+            });
+        }
+
         $data = $this->applyPagination($query, $paginationParams);
         if ($request->ajax()) {
-            $tableData = view('supplier_invoices.table', [
+            $tableData = view('supplier_invoices.invoice_table', [
                 'data' => $data,
             ])->render();
-            $paginationLinks = $data->links('components.global-pagination')->render();
+            $paginationLinks = method_exists($data, 'total')
+                ? view('components.riders-demo-pagination', ['paginator' => $data])->render()
+                : '';
 
             return response()->json([
-                'tableData' => $tableData,
-                'paginationLinks' => $paginationLinks,
+                'success' => true,
+                'html' => $tableData,
+                'pagination' => $paginationLinks,
+                'total' => method_exists($data, 'total') ? $data->total() : $data->count(),
+                'per_page' => method_exists($data, 'perPage') ? $data->perPage() : $data->count(),
             ]);
         }
 
         return view('supplier_invoices.index', [
             'data' => $data,
+            'hideModuleTopBarSlider' => true,
         ]);
     }
 
@@ -373,22 +398,161 @@ class SupplierInvoicesController extends AppBaseController
     }
 
     /**
-     * Import supplier invoices from Excel file.
+     * Full-page supplier invoice import (JV-style: upload → preview → commit).
      */
-    public function import(Request $request)
+    public function import(Request $request, SupplierInvoiceImportService $service)
     {
         if ($request->isMethod('post')) {
-            $rules = [
-                'file' => 'required|max:50000|mimes:xlsx',
-            ];
-            $message = [
-                'file.required' => 'Excel File Required',
-            ];
-            $this->validate($request, $rules, $message);
-            Excel::import(new ImportSupplierInvoice, $request->file('file'));
+            $wantsJson = $request->ajax() || $request->wantsJson();
+
+            $request->validate([
+                'file' => 'required|file|mimes:xlsx,xls,csv,txt|max:51200',
+            ], [
+                'file.required' => 'Excel / CSV file is required',
+            ]);
+
+            try {
+                $preview = $service->preview($request->file('file'));
+                $blocking = $service->blockingErrors($preview);
+                if ($blocking !== [] || (int) ($preview['counts']['err'] ?? 0) > 0) {
+                    $summary = [
+                        'created' => 0,
+                        'skipped' => (int) ($preview['counts']['invoices'] ?? 0),
+                        'errors' => $blocking,
+                        'counts' => $preview['counts'],
+                        'filename' => $request->file('file')->getClientOriginalName(),
+                        'blocked' => true,
+                    ];
+                    if ($wantsJson) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Import blocked. Fix all errors before uploading.',
+                            'summary' => $summary,
+                        ], 422);
+                    }
+
+                    return redirect()
+                        ->route('supplier_invoices.import')
+                        ->with('si_import_summary', $summary)
+                        ->with('error', 'Import blocked. Fix all errors before uploading.');
+                }
+
+                $result = $service->commit($preview['rows']);
+                $summary = [
+                    'created' => $result['created'],
+                    'skipped' => $result['skipped'],
+                    'errors' => $result['errors'],
+                    'counts' => $preview['counts'],
+                    'filename' => $request->file('file')->getClientOriginalName(),
+                    'blocked' => ! empty($result['blocked']),
+                ];
+
+                if (! empty($result['blocked']) || $result['created'] === 0) {
+                    if ($wantsJson) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Import blocked. No invoices were uploaded. Fix the file errors and try again.',
+                            'summary' => $summary,
+                        ], 422);
+                    }
+
+                    return redirect()
+                        ->route('supplier_invoices.import')
+                        ->with('si_import_summary', $summary)
+                        ->with('error', 'Import blocked. No invoices were uploaded. Fix the file errors and try again.');
+                }
+
+                $okMsg = 'Imported '.$result['created'].' supplier invoice'.($result['created'] === 1 ? '' : 's').' successfully.';
+                if ($wantsJson) {
+                    return response()->json([
+                        'success' => true,
+                        'message' => $okMsg,
+                        'summary' => $summary,
+                        'redirect' => route('supplier_invoices.index'),
+                    ]);
+                }
+
+                Flash::success($okMsg);
+
+                return redirect()->route('supplier_invoices.index')->with('si_import_summary', $summary);
+            } catch (\Throwable $e) {
+                \Log::error('Supplier invoice import failed: '.$e->getMessage());
+
+                if ($wantsJson) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Could not import this file: '.$e->getMessage(),
+                    ], 500);
+                }
+
+                return redirect()
+                    ->route('supplier_invoices.import')
+                    ->with('error', 'Could not import this file: '.$e->getMessage());
+            }
         }
 
-        return view('supplier_invoices.import');
+        $summary = session('si_import_summary');
+        $samplePath = null;
+        foreach ([
+            'sample/supplier_invoice_sample_new.xlsx',
+            'sample/supplier_invoice_sample.xlsx',
+        ] as $rel) {
+            $full = public_path($rel);
+            if (is_file($full)) {
+                $samplePath = $full;
+                break;
+            }
+        }
+        $sampleUrl = $samplePath
+            ? asset('sample/'.basename($samplePath)).'?v='.(@filemtime($samplePath) ?: time())
+            : asset('sample/supplier_invoice_sample.xlsx');
+        $backUrl = route('supplier_invoices.index');
+        $formAction = route('supplier_invoices.import');
+        $previewUrl = route('supplier_invoices.import.preview');
+
+        return view('supplier_invoices.import_page', compact(
+            'summary',
+            'sampleUrl',
+            'backUrl',
+            'formAction',
+            'previewUrl'
+        ));
+    }
+
+    /**
+     * AJAX preview for supplier invoice import page (no DB writes).
+     */
+    public function importPreview(Request $request, SupplierInvoiceImportService $service)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:xlsx,xls,csv,txt|max:51200',
+        ]);
+
+        try {
+            $result = $service->preview($request->file('file'));
+            $blocking = $service->blockingErrors($result);
+            $canImport = $blocking === []
+                && (int) ($result['counts']['err'] ?? 0) === 0
+                && (int) ($result['counts']['ok'] ?? 0) > 0
+                && (int) ($result['counts']['lines'] ?? 0) > 0;
+
+            return response()->json([
+                'success' => true,
+                'rows' => $result['rows'],
+                'invoices' => $result['invoices'],
+                'counts' => $result['counts'],
+                'blocking_errors' => $blocking,
+                'can_import' => $canImport,
+                'filename' => $request->file('file')->getClientOriginalName(),
+            ]);
+        } catch (\Throwable $e) {
+            \Log::error('Supplier invoice import preview failed: '.$e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Could not read this file',
+            ], 422);
+        }
     }
 
     /**

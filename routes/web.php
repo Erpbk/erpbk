@@ -842,6 +842,9 @@ Route::prefix('app/{company_slug}')->middleware(['web', 'tenant', 'company.route
     Route::delete('rider/live-activities/{rider}/manual', [RiderActivitiesController::class, 'resetLiveManual'])->name('rider.live_activities_manual_reset');
     /* Rider section end here */
 
+    // Must be registered before the resource so /supplier_invoices/import is not captured as {id}.
+    Route::match(['get', 'post'], '/supplier_invoices/import', [SupplierInvoicesController::class, 'import'])->name('supplier_invoices.import');
+    Route::post('/supplier_invoices/import/preview', [SupplierInvoicesController::class, 'importPreview'])->name('supplier_invoices.import.preview');
     Route::resource('supplier_invoices', SupplierInvoicesController::class);
     Route::get('supplierInvoices/delete/{id}', [SupplierInvoicesController::class, 'destroy'])->name('supplierInvoices.delete');
 
@@ -1208,8 +1211,8 @@ Route::prefix('app/{company_slug}')->middleware(['web', 'tenant', 'company.route
     Route::resource('supplierInvoices', SupplierInvoicesController::class)->except(['show', 'edit', 'update', 'create', 'store']);
     Route::get('supplier/purchase_orders', [SupplierInvoicesController::class, 'purchaseOrders'])->name('supplier.purchase_order');
     Route::get('supplier/payments', [SupplierInvoicesController::class, 'payments'])->name('supplier.payments');
-    Route::any('/supplier_invoices/import', [SupplierInvoicesController::class, 'import'])->name('supplier_invoices.import');
-    Route::post('/supplier/invoice/import', [SupplierInvoicesController::class, 'import'])->name('supplier.invoice_import');
+    Route::match(['get', 'post'], '/supplier/invoice/import', [SupplierInvoicesController::class, 'import'])->name('supplier.invoice_import');
+    Route::post('/supplier/invoice/import/preview', [SupplierInvoicesController::class, 'importPreview'])->name('supplier.invoice_import.preview');
     Route::get('/supplier/ledger', [SupplierInvoicesController::class, 'ledger'])->name('supplier.ledger');
     Route::post('/supplier_invoices/send-email/{id}', [SupplierInvoicesController::class, 'sendEmail'])->name('supplier_invoices.send_email');
     Route::get('supplierInvoices/edit/{id}', [SupplierInvoicesController::class, 'edit'])->name('supplierInvoices.edit');

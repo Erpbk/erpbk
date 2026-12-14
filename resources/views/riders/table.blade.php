@@ -83,6 +83,14 @@ $ajaxFragment = $ajaxFragment ?? false;
             @else N/A @endif
          </td>
          @break
+         @case('email')
+         @php $riderEmail = trim((string) ($r->email ?? '')); @endphp
+         <td>
+            @if ($riderEmail !== '')
+            <a href="mailto:{{ $riderEmail }}">{{ $riderEmail }}</a>
+            @else - @endif
+         </td>
+         @break
          @case('customer_id')
          <td>{{ $r->customer?->name ?? '-' }}</td>
          @break

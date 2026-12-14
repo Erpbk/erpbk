@@ -31,7 +31,7 @@ if ($resolvedModuleKey && class_exists(\App\Models\ModuleFieldCategoryAssignment
             }
 
             if (!(bool) $assignment->is_visible) {
-                if ($resolvedModuleKey === 'riders_list' && in_array($columnKey, ['status', 'customer_id', 'company_contact', 'designation'], true)) {
+                if ($resolvedModuleKey === 'riders_list' && in_array($columnKey, ['status', 'customer_id', 'company_contact', 'email', 'designation'], true)) {
                     $effectiveLabel = trim((string) ($assignment->display_label ?: $assignment->field_label ?: ''));
                     if ($effectiveLabel !== '') {
                         if ($columnKey === 'customer_id' && strcasecmp($effectiveLabel, 'Customer') === 0) {

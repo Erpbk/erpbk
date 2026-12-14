@@ -198,6 +198,9 @@ class RidersController extends AppBaseController
       if (isset($riderColumns['company_contact'])) {
         $q->orWhere('riders.company_contact', 'like', $like);
       }
+      if (isset($riderColumns['email'])) {
+        $q->orWhere('riders.email', 'like', $like);
+      }
       if (isset($riderColumns['emirate_id'])) {
         $q->orWhere('riders.emirate_id', 'like', $like);
       }
@@ -402,7 +405,7 @@ class RidersController extends AppBaseController
   {
     $riderColumns = Schema::getColumnListing('riders');
     $riderColumnsSet = array_flip($riderColumns);
-    $exclude = ['id', 'email', 'created_at', 'updated_at', 'company_id', 'account_id'];
+    $exclude = ['id', 'created_at', 'updated_at', 'company_id', 'account_id'];
     $excludedSet = array_flip($exclude);
 
     $assignedFixedColumns = RiderFieldCategoryAssignment::query()
@@ -417,7 +420,7 @@ class RidersController extends AppBaseController
 
     // Always expose list columns that are useful in column control even when they are
     // hidden from Rider Settings forms (project/designation) or SIM-managed (company contact).
-    $alwaysInclude = ['status', 'customer_id', 'personal_contact', 'company_contact', 'designation'];
+    $alwaysInclude = ['status', 'customer_id', 'personal_contact', 'company_contact', 'email', 'designation'];
 
     $dbColumns = array_values(array_unique(array_merge(
       $assignedFixedColumns,
@@ -438,6 +441,7 @@ class RidersController extends AppBaseController
       'name',
       'personal_contact',
       'company_contact',
+      'email',
       'fleet_supervisor',
       'customer_id',
       'designation',
@@ -454,6 +458,7 @@ class RidersController extends AppBaseController
         'customer_id' => 'Project',
         'personal_contact' => 'Personal Contact',
         'company_contact' => 'Company Contact',
+        'email' => 'Email',
         'designation' => 'Job',
         'recruiter_id' => 'Recruiter',
       ];

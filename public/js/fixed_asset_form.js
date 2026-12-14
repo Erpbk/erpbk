@@ -1,54 +1,98 @@
 window.initFixedAssetForm = function (options) {
     options = options || {};
-    var categoryDefaultsUrl = options.categoryDefaultsUrl || '';
     var isEdit = !!options.isEdit;
     var lastMonthStart = options.lastMonthStart || '';
+    var $form = options.$form && options.$form.length
+        ? options.$form
+        : $('.fixed-asset-form').last();
+
+    if (!$form.length) {
+        return;
+    }
+
+    var $modalParent = $form.closest('.modal-body, #modalTopbody, #rightSideModalBody');
+    if (!$modalParent.length) {
+        $modalParent = $(document.body);
+    }
+
+    function $f(selector) {
+        return $form.find(selector);
+    }
+
+    function ensureSelect2($el, opts) {
+        if (!$el.length || !$.fn || !$.fn.select2) {
+            return $el;
+        }
+        if ($el.hasClass('select2-hidden-accessible')) {
+            try { $el.select2('destroy'); } catch (e) {}
+        }
+        $el.next('.select2-container').remove();
+        return $el.select2($.extend({
+            width: '100%',
+            dropdownParent: $modalParent
+        }, opts || {}));
+    }
+
+    function selectedCategoryOption() {
+        return $f('#asset_category_id option:selected');
+    }
+
+    function isVehiclesCategory() {
+        var $selected = selectedCategoryOption();
+        if (!$selected.length || !$selected.val()) {
+            return false;
+        }
+        if (String($selected.attr('data-is-vehicles')) === '1') {
+            return true;
+        }
+        return String($selected.attr('data-code') || '').toUpperCase() === 'VEHICLES';
+    }
 
     function syncInServiceMinDate() {
-        if ($('#acquisition_type').val() === 'opening_balance') {
-            $('#in_service_date').removeAttr('min');
+        if ($f('#acquisition_type').val() === 'opening_balance') {
+            $f('#in_service_date').removeAttr('min');
             return;
         }
-        var acquisitionDate = $('#acquisition_date').val();
+        var acquisitionDate = $f('#acquisition_date').val();
         if (acquisitionDate) {
-            $('#in_service_date').attr('min', acquisitionDate);
-            if ($('#in_service_date').val() && $('#in_service_date').val() < acquisitionDate) {
-                $('#in_service_date').val(acquisitionDate);
+            $f('#in_service_date').attr('min', acquisitionDate);
+            if ($f('#in_service_date').val() && $f('#in_service_date').val() < acquisitionDate) {
+                $f('#in_service_date').val(acquisitionDate);
             }
         }
     }
 
     function syncPastDepreciationSection() {
-        var $section = $('#past-depreciation-section');
+        var $section = $f('#past-depreciation-section');
         if (!$section.length || !lastMonthStart) {
             return;
         }
 
-        var acquisitionType = $('#acquisition_type').val();
-        var inServiceDate = $('#in_service_date').val();
+        var acquisitionType = $f('#acquisition_type').val();
+        var inServiceDate = $f('#in_service_date').val();
         var needsHandling = acquisitionType !== 'opening_balance'
             && inServiceDate
             && inServiceDate < lastMonthStart;
 
         if (needsHandling) {
             $section.show();
-            $('.past-depreciation-option').prop('required', true);
+            $f('.past-depreciation-option').prop('required', true);
         } else {
             $section.hide();
-            $('.past-depreciation-option').prop('required', false);
+            $f('.past-depreciation-option').prop('required', false);
             if (acquisitionType === 'opening_balance') {
-                $('.past-depreciation-option').prop('checked', false);
+                $f('.past-depreciation-option').prop('checked', false);
             }
         }
     }
 
     function syncOpeningBalanceMode() {
-        var isOpeningBalance = $('#acquisition_type').val() === 'opening_balance';
-        var $statusSelectWrap = $('#asset-status-select-wrap');
-        var $statusLockedWrap = $('#asset-status-locked-wrap');
-        var $statusHelpWrap = $('#asset-status-help-wrap');
-        var $openingHelpWrap = $('#asset-status-opening-help-wrap');
-        var $acquisitionSection = $('#active-acquisition-section');
+        var isOpeningBalance = $f('#acquisition_type').val() === 'opening_balance';
+        var $statusSelectWrap = $f('#asset-status-select-wrap');
+        var $statusLockedWrap = $f('#asset-status-locked-wrap');
+        var $statusHelpWrap = $f('#asset-status-help-wrap');
+        var $openingHelpWrap = $f('#asset-status-opening-help-wrap');
+        var $acquisitionSection = $f('#active-acquisition-section');
 
         if (isOpeningBalance) {
             $statusSelectWrap.hide();
@@ -56,11 +100,11 @@ window.initFixedAssetForm = function (options) {
             $statusHelpWrap.hide();
             $openingHelpWrap.show();
             if (!isEdit) {
-                $('#asset_status_locked').val('active');
-                $('#asset_status_display').val('Active');
+                $f('#asset_status_locked').val('active');
+                $f('#asset_status_display').val('Active');
             }
-            $('#asset_status_locked').attr('name', 'status');
-            $('#asset_status').prop('disabled', true).removeAttr('name');
+            $f('#asset_status_locked').attr('name', 'status');
+            $f('#asset_status').prop('disabled', true).removeAttr('name');
 
             if ($acquisitionSection.length) {
                 $acquisitionSection.hide();
@@ -71,21 +115,21 @@ window.initFixedAssetForm = function (options) {
             $statusLockedWrap.hide();
             $statusHelpWrap.show();
             $openingHelpWrap.hide();
-            $('#asset_status').prop('disabled', false).attr('name', 'status');
-            $('#asset_status_locked').removeAttr('name');
+            $f('#asset_status').prop('disabled', false).attr('name', 'status');
+            $f('#asset_status_locked').removeAttr('name');
             syncAcquisitionSections();
         }
     }
 
     function syncAcquisitionSections() {
-        if ($('#acquisition_type').val() === 'opening_balance') {
+        if ($f('#acquisition_type').val() === 'opening_balance') {
             return;
         }
 
-        var status = $('#asset_status').val();
-        var posting = $('input[name="acquisition_posting"]:checked').val();
-        var $activeSection = $('#active-acquisition-section');
-        var $voucherSection = $('#acquisition-voucher-section');
+        var status = $f('#asset_status').val();
+        var posting = $f('input[name="acquisition_posting"]:checked').val();
+        var $activeSection = $f('#active-acquisition-section');
+        var $voucherSection = $f('#acquisition-voucher-section');
 
         if (!$activeSection.length) {
             return;
@@ -108,41 +152,39 @@ window.initFixedAssetForm = function (options) {
     }
 
     function setVoucherFieldsRequired(required) {
-        $('#acquisition_credit_account_id, #voucher_trans_date, #voucher_billing_month, #voucher_reference_number')
+        $f('#acquisition_credit_account_id, #voucher_trans_date, #voucher_billing_month, #voucher_reference_number')
             .prop('required', required);
     }
 
     function updateAssetAccountDisplay(accountId, accountName) {
-        $('#asset_account_id').val(accountId || '');
-        $('#asset_account_display').val(accountName || '');
+        $f('#asset_account_id').val(accountId || '');
+        $f('#asset_account_display').val(accountName || '');
     }
 
     function syncVoucherAmount() {
-        var cost = parseFloat($('#acquisition_cost').val()) || 0;
-        $('#acquisition_voucher_amount').val(cost > 0 ? cost.toFixed(2) : '');
+        var cost = parseFloat($f('#acquisition_cost').val()) || 0;
+        $f('#acquisition_voucher_amount').val(cost > 0 ? cost.toFixed(2) : '');
     }
 
     function clearBranchSubmitOverride() {
-        $('#branch_id_vehicle_hidden').remove();
-        $('#branch_id').attr('name', 'branch_id').prop('disabled', false);
+        $f('#branch_id_vehicle_hidden').remove();
+        $f('#branch_id').attr('name', 'branch_id').prop('disabled', false);
     }
 
     function setBranchSubmitOverride(branchId) {
-        var $hidden = $('#branch_id_vehicle_hidden');
+        var $hidden = $f('#branch_id_vehicle_hidden');
         if (!$hidden.length) {
-            $hidden = $('<input type="hidden" id="branch_id_vehicle_hidden">').insertAfter('#branch_id');
+            $hidden = $('<input type="hidden" id="branch_id_vehicle_hidden">').insertAfter($f('#branch_id'));
         }
         $hidden.attr('name', 'branch_id').val(branchId || '');
-        $('#branch_id').removeAttr('name').prop('disabled', true);
+        $f('#branch_id').removeAttr('name').prop('disabled', true);
     }
 
     function syncVehicleBikeFields() {
-        var $category = $('#asset_category_id option:selected');
-        var isVehicles = String($category.attr('data-is-vehicles')) === '1';
-        var $serial = $('#serial_number');
-        var $branch = $('#branch_id');
+        var $serial = $f('#serial_number');
+        var $branch = $f('#branch_id');
 
-        if (!isVehicles) {
+        if (!isVehiclesCategory()) {
             $serial.prop('readonly', false);
             clearBranchSubmitOverride();
             return;
@@ -150,13 +192,13 @@ window.initFixedAssetForm = function (options) {
 
         $serial.prop('readonly', true);
 
-        var $selectedBike = $('#bike_id option:selected');
+        var $selectedBike = $f('#bike_id option:selected');
         var chassis = $selectedBike.attr('data-chassis-number') || '';
         var branchId = $selectedBike.attr('data-branch-id') || '';
         var label = $selectedBike.attr('data-label') || $.trim($selectedBike.text());
 
         $serial.val(chassis);
-        $('#asset_name_hidden').val(label || '');
+        $f('#asset_name_hidden').val(label || '');
 
         if (branchId) {
             $branch.val(String(branchId)).trigger('change');
@@ -167,12 +209,12 @@ window.initFixedAssetForm = function (options) {
     }
 
     function syncVehicleCategoryMode() {
-        var $selected = $('#asset_category_id option:selected');
-        var isVehicles = String($selected.attr('data-is-vehicles')) === '1';
-        var $nameWrap = $('#asset-name-field-wrap');
-        var $bikeWrap = $('#asset-bike-field-wrap');
-        var $nameInput = $('#asset_name');
-        var $hiddenName = $('#asset_name_hidden');
+        var isVehicles = isVehiclesCategory();
+        var $nameWrap = $f('#asset-name-field-wrap');
+        var $bikeWrap = $f('#asset-bike-field-wrap');
+        var $nameInput = $f('#asset_name');
+        var $hiddenName = $f('#asset_name_hidden');
+        var $bike = $f('#bike_id');
 
         if (!$nameWrap.length || !$bikeWrap.length) {
             return;
@@ -182,13 +224,18 @@ window.initFixedAssetForm = function (options) {
             $nameWrap.hide();
             $bikeWrap.show();
             $nameInput.prop('required', false).removeAttr('name');
-            $('#bike_id').prop('required', true);
+            $bike.prop('required', true);
             $hiddenName.prop('disabled', false).attr('name', 'name');
+            // Re-init Select2 after becoming visible so the control has a proper width.
+            ensureSelect2($bike, {
+                allowClear: true,
+                placeholder: 'Select vehicle'
+            }).off('change.fixedAssetBike').on('change.fixedAssetBike', syncVehicleBikeFields);
             syncVehicleBikeFields();
         } else {
             $bikeWrap.hide();
             $nameWrap.show();
-            $('#bike_id').prop('required', false).val('').trigger('change');
+            $bike.prop('required', false).val(null).trigger('change');
             $hiddenName.prop('disabled', true).removeAttr('name');
             $nameInput.prop('required', true).attr('name', 'name');
             syncVehicleBikeFields();
@@ -196,21 +243,22 @@ window.initFixedAssetForm = function (options) {
     }
 
     function applyCategoryDefaults() {
-        var $selected = $('#asset_category_id option:selected');
+        var $selected = selectedCategoryOption();
         if (!$selected.val()) {
+            syncVehicleCategoryMode();
             return;
         }
 
-        $('#depreciation_method').val($selected.data('method'));
-        $('#depreciation_frequency').val($selected.data('frequency'));
-        $('#useful_life_months').val($selected.data('life'));
+        $f('#depreciation_method').val($selected.data('method')).trigger('change');
+        $f('#depreciation_frequency').val($selected.data('frequency')).trigger('change');
+        $f('#useful_life_months').val($selected.data('life'));
 
-        var cost = parseFloat($('#acquisition_cost').val()) || 0;
+        var cost = parseFloat($f('#acquisition_cost').val()) || 0;
         var percent = parseFloat($selected.data('salvage-percent')) || 0;
-        $('#salvage_value').val((cost * percent / 100).toFixed(2));
+        $f('#salvage_value').val((cost * percent / 100).toFixed(2));
 
         var defaultsUrl = typeof options.getCategoryDefaultsUrl === 'function'
-            ? options.getCategoryDefaultsUrl()
+            ? options.getCategoryDefaultsUrl($form)
             : options.categoryDefaultsUrl;
 
         if (defaultsUrl) {
@@ -225,96 +273,92 @@ window.initFixedAssetForm = function (options) {
         syncVehicleCategoryMode();
     }
 
-    if ($('#bike_id').length) {
-        $('#bike_id').select2({
-            dropdownParent: $('#modalTopbody'),
+    if ($f('#bike_id').length) {
+        ensureSelect2($f('#bike_id'), {
             allowClear: true,
             placeholder: 'Select vehicle'
-        }).on('change', syncVehicleBikeFields);
+        }).off('change.fixedAssetBike').on('change.fixedAssetBike', syncVehicleBikeFields);
     }
 
-    $('#branch_id').select2({
-        dropdownParent: $('#modalTopbody'),
+    ensureSelect2($f('#branch_id'), {
         allowClear: true,
         placeholder: 'Select branch'
     });
 
-    if ($('#acquisition_credit_account_id').length) {
-        $('#acquisition_credit_account_id').select2({
-            dropdownParent: $('#modalTopbody'),
+    if ($f('#acquisition_credit_account_id').length) {
+        ensureSelect2($f('#acquisition_credit_account_id'), {
             allowClear: true,
             placeholder: 'Select credit account'
         });
     }
 
-    $('#asset_category_id').select2({
-        dropdownParent: $('#modalTopbody'),
+    ensureSelect2($f('#asset_category_id'), {
         allowClear: true,
         placeholder: 'Select category'
     });
 
-    $('#depreciation_method').select2({
-        dropdownParent: $('#modalTopbody'),
+    ensureSelect2($f('#depreciation_method'), {
         allowClear: true,
         placeholder: 'Select depreciation method'
     });
 
-    $('#acquisition_type').select2({
-        dropdownParent: $('#modalTopbody'),
+    ensureSelect2($f('#acquisition_type'), {
         allowClear: true,
         placeholder: 'Select acquisition type'
     });
 
-    $('#asset_status').select2({
-        dropdownParent: $('#modalTopbody'),
-        allowClear: true,
-        placeholder: 'Select status'
-    });
+    if ($f('#asset_status').length) {
+        ensureSelect2($f('#asset_status'), {
+            allowClear: true,
+            placeholder: 'Select status'
+        });
+    }
 
-    $('#depreciation_frequency').select2({
-        dropdownParent: $('#modalTopbody'),
+    ensureSelect2($f('#depreciation_frequency'), {
         allowClear: true,
         placeholder: 'Select depreciation frequency'
     });
 
-    $('#acquisition_type').on('change', function () {
+    $f('#acquisition_type').off('change.fixedAsset').on('change.fixedAsset', function () {
         if ($(this).val() === 'opening_balance') {
-            $('#acquisition_date_help').text('Date the asset is recorded in the system.');
-            $('#depreciation_as_of_date').val($('#acquisition_date').val());
+            $f('#acquisition_date_help').text('Date the asset is recorded in the system.');
+            $f('#depreciation_as_of_date').val($f('#acquisition_date').val());
         } else {
-            $('#acquisition_date_help').text('Date the asset was purchased.');
+            $f('#acquisition_date_help').text('Date the asset was purchased.');
         }
         syncInServiceMinDate();
         syncOpeningBalanceMode();
         syncPastDepreciationSection();
     });
 
-    $('#acquisition_date').on('change', function () {
-        if ($('#acquisition_type').val() === 'opening_balance') {
-            if (!$('#depreciation_as_of_date').data('userEdited')) {
-                $('#depreciation_as_of_date').val($(this).val());
+    $f('#acquisition_date').off('change.fixedAsset').on('change.fixedAsset', function () {
+        if ($f('#acquisition_type').val() === 'opening_balance') {
+            if (!$f('#depreciation_as_of_date').data('userEdited')) {
+                $f('#depreciation_as_of_date').val($(this).val());
             }
-        } else if (!$('#in_service_date').data('userEdited')) {
-            $('#in_service_date').val($(this).val());
+        } else if (!$f('#in_service_date').data('userEdited')) {
+            $f('#in_service_date').val($(this).val());
         }
         syncInServiceMinDate();
         syncPastDepreciationSection();
     });
 
-    $('#depreciation_as_of_date').on('change input', function () {
+    $f('#depreciation_as_of_date').off('change.fixedAsset input.fixedAsset').on('change.fixedAsset input.fixedAsset', function () {
         $(this).data('userEdited', true);
     });
 
-    $('#in_service_date').on('change input', function () {
+    $f('#in_service_date').off('change.fixedAsset input.fixedAsset').on('change.fixedAsset input.fixedAsset', function () {
         $(this).data('userEdited', true);
         syncInServiceMinDate();
         syncPastDepreciationSection();
     });
 
-    $('#asset_status').on('change', syncAcquisitionSections);
-    $('input[name="acquisition_posting"]').on('change', syncAcquisitionSections);
-    $('#asset_category_id, #acquisition_cost').on('change input', applyCategoryDefaults);
-    $('#asset_category_id').on('change', syncVehicleCategoryMode);
+    $f('#asset_status').off('change.fixedAsset').on('change.fixedAsset', syncAcquisitionSections);
+    $f('input[name="acquisition_posting"]').off('change.fixedAsset').on('change.fixedAsset', syncAcquisitionSections);
+    $f('#asset_category_id').off('change.fixedAsset select2:select.fixedAsset select2:clear.fixedAsset')
+        .on('change.fixedAsset select2:select.fixedAsset select2:clear.fixedAsset', applyCategoryDefaults);
+    $f('#acquisition_cost').off('change.fixedAsset input.fixedAsset')
+        .on('change.fixedAsset input.fixedAsset', applyCategoryDefaults);
 
     applyCategoryDefaults();
     syncInServiceMinDate();

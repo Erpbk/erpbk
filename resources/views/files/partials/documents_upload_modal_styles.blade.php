@@ -132,6 +132,50 @@
     box-shadow: 0 0 0 3px rgba(147,197,253,.28);
   }
 
+  /* Select2 replaces <select> — match .form-control chrome */
+  .rider-dz-details-body .select2-container {
+    width: 100% !important;
+  }
+  .rider-dz-details-body .select2-container--default .select2-selection--single {
+    height: 40px !important;
+    border: 1px solid #BFDBFE !important;
+    border-radius: 11px !important;
+    box-shadow: 0 0 0 3px rgba(147,197,253,.28);
+    background-color: #fff !important;
+    outline: 0 !important;
+  }
+  .rider-dz-details-body .select2-container--default .select2-selection--single .select2-selection__rendered {
+    line-height: 38px !important;
+    padding-left: 12px !important;
+    padding-right: 36px !important;
+    color: #0F1E36 !important;
+  }
+  .rider-dz-details-body .select2-container--default .select2-selection--single .select2-selection__placeholder {
+    color: #94A3B8 !important;
+  }
+  .rider-dz-details-body .select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 38px !important;
+    right: 8px !important;
+  }
+  .rider-dz-details-body .select2-container--default .select2-selection--single .select2-selection__clear {
+    height: 38px !important;
+    margin-right: 18px !important;
+    font-size: 16px !important;
+    color: #64748B !important;
+  }
+  .rider-dz-details-body .select2-container--default.select2-container--focus .select2-selection--single,
+  .rider-dz-details-body .select2-container--default.select2-container--open .select2-selection--single {
+    border-color: #93C5FD !important;
+    box-shadow: 0 0 0 3px rgba(147,197,253,.45);
+  }
+  .rider-dz-details-body .select2-container--default .select2-selection--multiple {
+    min-height: 40px !important;
+    border: 1px solid #BFDBFE !important;
+    border-radius: 11px !important;
+    box-shadow: 0 0 0 3px rgba(147,197,253,.28);
+    padding: 4px 8px !important;
+  }
+
   .rider-dz-ui .document-scan-field--dropzone .form-label {
     text-align: left;
     font-size: 11.5px;

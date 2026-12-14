@@ -1,6 +1,6 @@
 @php
   $entityType = trim((string) ($files->type ?? request('type', '')));
-  $useDocCreateUi = in_array($entityType, ['rider', 'bank'], true);
+  $useDocCreateUi = in_array($entityType, ['rider', 'bank', 'supplier'], true);
   $isGeneralDocumentsForm = $entityType === '';
 @endphp
 

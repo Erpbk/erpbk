@@ -286,12 +286,12 @@
           <div class="card-body">
             <div class="rider-info-fields">
               <div class="rider-info-field">
-                <label for="asset_name">Asset Name</label>
-                <input type="text" name="name" id="asset_name" class="form-control" value="{{ $filters['name'] }}" placeholder="Filter by name">
+                <label for="filter_asset_name">Asset Name</label>
+                <input type="text" name="name" id="filter_asset_name" class="form-control" value="{{ $filters['name'] }}" placeholder="Filter by name">
               </div>
               <div class="rider-info-field">
-                <label for="asset_category_id">Category</label>
-                <select name="asset_category_id" id="asset_category_id" class="form-control form-select">
+                <label for="filter_asset_category_id">Category</label>
+                <select name="asset_category_id" id="filter_asset_category_id" class="form-control form-select">
                   <option value="">All categories</option>
                   @foreach($categories as $category)
                     <option value="{{ $category->id }}" @selected($filters['asset_category_id'] == $category->id)>{{ $category->name }}</option>
@@ -299,8 +299,8 @@
                 </select>
               </div>
               <div class="rider-info-field">
-                <label for="asset_status">Status</label>
-                <select name="status" id="asset_status" class="form-control form-select">
+                <label for="filter_asset_status">Status</label>
+                <select name="status" id="filter_asset_status" class="form-control form-select">
                   <option value="">All</option>
                   <option value="draft" @selected($filters['status'] === 'draft')>Draft</option>
                   <option value="active" @selected($filters['status'] === 'active')>Active</option>
@@ -322,6 +322,10 @@
   </div>
 </div>
 @endsection
+
+@push('third_party_scripts')
+<script src="{{ asset('js/fixed_asset_form.js') }}?v={{ @filemtime(public_path('js/fixed_asset_form.js')) ?: time() }}"></script>
+@endpush
 
 @section('page-script')
 @include('delete_requests._confirm_delete_script', [

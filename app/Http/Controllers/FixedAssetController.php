@@ -209,7 +209,9 @@ class FixedAssetController extends AppBaseController
 
         $asset = FixedAsset::with(['category', 'branch', 'depreciationSchedules', 'bike'])->findOrFail($id);
 
-        return view('fixed_assets.show', compact('asset'));
+        return view('fixed_assets.show', [
+            'asset' => $asset,
+        ]);
     }
 
     public function edit(string $company_slug, int $id)

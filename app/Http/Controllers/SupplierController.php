@@ -28,33 +28,51 @@ class SupplierController extends AppBaseController
   use GlobalPagination, HasTrashFunctionality, TracksCascadingDeletions;
   public function index(Request $request)
   {
-    // Use global pagination trait
     $paginationParams = $this->getPaginationParams($request, $this->getDefaultPerPage());
-    $query = Supplier::query()
-      ->orderBy('id', 'asc');
-    if ($request->has('name') && !empty($request->name)) {
+    $query = Supplier::query()->orderBy('id', 'asc');
+
+    if ($request->filled('name')) {
       $query->where('name', 'like', '%' . $request->name . '%');
     }
-    if ($request->has('company_name') && !empty($request->company_name)) {
+    if ($request->filled('company_name')) {
       $query->where('company_name', $request->company_name);
     }
-    if ($request->has('status') && !empty($request->status)) {
+    if ($request->filled('status')) {
       $query->where('status', $request->status);
     }
-    // Apply pagination using the trait
+    if ($request->filled('quick_search')) {
+      $term = '%' . trim((string) $request->quick_search) . '%';
+      $query->where(function ($q) use ($term) {
+        $q->where('name', 'like', $term)
+          ->orWhere('email', 'like', $term)
+          ->orWhere('phone', 'like', $term)
+          ->orWhere('company_name', 'like', $term)
+          ->orWhere('address', 'like', $term);
+      });
+    }
+
     $data = $this->applyPagination($query, $paginationParams);
+
     if ($request->ajax()) {
       $tableData = view('Suppliers.table', [
         'data' => $data,
       ])->render();
-      $paginationLinks = $data->links('components.global-pagination')->render();
+      $paginationLinks = method_exists($data, 'total')
+        ? view('components.riders-demo-pagination', ['paginator' => $data])->render()
+        : '';
+
       return response()->json([
-        'tableData' => $tableData,
-        'paginationLinks' => $paginationLinks,
+        'success' => true,
+        'html' => $tableData,
+        'pagination' => $paginationLinks,
+        'total' => method_exists($data, 'total') ? $data->total() : $data->count(),
+        'per_page' => method_exists($data, 'perPage') ? $data->perPage() : $data->count(),
       ]);
     }
+
     return view('Suppliers.index', [
       'data' => $data,
+      'hideModuleTopBarSlider' => true,
     ]);
   }
 
@@ -121,7 +139,7 @@ class SupplierController extends AppBaseController
       if ($request->ajax()) {
         return response()->json([
           'message' => 'Supplier Added Successfully',
-          'reload' => true
+          'reload' => true,
         ], 200);
       }
       Flash::success('Supplier created successfully.');
@@ -180,7 +198,12 @@ class SupplierController extends AppBaseController
 
     $supplier->update($validated);
 
-    $supplier = Supplier::all();
+    if ($request->ajax()) {
+      return response()->json([
+        'message' => 'Supplier updated successfully.',
+        'reload' => true,
+      ], 200);
+    }
 
     Flash::success('Supplier updated successfully.');
     return redirect(route('suppliers.index'));
@@ -299,11 +322,14 @@ class SupplierController extends AppBaseController
     $files = Transactions::where('account_id', $supplier->account_id)->get();
     $account_id = $supplier->account_id;
 
-    return $ledgerDataTable->with(['account_id' => $account_id])
+    return $ledgerDataTable->with([
+        'account_id' => $account_id,
+        'ledger_context' => 'supplier',
+      ])
       ->render('Suppliers.ledger', [
         'supplier' => $supplier,
         'files' => $files,
-        'dataTable' => $ledgerDataTable
+        'dataTable' => $ledgerDataTable,
       ]);
   }
   //     public function files($supplier_id, FilesDataTable $filesDataTable)
@@ -357,10 +383,16 @@ class SupplierController extends AppBaseController
       return 1;
     }
 
-    $files = Files::where('type_id', $supplier_id)->get();
+    $files = Files::where('type', 'supplier')->where('type_id', $supplier_id)->orderByDesc('id')->get();
     $supplier = Supplier::find($supplier_id);
+    if (empty($supplier)) {
+      Flash::error('Supplier not found');
+      return redirect(route('suppliers.index'));
+    }
 
-    return view('Suppliers.document', compact('files', 'supplier'));
+    $missingFiles = [];
+
+    return view('Suppliers.document', compact('files', 'supplier', 'missingFiles'));
   }
 
   /**

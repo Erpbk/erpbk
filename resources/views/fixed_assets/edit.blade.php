@@ -18,6 +18,7 @@
                 data-salvage-percent="{{ $category->salvage_value_percent }}"
                 data-asset-account-id="{{ $category->asset_account_id }}"
                 data-asset-account-name="{{ $acc?->name ?? $category->name }}"
+                data-code="{{ $category->code }}"
                 data-is-vehicles="{{ $category->isVehicles() ? '1' : '0' }}">
                 {{ $category->name }}
               </option>
@@ -156,18 +157,29 @@
   .fixed-asset-form .select2-container { width: 100% !important; }
 </style>
 
-<script src="{{ asset('js/fixed_asset_form.js') }}"></script>
 <script>
-$(function () {
+(function () {
     var defaultsTemplate = @json(route('fixed-assets.category-defaults', ['categoryId' => '__ID__']));
+    var scriptUrl = @json(asset('js/fixed_asset_form.js') . '?v=' . (@filemtime(public_path('js/fixed_asset_form.js')) ?: time()));
+    var $form = $('.fixed-asset-form').last();
 
-    initFixedAssetForm({
-        isEdit: true,
-        lastMonthStart: @json(\App\Models\FixedAsset::lastMonthStartDate()->toDateString()),
-        getCategoryDefaultsUrl: function () {
-            var id = $('#asset_category_id').val() || '0';
-            return defaultsTemplate.replace('__ID__', id);
-        }
-    });
-});
+    function boot() {
+        if (typeof window.initFixedAssetForm !== 'function') return;
+        window.initFixedAssetForm({
+            $form: $form,
+            isEdit: true,
+            lastMonthStart: @json(\App\Models\FixedAsset::lastMonthStartDate()->toDateString()),
+            getCategoryDefaultsUrl: function (form) {
+                var id = (form || $form).find('#asset_category_id').val() || '0';
+                return defaultsTemplate.replace('__ID__', id);
+            }
+        });
+    }
+
+    if (typeof window.initFixedAssetForm === 'function') {
+        boot();
+    } else {
+        $.getScript(scriptUrl).done(boot);
+    }
+})();
 </script>

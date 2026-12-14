@@ -2,7 +2,7 @@
   $editing = isset($files) && $files;
   $entityType = $editing ? ($files->type ?? request('type')) : request('type');
   $entityTypeId = $editing ? ($files->type_id ?? request('type_id')) : request('type_id');
-  $useDocCreateUi = in_array((string) $entityType, ['rider', 'bank'], true);
+  $useDocCreateUi = in_array((string) $entityType, ['rider', 'bank', 'supplier'], true);
   $suggest = request('suggested_name') ?? false;
   $nameValue = old('suggested_name', $editing ? ($files->name ?? '') : ($suggest ?: request('suggested_name', '')));
   $selectedCompanyDocTypeId = old(

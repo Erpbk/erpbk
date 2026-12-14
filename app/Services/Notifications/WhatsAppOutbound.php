@@ -243,20 +243,42 @@ class WhatsAppOutbound
             return;
         }
 
-        $delivery = NotificationDelivery::query()->create([
-            'company_id' => $companyId,
-            'user_notification_id' => null,
-            'channel' => CompanyNotificationChannels::CHANNEL_WHATSAPP,
-            'to_phone' => $to,
-            'status' => NotificationDelivery::STATUS_PENDING,
-            'attempts' => 0,
-            'provider_response' => ['dedupe_key' => $dedupeKey, 'mode' => $mode, 'trigger' => $triggerKey],
-        ]);
+        $delivery = NotificationDelivery::findReusableOutbound(
+            $companyId,
+            CompanyNotificationChannels::CHANNEL_WHATSAPP,
+            $dedupeKey,
+            toPhone: $to
+        );
 
-        $delivery->forceFill([
-            'attempts' => 1,
-            'last_attempt_at' => now(),
-        ])->save();
+        $existingOutbound = null;
+        if ($delivery) {
+            $existingOutbound = WhatsAppMessage::withoutGlobalScope('company')
+                ->where('notification_delivery_id', $delivery->id)
+                ->where('direction', WhatsAppMessage::DIRECTION_OUT)
+                ->orderByDesc('id')
+                ->first();
+            $delivery->forceFill([
+                'status' => NotificationDelivery::STATUS_PENDING,
+                'attempts' => max(1, (int) $delivery->attempts) + 1,
+                'last_attempt_at' => now(),
+                'provider_response' => array_merge($delivery->provider_response ?? [], [
+                    'dedupe_key' => $dedupeKey,
+                    'mode' => $mode,
+                    'trigger' => $triggerKey,
+                ]),
+            ])->save();
+        } else {
+            $delivery = NotificationDelivery::query()->create([
+                'company_id' => $companyId,
+                'user_notification_id' => null,
+                'channel' => CompanyNotificationChannels::CHANNEL_WHATSAPP,
+                'to_phone' => $to,
+                'status' => NotificationDelivery::STATUS_PENDING,
+                'attempts' => 1,
+                'last_attempt_at' => now(),
+                'provider_response' => ['dedupe_key' => $dedupeKey, 'mode' => $mode, 'trigger' => $triggerKey],
+            ]);
+        }
 
         $prepared = $this->connections->prepareSystemConnection($connectionId, $companyId);
         if (! ($prepared['ready'] ?? false) || ! ($prepared['connection'] instanceof WhatsAppConnection)) {
@@ -378,6 +400,7 @@ class WhatsAppOutbound
         }
 
         $this->messages->recordOutbound([
+            'id' => $existingOutbound?->id,
             'company_id' => $companyId,
             'whatsapp_connection_id' => $connection->id,
             'phone_number_id' => $connection->phone_number_id,
@@ -400,6 +423,7 @@ class WhatsAppOutbound
                 'result' => $result['response'] ?? null,
                 'error' => $ok ? null : ($result['error'] ?? null),
                 'downgraded_from_template' => $downgradedFromTemplate,
+                'attempts' => (int) $delivery->attempts,
             ],
         ]);
     }

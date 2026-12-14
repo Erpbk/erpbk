@@ -407,13 +407,17 @@
       if (nameEl) nameEl.textContent = r.name || '—';
       if (subEl) subEl.textContent = (r.phone ? ('+' + r.phone) : 'No phone') + ' · WhatsApp';
       setAvatar(av, r);
-      if (textEl) textEl.textContent = previewText(r);
+      if (textEl) textEl.value = previewText(r);
     } else {
       if (nameEl) nameEl.textContent = '—';
       if (subEl) subEl.textContent = 'Rider · WhatsApp';
-      if (textEl) textEl.textContent = loaded
+      if (textEl) textEl.value = loaded
         ? 'Select a rider to preview the message.'
         : 'Hit Filter to load riders for this alert.';
+    }
+    if (textEl) {
+      textEl.style.height = 'auto';
+      textEl.style.height = Math.min(160, Math.max(42, textEl.scrollHeight)) + 'px';
     }
     if (warnEl) {
       if (!broken && missing) {
@@ -788,10 +792,10 @@
   /* ---- Customize panel (CSS variables; optional debounced POST to data-wa-prefs-url) ---- */
   var WA_DEF = { accent: '#00a884', bubble: '#d9fdd3', chat: '#efeae2', doodle: true, panel: '#ffffff', head: '#ffffff', lw: 34, ns: 17, av: 50, rh: 74, mf: 15, mw: 62 };
   var WA_FIELDS = [
-    ['accent', 'Main color (buttons)', 'c'], ['bubble', 'Message bubble', 'c'], ['chat', 'Chat background', 'c'],
+    ['accent', 'Main color (buttons)', 'c'], ['bubble', 'Compose highlight', 'c'], ['chat', 'Chat background', 'c'],
     ['doodle', 'Doodle pattern', 'b'], ['panel', 'Left panel background', 'c'], ['head', 'Chat header', 'c'],
     ['lw', 'List width', 's', 18, 65, '%'], ['ns', 'Name size', 's', 12, 24, 'px'], ['av', 'Photo size', 's', 30, 72, 'px'],
-    ['rh', 'Row height', 's', 50, 110, 'px'], ['mf', 'Message text', 's', 11, 22, 'px'], ['mw', 'Message width', 's', 35, 95, '%']
+    ['rh', 'Row height', 's', 50, 110, 'px'], ['mf', 'Compose text', 's', 11, 22, 'px'], ['mw', 'Compose width', 's', 35, 95, '%']
   ];
   var WA_LS_KEY = 'waAlertsUiPrefs';
   var waC = Object.assign({}, WA_DEF);

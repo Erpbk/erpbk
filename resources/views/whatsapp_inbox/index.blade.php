@@ -42,6 +42,7 @@
        data-thread-url="/app/{{ $companySlug }}/whatsapp/inbox/thread"
        data-search-url="{{ route('whatsapp.inbox.participants', absolute: false) }}"
        data-send-url="{{ route('whatsapp.inbox.send', absolute: false) }}"
+       data-retry-url="{{ url('/app/'.$companySlug.'/whatsapp/inbox/messages') }}"
        data-media-download-url="{{ url('/app/'.$companySlug.'/whatsapp/inbox/messages') }}"
        data-transfer-url="{{ route('whatsapp.inbox.transfer', absolute: false) }}"
        data-transfer-bulk-url="{{ route('whatsapp.inbox.transfer_bulk', absolute: false) }}"
@@ -966,10 +967,12 @@
     }
     const d = document.createElement('div');
     const sendState = it.send_state || null;
+    const persistedFailed = !sendState && it.direction === 'out' && String(it.status || '') === 'failed';
+    const showRetry = sendState === 'failed' || (persistedFailed && it.can_retry !== false);
     d.className = 'wa-bub' + (it.direction === 'out' ? ' out' : ' in')
       + (sendState === 'queued' ? ' is-queued' : '')
-      + (sendState === 'pending' ? ' is-pending' : '')
-      + (sendState === 'failed' ? ' is-failed' : '');
+      + (sendState === 'pending' || (String(it.status || '') === 'pending' && !sendState) ? ' is-pending' : '')
+      + (sendState === 'failed' || persistedFailed ? ' is-failed' : '');
     d.dataset.mid = it.id || '';
     if (it.message_type) d.dataset.mtype = it.message_type;
     if (it.optimistic_id) d.dataset.optimistic = it.optimistic_id;
@@ -978,9 +981,9 @@
     if (time) bits.push(time);
     if (sendState === 'queued') {
       bits.push('<span class="wa-msg-queued" title="Queued">…</span>');
-    } else if (sendState === 'pending') {
+    } else if (sendState === 'pending' || (String(it.status || '') === 'pending' && !sendState)) {
       bits.push('<span class="wa-msg-spin" title="Sending"></span>');
-    } else if (sendState === 'failed') {
+    } else if (showRetry) {
       bits.push('failed');
       bits.push('<button type="button" class="wa-msg-resend" title="Resend" aria-label="Resend">↻</button>');
     } else if (it.status) {
@@ -990,11 +993,15 @@
     d.innerHTML = replyToHtml(it) + mediaBodyHtml(it) +
       (meta ? ('<div class="meta"><span>' + meta + '</span></div>') : '');
     const resendBtn = d.querySelector('.wa-msg-resend');
-    if (resendBtn && it.optimistic_id) {
+    if (resendBtn) {
       resendBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        resendOptimistic(it.optimistic_id);
+        if (it.optimistic_id) {
+          resendOptimistic(it.optimistic_id);
+        } else if (it.id) {
+          retryPersisted(it.id, resendBtn);
+        }
       });
     }
     const replyBtn = d.querySelector('.wa-reply[data-jump]');
@@ -1131,6 +1138,56 @@
     if (!entry || !peer) return;
     setOptimisticState(id, 'pending');
     postSend(entry.caption || entry.body, entry.connectionId, id, entry.file || null);
+  }
+
+  async function retryPersisted(messageId, btn) {
+    const base = (root.dataset.retryUrl || '').replace(/\/$/, '');
+    if (!base || !messageId) return;
+    if (btn) {
+      btn.disabled = true;
+      btn.classList.add('is-loading');
+    }
+    const bub = document.querySelector('#waStack .wa-bub[data-mid="' + messageId + '"]');
+    if (bub) {
+      bub.classList.remove('is-failed');
+      bub.classList.add('is-pending');
+      const meta = bub.querySelector('.meta span');
+      if (meta) {
+        const time = meta.textContent.split(' · ')[0] || '';
+        meta.innerHTML = (time ? escapeHtml(time) + ' · ' : '')
+          + '<span class="wa-msg-spin" title="Sending"></span>';
+      }
+    }
+    try {
+      const res = await fetch(base + '/' + messageId + '/retry', {
+        method: 'POST',
+        headers: Object.assign({'Content-Type': 'application/json', 'Accept': 'application/json'}, headers()),
+        body: '{}'
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        if (bub) {
+          bub.classList.remove('is-pending');
+          bub.classList.add('is-failed');
+        }
+        alert((data && data.message) ? data.message : 'Retry failed.');
+        refreshOpenThreadSoon();
+        return;
+      }
+      refreshOpenThreadSoon();
+    } catch (e) {
+      if (bub) {
+        bub.classList.remove('is-pending');
+        bub.classList.add('is-failed');
+      }
+      alert('Retry failed.');
+      refreshOpenThreadSoon();
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.classList.remove('is-loading');
+      }
+    }
   }
 
   function attachKindFromFile(file) {

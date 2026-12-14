@@ -43,7 +43,7 @@
     : \App\Support\WhatsApp\WhatsAppUiPreferences::defaults();
 @endphp
 
-<link rel="stylesheet" href="{{ asset('css/whatsapp-ui.css') }}?v=20261212-wa-modes">
+<link rel="stylesheet" href="{{ asset('css/whatsapp-ui.css') }}?v=20261214-wa-compose-preview">
 
 <div id="raWaOv" class="wa-ui-ov" hidden></div>
 <aside id="raWaDrawer" class="wa-ui{{ $showWaModeTabs ? ' has-wa-modes' : '' }}" hidden aria-label="WhatsApp Alerts"
@@ -148,19 +148,15 @@
         </div>
       </div>
       <div class="wa-msgs" id="raWaChat">
-        <span class="wa-day">Today</span>
-        <div class="wa-stack" id="raWaMsgStack">
-          <div class="wa-bub" id="raWaMsgPreview">
-            <div class="txt" id="raWaMsgText">Select a rider after filtering to preview the message.</div>
-            <span class="meta"><span>Preview</span> <b>&#10003;&#10003;</b></span>
-          </div>
-          <div class="wa-preview-warn" id="raWaMsgWarn" hidden></div>
-        </div>
+        <div class="wa-chat-empty" id="raWaChatEmpty">Message preview appears in the compose box below.</div>
       </div>
     </div>
     <div class="wa-comp" id="raWaSendPanel">
       <span class="ib" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></svg></span>
-      <span class="ib" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg></span>
+      <div class="wa-comp-body" id="raWaMsgPreview">
+        <textarea id="raWaMsgText" class="wa-comp-preview" readonly rows="3" aria-label="Message preview">Select a rider after filtering to preview the message.</textarea>
+        <div class="wa-preview-warn" id="raWaMsgWarn" hidden></div>
+      </div>
       <select id="raWaFrom" class="no-select2" data-no-select2 aria-label="Send from" title="Send from">
         @forelse($waNumbers as $num)
           <option value="{{ $num->id }}" @selected($loop->first)>{{ $num->displayLabel() }}</option>

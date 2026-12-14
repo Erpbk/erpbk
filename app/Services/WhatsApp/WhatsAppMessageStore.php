@@ -9,10 +9,83 @@ use Illuminate\Database\Eloquent\Model;
 class WhatsAppMessageStore
 {
     /**
+     * Update an existing outbound row (queue retries / manual resend).
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public function updateOutbound(WhatsAppMessage $message, array $attributes): WhatsAppMessage
+    {
+        $now = $attributes['status_at'] ?? now();
+        $waMessageId = trim((string) ($attributes['wa_message_id'] ?? ''));
+
+        $fill = [
+            'status' => $attributes['status'] ?? $message->status,
+            'status_at' => $now,
+        ];
+
+        if ($waMessageId !== '') {
+            $fill['wa_message_id'] = $waMessageId;
+        }
+        if (array_key_exists('payload', $attributes)) {
+            $fill['payload'] = $attributes['payload'];
+        }
+        if (array_key_exists('notification_delivery_id', $attributes)) {
+            $fill['notification_delivery_id'] = $attributes['notification_delivery_id'];
+        }
+        if (array_key_exists('body', $attributes)) {
+            $fill['body'] = $attributes['body'];
+        }
+        if (array_key_exists('message_type', $attributes)) {
+            $fill['message_type'] = $attributes['message_type'];
+        }
+        if (array_key_exists('template_name', $attributes)) {
+            $fill['template_name'] = $attributes['template_name'];
+        }
+        if (array_key_exists('template_language', $attributes)) {
+            $fill['template_language'] = $attributes['template_language'];
+        }
+        if (array_key_exists('components', $attributes)) {
+            $fill['components'] = $attributes['components'];
+        }
+        if (array_key_exists('media_id', $attributes)) {
+            $fill['media_id'] = $attributes['media_id'];
+        }
+        if (array_key_exists('media_mime', $attributes)) {
+            $fill['media_mime'] = $attributes['media_mime'];
+        }
+        if (array_key_exists('media_filename', $attributes)) {
+            $fill['media_filename'] = $attributes['media_filename'];
+        }
+        if (array_key_exists('media_path', $attributes)) {
+            $fill['media_path'] = $attributes['media_path'];
+        }
+        if (array_key_exists('media_size', $attributes)) {
+            $fill['media_size'] = $attributes['media_size'];
+        }
+        if (array_key_exists('media_cached_at', $attributes)) {
+            $fill['media_cached_at'] = $attributes['media_cached_at'];
+        }
+
+        $message->forceFill($fill)->save();
+
+        return $message;
+    }
+
+    /**
      * @param  array<string, mixed>  $attributes
      */
     public function recordOutbound(array $attributes): WhatsAppMessage
     {
+        if (! empty($attributes['id'])) {
+            $existingById = WhatsAppMessage::withoutGlobalScope('company')
+                ->whereKey((int) $attributes['id'])
+                ->where('direction', WhatsAppMessage::DIRECTION_OUT)
+                ->first();
+            if ($existingById) {
+                return $this->updateOutbound($existingById, $attributes);
+            }
+        }
+
         $peerPhone = PhoneNumber::toWhatsAppDigits((string) ($attributes['peer_phone'] ?? ''))
             ?? (string) ($attributes['peer_phone'] ?? '');
         $now = $attributes['occurred_at'] ?? now();
@@ -25,13 +98,7 @@ class WhatsAppMessageStore
                 ->orderByDesc('id')
                 ->first();
             if ($existing) {
-                $existing->forceFill([
-                    'status' => $attributes['status'] ?? $existing->status,
-                    'status_at' => $attributes['status_at'] ?? $now,
-                    'payload' => $attributes['payload'] ?? $existing->payload,
-                ])->save();
-
-                return $existing;
+                return $this->updateOutbound($existing, $attributes);
             }
         }
 

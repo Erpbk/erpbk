@@ -744,6 +744,10 @@ class WhatsAppInboxService
             ? app(WhatsAppMediaService::class)->serializeMedia($message)
             : null;
 
+        $canRetry = $message->direction === WhatsAppMessage::DIRECTION_OUT
+            && (string) $message->status === WhatsAppMessage::STATUS_FAILED
+            && ! (bool) $message->is_system;
+
         return [
             'type' => 'message',
             'id' => $message->id,
@@ -753,6 +757,7 @@ class WhatsAppInboxService
             'media' => $media,
             'reply_to' => $this->serializeReplyTo($message, $replyParents),
             'status' => $message->status,
+            'can_retry' => $canRetry,
             'is_system' => (bool) $message->is_system,
             // Absolute instant (ISO) — browser formats in the reader's local timezone.
             'occurred_at' => optional($occurredAt)?->toIso8601String(),

@@ -39,6 +39,34 @@ class NotificationDelivery extends BaseModel
     }
 
     /**
+     * Latest pending/failed unbound outbound for this fingerprint (reuse on retry).
+     */
+    public static function findReusableOutbound(
+        int $companyId,
+        string $channel,
+        string $dedupeKey,
+        ?string $toPhone = null,
+        ?string $toEmail = null
+    ): ?self {
+        $query = static::query()
+            ->where('company_id', $companyId)
+            ->whereNull('user_notification_id')
+            ->where('channel', $channel)
+            ->where('provider_response->dedupe_key', $dedupeKey)
+            ->whereIn('status', [self::STATUS_PENDING, self::STATUS_FAILED])
+            ->orderByDesc('id');
+
+        if ($toPhone !== null) {
+            $query->where('to_phone', $toPhone);
+        }
+        if ($toEmail !== null) {
+            $query->where('to_email', $toEmail);
+        }
+
+        return $query->first();
+    }
+
+    /**
      * Decide whether a rider-direct / unbound outbound send may proceed for this fingerprint.
      *
      * @return null when send is allowed, otherwise a skip reason for logs
@@ -64,10 +92,12 @@ class NotificationDelivery extends BaseModel
             $query->where('to_email', $toEmail);
         }
 
-        $statuses = $query->pluck('status')->map(fn ($s) => (string) $s)->all();
-        if ($statuses === []) {
+        $rows = $query->get(['id', 'status', 'attempts']);
+        if ($rows->isEmpty()) {
             return null;
         }
+
+        $statuses = $rows->pluck('status')->map(fn ($s) => (string) $s)->all();
 
         if (in_array(self::STATUS_SENT, $statuses, true)) {
             return 'duplicate';
@@ -79,13 +109,14 @@ class NotificationDelivery extends BaseModel
             return 'skipped';
         }
 
-        $failed = 0;
-        foreach ($statuses as $status) {
-            if ($status === self::STATUS_FAILED) {
-                $failed++;
-            }
+        $failedRows = $rows->filter(fn ($row) => (string) $row->status === self::STATUS_FAILED);
+        if ($failedRows->isEmpty()) {
+            return null;
         }
-        if ($failed >= max(1, $maxFailedAttempts)) {
+
+        // Prefer attempts on the latest failed row (single-message retries) over row count.
+        $latestFailedAttempts = (int) $failedRows->sortByDesc('id')->first()->attempts;
+        if ($latestFailedAttempts >= max(1, $maxFailedAttempts)) {
             return 'max_attempts';
         }
 

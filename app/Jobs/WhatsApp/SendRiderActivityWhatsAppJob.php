@@ -46,7 +46,8 @@ class SendRiderActivityWhatsAppJob implements ShouldQueue
         public bool $preferFreeText = false,
         public ?string $alertDate = null,
         public ?int $projectId = null,
-        public ?string $supervisor = null
+        public ?string $supervisor = null,
+        public ?int $messageId = null,
     ) {
     }
 
@@ -73,23 +74,8 @@ class SendRiderActivityWhatsAppJob implements ShouldQueue
             $supervisor
         );
 
-        if ($alerts->hasAlreadySentAlert(
-            $this->companyId,
-            $this->triggerKey,
-            $this->riderId,
-            $alertDate,
-            $projectId,
-            $supervisor
-        )) {
-            Log::info('whatsapp.rider_activity_skipped', [
-                'rider_id' => $this->riderId,
-                'trigger' => $this->triggerKey,
-                'reason' => 'duplicate',
-                'dedupe_key' => $dedupeKey,
-            ]);
-
-            return;
-        }
+        // Manual/inbox retry of a specific failed row skips the "already sent" gate.
+        $isMessageRetry = $this->messageId !== null && $this->messageId > 0;
 
         $resolved = $bindings->resolve($this->triggerKey);
         if (! ($resolved['ready'] ?? false) || ! ($resolved['template'] instanceof WhatsAppTemplate)) {
@@ -178,26 +164,97 @@ class SendRiderActivityWhatsAppJob implements ShouldQueue
             $useFreeText = $inbox->hasOpenWindow($this->companyId, (string) $to, (int) $connection->id);
         }
 
-        $delivery = NotificationDelivery::query()->create([
-            'company_id' => $this->companyId,
-            'user_notification_id' => null,
-            'channel' => CompanyNotificationChannels::CHANNEL_WHATSAPP,
-            'to_phone' => $to,
-            'status' => NotificationDelivery::STATUS_PENDING,
-            'attempts' => 1,
-            'last_attempt_at' => now(),
-            'provider_response' => [
-                'source' => 'rider_activity_alert',
-                'trigger' => $this->triggerKey,
+        $providerBase = [
+            'source' => 'rider_activity_alert',
+            'trigger' => $this->triggerKey,
+            'rider_id' => $this->riderId,
+            'alert_date' => $alertDate,
+            'project_id' => $projectId,
+            'fleet_supervisor' => $supervisor,
+            'dedupe_key' => $dedupeKey,
+            'template_id' => $template->id,
+            'prefer_free_text' => $this->preferFreeText,
+        ];
+
+        $outboundMessage = null;
+        $delivery = null;
+
+        if ($isMessageRetry) {
+            $outboundMessage = WhatsAppMessage::withoutGlobalScope('company')
+                ->whereKey($this->messageId)
+                ->where('direction', WhatsAppMessage::DIRECTION_OUT)
+                ->first();
+            if ($outboundMessage && $outboundMessage->notification_delivery_id) {
+                $delivery = NotificationDelivery::query()->find($outboundMessage->notification_delivery_id);
+            }
+        }
+
+        if (! $delivery) {
+            $delivery = NotificationDelivery::findReusableOutbound(
+                $this->companyId,
+                CompanyNotificationChannels::CHANNEL_WHATSAPP,
+                $dedupeKey,
+                toPhone: (string) $to
+            );
+        }
+
+        if ($delivery && ! $outboundMessage) {
+            $outboundMessage = WhatsAppMessage::withoutGlobalScope('company')
+                ->where('notification_delivery_id', $delivery->id)
+                ->where('direction', WhatsAppMessage::DIRECTION_OUT)
+                ->orderByDesc('id')
+                ->first();
+        }
+
+        // Only skip when there is nothing to reuse and a sent/in-flight row already exists.
+        if (! $delivery && ! $isMessageRetry && $alerts->hasAlreadySentAlert(
+            $this->companyId,
+            $this->triggerKey,
+            $this->riderId,
+            $alertDate,
+            $projectId,
+            $supervisor
+        )) {
+            Log::info('whatsapp.rider_activity_skipped', [
                 'rider_id' => $this->riderId,
-                'alert_date' => $alertDate,
-                'project_id' => $projectId,
-                'fleet_supervisor' => $supervisor,
+                'trigger' => $this->triggerKey,
+                'reason' => 'duplicate',
                 'dedupe_key' => $dedupeKey,
-                'template_id' => $template->id,
-                'prefer_free_text' => $this->preferFreeText,
-            ],
-        ]);
+            ]);
+
+            return;
+        }
+
+        if (! $delivery) {
+            $delivery = NotificationDelivery::query()->create([
+                'company_id' => $this->companyId,
+                'user_notification_id' => null,
+                'channel' => CompanyNotificationChannels::CHANNEL_WHATSAPP,
+                'to_phone' => $to,
+                'status' => NotificationDelivery::STATUS_PENDING,
+                'attempts' => 1,
+                'last_attempt_at' => now(),
+                'provider_response' => $providerBase,
+            ]);
+        } else {
+            $delivery->forceFill([
+                'status' => NotificationDelivery::STATUS_PENDING,
+                'attempts' => max(1, (int) $delivery->attempts) + 1,
+                'last_attempt_at' => now(),
+                'provider_response' => array_merge($delivery->provider_response ?? [], $providerBase),
+            ])->save();
+        }
+
+        if ($outboundMessage) {
+            $messages->updateOutbound($outboundMessage, [
+                'status' => WhatsAppMessage::STATUS_PENDING,
+                'notification_delivery_id' => $delivery->id,
+                'payload' => array_merge(is_array($outboundMessage->payload) ? $outboundMessage->payload : [], [
+                    'attempts' => (int) $delivery->attempts,
+                    'error' => null,
+                ]),
+            ]);
+        }
 
         $templateName = (string) ($payload['template_name'] ?? $template->name);
         $templateLanguage = (string) ($payload['language'] ?? ($template->language ?: 'en'));
@@ -245,6 +302,7 @@ class SendRiderActivityWhatsAppJob implements ShouldQueue
         )->save();
 
         $messages->recordOutbound([
+            'id' => $outboundMessage?->id,
             'company_id' => $this->companyId,
             'whatsapp_connection_id' => $connection->id,
             'phone_number_id' => $connection->phone_number_id,
@@ -265,6 +323,7 @@ class SendRiderActivityWhatsAppJob implements ShouldQueue
                 'result' => $result['response'] ?? null,
                 'error' => $ok ? null : ($result['error'] ?? null),
                 'downgraded_from_template' => $downgraded,
+                'attempts' => (int) $delivery->attempts,
             ],
         ]);
 

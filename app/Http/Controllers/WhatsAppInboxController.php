@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\WhatsApp\SendRiderActivityWhatsAppJob;
 use App\Jobs\WhatsApp\SendWhatsAppComposeJob;
+use App\Models\NotificationDelivery;
 use App\Models\User;
 use App\Models\WhatsAppMessage;
 use App\Services\WhatsApp\WhatsAppConnectionService;
@@ -243,6 +245,126 @@ class WhatsAppInboxController extends Controller
         }
 
         return response()->json(['ok' => true, 'message' => 'Message queued.']);
+    }
+
+    public function retry(Request $request, WhatsAppInboxService $inbox)
+    {
+        $user = $request->user();
+        abort_unless($user && $user->can('whatsapp_create'), 403);
+        $companyId = (int) CompanyContext::id();
+        abort_unless(WhatsAppCompanyAccess::available($companyId), 403);
+
+        $messageId = (int) $request->route('id', 0);
+        abort_unless($messageId > 0, 404);
+
+        $message = WhatsAppMessage::query()
+            ->whereKey($messageId)
+            ->where('company_id', $companyId)
+            ->where('direction', WhatsAppMessage::DIRECTION_OUT)
+            ->firstOrFail();
+
+        abort_unless(
+            $message->user_id === null || (int) $message->user_id === (int) $user->id,
+            403
+        );
+        abort_unless(! (bool) $message->is_system, 422, 'System messages cannot be retried.');
+        abort_unless(
+            (string) $message->status === WhatsAppMessage::STATUS_FAILED,
+            422,
+            'Only failed messages can be retried.'
+        );
+
+        $connectionId = (int) ($message->whatsapp_connection_id ?? 0);
+        abort_unless($connectionId > 0, 422, 'Message has no WhatsApp number.');
+
+        $to = PhoneNumber::toWhatsAppDigits((string) $message->peer_phone);
+        abort_unless(PhoneNumber::isValidWhatsAppDigits($to), 422, 'Invalid phone.');
+
+        $source = (string) ($message->source ?? '');
+        $type = (string) ($message->message_type ?? 'text');
+
+        if ($source === 'rider_activity_alert') {
+            $delivery = $message->notification_delivery_id
+                ? NotificationDelivery::query()->find($message->notification_delivery_id)
+                : null;
+            $meta = is_array($delivery?->provider_response) ? $delivery->provider_response : [];
+            $triggerKey = (string) ($message->trigger_key ?: ($meta['trigger'] ?? ''));
+            $riderId = (int) ($message->participant_id ?: ($meta['rider_id'] ?? 0));
+            abort_unless($triggerKey !== '' && $riderId > 0, 422, 'Cannot retry this alert message.');
+
+            SendRiderActivityWhatsAppJob::dispatch(
+                $companyId,
+                $triggerKey,
+                $riderId,
+                [],
+                $connectionId,
+                (int) $user->id,
+                (bool) ($meta['prefer_free_text'] ?? false),
+                isset($meta['alert_date']) ? (string) $meta['alert_date'] : null,
+                isset($meta['project_id']) ? (int) $meta['project_id'] : null,
+                isset($meta['fleet_supervisor']) ? (string) $meta['fleet_supervisor'] : null,
+                (int) $message->id,
+            )->onQueue('notifications');
+
+            return response()->json(['ok' => true, 'message' => 'Retry queued.']);
+        }
+
+        // Free-form / media / stored template body — require open window for non-templates.
+        $mode = 'text';
+        if (in_array($type, ['image', 'audio', 'video', 'document'], true)) {
+            $mode = 'media';
+            abort_unless($message->media_path, 422, 'Media file is no longer available to resend.');
+        } elseif ($type === 'template' || ($message->template_name && $source !== 'compose' && $source !== 'admin_compose')) {
+            // Prefer template mode when the stored row is a template send.
+            if ($message->template_name) {
+                $mode = 'template';
+            }
+        }
+
+        if ($mode !== 'template' && ! $inbox->hasOpenWindow($companyId, (string) $to, $connectionId)) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'The 24-hour messaging window is closed for this number.',
+            ], 422);
+        }
+
+        $templateParams = [];
+        if ($mode === 'template' && is_array($message->components)) {
+            foreach ($message->components as $component) {
+                if (! is_array($component) || ($component['type'] ?? '') !== 'body') {
+                    continue;
+                }
+                foreach (($component['parameters'] ?? []) as $param) {
+                    if (is_array($param) && isset($param['text'])) {
+                        $templateParams[] = (string) $param['text'];
+                    }
+                }
+            }
+        }
+
+        SendWhatsAppComposeJob::dispatch(
+            $companyId,
+            (int) $user->id,
+            $connectionId,
+            $to,
+            $mode,
+            $mode === 'template' ? null : ($message->body ?: null),
+            $mode === 'template' ? ($message->template_name ?: null) : null,
+            $mode === 'template' ? ($message->template_language ?: 'en') : 'en',
+            $templateParams,
+            false,
+            $message->participant_type,
+            $message->participant_id ? (int) $message->participant_id : null,
+            $mode === 'media' ? $message->media_path : null,
+            $mode === 'media' ? $message->media_mime : null,
+            $mode === 'media' ? $message->media_filename : null,
+            $mode === 'media' ? $type : null,
+            $mode === 'media' ? ($message->media_size ? (int) $message->media_size : null) : null,
+            (int) $message->id,
+            $message->notification_delivery_id ? (int) $message->notification_delivery_id : null,
+        )->onQueue('notifications');
+
+        return response()->json(['ok' => true, 'message' => 'Retry queued.']);
     }
 
     public function downloadMedia(Request $request, WhatsAppMediaService $media)

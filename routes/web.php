@@ -817,6 +817,7 @@ Route::prefix('app/{company_slug}')->middleware(['web', 'tenant', 'company.route
     Route::get('whatsapp/inbox/participants', [\App\Http\Controllers\WhatsAppInboxController::class, 'searchParticipants'])->name('whatsapp.inbox.participants');
     Route::get('whatsapp/inbox/thread/{peerPhone}', [\App\Http\Controllers\WhatsAppInboxController::class, 'thread'])->where('peerPhone', '[0-9]+')->name('whatsapp.inbox.thread');
     Route::post('whatsapp/inbox/send', [\App\Http\Controllers\WhatsAppInboxController::class, 'send'])->name('whatsapp.inbox.send');
+    Route::post('whatsapp/inbox/messages/{id}/retry', [\App\Http\Controllers\WhatsAppInboxController::class, 'retry'])->whereNumber('id')->name('whatsapp.inbox.retry');
     Route::post('whatsapp/inbox/messages/{id}/media/download', [\App\Http\Controllers\WhatsAppInboxController::class, 'downloadMedia'])->whereNumber('id')->name('whatsapp.inbox.media.download');
     Route::post('whatsapp/inbox/transfer', [\App\Http\Controllers\WhatsAppInboxController::class, 'transfer'])->name('whatsapp.inbox.transfer');
     Route::post('whatsapp/inbox/transfer-bulk', [\App\Http\Controllers\WhatsAppInboxController::class, 'transferBulk'])->name('whatsapp.inbox.transfer_bulk');

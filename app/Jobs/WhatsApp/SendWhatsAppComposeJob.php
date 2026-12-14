@@ -5,8 +5,8 @@ namespace App\Jobs\WhatsApp;
 use App\Models\NotificationDelivery;
 use App\Models\User;
 use App\Models\WhatsAppConnection;
-use App\Services\Notifications\CompanyNotificationChannels;
 use App\Models\WhatsAppMessage;
+use App\Services\Notifications\CompanyNotificationChannels;
 use App\Services\WhatsApp\WhatsAppCloudApiClient;
 use App\Services\WhatsApp\WhatsAppConnectionService;
 use App\Services\WhatsApp\WhatsAppMediaService;
@@ -18,6 +18,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class SendWhatsAppComposeJob implements ShouldQueue
 {
@@ -49,7 +50,14 @@ class SendWhatsAppComposeJob implements ShouldQueue
         public ?string $mediaFilename = null,
         public ?string $mediaType = null,
         public ?int $mediaSize = null,
+        public ?int $messageId = null,
+        public ?int $deliveryId = null,
+        public ?string $sendToken = null,
     ) {
+        // Stable across queue retries so delivery + inbox row are reused.
+        if ($this->sendToken === null || $this->sendToken === '') {
+            $this->sendToken = (string) Str::uuid();
+        }
     }
 
     public function handle(
@@ -95,22 +103,12 @@ class SendWhatsAppComposeJob implements ShouldQueue
             ? $this->companyId
             : (int) ($connection->company_id ?? 0);
 
-        // notification_deliveries.company_id is required; use 0 for unassigned platform default sends.
-        $delivery = NotificationDelivery::query()->create([
-            'company_id' => $deliveryCompanyId > 0 ? $deliveryCompanyId : 0,
-            'user_notification_id' => null,
-            'channel' => CompanyNotificationChannels::CHANNEL_WHATSAPP,
-            'to_phone' => $to,
-            'status' => NotificationDelivery::STATUS_PENDING,
-            'attempts' => 1,
-            'last_attempt_at' => now(),
-            'provider_response' => [
-                'mode' => $this->mode,
-                'source' => $this->asAdmin ? 'admin_compose' : 'compose',
-                'user_id' => $this->userId > 0 ? $this->userId : null,
-                'connection_id' => $connection->id,
-            ],
-        ]);
+        [$delivery, $outboundMessage] = $this->resolveDeliveryAndMessage(
+            $messages,
+            $connection,
+            $to,
+            $deliveryCompanyId
+        );
 
         $components = [];
         $metaMediaId = null;
@@ -184,20 +182,30 @@ class SendWhatsAppComposeJob implements ShouldQueue
         }
 
         $ok = (bool) ($result['ok'] ?? false);
+        $provider = array_merge($delivery->provider_response ?? [], [
+            'mode' => $this->mode,
+            'source' => $this->asAdmin ? 'admin_compose' : 'compose',
+            'user_id' => $this->userId > 0 ? $this->userId : null,
+            'connection_id' => $connection->id,
+            'send_token' => $this->sendToken,
+        ]);
+
         $delivery->forceFill($ok
             ? [
                 'status' => NotificationDelivery::STATUS_SENT,
                 'sent_at' => now(),
-                'provider_response' => array_merge($delivery->provider_response ?? [], [
+                'provider_response' => array_merge($provider, [
                     'ok' => true,
                     'message_id' => $result['message_id'] ?? null,
                     'response' => $result['response'] ?? null,
                     'media_id' => $metaMediaId,
+                    'error' => null,
                 ]),
             ]
             : [
                 'status' => NotificationDelivery::STATUS_FAILED,
-                'provider_response' => array_merge($delivery->provider_response ?? [], [
+                'provider_response' => array_merge($provider, [
+                    'ok' => false,
                     'error' => $result['error'] ?? 'send_failed',
                     'response' => $result['response'] ?? null,
                 ]),
@@ -205,6 +213,7 @@ class SendWhatsAppComposeJob implements ShouldQueue
         )->save();
 
         $outbound = [
+            'id' => $outboundMessage->id,
             'company_id' => $deliveryCompanyId > 0 ? $deliveryCompanyId : null,
             'whatsapp_connection_id' => $connection->id,
             'phone_number_id' => $connection->phone_number_id,
@@ -222,8 +231,10 @@ class SendWhatsAppComposeJob implements ShouldQueue
             'participant_type' => $this->participantType,
             'participant_id' => $this->participantId,
             'payload' => [
+                'send_token' => $this->sendToken,
                 'result' => $result['response'] ?? null,
                 'error' => $ok ? null : ($result['error'] ?? null),
+                'attempts' => (int) $delivery->attempts,
             ],
         ];
 
@@ -241,5 +252,122 @@ class SendWhatsAppComposeJob implements ShouldQueue
         if (! $ok) {
             throw new \RuntimeException((string) ($result['error'] ?? 'WhatsApp compose send failed.'));
         }
+    }
+
+    /**
+     * @return array{0: NotificationDelivery, 1: WhatsAppMessage}
+     */
+    private function resolveDeliveryAndMessage(
+        WhatsAppMessageStore $messages,
+        WhatsAppConnection $connection,
+        string $to,
+        int $deliveryCompanyId
+    ): array {
+        $delivery = null;
+        $outboundMessage = null;
+
+        if ($this->messageId && $this->messageId > 0) {
+            $outboundMessage = WhatsAppMessage::withoutGlobalScope('company')
+                ->whereKey($this->messageId)
+                ->where('direction', WhatsAppMessage::DIRECTION_OUT)
+                ->first();
+            if ($outboundMessage && $outboundMessage->notification_delivery_id) {
+                $delivery = NotificationDelivery::query()->find($outboundMessage->notification_delivery_id);
+            }
+        }
+
+        if (! $delivery && $this->deliveryId && $this->deliveryId > 0) {
+            $delivery = NotificationDelivery::query()->find($this->deliveryId);
+        }
+
+        if (! $delivery && $this->sendToken) {
+            $delivery = NotificationDelivery::query()
+                ->where('channel', CompanyNotificationChannels::CHANNEL_WHATSAPP)
+                ->where('provider_response->send_token', $this->sendToken)
+                ->orderByDesc('id')
+                ->first();
+        }
+
+        if ($delivery && ! $outboundMessage) {
+            $outboundMessage = WhatsAppMessage::withoutGlobalScope('company')
+                ->where('notification_delivery_id', $delivery->id)
+                ->where('direction', WhatsAppMessage::DIRECTION_OUT)
+                ->orderByDesc('id')
+                ->first();
+        }
+
+        $source = $this->asAdmin ? 'admin_compose' : 'compose';
+        $providerBase = [
+            'mode' => $this->mode,
+            'source' => $source,
+            'user_id' => $this->userId > 0 ? $this->userId : null,
+            'connection_id' => $connection->id,
+            'send_token' => $this->sendToken,
+        ];
+
+        if (! $delivery) {
+            $delivery = NotificationDelivery::query()->create([
+                'company_id' => $deliveryCompanyId > 0 ? $deliveryCompanyId : 0,
+                'user_notification_id' => null,
+                'channel' => CompanyNotificationChannels::CHANNEL_WHATSAPP,
+                'to_phone' => $to,
+                'status' => NotificationDelivery::STATUS_PENDING,
+                'attempts' => 1,
+                'last_attempt_at' => now(),
+                'provider_response' => $providerBase,
+            ]);
+        } else {
+            $delivery->forceFill([
+                'status' => NotificationDelivery::STATUS_PENDING,
+                'attempts' => max(1, (int) $delivery->attempts) + 1,
+                'last_attempt_at' => now(),
+                'provider_response' => array_merge($delivery->provider_response ?? [], $providerBase),
+            ])->save();
+        }
+
+        if (! $outboundMessage) {
+            $seed = [
+                'company_id' => $deliveryCompanyId > 0 ? $deliveryCompanyId : null,
+                'whatsapp_connection_id' => $connection->id,
+                'phone_number_id' => $connection->phone_number_id,
+                'peer_phone' => $to,
+                'message_type' => $this->mode === 'media'
+                    ? ($this->mediaType ?: 'document')
+                    : ($this->mode === 'template' ? 'template' : 'text'),
+                'body' => $this->body,
+                'template_name' => $this->mode === 'template' ? $this->templateName : null,
+                'template_language' => $this->mode === 'template' ? ($this->templateLanguage ?: 'en') : null,
+                'status' => WhatsAppMessage::STATUS_PENDING,
+                'notification_delivery_id' => $delivery->id,
+                'source' => $source,
+                'user_id' => $this->userId > 0 ? $this->userId : null,
+                'participant_type' => $this->participantType,
+                'participant_id' => $this->participantId,
+                'payload' => [
+                    'send_token' => $this->sendToken,
+                    'attempts' => (int) $delivery->attempts,
+                ],
+            ];
+            if ($this->mode === 'media') {
+                $seed['media_mime'] = $this->mediaMime;
+                $seed['media_filename'] = $this->mediaFilename;
+                $seed['media_path'] = $this->mediaPath;
+                $seed['media_size'] = $this->mediaSize;
+            }
+            $outboundMessage = $messages->recordOutbound($seed);
+        } else {
+            $messages->updateOutbound($outboundMessage, [
+                'status' => WhatsAppMessage::STATUS_PENDING,
+                'notification_delivery_id' => $delivery->id,
+                'payload' => array_merge(is_array($outboundMessage->payload) ? $outboundMessage->payload : [], [
+                    'send_token' => $this->sendToken,
+                    'attempts' => (int) $delivery->attempts,
+                    'error' => null,
+                ]),
+            ]);
+            $outboundMessage->refresh();
+        }
+
+        return [$delivery, $outboundMessage];
     }
 }

@@ -9,27 +9,27 @@
       <b>Account Ledger</b>
       <span>All debit &amp; credit entries for this supplier</span>
     </div>
-  </div>
+            </div>
 
   <div class="rider-mbar rider-ledger-bar">
     <div class="d-flex align-items-center gap-2 flex-wrap mb-0">
       <div class="rider-inv-search-wrap">
         <input type="search" id="supplier-ledger-search" class="rider-field" placeholder="Quick Search..." autocomplete="off">
         <i class="ti ti-search"></i>
-      </div>
+            </div>
       <form action="" method="get" class="rider-ledger-filters d-flex align-items-center mb-0" id="supplier-ledger-filter-form">
         <input
           type="month"
           name="month"
           id="supplier-ledger-month"
-          value="{{ request('month') }}"
+                       value="{{ request('month') }}"
           class="rider-field"
           aria-label="Billing Month"
           title="Billing Month"
           onchange="this.form.submit();"
         >
       </form>
-    </div>
+            </div>
 
     <div class="rider-acts rider-ledger-acts">
       <button type="button" class="rider-btn" id="supplier-ledger-print">
@@ -40,7 +40,7 @@
       </button>
       <button type="button" class="rider-btn green" id="supplier-ledger-export">
         <i class="ti ti-file-spreadsheet"></i>Export
-      </button>
+            </button>
     </div>
   </div>
 
@@ -69,13 +69,13 @@
   <div class="rl-pages" id="supplier-ledger-pager-pages"></div>
 </div>
 
-@push('third_party_stylesheets')
-  @include('layouts.datatables_css')
-@endpush
+        @push('third_party_stylesheets')
+            @include('layouts.datatables_css')
+        @endpush
 
-@push('third_party_scripts')
-  @include('layouts.datatables_js')
-  {!! $dataTable->scripts() !!}
+        @push('third_party_scripts')
+            @include('layouts.datatables_js')
+            {!! $dataTable->scripts() !!}
   <script>
     (function () {
       var exportUrl = @json(route('ledger.export'));
@@ -361,7 +361,7 @@
       });
     })();
   </script>
-@endpush
+        @endpush
 
 <style>
   body:has(#supplier-ledger-card) .rider-view-layout.rider-prof,

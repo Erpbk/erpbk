@@ -151,7 +151,7 @@ class SupplierInvoicesController extends AppBaseController
 
             return redirect(route('supplier_invoices.index'));
         }
-        $supplierInvoice->load(['supplier', 'garage', 'createdBy', 'updatedBy', 'items']);
+        $supplierInvoice->load(['supplier', 'garage', 'createdBy', 'updatedBy', 'items.item']);
 
         if (request()->input('order')) {
             return view('supplier_invoices.showOrder')->with('supplierInvoice', $supplierInvoice);
@@ -167,15 +167,18 @@ class SupplierInvoicesController extends AppBaseController
             abort(404, 'Supplier Invoice not found');
         }
 
-        $supplierInvoice->load(['supplier', 'garage', 'createdBy', 'updatedBy', 'items']);
+        $supplierInvoice->load(['supplier', 'garage', 'createdBy', 'updatedBy', 'items.item']);
         $invoiceNumber = $supplierInvoice->inv_id
             ?? $supplierInvoice->invoice_number
             ?? ('SI-' . str_pad((string) $supplierInvoice->id, 6, '0', STR_PAD_LEFT));
+        $isOrder = (bool) request()->input('order') || (bool) ($supplierInvoice->is_order && ! $supplierInvoice->is_invoice);
+        $view = $isOrder ? 'supplier_invoices.showOrder' : 'supplier_invoices.show';
+        $filename = ($isOrder ? 'Purchase-Order-' : 'Supplier-Invoice-') . $invoiceNumber . '.pdf';
 
         return \App\Support\InvoicePdf::download(
-            'supplier_invoices.show',
-            ['supplierInvoice' => $supplierInvoice],
-            'Supplier-Invoice-' . $invoiceNumber . '.pdf'
+            $view,
+            ['supplierInvoice' => $supplierInvoice, 'isPdf' => true],
+            $filename
         );
     }
 
@@ -423,54 +426,80 @@ class SupplierInvoicesController extends AppBaseController
 
     public function purchaseOrders(Request $request)
     {
-        // Use global pagination trait
         $paginationParams = $this->getPaginationParams($request, $this->getDefaultPerPage());
         $query = SupplierInvoices::query()
             ->where('is_order', true)
-            ->with(['supplier', 'garage'])
+            ->with(['supplier', 'garage', 'createdBy'])
             ->orderBy('id', 'asc');
 
         $query->whereHas('supplier');
         if ($request->filled('garage_id')) {
             $query->where('garage_id', $request->garage_id);
         }
-        if ($request->has('inv_id') && ! empty($request->inv_id)) {
+        if ($request->filled('inv_id')) {
             $query->where('inv_id', 'like', '%'.$request->inv_id.'%');
         }
-
-        if ($request->has('supplier_id') && ! empty($request->supplier_id)) {
+        if ($request->filled('supplier_id')) {
             $query->where('supplier_id', $request->supplier_id);
         }
-        if ($request->filled('inv_date_to')) {
-            $fromDate = Carbon::createFromFormat('Y-d-m', $request->inv_date_to);
-            $query->where('inv_date', '>=', $fromDate);
+        if ($request->filled('inv_date_from')) {
+            try {
+                $fromDate = Carbon::parse($request->inv_date_from)->startOfDay();
+                $query->whereDate('order_date', '>=', $fromDate);
+            } catch (\Throwable $e) {
+                // ignore invalid date
+            }
         }
-
         if ($request->filled('inv_date_to')) {
-            $toDate = Carbon::createFromFormat('Y-d-m', $request->inv_date_to);
-            $query->where('inv_date', '<=', $toDate);
+            try {
+                $toDate = Carbon::parse($request->inv_date_to)->endOfDay();
+                $query->whereDate('order_date', '<=', $toDate);
+            } catch (\Throwable $e) {
+                // ignore invalid date
+            }
         }
-        if ($request->has('billing_month') && ! empty($request->billing_month)) {
+        if ($request->filled('billing_month')) {
             $billingMonth = Carbon::parse($request->billing_month);
             $query->whereYear('billing_month', $billingMonth->year)
                 ->whereMonth('billing_month', $billingMonth->month);
         }
-        // Apply pagination using the trait
+        if ($request->filled('quick_search')) {
+            $term = '%'.trim((string) $request->quick_search).'%';
+            $query->where(function ($q) use ($term) {
+                $q->where('inv_id', 'like', $term)
+                    ->orWhere('descriptions', 'like', $term)
+                    ->orWhere('total_amount', 'like', $term)
+                    ->orWhereHas('supplier', function ($sq) use ($term) {
+                        $sq->where('name', 'like', $term)
+                            ->orWhere('company_name', 'like', $term);
+                    })
+                    ->orWhereHas('createdBy', function ($uq) use ($term) {
+                        $uq->where('name', 'like', $term);
+                    });
+            });
+        }
+
         $data = $this->applyPagination($query, $paginationParams);
         if ($request->ajax()) {
-            $tableData = view('supplier_invoices.table', [
+            $tableData = view('supplier_invoices.order_table', [
                 'data' => $data,
             ])->render();
-            $paginationLinks = $data->links('components.global-pagination')->render();
+            $paginationLinks = method_exists($data, 'total')
+                ? view('components.riders-demo-pagination', ['paginator' => $data])->render()
+                : '';
 
             return response()->json([
-                'tableData' => $tableData,
-                'paginationLinks' => $paginationLinks,
+                'success' => true,
+                'html' => $tableData,
+                'pagination' => $paginationLinks,
+                'total' => method_exists($data, 'total') ? $data->total() : $data->count(),
+                'per_page' => method_exists($data, 'perPage') ? $data->perPage() : $data->count(),
             ]);
         }
 
         return view('supplier_invoices.orderIndex', [
             'data' => $data,
+            'hideModuleTopBarSlider' => true,
         ]);
     }
 

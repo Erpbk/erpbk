@@ -99,6 +99,8 @@ $favoriteIds = collect(auth()->user()->favorite_rider_ids ?? [])->map(fn ($id) =
               </div>
               <a class="emp-name-link la-nm"
                  href="{{ route('rider.activities', $r->rider_id) }}"
+                 target="_blank"
+                 rel="noopener noreferrer"
                  data-hv-id="{{ $personCode }}"
                  data-hv-name="{{ $rider->name }}"
                  data-hv-photo="{{ $photoUrl ?? '' }}"

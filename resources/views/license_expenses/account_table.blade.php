@@ -136,7 +136,7 @@
       @endphp
       <tr class="text-center">
          <td>{{ $r->rider->rider_id ?? '-' }}</td>
-         <td class="text-start"><a href="{{ route('LicenseExpense.generatentries' , $r->id) }}">{{ $r->name }}</a></td>
+         <td class="text-start"><a href="{{ route('LicenseExpense.generatentries' , $r->id) }}" target="_blank" rel="noopener noreferrer">{{ $r->name }}</a></td>
          <td>{{ $r->licenseCategory->name ?? '—' }}</td>
          <td><span class="badge {{ $badgeClass }}">{{ $hasActiveBike ? 'Active' : 'Inactive' }}</span></td>
          <td class="align-middle @if($nextUnpaid) visa-next-unpaid-cell @endif">

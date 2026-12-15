@@ -66,7 +66,7 @@
          @endphp
          <td tabindex="0">
             @if ($rider)
-            <a href="{{ route('riders.show', $rider->id) }}">{{ $rider->name }}</a>
+            <a href="{{ route('riders.show', $rider->id) }}" target="_blank" rel="noopener noreferrer">{{ $rider->name }}</a>
             @else
             -
             @endif

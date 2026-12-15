@@ -419,6 +419,7 @@
     $riderInitials = $riderInitials !== '' ? $riderInitials : 'R';
     $assigneeHtml = '<a href="' . e(route('riders.show', $rider->id)) . '"'
       . ' class="emp-name-link"'
+      . ' target="_blank" rel="noopener noreferrer"'
       . ' data-hv-id="' . e($riderCode) . '"'
       . ' data-hv-name="' . e($assigneeName) . '"'
       . ' data-hv-photo="' . e($riderPhoto) . '"'

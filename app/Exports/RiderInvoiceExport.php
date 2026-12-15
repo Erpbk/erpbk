@@ -33,9 +33,6 @@ class RiderInvoiceExport extends DefaultValueBinder implements FromCollection, W
     public function map($invoice): array
     {
         $rider = $invoice->rider;
-        $riderLabel = $rider
-            ? trim(($rider->rider_id ?? '').'-'.($rider->name ?? ''), '-')
-            : '';
 
         $billingMonth = $invoice->billing_month
             ? Carbon::parse($invoice->billing_month)->format('M-Y')
@@ -50,7 +47,8 @@ class RiderInvoiceExport extends DefaultValueBinder implements FromCollection, W
             $invDate,
             $billingMonth,
             $rider?->person_code ?? '',
-            $riderLabel,
+            $rider?->rider_id ?? '',
+            $rider?->name ?? '',
             RiderInvoiceViewDataBuilder::riderStatusLabel($rider),
             (string) ($invoice->descriptions ?? ''),
             $invoice->customer?->name ?? $rider?->customer?->name ?? '',
@@ -73,7 +71,8 @@ class RiderInvoiceExport extends DefaultValueBinder implements FromCollection, W
             'Inv Date',
             'Billing Month',
             'Person Code',
-            'Rider',
+            'Rider ID',
+            'Rider Name',
             'Rider Status',
             'Descriptions',
             'Project',

@@ -100,7 +100,7 @@
       @endphp
       <tr class="text-center">
          <td>{{ $personRef }}</td>
-         <td class="text-start"><a href="{{ route('LegalCase.generatentries' , $r->id) }}">{{ $r->name }}</a></td>
+         <td class="text-start"><a href="{{ route('LegalCase.generatentries' , $r->id) }}" target="_blank" rel="noopener noreferrer">{{ $r->name }}</a></td>
          <td><span class="badge {{ $badgeClass }}">{{ $badgeLabel }}</span></td>
          <td class="align-middle @if($nextPending) lc-next-pending-cell @endif">
             @if($nextPending)

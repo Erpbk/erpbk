@@ -215,7 +215,7 @@ foreach ($pageAccounts as $pageAccount) {
                data-fav="{{ $personModelId }}"
                data-fav-type="{{ $isEmployeeAccount ? 'employee' : 'rider' }}"
                aria-label="{{ $isFav ? 'Remove from' : 'Add to' }} favorites">★</button>
-            <a href="{{ $overviewUrl }}" class="fw-semibold text-decoration-none">{{ $personName }}</a>
+            <a href="{{ $overviewUrl }}" class="fw-semibold text-decoration-none" target="_blank" rel="noopener noreferrer">{{ $personName }}</a>
          </td>
          <td class="text-center">
             <a href="{{ $latestAccountUrl }}"

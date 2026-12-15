@@ -356,6 +356,17 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
             <i class="ti ti-trash"></i>Delete Selected
           </button>
           @endcan
+          @if(!empty($account->rider_id))
+          <a class="rider-btn show-modal-right"
+            href="javascript:void(0);"
+            data-action="{{ route('riderLabourContracts.form', ['riderId' => $account->rider_id, 'account_id' => $account->id]) }}"
+            data-size="xl"
+            data-title="Labour Contract"
+            data-collapse-sidebar="1"
+            style="box-shadow:0 0 0 3px #fde68a;">
+            <i class="ti ti-file-text"></i>Labour Contract
+          </a>
+          @endif
           <button type="button" class="rider-btn" data-rider-print data-print-root="#rider-visa-expenses-card" data-print-title="{{ $activeCategoryName }} Expenses">
             <i class="ti ti-printer"></i>Print
           </button>

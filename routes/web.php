@@ -80,6 +80,7 @@ use App\Http\Controllers\VatController;
 use App\Http\Controllers\VendorsController;
 use App\Http\Controllers\InstallmentsController;
 use App\Http\Controllers\VisaexpenseController;
+use App\Http\Controllers\RiderLabourContractController;
 use App\Http\Controllers\LicenseexpenseController;
 use App\Http\Controllers\LicenseStatusController;
 use App\Http\Controllers\LegalCaseController;
@@ -424,6 +425,14 @@ Route::prefix('app/{company_slug}')->middleware(['web', 'tenant', 'company.route
     Route::post('VisaExpense/bulk-delete', [VisaexpenseController::class, 'bulkDelete'])->name('VisaExpense.bulkDelete');
     Route::get('VisaExpense/viewvoucher/{id}', [VisaexpenseController::class, 'viewvoucher'])->name('VisaExpense.viewvoucher');
     Route::get('VisaExpense/getrider/{id}', [VisaexpenseController::class, 'getrider']);
+
+    // Rider Labour Contract (MOHRE) — Visa Expense action drawer
+    Route::get('rider-labour-contracts/form/{riderId}', [RiderLabourContractController::class, 'form'])->name('riderLabourContracts.form');
+    Route::post('rider-labour-contracts', [RiderLabourContractController::class, 'store'])->name('riderLabourContracts.store');
+    Route::post('rider-labour-contracts/{id}', [RiderLabourContractController::class, 'update'])->name('riderLabourContracts.update');
+    Route::get('rider-labour-contracts/{id}/print', [RiderLabourContractController::class, 'print'])->name('riderLabourContracts.print');
+    Route::get('rider-labour-contracts/{id}/pdf', [RiderLabourContractController::class, 'pdf'])->name('riderLabourContracts.pdf');
+    Route::delete('rider-labour-contracts/{id}', [RiderLabourContractController::class, 'destroy'])->name('riderLabourContracts.destroy');
 
     Route::resource('VisaExpense', VisaexpenseController::class)->except([
         'create',

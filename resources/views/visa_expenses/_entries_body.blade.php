@@ -407,21 +407,25 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
           </div>
         </div>
         <div class="nb-wave-banner__stats">
-          <div class="nb-wave-banner__stat is-danger">
-            <div class="nb-wave-banner__stat-value">{{ \App\Helpers\Number::format((float) $installmentStats['unpaid_amount'], 2) }}</div>
-            <div class="nb-wave-banner__stat-label">Unpaid Amount</div>
+          <div class="nb-wave-banner__stat">
+            <div class="nb-wave-banner__stat-value">{{ \App\Helpers\Number::format((float) $installmentStats['paid_amount'] + (float) $installmentStats['unpaid_amount'], 2) }}</div>
+            <div class="nb-wave-banner__stat-label">Total Amount</div>
           </div>
           <div class="nb-wave-banner__stat is-success">
             <div class="nb-wave-banner__stat-value">{{ \App\Helpers\Number::format((float) $installmentStats['paid_amount'], 2) }}</div>
             <div class="nb-wave-banner__stat-label">Paid Amount</div>
           </div>
-          <div class="nb-wave-banner__stat is-warning">
-            <div class="nb-wave-banner__stat-value">{{ (int) $installmentStats['unpaid_count'] }}</div>
-            <div class="nb-wave-banner__stat-label">Unpaid Installments</div>
+          <div class="nb-wave-banner__stat is-danger">
+            <div class="nb-wave-banner__stat-value">{{ \App\Helpers\Number::format((float) $installmentStats['unpaid_amount'], 2) }}</div>
+            <div class="nb-wave-banner__stat-label">Unpaid Amount</div>
           </div>
           <div class="nb-wave-banner__stat is-info">
             <div class="nb-wave-banner__stat-value">{{ (int) $installmentStats['paid_count'] }}</div>
             <div class="nb-wave-banner__stat-label">Paid Installments</div>
+          </div>
+          <div class="nb-wave-banner__stat is-warning">
+            <div class="nb-wave-banner__stat-value">{{ (int) $installmentStats['unpaid_count'] }}</div>
+            <div class="nb-wave-banner__stat-label">Unpaid Installments</div>
           </div>
         </div>
       </div>

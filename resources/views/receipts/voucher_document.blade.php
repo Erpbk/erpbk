@@ -24,13 +24,13 @@ $printUrl = route('receipts.show', array_filter([
             : null);
 @endphp
 <div class="rpv-page">
-    <div class="rpv-toolbar d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom no-print">
-        <div class="d-flex align-items-center gap-2">
+    <div class="rpv-toolbar vp-toolbar d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom no-print">
+        <div class="d-flex align-items-center gap-2 vp-info-line">
             @if($approvalVoucher)
                 <x-voucher-approval.status-badge :voucher="$approvalVoucher" />
             @endif
         </div>
-        <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2 vp-panel-actions">
             <a href="javascript:void(0);"
                 class="btn btn-sm btn-outline-primary show-modal"
                 data-size="xl"

@@ -14,11 +14,11 @@ $voucherShowParams['company_slug'] = $__companySlug;
 @endphp
 <div class="voucher-modal-content">
   {{-- Action bar: Published ribbon, Edit, PDF/Print, etc. --}}
-  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
-    <div class="d-flex align-items-center gap-2">
+  <div class="vp-toolbar d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
+    <div class="d-flex align-items-center gap-2 vp-info-line">
       <span class="badge bg-label-success">Published</span>
     </div>
-    <div class="d-flex flex-wrap align-items-center gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2 vp-panel-actions">
       @can('expenses_edit')
       <a href="javascript:void(0);" class="btn btn-sm btn-outline-primary show-modal" data-size="xl" data-title="Edit Expense Voucher {{ $voucher_number }}" data-action="{{ route('expenses.voucher.edit', $expenseVoucherRouteParams) }}" data-collapse-sidebar="1"><i class="ti ti-edit me-1"></i> Edit</a>
       @endcan

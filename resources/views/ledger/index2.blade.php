@@ -106,6 +106,14 @@
   .ldg-filter-bar .rl-btn:hover .fa-file-pdf {
     color: #fff !important;
   }
+  .ldg-filter-bar .rl-btn i.fas.fa-file-excel,
+  .ldg-filter-bar .rl-btn .fa-file-excel {
+    color: #16a34a !important;
+  }
+  .ldg-filter-bar .rl-btn:hover i.fas.fa-file-excel,
+  .ldg-filter-bar .rl-btn:hover .fa-file-excel {
+    color: #fff !important;
+  }
   .ldg-account-select {
     min-width: min(280px, 100%);
     width: min(320px, 100%);
@@ -240,6 +248,10 @@
           </div>
 
           <div class="ldg-filter-right">
+            <button type="button" class="rl-btn" id="ldgExcelBtn" title="Export ledger to Excel">
+              <i class="fas fa-file-excel" aria-hidden="true"></i>
+              Excel
+            </button>
             <button type="button" class="rl-btn" id="ldgPdfBtn" title="Preview ledger and save as PDF">
               <i class="fas fa-file-pdf" aria-hidden="true"></i>
               PDF
@@ -331,9 +343,10 @@
 <script>
   (function () {
     var printRoute = @json(route('ledger.print'));
+    var exportRoute = @json(route('ledger.export'));
     var ledgerApi = null;
 
-    /** Same query Filter would submit — used by Print & PDF */
+    /** Same query Filter would submit — used by Print, PDF & Excel */
     function ledgerQueryFromForm() {
       var form = document.getElementById('filterForm');
       if (!form) {
@@ -354,16 +367,28 @@
       return params.toString();
     }
 
-    function openPrintView(autoPrint) {
+    function requireAccountQuery(actionLabel) {
       var qs = ledgerQueryFromForm();
       if (!qs || qs.indexOf('account=') === -1) {
-        alert('Please select an account, then click Filter before printing.');
-        return;
+        alert('Please select an account, then click Filter before ' + actionLabel + '.');
+        return null;
       }
+      return qs;
+    }
+
+    function openPrintView(autoPrint) {
+      var qs = requireAccountQuery('printing');
+      if (!qs) return;
       if (autoPrint) {
         qs += (qs ? '&' : '') + 'autoprint=1';
       }
       window.open(printRoute + '?' + qs, '_blank');
+    }
+
+    function exportToExcel() {
+      var qs = requireAccountQuery('exporting');
+      if (!qs) return;
+      window.location.href = exportRoute + (qs ? ('?' + qs) : '');
     }
 
     document.getElementById('ldgPrintBtn')?.addEventListener('click', function () {
@@ -371,6 +396,9 @@
     });
     document.getElementById('ldgPdfBtn')?.addEventListener('click', function () {
       openPrintView(false);
+    });
+    document.getElementById('ldgExcelBtn')?.addEventListener('click', function () {
+      exportToExcel();
     });
 
     document.getElementById('filterForm')?.addEventListener('submit', function (e) {

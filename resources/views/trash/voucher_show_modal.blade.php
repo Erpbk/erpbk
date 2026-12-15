@@ -42,6 +42,7 @@
     </style>
 
     @isset($voucher)
+    @include('vouchers.partials.flag_note', ['flagVoucher' => $voucher])
     <div class="mb-4">
         <h4 class="mb-3">
             {{$voucher_type}} # {{ $voucher->voucher_type . '-' . str_pad($voucher->id, '4', '0', STR_PAD_LEFT) }}

@@ -109,6 +109,7 @@ $voucherCloneParams = static function ($transCode) use ($__companySlug): array {
             @endcan
         </div>
     </div>
+    @include('vouchers.partials.flag_note', ['flagVoucher' => $voucher])
     @endif
     <div class="rpv-page">
         @include($documentBody, $doc ?? [])

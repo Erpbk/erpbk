@@ -57,6 +57,8 @@ $printUrl = route('payments.show', array_filter([
         </div>
     </div>
 
+    @include('vouchers.partials.flag_note', ['flagVoucher' => $approvalVoucher])
+
     @include('payments.partials.voucher_document_body')
 </div>
 @php

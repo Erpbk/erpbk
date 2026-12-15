@@ -643,6 +643,8 @@
         <button type="button" class="btn btn-primary" onclick="window.print()">Print / PDF</button>
     </div>
 
+    @include('vouchers.partials.flag_note', ['flagVoucher' => $voucher])
+
     <div class="cv-doc">
         <div class="cv-accent"></div>
         @php

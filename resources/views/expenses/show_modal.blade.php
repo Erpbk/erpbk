@@ -26,6 +26,8 @@ $voucherShowParams['company_slug'] = $__companySlug;
     </div>
   </div>
 
+  @include('vouchers.partials.flag_note', ['flagVoucher' => $voucher])
+
   {{-- Company info (compact) --}}
   <div class="mb-3">
     <div class="d-flex align-items-center gap-3 flex-wrap">

@@ -1609,6 +1609,23 @@ body.wa-dragging {
   transition: min-height 0.15s ease;
 }
 #waInbox.wa-ui .wa-comp #waBody.is-expanded { min-height: 72px; }
+#waInbox.wa-ui .wa-mic {
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #54656f;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  flex: none;
+}
+#waInbox.wa-ui .wa-mic svg { width: 22px; height: 22px; }
+#waInbox.wa-ui .wa-mic:hover:not(:disabled) { color: var(--accent); }
+#waInbox.wa-ui .wa-mic:disabled { opacity: 0.45; cursor: not-allowed; }
+#waInbox.wa-ui .wa-mic.is-recording { display: none; }
 #waInbox.wa-ui .wa-send {
   width: 46px;
   height: 46px;
@@ -1624,6 +1641,67 @@ body.wa-dragging {
 #waInbox.wa-ui .wa-send svg { width: 22px; height: 22px; fill: #fff; }
 #waInbox.wa-ui .wa-send:hover:not(:disabled) { filter: brightness(0.92); }
 #waInbox.wa-ui .wa-send:disabled { opacity: 0.45; cursor: not-allowed; }
+#waInbox.wa-ui .wa-comp.is-recording .wa-attach,
+#waInbox.wa-ui .wa-comp.is-recording .wa-attach-chips,
+#waInbox.wa-ui .wa-comp.is-recording #waBody,
+#waInbox.wa-ui .wa-comp.is-recording #waSend,
+#waInbox.wa-ui .wa-comp.is-recording #waMic { display: none !important; }
+#waInbox.wa-ui .wa-rec {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: #fff;
+  color: #111b21;
+}
+#waInbox.wa-ui .wa-rec-cancel {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #ea4335;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  flex: none;
+}
+#waInbox.wa-ui .wa-rec-cancel svg { width: 18px; height: 18px; }
+#waInbox.wa-ui .wa-rec-cancel:hover { background: rgba(234, 67, 53, 0.08); }
+#waInbox.wa-ui .wa-rec-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ea4335;
+  flex: none;
+  animation: wa-rec-pulse 1.1s ease-in-out infinite;
+}
+@keyframes wa-rec-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+#waInbox.wa-ui .wa-rec-time {
+  font-variant-numeric: tabular-nums;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #111b21;
+  min-width: 3.2em;
+}
+#waInbox.wa-ui .wa-rec-label {
+  font-size: 13.5px;
+  color: #667781;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#waInbox.wa-ui .wa-rec-send[hidden] { display: none !important; }
+#waInbox.wa-ui .wa-mic[hidden],
+#waInbox.wa-ui .wa-send[hidden] { display: none !important; }
 
 /* ---- customize panel ---- */
 #waInbox.wa-ui .wa-cust {

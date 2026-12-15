@@ -161,6 +161,12 @@ class WhatsAppInboxService
         }
 
         usort($rows, function ($a, $b) {
+            $aUnread = ((int) ($a['unread_count'] ?? 0)) > 0 ? 1 : 0;
+            $bUnread = ((int) ($b['unread_count'] ?? 0)) > 0 ? 1 : 0;
+            if ($aUnread !== $bUnread) {
+                return $bUnread <=> $aUnread; // unread threads first
+            }
+
             return strcmp((string) ($b['last_at'] ?? ''), (string) ($a['last_at'] ?? ''));
         });
 

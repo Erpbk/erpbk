@@ -20,7 +20,7 @@
     return mb_strtoupper($ini !== '' ? $ini : '?');
   };
 @endphp
-<link rel="stylesheet" href="{{ asset('css/whatsapp-ui.css') }}?v=20261125-wa-multi-select">
+<link rel="stylesheet" href="{{ asset('css/whatsapp-ui.css') }}?v=20260315-wa-voice-note">
 <style>
   /* Inbox page chrome: slim header, full-bleed body */
   .wa-inbox-page .content-header { padding-top: 8px; padding-bottom: 8px; }
@@ -54,7 +54,8 @@
        data-wa-prefs='@json($waUiPrefs)'
        data-can-create="{{ $canCreate ? '1' : '0' }}"
        data-can-edit="{{ $canEdit ? '1' : '0' }}"
-       data-can-delete="{{ $canDelete ? '1' : '0' }}">
+       data-can-delete="{{ $canDelete ? '1' : '0' }}"
+       data-lame-url="{{ asset('js/lame.min.js') }}">
     <div class="wa-inbox-side">
       <div class="wa-bar">
         <div class="wa-seg" id="waFilters">
@@ -158,13 +159,27 @@
       </div>
       <div class="wa-comp" id="waComposer" hidden>
         <select id="waFrom" class="no-select2" data-no-select2 aria-label="Send from" title="Send from"></select>
-        <label class="wa-attach" title="Attach files" aria-label="Attach files">
+        <label class="wa-attach" id="waAttachBtn" title="Attach files" aria-label="Attach files">
           <input type="file" id="waFile" hidden multiple accept="image/jpeg,image/png,image/webp,audio/*,video/mp4,video/3gpp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 6.5v8.75a4.75 4.75 0 1 1-9.5 0V6.25a3.25 3.25 0 0 1 6.5 0v8.5a1.75 1.75 0 1 1-3.5 0V7.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         </label>
         <span class="wa-attach-chips" id="waFileChips" hidden></span>
         <textarea id="waBody" rows="1" placeholder="Type a message…"></textarea>
+        <div class="wa-rec" id="waRecBar" hidden>
+          <button type="button" class="wa-rec-cancel" id="waRecCancel" title="Cancel recording" aria-label="Cancel recording">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+          <span class="wa-rec-dot" aria-hidden="true"></span>
+          <span class="wa-rec-time" id="waRecTime">0:00</span>
+          <span class="wa-rec-label">Recording…</span>
+        </div>
+        <button type="button" class="wa-mic" id="waMic" title="Record voice note" aria-label="Record voice note">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z" fill="currentColor"/></svg>
+        </button>
         <button type="button" class="wa-send" id="waSend" title="Send" aria-label="Send">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5V14l9-2-9-2V3.5L22 12z"/></svg>
+        </button>
+        <button type="button" class="wa-send wa-rec-send" id="waRecSend" hidden title="Send voice note" aria-label="Send voice note">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5V14l9-2-9-2V3.5L22 12z"/></svg>
         </button>
       </div>
@@ -238,6 +253,17 @@
   /** @type {File[]} */
   let pendingFiles = [];
   const MAX_ATTACHMENTS = 10;
+  const voiceRec = {
+    stream: null,
+    recorder: null,
+    chunks: [],
+    startedAt: 0,
+    timer: null,
+    busy: false,
+    discard: false,
+    mime: '',
+  };
+  let lameLoader = null;
 
   function headers() {
     return { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
@@ -584,6 +610,10 @@
     const tkey = typeof ref === 'string'
       ? makeThreadKey(peerPhone, pType, pId)
       : (ref.thread_key || makeThreadKey(peerPhone, pType, pId));
+
+    if (voiceRec.recorder && threadKey && threadKey !== tkey) {
+      cancelVoiceNote();
+    }
 
     peer = peerPhone;
     participantType = pType || null;
@@ -1238,6 +1268,7 @@
         renderAttachChips();
       });
     });
+    updateSendEnabled();
   }
 
   function addPendingFiles(fileList) {
@@ -1317,7 +1348,281 @@
   function updateSendEnabled() {
     const fromId = document.getElementById('waFrom').value;
     const open = !!(openByConn[fromId] || openByConn[+fromId]);
-    document.getElementById('waSend').disabled = !open || !peer;
+    const canSend = open && !!peer;
+    const bodyEl = document.getElementById('waBody');
+    const hasText = !!(bodyEl && bodyEl.value.trim());
+    const hasFiles = pendingFiles.length > 0;
+    const showSend = hasText || hasFiles;
+    const sendBtn = document.getElementById('waSend');
+    const mic = document.getElementById('waMic');
+    sendBtn.disabled = !canSend;
+    sendBtn.hidden = !showSend;
+    if (mic) {
+      mic.disabled = !canSend || voiceRec.busy;
+      mic.hidden = showSend || voiceRec.busy;
+    }
+  }
+
+  function formatRecTime(ms) {
+    const sec = Math.max(0, Math.floor(ms / 1000));
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return m + ':' + String(s).padStart(2, '0');
+  }
+
+  function pickRecorderMime() {
+    if (typeof MediaRecorder === 'undefined') return '';
+    const candidates = [
+      'audio/ogg;codecs=opus',
+      'audio/webm;codecs=opus',
+      'audio/webm',
+      'audio/mp4',
+      'audio/mpeg',
+    ];
+    for (const mime of candidates) {
+      try {
+        if (MediaRecorder.isTypeSupported(mime)) return mime;
+      } catch (_) {}
+    }
+    return '';
+  }
+
+  function metaReadyAudioMime(mime) {
+    const m = String(mime || '').toLowerCase().split(';')[0].trim();
+    return m === 'audio/ogg' || m === 'audio/opus' || m === 'audio/mpeg'
+      || m === 'audio/mp4' || m === 'audio/aac' || m === 'audio/amr';
+  }
+
+  function loadLameJs() {
+    if (window.lamejs) return Promise.resolve(window.lamejs);
+    if (lameLoader) return lameLoader;
+    const url = root.dataset.lameUrl || '';
+    if (!url) return Promise.reject(new Error('MP3 encoder missing.'));
+    lameLoader = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = url;
+      s.async = true;
+      s.onload = () => (window.lamejs ? resolve(window.lamejs) : reject(new Error('MP3 encoder failed to load.')));
+      s.onerror = () => reject(new Error('MP3 encoder failed to load.'));
+      document.head.appendChild(s);
+    });
+    return lameLoader;
+  }
+
+  async function blobToMp3File(blob) {
+    const lamejs = await loadLameJs();
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    try {
+      const raw = await blob.arrayBuffer();
+      const audioBuf = await ctx.decodeAudioData(raw.slice(0));
+      const channels = audioBuf.numberOfChannels > 1 ? 2 : 1;
+      const sampleRate = audioBuf.sampleRate || 44100;
+      const left = audioBuf.getChannelData(0);
+      const right = channels > 1 ? audioBuf.getChannelData(1) : null;
+      const encoder = new lamejs.Mp3Encoder(channels, sampleRate, 64);
+      const block = 1152;
+      const parts = [];
+      for (let i = 0; i < left.length; i += block) {
+        const leftChunk = floatTo16BitPCM(left, i, block);
+        let mp3buf;
+        if (channels > 1) {
+          mp3buf = encoder.encodeBuffer(leftChunk, floatTo16BitPCM(right, i, block));
+        } else {
+          mp3buf = encoder.encodeBuffer(leftChunk);
+        }
+        if (mp3buf.length > 0) parts.push(mp3buf);
+      }
+      const end = encoder.flush();
+      if (end.length > 0) parts.push(end);
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      return new File(parts, 'voice-note-' + stamp + '.mp3', { type: 'audio/mpeg' });
+    } finally {
+      try { await ctx.close(); } catch (_) {}
+    }
+  }
+
+  function floatTo16BitPCM(src, offset, length) {
+    const end = Math.min(src.length, offset + length);
+    const out = new Int16Array(end - offset);
+    for (let i = offset, j = 0; i < end; i++, j++) {
+      const s = Math.max(-1, Math.min(1, src[i]));
+      out[j] = s < 0 ? s * 0x8000 : s * 0x7fff;
+    }
+    return out;
+  }
+
+  async function blobToVoiceFile(blob, mime) {
+    const base = String(mime || blob.type || '').toLowerCase();
+    if (metaReadyAudioMime(base)) {
+      const ext = base.includes('ogg') || base.includes('opus') ? 'ogg'
+        : (base.includes('mp4') || base.includes('aac') ? 'm4a' : 'mp3');
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      return new File([blob], 'voice-note-' + stamp + '.' + ext, {
+        type: base.split(';')[0] || 'audio/mpeg',
+      });
+    }
+    return blobToMp3File(blob);
+  }
+
+  function setRecordingUi(on) {
+    const composer = document.getElementById('waComposer');
+    const bar = document.getElementById('waRecBar');
+    const sendRec = document.getElementById('waRecSend');
+    if (composer) composer.classList.toggle('is-recording', !!on);
+    if (bar) bar.hidden = !on;
+    if (sendRec) sendRec.hidden = !on;
+  }
+
+  function stopRecTimer() {
+    if (voiceRec.timer) {
+      clearInterval(voiceRec.timer);
+      voiceRec.timer = null;
+    }
+  }
+
+  function cleanupVoiceStream() {
+    stopRecTimer();
+    if (voiceRec.recorder) {
+      try {
+        if (voiceRec.recorder.state !== 'inactive') voiceRec.recorder.stop();
+      } catch (_) {}
+      voiceRec.recorder = null;
+    }
+    if (voiceRec.stream) {
+      voiceRec.stream.getTracks().forEach(t => t.stop());
+      voiceRec.stream = null;
+    }
+    voiceRec.chunks = [];
+    voiceRec.mime = '';
+    voiceRec.busy = false;
+    setRecordingUi(false);
+    updateSendEnabled();
+  }
+
+  async function startVoiceNote() {
+    if (voiceRec.busy || !peer) return;
+    const sendBtn = document.getElementById('waSend');
+    if (sendBtn && sendBtn.disabled) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+      alert('Voice recording is not supported in this browser.');
+      return;
+    }
+    voiceRec.busy = true;
+    voiceRec.discard = false;
+    updateSendEnabled();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true },
+        video: false,
+      });
+      const mime = pickRecorderMime();
+      const recorder = mime
+        ? new MediaRecorder(stream, { mimeType: mime })
+        : new MediaRecorder(stream);
+      voiceRec.stream = stream;
+      voiceRec.recorder = recorder;
+      voiceRec.chunks = [];
+      voiceRec.mime = recorder.mimeType || mime || 'audio/webm';
+      voiceRec.startedAt = Date.now();
+      const timeEl = document.getElementById('waRecTime');
+      if (timeEl) timeEl.textContent = '0:00';
+      setRecordingUi(true);
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) voiceRec.chunks.push(e.data);
+      };
+      recorder.onerror = () => {
+        cleanupVoiceStream();
+        alert('Recording failed. Please try again.');
+      };
+      recorder.start(250);
+      stopRecTimer();
+      voiceRec.timer = setInterval(() => {
+        const el = document.getElementById('waRecTime');
+        if (el) el.textContent = formatRecTime(Date.now() - voiceRec.startedAt);
+      }, 250);
+    } catch (err) {
+      cleanupVoiceStream();
+      const msg = (err && err.name === 'NotAllowedError')
+        ? 'Microphone permission is required to record a voice note.'
+        : 'Could not start recording.';
+      alert(msg);
+    }
+  }
+
+  function cancelVoiceNote() {
+    voiceRec.discard = true;
+    stopRecTimer();
+    const recorder = voiceRec.recorder;
+    if (!recorder) {
+      cleanupVoiceStream();
+      return;
+    }
+    recorder.ondataavailable = null;
+    recorder.onstop = () => cleanupVoiceStream();
+    try {
+      if (recorder.state !== 'inactive') recorder.stop();
+      else cleanupVoiceStream();
+    } catch (_) {
+      cleanupVoiceStream();
+    }
+  }
+
+  async function finishVoiceNoteAndSend() {
+    if (!voiceRec.recorder || voiceRec.recorder.state === 'inactive' || voiceRec.discard) return;
+    const recorder = voiceRec.recorder;
+    const mime = voiceRec.mime;
+    const elapsed = Date.now() - voiceRec.startedAt;
+    const sendRec = document.getElementById('waRecSend');
+    const label = document.querySelector('#waRecBar .wa-rec-label');
+    if (sendRec) sendRec.disabled = true;
+    if (label) label.textContent = 'Preparing…';
+    stopRecTimer();
+    const blob = await new Promise((resolve) => {
+      recorder.onstop = () => {
+        const parts = voiceRec.chunks.slice();
+        resolve(new Blob(parts, { type: mime || 'audio/webm' }));
+      };
+      try { recorder.stop(); } catch (_) { resolve(null); }
+    });
+    if (voiceRec.stream) {
+      voiceRec.stream.getTracks().forEach(t => t.stop());
+      voiceRec.stream = null;
+    }
+    voiceRec.recorder = null;
+    voiceRec.chunks = [];
+
+    if (voiceRec.discard || !blob || blob.size < 256 || elapsed < 400) {
+      if (label) label.textContent = 'Recording…';
+      if (sendRec) sendRec.disabled = false;
+      setRecordingUi(false);
+      voiceRec.busy = false;
+      updateSendEnabled();
+      return;
+    }
+
+    try {
+      const file = await blobToVoiceFile(blob, mime);
+      if (label) label.textContent = 'Recording…';
+      if (sendRec) sendRec.disabled = false;
+      setRecordingUi(false);
+      if (!file || file.size < 256) {
+        voiceRec.busy = false;
+        updateSendEnabled();
+        return;
+      }
+      pendingFiles = [file];
+      renderAttachChips();
+      voiceRec.busy = false;
+      updateSendEnabled();
+      await sendComposerMessage();
+    } catch (err) {
+      if (label) label.textContent = 'Recording…';
+      if (sendRec) sendRec.disabled = false;
+      setRecordingUi(false);
+      voiceRec.busy = false;
+      updateSendEnabled();
+      alert((err && err.message) ? err.message : 'Could not prepare voice note.');
+    }
   }
 
   let pollTick = 0;
@@ -1440,6 +1745,13 @@
 
   document.getElementById('waSend').addEventListener('click', () => sendComposerMessage());
 
+  const waMic = document.getElementById('waMic');
+  if (waMic) waMic.addEventListener('click', () => startVoiceNote());
+  const waRecCancel = document.getElementById('waRecCancel');
+  if (waRecCancel) waRecCancel.addEventListener('click', () => cancelVoiceNote());
+  const waRecSend = document.getElementById('waRecSend');
+  if (waRecSend) waRecSend.addEventListener('click', () => finishVoiceNoteAndSend());
+
   const waFile = document.getElementById('waFile');
   if (waFile) {
     waFile.addEventListener('change', () => {
@@ -1461,6 +1773,7 @@
     sendComposerMessage();
   });
   waBody.addEventListener('input', () => {
+    updateSendEnabled();
     waBody.style.height = 'auto';
     waBody.style.height = Math.min(waBody.scrollHeight, 140) + 'px';
   });

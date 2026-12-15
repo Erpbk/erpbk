@@ -1392,17 +1392,11 @@
       'Export</button>' +
       '</div>' +
       '<div class="range ro-rg" aria-label="Date window navigation">' +
-      '<button type="button" class="nav prev pv" title="' + (view === '15' || view === '10' ? 'Previous 15 days' : (view === 'w' ? 'Previous week' : 'Previous')) + '">' +
+      '<button type="button" class="nav prev pv" title="' + (view === '15' || view === '10' ? 'Previous 15 days' : (view === 'w' ? 'Previous week' : 'Previous month')) + '">' +
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 18-6-6 6-6"/></svg></button>' +
       '<button type="button" class="pill go" title="Go to today">' + esc(lbl) + '</button>' +
-      '<button type="button" class="nav next nx" title="' + (view === '15' || view === '10' ? 'Next 15 days' : (view === 'w' ? 'Next week' : 'Next')) + '">' +
+      '<button type="button" class="nav next nx" title="' + (view === '15' || view === '10' ? 'Next 15 days' : (view === 'w' ? 'Next week' : 'Next month')) + '">' +
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 18 6-6-6-6"/></svg></button>' +
-      (view === 'm'
-        ? ('<button type="button" class="nav month pm" title="Previous month">' +
-          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg></button>' +
-          '<button type="button" class="nav month nm" title="Next month">' +
-          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m13 17 5-5-5-5"/><path d="m6 17 5-5-5-5"/></svg></button>')
-        : '') +
       '</div>' +
       '</div>';
 
@@ -2099,29 +2093,6 @@
     }
     if (t.closest('.ro-rg .pv, .range .pv')) { applyStep(-1); return; }
     if (t.closest('.ro-rg .nx, .range .nx')) { applyStep(1); return; }
-    if (t.closest('.ro-rg .pm, .range .pm')) {
-      var cur0 = rangeDays()[0] || start;
-      if (cur0 <= 0) {
-        reloadAt(addDays(dateOf(0), -1));
-        return;
-      }
-      start = monthStart(Math.max(0, monthStart(cur0) - 1));
-      syncUrl(dateOf(start));
-      render();
-      return;
-    }
-    if (t.closest('.ro-rg .nm, .range .nm')) {
-      var ms = monthStart(rangeDays()[0] || start);
-      var nx = ms + new Date(dateOf(ms).getFullYear(), dateOf(ms).getMonth() + 1, 0).getDate();
-      if (nx >= nDays) {
-        reloadAt(addDays(dateOf(nDays - 1), 1));
-        return;
-      }
-      start = nx;
-      syncUrl(dateOf(start));
-      render();
-      return;
-    }
     if (t.closest('.ro-rg .go, .range .go')) {
       if (ti < 0 || ti >= nDays) {
         reloadAt(today);

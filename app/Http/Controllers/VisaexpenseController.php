@@ -2756,6 +2756,9 @@ class VisaexpenseController extends AppBaseController
         foreach ($ids as $id) {
             try {
                 request()->attributes->remove('delete_approval_created');
+                request()->attributes->remove('delete_approval_request');
+                // Each selected ticket must create its own delete request (not cascade onto the previous one).
+                DeleteRequestService::clearActiveRootRequest();
 
                 $expense = visa_expenses::find($id);
                 if (!$expense) {
@@ -2786,19 +2789,25 @@ class VisaexpenseController extends AppBaseController
                         $errors[] = $payload['message'] ?? "Expense #{$id} could not be deleted.";
                     }
                 } else {
-                    $deleted++;
+                    if (request()->attributes->get('delete_approval_created')) {
+                        $queued++;
+                    } else {
+                        $deleted++;
+                    }
                 }
             } catch (\Throwable $e) {
                 $errors[] = "Expense #{$id}: " . $e->getMessage();
+            } finally {
+                DeleteRequestService::clearActiveRootRequest();
             }
         }
 
         $parts = [];
+        if ($queued > 0) {
+            $parts[] = "{$queued} deletion request" . ($queued === 1 ? '' : 's') . " submitted";
+        }
         if ($deleted > 0) {
             $parts[] = "{$deleted} deleted";
-        }
-        if ($queued > 0) {
-            $parts[] = "{$queued} queued for approval";
         }
         if ($errors !== []) {
             $parts[] = count($errors) . ' failed';
@@ -2806,6 +2815,9 @@ class VisaexpenseController extends AppBaseController
 
         return response()->json([
             'success' => $deleted > 0 || $queued > 0,
+            'queued' => $queued > 0,
+            'queued_count' => $queued,
+            'deleted_count' => $deleted,
             'message' => $parts !== []
                 ? ('Visa expenses: ' . implode(', ', $parts) . '.')
                 : 'No expenses were deleted.',

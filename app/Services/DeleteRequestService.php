@@ -45,6 +45,14 @@ class DeleteRequestService
         static::$bypassing = $value;
     }
 
+    /**
+     * End the current bulk-delete cascade root so the next record gets its own request.
+     */
+    public static function clearActiveRootRequest(): void
+    {
+        static::$activeRootRequest = null;
+    }
+
     public static function isBypassing(): bool
     {
         return static::$bypassing;

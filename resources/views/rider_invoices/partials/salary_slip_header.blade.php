@@ -1,7 +1,7 @@
 {{--
   Rider salary-slip header (centered company + blue title bar with meta chips).
   Expected: $settings, $invoiceTitle, $invoiceNumber, $invoiceDateLabel, $billingLabel
-  Optional: $invoiceSubtitle, $brand, $isPdf
+  Optional: $invoiceSubtitle, $brand, $isPdf, $companyHeaderAlign, $headerWithBorder
 --}}
 @php
 $invoiceDateLabel = $invoiceDateLabel ?? '';
@@ -34,7 +34,8 @@ if (!empty($brand['logo_src']) && !empty($isPdf)) {
 
 [, $plHeader] = app(\App\Services\Voucher\VoucherSignatureResolver::class)
     ->layoutPartsForCompany(\App\Support\CompanyContext::id());
-$headerAlign = in_array(($companyHeaderAlign ?? 'center'), ['left', 'center', 'right'], true)
+$companyHeaderAlign = $companyHeaderAlign ?? 'center';
+$headerAlign = in_array($companyHeaderAlign, ['left', 'center', 'right'], true)
     ? (string) $companyHeaderAlign
     : 'center';
 $headerWithBorder = (bool) ($headerWithBorder ?? false);

@@ -699,6 +699,23 @@
     syncUrl(dateOf(start));
     render();
   }
+  /** Jump ±1 calendar month from the current window start (week / 15-day views). */
+  function applyMonthJump(dir) {
+    if (view === 'm') return;
+    var ds = rangeDays();
+    var cur = dateOf(ds[0] != null ? ds[0] : start);
+    var target = new Date(cur.getFullYear(), cur.getMonth() + dir, cur.getDate());
+    target.setHours(0, 0, 0, 0);
+    var idx = dayIndex(target);
+    var len = view === 'w' ? 7 : 15;
+    if (idx < 0 || idx > nDays - len) {
+      reloadAt(target);
+      return;
+    }
+    start = Math.max(0, Math.min(nDays - len, idx));
+    syncUrl(dateOf(start));
+    render();
+  }
   function focusIdx(ds) {
     if (ds.indexOf(ti) > -1) return ti;
     for (var k = 0; k < ds.length; k++) if (ds[k] >= 0 && ds[k] < nDays) return ds[k];
@@ -1397,6 +1414,12 @@
       '<button type="button" class="pill go" title="Go to today">' + esc(lbl) + '</button>' +
       '<button type="button" class="nav next nx" title="' + (view === '15' || view === '10' ? 'Next 15 days' : (view === 'w' ? 'Next week' : 'Next month')) + '">' +
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 18 6-6-6-6"/></svg></button>' +
+      (view !== 'm'
+        ? ('<button type="button" class="nav month pm" title="Previous month">' +
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg></button>' +
+          '<button type="button" class="nav month nm" title="Next month">' +
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m13 17 5-5-5-5"/><path d="m6 17 5-5-5-5"/></svg></button>')
+        : '') +
       '</div>' +
       '</div>';
 
@@ -2093,6 +2116,8 @@
     }
     if (t.closest('.ro-rg .pv, .range .pv')) { applyStep(-1); return; }
     if (t.closest('.ro-rg .nx, .range .nx')) { applyStep(1); return; }
+    if (t.closest('.ro-rg .pm, .range .pm')) { applyMonthJump(-1); return; }
+    if (t.closest('.ro-rg .nm, .range .nm')) { applyMonthJump(1); return; }
     if (t.closest('.ro-rg .go, .range .go')) {
       if (ti < 0 || ti >= nDays) {
         reloadAt(today);

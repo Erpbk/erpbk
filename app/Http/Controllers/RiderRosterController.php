@@ -8,6 +8,7 @@ use App\Models\RiderActivities;
 use App\Models\Riders;
 use App\Models\liveactivities;
 use App\Services\Attendance\RiderRosterService;
+use App\Services\Rider\RiderEmploymentStatusService;
 use App\Services\RiderActivities\LiveManualUpdateService;
 use App\Services\RiderActivities\RiderActivityInsightCardsService;
 use App\Support\AppTimezone;
@@ -237,8 +238,11 @@ class RiderRosterController extends Controller
             ->values()
             ->all();
 
+        $jobFilterOptions = $this->rosterJobFilterOptions();
+
         $bootFilters = [
             'fleet' => trim((string) $request->input('fleet', $request->input('fleet_supervisor', ''))),
+            'designation' => trim((string) $request->input('designation', '')),
             'favourite' => $request->boolean('favourite'),
             'assignment' => trim((string) $request->input('assignment', '')),
             'off_day' => trim((string) $request->input('off_day', '')),
@@ -277,6 +281,7 @@ class RiderRosterController extends Controller
             'riders' => $payloadRiders,
             'rider_options' => $riderOptions,
             'fleet_supervisors' => $fleetSupervisors,
+            'job_options' => $jobFilterOptions,
             'insight_cards' => $insightCards,
             'insight_card' => $activeInsight,
             'filters' => $bootFilters,
@@ -339,6 +344,7 @@ class RiderRosterController extends Controller
             'projects' => $projects,
             'projectAttendanceCards' => $projectAttendanceCards,
             'fleetSupervisors' => $fleetSupervisors,
+            'jobFilterOptions' => $jobFilterOptions,
             'alertsCount' => $alertsCount,
             'date' => $date,
             'viewMode' => $viewMode,
@@ -780,6 +786,52 @@ class RiderRosterController extends Controller
         return [];
     }
 
+    /**
+     * Job (designation) options for the roster filter sidebar.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    private function rosterJobFilterOptions(): array
+    {
+        $seen = [];
+        $options = [];
+
+        foreach (RiderEmploymentStatusService::ACTIVE_DESIGNATIONS as $job) {
+            $job = trim((string) $job);
+            if ($job === '') {
+                continue;
+            }
+            $key = strtolower($job);
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $options[] = ['value' => $job, 'label' => $job];
+        }
+
+        $fromDb = Riders::query()
+            ->whereNotNull('designation')
+            ->where('designation', '!=', '')
+            ->distinct()
+            ->orderBy('designation')
+            ->pluck('designation');
+
+        foreach ($fromDb as $job) {
+            $job = trim((string) $job);
+            if ($job === '') {
+                continue;
+            }
+            $key = strtolower($job);
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $options[] = ['value' => $job, 'label' => $job];
+        }
+
+        return $options;
+    }
+
     private function applyRosterListFilters(
         Builder $query,
         Request $request,
@@ -792,6 +844,11 @@ class RiderRosterController extends Controller
         $fleet = trim((string) $request->input('fleet', $request->input('fleet_supervisor', '')));
         if ($fleet !== '') {
             $query->where('fleet_supervisor', $fleet);
+        }
+
+        $designation = trim((string) $request->input('designation', ''));
+        if ($designation !== '') {
+            $query->where('designation', $designation);
         }
 
         if ($request->boolean('favourite') && $projectId && Auth::id()) {

@@ -1110,6 +1110,17 @@
                 </select>
               </div>
               <div class="rider-info-field">
+                <label for="roFJob">Job</label>
+                <select id="roFJob" name="designation" class="form-control form-select">
+                  <option value="">All jobs</option>
+                  @foreach(($jobFilterOptions ?? []) as $jobOption)
+                    <option value="{{ $jobOption['value'] }}" {{ ($boot['filters']['designation'] ?? request('designation')) == $jobOption['value'] ? 'selected' : '' }}>
+                      {{ $jobOption['label'] }}
+                    </option>
+                  @endforeach
+                </select>
+              </div>
+              <div class="rider-info-field">
                 <label for="roFRider">Rider name / ID</label>
                 <select id="roFRider" name="rider_id" class="form-control form-select" data-placeholder="All riders">
                   <option value="">All riders</option>

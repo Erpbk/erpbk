@@ -171,6 +171,7 @@
   }
   var filters = {
     fleet: bootFilters.fleet || '',
+    designation: bootFilters.designation || '',
     favourite: !!bootFilters.favourite,
     assignment: bootFilters.assignment || '',
     off_day: bootFilters.off_day || '',
@@ -185,6 +186,7 @@
   function emptyFilters() {
     return {
       fleet: '',
+      designation: '',
       favourite: false,
       assignment: '',
       off_day: '',
@@ -205,6 +207,7 @@
     url.searchParams.set('view_mode', viewModeParam());
     var f = filters || emptyFilters();
     if (f.fleet) url.searchParams.set('fleet', f.fleet);
+    if (f.designation) url.searchParams.set('designation', f.designation);
     if (f.favourite) url.searchParams.set('favourite', '1');
     if (f.assignment) url.searchParams.set('assignment', f.assignment);
     if (f.off_day) url.searchParams.set('off_day', f.off_day);
@@ -1005,6 +1008,7 @@
     var n = 0;
     if (insightKey && insightKey !== 'total') n++;
     if (filters.fleet) n++;
+    if (filters.designation) n++;
     if (filters.favourite) n++;
     if (filters.assignment || pill) n++;
     if (filters.off_day) n++;
@@ -1142,6 +1146,7 @@
     if (q && !(norm(r.name).indexOf(norm(q)) > -1 || norm(r.rider_id).indexOf(norm(q)) > -1)) return false;
     if (filters.favourite && !r.favourite) return false;
     if (filters.fleet && String(r.fleet_supervisor || '') !== filters.fleet) return false;
+    if (filters.designation && String(r.designation || '') !== filters.designation) return false;
     if (filters.off_day === '__none__' && r.week_off_day) return false;
     if (filters.off_day && filters.off_day !== '__none__' && r.week_off_day !== filters.off_day) return false;
     if (filters.break_time === '__none__' && r.break_time) return false;
@@ -1199,6 +1204,7 @@
   }
   function syncFilterForm() {
     var fleet = document.getElementById('roFFleet');
+    var job = document.getElementById('roFJob');
     var fav = document.getElementById('roFFav');
     var assign = document.getElementById('roFAssign');
     var off = document.getElementById('roFOffDay');
@@ -1208,6 +1214,7 @@
     var hour = document.getElementById('roFHour');
     var under = document.getElementById('roFUnderMin');
     if (fleet) fleet.value = filters.fleet || '';
+    if (job) job.value = filters.designation || '';
     if (fav) fav.checked = !!filters.favourite;
     if (assign) assign.value = filters.assignment || pill || '';
     if (off) off.value = filters.off_day || '';
@@ -1222,6 +1229,7 @@
   function readFilterForm() {
     var $ = window.jQuery;
     var fleet = document.getElementById('roFFleet');
+    var job = document.getElementById('roFJob');
     var fav = document.getElementById('roFFav');
     var assign = document.getElementById('roFAssign');
     var off = document.getElementById('roFOffDay');
@@ -1232,6 +1240,7 @@
     var hour = document.getElementById('roFHour');
     var under = document.getElementById('roFUnderMin');
     filters.fleet = fleet ? (fleet.value || '') : '';
+    filters.designation = job ? (job.value || '') : '';
     filters.favourite = !!(fav && fav.checked);
     filters.assignment = assign ? (assign.value || '') : '';
     filters.off_day = off ? (off.value || '') : '';
@@ -2680,7 +2689,7 @@
       syncFilterForm();
       closeFilterSidebar();
       var url = rosterQueryUrl({
-        fleet: '', favourite: '', assignment: '', off_day: '', break_time: '',
+        fleet: '', designation: '', favourite: '', assignment: '', off_day: '', break_time: '',
         rider_id: '', date_from: '', date_to: '', hour: '', under_min: '',
         q: '', insight_card: '', page: '1'
       });

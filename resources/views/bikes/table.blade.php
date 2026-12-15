@@ -129,7 +129,14 @@
          @break
          @case('name')
          @if($r->rider_id)
-         <td tabindex="0"><a href="{{ route('riders.show', $r->rider_id) }}">{{ $r->rider?->name ?? '-' }}</a></td>
+         <td tabindex="0">
+            <x-entity-name-link
+               :name="$r->rider?->name ?? '-'"
+               :code="$r->rider?->rider_id ?? ''"
+               :image-name="$r->rider?->image_name ?? null"
+               :href="route('riders.show', $r->rider_id)"
+            />
+         </td>
          @elseif($r->rental_company_id)
          <td tabindex="0"><a href="{{ route('bikeRentCompanies.show', $r->rental_company_id) }}">{{ $r->rentalCompany?->name ?? '-' }}</a></td>
          @else

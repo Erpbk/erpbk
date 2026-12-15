@@ -31,7 +31,18 @@
          <td>{{ company_table('bikes')->where('id' , $r->bike_id)->first()->plate }}</td>
          <td>
             @if($r->rider_id)
-            <a href="{{ route('riders.show', $r->rider_id) }}" target="_blank">{{ company_table('riders')->where('id' , $r->rider_id)->first()->name }}</a>
+            @php $bhRider = company_table('riders')->where('id', $r->rider_id)->first(); @endphp
+            @if($bhRider)
+            <x-entity-name-link
+               :name="$bhRider->name"
+               :code="$bhRider->rider_id"
+               :image-name="$bhRider->image_name ?? null"
+               :href="route('riders.show', $r->rider_id)"
+               target="_blank"
+            />
+            @else
+            -
+            @endif
             @else
             -
             @endif

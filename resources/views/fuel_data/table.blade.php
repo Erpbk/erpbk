@@ -25,7 +25,21 @@
          @if($vf('trans_date'))<td>{{ $r->trans_date->format('h:i:s') }}</td>@endif
          @if($vf('billing_month'))<td>{{$r->billing_month->format('M-Y') ?? ''}}</td>@endif
          @if($vf('card_no'))<td><a href="{{ route('fuelCards.show', $r->card?->id ?? 0) }}" target="_blank">{{ $r->card_no ?? '-' }}</a></td>@endif
-         @if($vf('rider_id'))<td><a href="{{ route('rider.ledger', $r->rider_id) }}" target="_blank">{{ $r->rider->name ?? '-' }}</a></td>@endif
+         @if($vf('rider_id'))
+         <td>
+            @if($r->rider)
+            <x-entity-name-link
+               :name="$r->rider->name"
+               :code="$r->rider->rider_id"
+               :image-name="$r->rider->image_name ?? null"
+               :href="route('rider.ledger', $r->rider_id)"
+               target="_blank"
+            />
+            @else
+            -
+            @endif
+         </td>
+         @endif
          <td>
             <span class="badge bg-{{ $r->rider_status['badge'] }}">{{ $r->rider_status['text'] }}</span>
          </td>

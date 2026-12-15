@@ -1012,13 +1012,12 @@
 </div>
 
 <div id="az-pop" aria-hidden="true"></div>
-<div id="az-hc" aria-hidden="true">
-  <div class="ph" aria-hidden="true"></div>
-  <div class="bd">
-    <div class="n"></div>
-    <div class="id-row">
-      <span class="id-lbl">Rider ID</span>
-      <span class="id"></span>
+<div id="az-hc" class="emp-hv" aria-hidden="true" role="tooltip">
+  <div class="rider-hv-card">
+    <div class="ph ava" aria-hidden="true"></div>
+    <div class="bd rider-hv-meta">
+      <span class="id idpill"></span>
+      <div class="n nm"></div>
     </div>
   </div>
 </div>

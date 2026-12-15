@@ -373,7 +373,7 @@
   margin: 2px 0 0;
   font-size: 12px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.88);
+  color: #ffffff !important;
 }
 
 /* Glass stats */

@@ -128,6 +128,18 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
   .rider-prof .rider-visa-card > .nb-wave-banner , .emp-prof .rider-visa-card > .nb-wave-banner {
     flex-wrap: wrap;
   }
+  .rider-prof .rider-visa-card .nb-wave-banner__title,
+  .emp-prof .rider-visa-card .nb-wave-banner__title,
+  .rider-prof .exp-card .nb-wave-banner__title,
+  .emp-prof .exp-card .nb-wave-banner__title {
+    color: #ffffff !important;
+  }
+  .rider-prof .rider-visa-card .nb-wave-banner__sub,
+  .emp-prof .rider-visa-card .nb-wave-banner__sub,
+  .rider-prof .exp-card .nb-wave-banner__sub,
+  .emp-prof .exp-card .nb-wave-banner__sub {
+    color: #ffffff !important;
+  }
   .rider-prof .rider-visa-card .nb-wave-banner__stat , .emp-prof .rider-visa-card .nb-wave-banner__stat {
     min-width: 72px;
   }
@@ -171,16 +183,15 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
     vertical-align: middle;
     padding: 12px 10px !important;
   }
-  .rider-prof .rider-visa-card .badge-visa-status, .emp-prof .rider-visa-card .badge-visa-status,
-  .rider-prof .rider-visa-card .visa-status-pill , .emp-prof .rider-visa-card .visa-status-pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: #DBEAFE;
-    color: #1D4ED8;
-    font-size: 12px;
-    font-weight: 700;
+  /* Status flow cells need extra bottom room for the in-cell arrow */
+  .rider-prof .rider-visa-card .module-list .table tbody td.visa-status-flow,
+  .emp-prof .rider-visa-card .module-list .table tbody td.visa-status-flow {
+    padding-top: 10px !important;
+    padding-bottom: 26px !important;
+  }
+  .rider-prof .rider-visa-card .module-list .table tbody td.visa-status-flow.is-last,
+  .emp-prof .rider-visa-card .module-list .table tbody td.visa-status-flow.is-last {
+    padding-bottom: 10px !important;
   }
   .rider-prof .rider-visa-card .badge-payment-unpaid, .emp-prof .rider-visa-card .badge-payment-unpaid,
   .rider-prof .rider-visa-card .payment-unpaid , .emp-prof .rider-visa-card .payment-unpaid {
@@ -203,25 +214,6 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
     color: #15803D;
     font-size: 12px;
     font-weight: 700;
-  }
-  .rider-prof .rider-visa-card .visa-status-flow , .emp-prof .rider-visa-card .visa-status-flow {
-    position: static;
-  }
-  .rider-prof .rider-visa-card .visa-status-flow::before, .emp-prof .rider-visa-card .visa-status-flow::before,
-  .rider-prof .rider-visa-card .visa-status-flow::after , .emp-prof .rider-visa-card .visa-status-flow::after {
-    display: none !important;
-  }
-  .rider-prof .rider-visa-card .visa-status-bdg , .emp-prof .rider-visa-card .visa-status-bdg {
-    background: #DBEAFE !important;
-    color: #1D4ED8 !important;
-    border: 0 !important;
-    border-radius: 999px !important;
-    padding: 4px 10px !important;
-    font-size: 12px !important;
-    font-weight: 700 !important;
-  }
-  .rider-prof .rider-visa-card .visa-status-bdg::before , .emp-prof .rider-visa-card .visa-status-bdg::before {
-    display: none !important;
   }
   .rider-prof .rider-visa-card .rider-mbody , .emp-prof .rider-visa-card .rider-mbody {
     padding: 0 16px 16px;

@@ -2,6 +2,8 @@
 <link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
 <link rel="stylesheet" href="{{ asset('css/employees-demo.css') }}?v={{ @filemtime(public_path('css/employees-demo.css')) ?: time() }}">
 <link rel="stylesheet" href="{{ asset('css/rider-activities-demo.css') }}?v={{ @filemtime(public_path('css/rider-activities-demo.css')) ?: time() }}">
+{{-- Re-assert shared hover card after page CSS so photo stays edge-to-edge --}}
+<link rel="stylesheet" href="{{ asset('css/entity-hover-card.css') }}?v={{ @filemtime(public_path('css/entity-hover-card.css')) ?: time() }}">
 <style>
   /* JS ticker drives transform; kill CSS marquee to avoid fighting it */
   .ra-demo .rl-track {
@@ -189,5 +191,19 @@
 
   .ra-demo .ra-tbox {
     margin-top: 0;
+  }
+
+  /* Hover card photo: full card width (photo → ID → name) */
+  #entityHv.emp-hv .ava,
+  #riderHv.emp-hv .ava {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 148px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    object-fit: cover !important;
+    object-position: center top !important;
+    display: block !important;
   }
 </style>

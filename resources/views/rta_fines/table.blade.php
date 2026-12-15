@@ -60,7 +60,13 @@
          @if($vf('rider_id'))<td>{{ $r->rider?->rider_id ?? '' }}</td>@endif
          <td>
             @if ($r->rider)
-            <a href="{{ route('riders.show', $r->rider->id) }}" target="_blank">{{ $r->rider->name }}</a>
+            <x-entity-name-link
+               :name="$r->rider->name"
+               :code="$r->rider->rider_id"
+               :image-name="$r->rider->image_name ?? null"
+               :href="route('riders.show', $r->rider->id)"
+               target="_blank"
+            />
             @elseif($r->rentalCompany)
             <a href="{{ route('bikeRentCompanies.files', $r->rentalCompany->id) }}" target="_blank">{{ $r->rentalCompany->name }}</a>
             @else

@@ -24,7 +24,15 @@
             @if($vf('branch_id'))<td>{{ $r->branch?->name ?? 'N/A' }}</td>@endif
             @if($vf('transaction_id'))<td>{{ $r->transaction_id }}</td>@endif
             @if($r->rider)
-            <td><a href="{{ route('riders.show', $r->rider->id) }}">{{ $r->rider->rider_id }} - {{ $r->rider->name }}</a></td>
+            <td>
+               <x-entity-name-link
+                  :name="$r->rider->name"
+                  :code="$r->rider->rider_id"
+                  :image-name="$r->rider->image_name ?? null"
+                  :href="route('riders.show', $r->rider->id)"
+                  :label="trim(($r->rider->rider_id ? $r->rider->rider_id.' - ' : '').($r->rider->name ?? ''))"
+               />
+            </td>
             @elseif($r->rentalCompany)
             <td><a href="{{ route('bikeRentCompanies.files', $r->rentalCompany->id) }}" target="_blank">{{ $r->rentalCompany->name }}</a></td>
             @else

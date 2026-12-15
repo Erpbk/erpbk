@@ -388,13 +388,23 @@
                         <span class="sim-info-value">
                             @if($assignedPerson)
                                 @if($assignedIsEmployee)
-                                <a href="{{ route('employees.show', $assignedPerson->id) }}" target="_blank" class="text-decoration-none">
-                                    {{ $assignedPerson->name }}
-                                </a>
+                                <x-entity-name-link
+                                    class="text-decoration-none"
+                                    :name="$assignedPerson->name"
+                                    :code="$assignedPerson->employee_id ?? ''"
+                                    :image-name="$assignedPerson->image_name ?? null"
+                                    :href="route('employees.show', $assignedPerson->id)"
+                                    target="_blank"
+                                />
                                 @else
-                                <a href="{{ route('riders.show', $assignedPerson->id) }}" target="_blank" class="text-decoration-none">
-                                    {{ $assignedPerson->name }}
-                                </a>
+                                <x-entity-name-link
+                                    class="text-decoration-none"
+                                    :name="$assignedPerson->name"
+                                    :code="$assignedPerson->rider_id ?? ''"
+                                    :image-name="$assignedPerson->image_name ?? null"
+                                    :href="route('riders.show', $assignedPerson->id)"
+                                    target="_blank"
+                                />
                                 @endif
                                 @if($sims->assigneeIsAbsconded())
                                 <span class="badge bg-label-danger ms-1">Absconded</span>
@@ -574,16 +584,24 @@
                                                 <span class="sim-avatar {{ $historyIsEmployee ? 'is-employee' : '' }}">{{ $initials($historyPerson?->name) }}</span>
                                                 <span>
                                                     @if($historyIsEmployee && $history->employee)
-                                                    <a href="{{ route('employees.show', $history->employee->id) }}"
-                                                       target="_blank" class="text-decoration-none d-block">
-                                                        {{ $history->employee->name }}
-                                                    </a>
+                                                    <x-entity-name-link
+                                                        class="text-decoration-none d-block"
+                                                        :name="$history->employee->name"
+                                                        :code="$history->employee->employee_id ?? ''"
+                                                        :image-name="$history->employee->image_name ?? null"
+                                                        :href="route('employees.show', $history->employee->id)"
+                                                        target="_blank"
+                                                    />
                                                     <span class="sim-rider-sub">{{ $history->employee->employee_id ?? 'Employee' }}</span>
                                                     @elseif($history->rider)
-                                                    <a href="{{ route('riders.show', $history->rider->id) }}"
-                                                       target="_blank" class="text-decoration-none d-block">
-                                                        {{ $history->rider->name }}
-                                                    </a>
+                                                    <x-entity-name-link
+                                                        class="text-decoration-none d-block"
+                                                        :name="$history->rider->name"
+                                                        :code="$history->rider->rider_id"
+                                                        :image-name="$history->rider->image_name ?? null"
+                                                        :href="route('riders.show', $history->rider->id)"
+                                                        target="_blank"
+                                                    />
                                                     <span class="sim-rider-sub">{{ $history->rider->rider_id }}</span>
                                                     @else
                                                     <span class="text-muted">{{ $historyIsEmployee ? 'Employee removed' : 'Rider removed' }}</span>

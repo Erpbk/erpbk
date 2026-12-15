@@ -405,7 +405,25 @@
   $company = $bikes->rentalCompany;
   $assigneeName = $rider->name ?? $company->name ?? 'Not Assigned';
   if ($rider) {
-    $assigneeHtml = '<a href="' . e(route('riders.show', $rider->id)) . '">' . e($assigneeName) . '</a>';
+    $riderCode = trim((string) ($rider->rider_id ?? ''));
+    $riderPhoto = '';
+    $imgName = trim((string) ($rider->image_name ?? ''));
+    if ($imgName !== '' && ! in_array(strtolower($imgName), ['default.png', 'default.jpg'], true)) {
+      $riderPhoto = (string) (storage_url('profile/' . $imgName) ?: '');
+    }
+    $riderInitials = collect(preg_split('/\s+/', trim((string) $assigneeName)))
+      ->filter()
+      ->take(2)
+      ->map(static fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))
+      ->implode('');
+    $riderInitials = $riderInitials !== '' ? $riderInitials : 'R';
+    $assigneeHtml = '<a href="' . e(route('riders.show', $rider->id)) . '"'
+      . ' class="emp-name-link"'
+      . ' data-hv-id="' . e($riderCode) . '"'
+      . ' data-hv-name="' . e($assigneeName) . '"'
+      . ' data-hv-photo="' . e($riderPhoto) . '"'
+      . ' data-hv-initials="' . e($riderInitials) . '">'
+      . e($assigneeName) . '</a>';
   } elseif ($company) {
     $assigneeRoute = ($company->customer_type ?? '') === 'garage'
       ? route('garage_customer.bikes', $company->id)

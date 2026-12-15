@@ -140,7 +140,7 @@ class RiderActivityImportMappingService
             'currently_on_shift' => 'Currently On Shift',
             'online_status' => 'Online Status',
             'login_hr' => 'Login Hours',
-            'first_login_time' => 'First Login Time',
+            'first_login_time' => 'Login Time',
             'logout_time' => 'Logout Time',
             'delivered_orders' => 'Delivered Orders',
             'cancelled_orders' => 'Cancelled Orders',
@@ -202,6 +202,8 @@ class RiderActivityImportMappingService
                 // Rider sheets: prefer Valid Online Time; Live sheets: App Online Time.
                 $importType === self::TYPE_RIDER && str_contains($header, 'valid online time') => 'login_hr',
                 str_contains($header, 'courier app online time') || (str_contains($header, 'online time') && ! str_contains($header, 'peak')) => 'login_hr',
+                str_contains($header, 'first login') || $header === 'login time' || $header === 'login at' => 'first_login_time',
+                str_contains($header, 'logout') || str_contains($header, 'log out') || $header === 'logout time' => 'logout_time',
                 str_contains($header, 'delivered tasks') || str_contains($header, 'delivered orders') => 'delivered_orders',
                 str_contains($header, 'cancelled tasks') || str_contains($header, 'cancelled orders') => 'cancelled_orders',
                 str_contains($header, 'rejected orders') => 'rejected_orders',
@@ -408,7 +410,12 @@ class RiderActivityImportMappingService
     ): array {
         $importType = self::normalizeImportType($importType);
         $defaults = self::defaultColumnMappings($importType);
-        $allowed = array_keys($defaults);
+        // Allow every mappable field label (incl. optional login/logout times), not only
+        // Keeta default indexes — otherwise custom mappings are silently dropped on save.
+        $allowed = array_keys(self::fieldLabels());
+        if ($importType !== self::TYPE_LIVE) {
+            $allowed = array_values(array_diff($allowed, ['currently_on_shift', 'online_status']));
+        }
         $sanitized = [];
 
         $embeddedOrder = [];

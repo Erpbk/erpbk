@@ -144,7 +144,7 @@
     try { document.title = RO.project_name + ' Activities'; } catch (e) {}
   }
 
-  var view = RO.view_mode === 'week' ? 'w' : (RO.view_mode === 'month' ? 'm' : '10');
+  var view = RO.view_mode === 'week' ? 'w' : (RO.view_mode === 'month' ? 'm' : '15');
   var bootFilters = RO.filters || {};
   var pill = bootFilters.assignment || '';
   var insightKey = RO.insight_card || '';
@@ -422,8 +422,8 @@
     return raw;
   }
   function showDlg(msg, title) {
-    var hd = dlg.querySelector('.hd');
-    if (hd) hd.textContent = title || 'Can\'t save';
+    var ttl = dlg.querySelector('.az-dlg-ttl') || dlg.querySelector('.hd');
+    if (ttl) ttl.textContent = title || 'Can\'t save';
     dlg.querySelector('.bd').textContent = friendlyError(msg, 'Could not save. Please try again.');
     dlg.classList.add('show');
   }
@@ -619,8 +619,8 @@
   var ai = dayIndex(anchor);
   function centeredStart(todayIdx) {
     if (view === 'm') return monthStart(Math.max(0, Math.min(nDays - 1, todayIdx)));
-    var back = view === 'w' ? 3 : 4;
-    var len = view === 'w' ? 7 : 10;
+    var back = view === 'w' ? 3 : 7;
+    var len = view === 'w' ? 7 : 15;
     return Math.max(0, Math.min(Math.max(0, nDays - len), todayIdx - back));
   }
   var start;
@@ -639,7 +639,7 @@
   document.body.appendChild(tip);
 
   function viewModeParam() {
-    return view === '10' ? 'ten_days' : (view === 'm' ? 'month' : 'week');
+    return view === '15' || view === '10' ? 'fifteen_days' : (view === 'm' ? 'month' : 'week');
   }
   function riderProjectId(r) {
     if (r && r.customer_id) return +r.customer_id;
@@ -657,7 +657,7 @@
   }
   function windowLen() {
     if (view === 'w') return 7;
-    if (view === '10') return 10;
+    if (view === '15' || view === '10') return 15;
     return new Date(dateOf(Math.max(0, start)).getFullYear(), dateOf(Math.max(0, start)).getMonth() + 1, 0).getDate();
   }
   function rangeDays() {
@@ -683,7 +683,7 @@
       if (nx >= nDays) return { reload: addDays(dateOf(nDays - 1), 1) };
       return { start: nx };
     }
-    var len = view === 'w' ? 7 : 10;
+    var len = view === 'w' ? 7 : 15;
     var s = start + dir * len;
     if (s < 0) return { reload: addDays(d0, s) };
     if (s > nDays - len) return { reload: addDays(d0, s) };
@@ -1274,6 +1274,10 @@
     Object.keys(cells).forEach(function (k) {
       if (cells[k] == null || cells[k] === '') delete rider.cells[k];
       else rider.cells[k] = cells[k];
+      // Week-off marks clear confirmed shifts for that day (server does the same).
+      if (statusNorm(cells[k]) === 'week off' && rider.shifts) {
+        delete rider.shifts[k];
+      }
     });
   }
 
@@ -1375,7 +1379,7 @@
       '</div></div>' +
       '<span class="ro-lim" title="Max riders off on any one day = active riders ÷ 7, rounded up">Max off/day: <b>' + MX + '</b> · Online: <b>' + online + '</b></span>' +
       '<div class="seg ro-seg" role="tablist" aria-label="Date window">' +
-      [['w', '1 Week'], ['10', '10 Days'], ['m', 'Full Month']].map(function (x) {
+      [['w', '1 Week'], ['15', '15 Days'], ['m', 'Full Month']].map(function (x) {
         return '<button type="button" data-v="' + x[0] + '"' + (view === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>';
       }).join('') +
       '</div>' +
@@ -1388,10 +1392,10 @@
       'Export</button>' +
       '</div>' +
       '<div class="range ro-rg" aria-label="Date window navigation">' +
-      '<button type="button" class="nav prev pv" title="' + (view === '10' ? 'Previous 10 days' : (view === 'w' ? 'Previous week' : 'Previous')) + '">' +
+      '<button type="button" class="nav prev pv" title="' + (view === '15' || view === '10' ? 'Previous 15 days' : (view === 'w' ? 'Previous week' : 'Previous')) + '">' +
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 18-6-6 6-6"/></svg></button>' +
       '<button type="button" class="pill go" title="Go to today">' + esc(lbl) + '</button>' +
-      '<button type="button" class="nav next nx" title="' + (view === '10' ? 'Next 10 days' : (view === 'w' ? 'Next week' : 'Next')) + '">' +
+      '<button type="button" class="nav next nx" title="' + (view === '15' || view === '10' ? 'Next 15 days' : (view === 'w' ? 'Next week' : 'Next')) + '">' +
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 18 6-6-6-6"/></svg></button>' +
       (view === 'm'
         ? ('<button type="button" class="nav month pm" title="Previous month">' +
@@ -1420,9 +1424,9 @@
     }).length;
     var headerOrdersTotal = rs.reduce(function (sum, r) { return sum + ordersTotal(r, days); }, 0);
 
-    html += '<div class="az-grid"><table>' +
+    html += '<div class="az-grid" data-ro-view="' + esc(view) + '"><table>' +
       '<colgroup><col class="c0"><col class="cst"><col class="cord">' + days.map(function (i) {
-        return i === ti ? '<col class="col-tdy">' : '<col>';
+        return i === ti ? '<col class="col-tdy">' : '<col class="col-day">';
       }).join('') + '</colgroup>' +
       '<thead><tr><th class="c0">Rider</th><th class="cst">Status</th><th class="cord" title="Orders in visible date window">Orders</th>';
     days.forEach(function (i) {
@@ -1500,6 +1504,11 @@
     if (azGrid && headRow) {
       azGrid.style.setProperty('--ro-head-h', Math.ceil(headRow.getBoundingClientRect().height) + 'px');
     }
+    // 15-day / month: compact day boxes (fit shift text), not full week stretch width.
+    if (azGrid && view !== 'w') {
+      azGrid.setAttribute('data-ro-wide', '1');
+      azGrid.style.setProperty('--ro-day-w', wideDayColPx(azGrid) + 'px');
+    }
     if (window.NbWaveBanner && typeof window.NbWaveBanner.refresh === 'function') {
       window.NbWaveBanner.refresh(panel);
     }
@@ -1573,9 +1582,22 @@
       hours: Math.max(0, endAbs - start) / 60
     };
   }
+  function rosterFormMaxShifts() {
+    // Starts from 12 AM today; last may end next day. Soft ceiling for UI/API.
+    return Math.max(48, parseInt(RO.max_shifts_per_day, 10) || 0);
+  }
+  function endSelectMinutes(endTime, endNextDay) {
+    if (endTime === '24:00' || endTime === '24:00:00' || String(endTime || '').indexOf('23:59') === 0) {
+      return 24 * 60;
+    }
+    var m = minutesOfTime(endTime);
+    // Overnight end is still a clock on the next morning (e.g. 2 AM).
+    if (endNextDay && m === 0) return 0;
+    return m;
+  }
   function buildMultiRows(shifts) {
-    var max = RO.max_shifts_per_day || 4;
-    var rows = (shifts && shifts.length) ? shifts.slice() : [{ start_time: '09:00:00', end_time: '13:00:00', zone: '' }];
+    var max = rosterFormMaxShifts();
+    var rows = (shifts && shifts.length) ? shifts.slice() : [];
     return '<div class="az-ms-list">' + rows.map(function (s, idx) {
       var color = SHIFT_COLORS[idx % SHIFT_COLORS.length];
       return '<div class="az-ms-row" data-idx="' + idx + '">' +
@@ -1584,7 +1606,7 @@
         '<div class="az-ms-times">' +
         '<select class="az-ms-start" aria-label="Start">' + hourOptions(minutesOfTime(s.start_time), false) + '</select>' +
         '<span class="az-ms-dash">–</span>' +
-        '<select class="az-ms-end" aria-label="End">' + hourOptions(minutesOfTime(s.end_time), true) + '</select>' +
+        '<select class="az-ms-end" aria-label="End">' + hourOptions(endSelectMinutes(s.end_time, s.end_next_day), true) + '</select>' +
         '<button type="button" class="az-ms-rm" title="Remove" aria-label="Remove shift"><i class="ti ti-x"></i></button>' +
         '</div>' +
         '<input type="text" class="az-ms-zone" placeholder="Zone (optional)" value="' + esc(s.zone || '') + '">' +
@@ -1594,10 +1616,43 @@
       '<i class="ti ti-plus"></i> Add shift' +
       (rows.length >= max ? ' <span class="az-ms-max">(max ' + max + ')</span>' : '') + '</button>' +
       '<div class="az-ms-sum"></div>' +
+      '<label class="az-ms-repeat" title="Copies these shifts only (not status) to the next days. Week off days are skipped.">' +
+      '<span>Apply shifts for</span>' +
+      '<input type="number" class="az-ms-days" id="azMsDays" min="1" max="60" value="1" inputmode="numeric">' +
+      '<span>day(s)</span>' +
+      '</label>' +
+      '<p class="az-ms-repeat-hint">Applies to shifts only. Status is set for this day alone. Week off days in the range are left unchanged.</p>' +
       '<button type="button" class="az-ms-save"><i class="ti ti-device-floppy"></i> Save shifts</button>';
   }
+  function shiftsForEditor(r, i) {
+    var multi = shiftsOf(r, i);
+    if (multi && multi.shifts && multi.shifts.length) {
+      return multi.shifts.slice();
+    }
+    // Legacy single clock cell → one editable range (real saved time, not a blank default).
+    var v = val(r, i);
+    if (isShift(v)) {
+      var parts = parseShiftParts(v);
+      var h = parseInt(parts.hour, 10);
+      var min = parseInt(parts.minute, 10) || 0;
+      if (!h || h < 1 || h > 12) return [];
+      if (parts.ampm === 'PM' && h < 12) h += 12;
+      if (parts.ampm === 'AM' && h === 12) h = 0;
+      var startMin = Math.round((h * 60 + min) / 60) * 60;
+      var endMin = Math.min(24 * 60, startMin + 4 * 60);
+      return [{
+        start_time: String(Math.floor(startMin / 60)).padStart(2, '0') + ':00:00',
+        end_time: endMin >= 24 * 60
+          ? '24:00'
+          : (String(Math.floor(endMin / 60)).padStart(2, '0') + ':00:00'),
+        zone: ''
+      }];
+    }
+    // Status / empty day: no pre-filled shift — user adds via + Add shift.
+    return [];
+  }
   function refreshMultiSummary() {
-    if (!pop || !popState || popState.mode !== 'multi') return;
+    if (!pop || !popState) return;
     var rows = [...pop.querySelectorAll('.az-ms-row')];
     var total = 0;
     var ok = true;
@@ -1616,13 +1671,19 @@
     });
     var sum = pop.querySelector('.az-ms-sum');
     if (sum) {
-      sum.textContent = rows.length + ' shift' + (rows.length === 1 ? '' : 's') +
-        ' · ' + Math.round(total * 100) / 100 + 'h' +
-        (overnight ? ' · ends next day' : '') +
-        (ok ? '' : ' · invalid');
+      if (!rows.length) {
+        sum.textContent = 'No shifts yet — use + Add shift';
+      } else {
+        sum.textContent = rows.length + ' shift' + (rows.length === 1 ? '' : 's') +
+          ' · ' + Math.round(total * 100) / 100 + 'h' +
+          (overnight ? ' · ends next day' : '') +
+          (ok ? '' : ' · invalid');
+      }
     }
     var save = pop.querySelector('.az-ms-save');
     if (save) save.disabled = !ok || rows.length < 1;
+    var daysEl = pop.querySelector('#azMsDays');
+    if (daysEl) daysEl.disabled = rows.length < 1;
   }
   function openPop(el, r, i) {
     tip.style.display = 'none';
@@ -1637,13 +1698,13 @@
     var d = dateOf(i);
     var station = RO.station || '';
     var multi = shiftsOf(r, i);
-    var mode = (multi && multi.count > 0) ? 'multi' : 'single';
+    var editorShifts = shiftsForEditor(r, i);
     var eyebrow = 'ADD WORK BLOCK';
     var title = r.name;
     var sub = fmt(d, { weekday: 'short', month: 'short', day: 'numeric' }) + (station ? (' · ' + station) : '');
     var ico = 'ti-calendar-plus';
     if (v || (multi && multi.count)) {
-      if (mode === 'multi' || isShift(v)) {
+      if ((multi && multi.count) || isShift(v)) {
         eyebrow = 'WORK BLOCK';
         ico = 'ti-calendar-time';
         sub = (station ? (station + ' · ') : '') + fmt(d, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -1663,32 +1724,9 @@
       '<p class="nb-wave-banner__sub">' + esc(sub) + '</p>' +
       '</div></div>';
 
-    var parts = isShift(v) ? parseShiftParts(v) : { hour: '', minute: '00', ampm: 'AM' };
-    var minuteOpts = ['00', '15', '30', '45'];
-    if (parts.minute && minuteOpts.indexOf(parts.minute) < 0) minuteOpts = [parts.minute].concat(minuteOpts);
-
-    var singleBlock = '<div class="az-time az-sec" id="azSingleBlock">' +
-      '<div class="az-sec-ttl">Shift time</div>' +
-      '<div class="az-time-row">' +
-      '<input type="number" class="az-time-h" min="1" max="12" step="1" inputmode="numeric" placeholder="Hr" value="' + esc(parts.hour) + '" aria-label="Hour">' +
-      '<span class="az-time-sep">:</span>' +
-      '<select class="az-time-m" aria-label="Minutes">' +
-      minuteOpts.map(function (m) {
-        return '<option value="' + m + '"' + (parts.minute === m ? ' selected' : '') + '>' + m + '</option>';
-      }).join('') +
-      '</select>' +
-      '<div class="az-ampm" role="group" aria-label="AM or PM">' +
-      '<button type="button" class="az-ampm-btn' + (parts.ampm === 'AM' ? ' on' : '') + '" data-ampm="AM">AM</button>' +
-      '<button type="button" class="az-ampm-btn' + (parts.ampm === 'PM' ? ' on' : '') + '" data-ampm="PM">PM</button>' +
-      '</div>' +
-      '</div>' +
-      '<button type="button" class="az-time-add">Save shift time</button>' +
-      '<div class="az-time-hint">Hour 1–12 · minutes · AM/PM</div>' +
-      '</div>';
-
-    var multiBlock = '<div class="az-multi az-sec" id="azMultiBlock" style="display:none">' +
+    var multiBlock = '<div class="az-multi az-sec" id="azMultiBlock">' +
       '<div class="az-sec-ttl">Shifts</div>' +
-      buildMultiRows(multi && multi.shifts ? multi.shifts : []) +
+      buildMultiRows(editorShifts) +
       '</div>';
 
     var isToday = i === ti;
@@ -1715,36 +1753,34 @@
         '<div class="az-live-grid">' +
         '<label>Online time (h:mm)<input type="text" id="azLiveOnline" value="' + esc(liveOnlineHmm) + '" placeholder="3:12 or 3.2"></label>' +
         '<label>Orders<input type="number" id="azLiveOrders" min="0" value="' + esc(String(liveOrders === '' ? '' : liveOrders)) + '" placeholder="0"></label>' +
-        '<label>Exact login time<input type="text" id="azLiveExact" readonly value="' + esc(liveRes.login_display || '—') + '" title="From online time when Online"></label>' +
+        '<label>Exact login time<input type="text" id="azLiveExact" readonly value="' + esc(liveRes.login_display || '—') + '" title="From online time when Online, else imported Login Time"></label>' +
         '</div>' +
         '<div class="az-live-calc" id="azLiveCalc"></div>' +
         '</div>';
     }
 
-    pop.innerHTML = '<div class="hd nb-wave-banner nb-wave-modal az-pop-wave" id="azPopWave">' + head + '</div>' +
+    pop.innerHTML = '<div class="hd nb-wave-banner nb-wave-modal az-pop-wave" id="azPopWave">' + head +
+      '<button type="button" class="btn-close" aria-label="Close"></button></div>' +
       '<div class="az-body">' +
-      '<div class="az-mode" role="tablist" aria-label="Shift mode">' +
-      '<button type="button" class="az-mode-btn' + (mode === 'single' ? ' on' : '') + '" data-mode="single"><i class="ti ti-clock"></i> Single</button>' +
-      '<button type="button" class="az-mode-btn' + (mode === 'multi' ? ' on' : '') + '" data-mode="multi"><i class="ti ti-layers-linked"></i> Multiple</button>' +
-      '</div>' +
-      singleBlock + multiBlock + liveBlock +
+      multiBlock + liveBlock +
       '<div class="az-sec az-status-sec">' +
       '<div class="az-sec-ttl">Status</div>' +
       '<div class="lst">' +
       STATUS_TYPES.map(function (t) {
-        return '<button type="button" class="it' + (t[0] === v ? ' on' : '') + '" data-v="' + t[0] + '">' +
-          '<i style="border-color:' + t[2] + ';background:' + (t[0] === v ? t[2] : 'transparent') + '"></i>' +
+        var on = t[0] === v;
+        return '<button type="button" class="it' + (on ? ' on' : '') + '" data-status="' + esc(t[0]) + '"' +
+          (on ? ' title="Click again to clear status"' : '') + '>' +
+          '<i style="border-color:' + t[2] + ';background:' + (on ? t[2] : 'transparent') + '"></i>' +
           '<span>' + t[0] + '</span></button>';
       }).join('') +
       '</div></div>' +
       '<div class="ft"><button type="button" class="un"' + ((v || (multi && multi.count)) ? '' : ' disabled') + '><i class="ti ti-trash"></i> Unassign work block</button></div>' +
       '</div>';
-    popState = { r: r, i: i, ampm: parts.ampm || 'AM', mode: mode, live_status: liveStatus };
+    popState = { r: r, i: i, live_status: liveStatus };
     pop.classList.add('show');
     if (window.NbWaveBanner && typeof window.NbWaveBanner.refresh === 'function') {
       window.NbWaveBanner.refresh(document.getElementById('azPopWave'));
     }
-    setPopMode(mode);
     bindAzLiveControls();
     var bb = el.getBoundingClientRect();
     var left = Math.min(bb.left, innerWidth - 360);
@@ -1752,10 +1788,6 @@
     if (top + 520 > innerHeight - 8) top = Math.max(8, bb.top - 520);
     pop.style.left = left + 'px';
     pop.style.top = top + 'px';
-    var hourInput = pop.querySelector('.az-time-h');
-    if (hourInput && mode === 'single') {
-      setTimeout(function () { hourInput.focus(); hourInput.select && hourInput.select(); }, 0);
-    }
     refreshMultiSummary();
   }
 
@@ -1859,24 +1891,13 @@
       });
     });
   }
-  function setPopMode(mode) {
-    if (!popState) return;
-    popState.mode = mode;
-    pop.querySelectorAll('.az-mode-btn').forEach(function (b) {
-      b.classList.toggle('on', b.getAttribute('data-mode') === mode);
-    });
-    var single = document.getElementById('azSingleBlock');
-    var multi = document.getElementById('azMultiBlock');
-    if (single) single.style.display = mode === 'single' ? '' : 'none';
-    if (multi) multi.style.display = mode === 'multi' ? '' : 'none';
-    refreshMultiSummary();
-  }
-
-  function setVal(v) {
+  function setVal(v, opts) {
     if (!popState || busy) return;
+    opts = opts || {};
+    var keepShifts = !!opts.keepShifts;
     var r = popState.r, i = popState.i;
     var existing = shiftsOf(r, i);
-    if (existing && existing.count > 0) {
+    if (!keepShifts && existing && existing.count > 0) {
       if (!confirm('Remove ' + existing.count + ' shifts for this day?')) return;
     }
     var liveSnap = (i === ti) ? snapshotAzLiveDetails() : null;
@@ -1893,19 +1914,32 @@
       rider_id: r.id,
       date: ymd(dateOf(i)),
       value: v,
-      range_end: RO.range_end
+      range_end: RO.range_end,
+      keep_shifts: keepShifts ? 1 : 0
     }).then(function (j) {
       applyCells(r, j.cells);
       if (j.shifts && j.shifts.date) {
         if (!r.shifts) r.shifts = {};
-        r.shifts[j.shifts.date] = j.shifts.payload;
-      } else if (existing) {
+        if (keepShifts && j.shifts.payload && j.shifts.payload.count > 0) {
+          r.shifts[j.shifts.date] = j.shifts.payload;
+        } else if (keepShifts && existing && existing.count > 0) {
+          r.shifts[j.shifts.date] = existing;
+        } else {
+          r.shifts[j.shifts.date] = j.shifts.payload;
+        }
+      } else if (existing && !keepShifts) {
         if (!r.shifts) r.shifts = {};
         delete r.shifts[ymd(dateOf(i))];
       }
+      var prevOff = r.week_off_day || '';
       if (j.settings) {
         r.week_off_day = j.settings.week_off_day;
         r.break_time = j.settings.break_time;
+      }
+      if (!RO.week_off_counts) RO.week_off_counts = {};
+      if (prevOff !== (r.week_off_day || '')) {
+        if (prevOff) RO.week_off_counts[prevOff] = Math.max(0, (Number(RO.week_off_counts[prevOff]) || 0) - 1);
+        if (r.week_off_day) RO.week_off_counts[r.week_off_day] = (Number(RO.week_off_counts[r.week_off_day]) || 0) + 1;
       }
       RO.has_roster_data = true;
       var liveSave = liveSnap ? saveAzLiveDetails(r, liveSnap) : Promise.resolve();
@@ -1964,6 +1998,10 @@
       showDlg('Save URL looks wrong. Hard-refresh the page (Ctrl+F5) and try again.', 'Can\'t save shifts');
       return;
     }
+    var daysEl = pop.querySelector('#azMsDays');
+    var applyDays = daysEl ? parseInt(daysEl.value, 10) : 1;
+    if (!isFinite(applyDays) || applyDays < 1) applyDays = 1;
+    if (applyDays > 60) applyDays = 60;
     var liveSnap = snapshotAzLiveDetails();
     busy = true;
     fetch(url, {
@@ -1974,7 +2012,13 @@
         'X-CSRF-TOKEN': RO.csrf,
         'X-Requested-With': 'XMLHttpRequest'
       },
-      body: JSON.stringify({ project_id: shiftPid, rider_id: +dbId, date: date, shifts: payload })
+      body: JSON.stringify({
+        project_id: shiftPid,
+        rider_id: +dbId,
+        date: date,
+        shifts: payload,
+        apply_days: applyDays
+      })
     }).then(function (res) {
       return res.json().then(function (j) {
         if (!res.ok) throw new Error((j && j.message) || 'Save failed');
@@ -1987,7 +2031,13 @@
       .then(function (j) {
         applyCells(r, j.cells);
         if (!r.shifts) r.shifts = {};
-        r.shifts[date] = j.shifts;
+        if (j.shifts_by_date && typeof j.shifts_by_date === 'object') {
+          Object.keys(j.shifts_by_date).forEach(function (ymdKey) {
+            r.shifts[ymdKey] = j.shifts_by_date[ymdKey];
+          });
+        } else {
+          r.shifts[date] = j.shifts;
+        }
         RO.has_roster_data = true;
         return saveAzLiveDetails(r, liveSnap).then(function () { return j; });
       }).then(function (j) {
@@ -2038,11 +2088,13 @@
       return;
     }
     if (t.closest('.ro-seg button, .seg.ro-seg button')) {
-      view = t.closest('button').dataset.v;
-      if (view === 'm') start = monthStart(Math.max(0, Math.min(nDays - 1, ti >= 0 && ti < nDays ? ti : start)));
-      else start = centeredStart(ti >= 0 && ti < nDays ? ti : start);
-      syncUrl(dateOf(Math.max(0, Math.min(nDays - 1, start))));
-      render();
+      var nextView = t.closest('button').dataset.v;
+      if (!nextView || nextView === view) return;
+      // Week / 15-day / month use different server data windows — soft-nav so boot
+      // payload matches the new view (client-only render breaks Full Month).
+      view = nextView;
+      var focusI = (ti >= 0 && ti < nDays) ? ti : Math.max(0, Math.min(nDays - 1, start));
+      softNavigate(rosterQueryUrl({ date: ymd(dateOf(focusI)), page: '1' }).toString(), true);
       return;
     }
     if (t.closest('.ro-rg .pv, .range .pv')) { applyStep(-1); return; }
@@ -2221,26 +2273,89 @@
     openPop(blk, riderById(blk.closest('tr').getAttribute('data-id')), dayI);
   });
 
-  panel.addEventListener('change', function (e) {
-    var s = e.target.closest('.az-wo');
-    if (!s || busy) return;
-    var r = riderById(s.closest('tr').getAttribute('data-id'));
-    if (!r) return;
-    var woPid = riderProjectId(r);
-    if (!woPid) {
-      toast('Select a project for this rider first', true);
-      render();
-      return;
+  var woPending = null;
+  function getWoDlg() {
+    return document.getElementById('az-wo-dlg');
+  }
+  function ensureWoDlg() {
+    var woDlg = getWoDlg();
+    if (!woDlg) {
+      woDlg = document.createElement('div');
+      woDlg.id = 'az-wo-dlg';
+      woDlg.setAttribute('aria-hidden', 'true');
+      woDlg.innerHTML =
+        '<div class="bx">' +
+        '<div class="hd"><span>Set off day</span>' +
+        '<button type="button" class="az-x" aria-label="Close">×</button></div>' +
+        '<div class="bd">' +
+        '<p class="az-wo-lead">Apply <b id="azWoDayLbl">—</b> as Week off for:</p>' +
+        '<label class="az-wo-opt"><input type="radio" name="azWoScope" value="1" checked><span>This week only</span></label>' +
+        '<label class="az-wo-opt"><input type="radio" name="azWoScope" value="n"><span>Next</span>' +
+        '<input type="number" id="azWoWeeks" min="1" max="52" value="4" class="az-wo-weeks"><span>weeks</span></label>' +
+        '<p class="az-wo-hint">Past days are skipped. Preferred off day is updated either way.</p>' +
+        '</div>' +
+        '<div class="ft">' +
+        '<button type="button" class="az-wo-cancel">Cancel</button>' +
+        '<button type="button" class="az-wo-ok">Apply</button>' +
+        '</div></div>';
+      document.body.appendChild(woDlg);
     }
-    var day = s.value || '';
-    var tomorrow = new Date(today.getTime()); tomorrow.setDate(tomorrow.getDate() + 1);
+    bindWoDlg(woDlg);
+    return woDlg;
+  }
+  function bindWoDlg(woDlg) {
+    if (!woDlg) return;
+    // Soft-nav remount clears prior onEl listeners — always rebind for this mount.
+    if (woDlg.getAttribute('data-wo-bound') === '1') return;
+    woDlg.setAttribute('data-wo-bound', '1');
+    onEl(woDlg, 'click', function (e) {
+      var dlg = getWoDlg();
+      if (!dlg) return;
+      if (e.target === dlg || e.target.closest('.az-wo-cancel, .az-x')) {
+        closeWoDlg(true);
+        return;
+      }
+      if (!e.target.closest('.az-wo-ok') || !woPending) return;
+      var scope = dlg.querySelector('input[name="azWoScope"]:checked');
+      var weeks = 1;
+      if (scope && scope.value === 'n') {
+        var weeksInp = document.getElementById('azWoWeeks');
+        weeks = Math.max(1, Math.min(52, parseInt(weeksInp && weeksInp.value, 10) || 4));
+      }
+      var pending = woPending;
+      woPending = null;
+      closeWoDlg(false);
+      saveWeekOff(pending.r, pending.woPid, pending.day, weeks, pending.fromDate);
+    });
+    onEl(document.getElementById('azWoWeeks'), 'focus', function () {
+      var dlg = getWoDlg();
+      var scopeN = dlg && dlg.querySelector('input[name="azWoScope"][value="n"]');
+      if (scopeN) scopeN.checked = true;
+    });
+  }
+  function closeWoDlg(revert) {
+    var woDlg = getWoDlg();
+    if (woDlg) {
+      woDlg.classList.remove('show');
+      woDlg.setAttribute('aria-hidden', 'true');
+    }
+    if (revert && woPending && woPending.select) {
+      woPending.select.value = woPending.prev || '';
+    }
+    woPending = null;
+  }
+  function weekdayNameOf(d) {
+    return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()];
+  }
+  function saveWeekOff(r, woPid, day, weeks, fromDate) {
     busy = true;
-    post(RO.urls.weekOff, {
+    return post(RO.urls.weekOff, {
       project_id: woPid,
       rider_id: r.id,
       week_off_day: day || null,
-      from_date: ymd(tomorrow),
-      range_end: RO.range_end
+      from_date: fromDate || ymd(today),
+      range_end: RO.range_end,
+      weeks: weeks
     }).then(function (j) {
       applyCells(r, j.cells);
       var prevOff = r.week_off_day || '';
@@ -2259,37 +2374,95 @@
       showDlg(err.message || 'Could not save', 'Can\'t save');
       render();
     }).finally(function () { busy = false; });
+  }
+  function openWoDlg(selectEl, r, woPid, day, prev, opts) {
+    opts = opts || {};
+    var woDlg = ensureWoDlg();
+    if (!woDlg) {
+      if (selectEl) selectEl.value = prev || '';
+      return;
+    }
+    woPending = {
+      select: selectEl || null,
+      r: r,
+      woPid: woPid,
+      day: day,
+      prev: prev,
+      fromDate: opts.fromDate || ymd(today)
+    };
+    var lbl = document.getElementById('azWoDayLbl');
+    if (lbl) lbl.textContent = day;
+    var scopeWeek = woDlg.querySelector('input[name="azWoScope"][value="1"]');
+    var scopeN = woDlg.querySelector('input[name="azWoScope"][value="n"]');
+    var weeksInp = document.getElementById('azWoWeeks');
+    if (scopeWeek) scopeWeek.checked = true;
+    if (scopeN) scopeN.checked = false;
+    if (weeksInp) weeksInp.value = '4';
+    // Open after the current click finishes so the same click cannot dismiss it.
+    window.setTimeout(function () {
+      var dlg = getWoDlg();
+      if (!dlg || !woPending) return;
+      dlg.classList.add('show');
+      dlg.setAttribute('aria-hidden', 'false');
+    }, 0);
+  }
+  ensureWoDlg();
+
+  panel.addEventListener('change', function (e) {
+    var s = e.target.closest('.az-wo');
+    if (!s || busy) return;
+    var r = riderById(s.closest('tr').getAttribute('data-id'));
+    if (!r) return;
+    var woPid = riderProjectId(r);
+    if (!woPid) {
+      toast('Select a project for this rider first', true);
+      render();
+      return;
+    }
+    var prev = r.week_off_day || '';
+    var day = s.value || '';
+    if (!day) {
+      saveWeekOff(r, woPid, null, 0);
+      return;
+    }
+    openWoDlg(s, r, woPid, day, prev);
   });
 
   onEl(pop, 'click', function (e) {
-    if (e.target.closest('.az-body, .az-multi, .az-mode')) e.stopPropagation();
-    var modeBtn = e.target.closest('.az-mode-btn');
-    if (modeBtn) {
+    if (e.target.closest('.btn-close, .az-x')) {
       e.preventDefault();
-      setPopMode(modeBtn.getAttribute('data-mode') || 'single');
+      pop.classList.remove('show');
       return;
     }
+    if (e.target.closest('.az-body, .az-multi')) e.stopPropagation();
     if (e.target.closest('.az-ms-add')) {
       e.preventDefault();
-      var max = RO.max_shifts_per_day || 4;
+      var max = rosterFormMaxShifts();
       var wrap = document.getElementById('azMultiBlock');
       if (!wrap) return;
       var list = wrap.querySelector('.az-ms-list') || wrap;
       var existing = [...list.querySelectorAll('.az-ms-row')];
-      if (existing.length >= max) return;
-      var lastEnd = 9 * 60;
+      if (existing.length >= max) {
+        toast('Maximum ' + max + ' shifts for this day', true);
+        return;
+      }
+      // Next block starts when the previous one ends on today's clock (capped at midnight).
+      var start = 0;
       if (existing.length) {
         var lastRow = existing[existing.length - 1];
-        lastEnd = Math.min(
-          24 * 60,
-          shiftBounds(
-            lastRow.querySelector('.az-ms-start').value,
-            lastRow.querySelector('.az-ms-end').value
-          ).end
+        var lastBounds = shiftBounds(
+          lastRow.querySelector('.az-ms-start').value,
+          lastRow.querySelector('.az-ms-end').value
         );
+        start = Math.min(24 * 60, lastBounds.end);
       }
-      var start = Math.min(22 * 60, lastEnd);
-      var end = Math.min(24 * 60, start + 4 * 60);
+      if (start >= 24 * 60) {
+        toast('Cannot add another shift — previous block already ends at/after midnight. Starts must be today (from 12 AM).', true);
+        return;
+      }
+      var endAbs = start + 4 * 60;
+      var endSelect = endAbs > 24 * 60 ? (endAbs - 24 * 60) : endAbs;
+      if (endAbs === 24 * 60) endSelect = 24 * 60;
       var zone = existing.length ? (existing[existing.length - 1].querySelector('.az-ms-zone').value || '') : '';
       var addBtn = wrap.querySelector('.az-ms-add');
       var color = SHIFT_COLORS[existing.length % SHIFT_COLORS.length];
@@ -2301,7 +2474,7 @@
         '<div class="az-ms-fields"><div class="az-ms-times">' +
         '<select class="az-ms-start" aria-label="Start">' + hourOptions(start, false) + '</select>' +
         '<span class="az-ms-dash">–</span>' +
-        '<select class="az-ms-end" aria-label="End">' + hourOptions(end, true) + '</select>' +
+        '<select class="az-ms-end" aria-label="End">' + hourOptions(endSelect, true) + '</select>' +
         '<button type="button" class="az-ms-rm" title="Remove" aria-label="Remove shift"><i class="ti ti-x"></i></button>' +
         '</div><input type="text" class="az-ms-zone" placeholder="Zone (optional)" value="' + esc(zone) + '"></div>';
       list.appendChild(div);
@@ -2328,7 +2501,7 @@
           }
         });
         var addBtnRm = wrapRm.querySelector('.az-ms-add');
-        var maxRm = RO.max_shifts_per_day || 4;
+        var maxRm = rosterFormMaxShifts();
         if (addBtnRm) {
           addBtnRm.disabled = rowsLeft.length >= maxRm;
           addBtnRm.innerHTML = '<i class="ti ti-plus"></i> Add shift' +
@@ -2343,46 +2516,42 @@
       saveMultiShifts();
       return;
     }
-    var ampmBtn = e.target.closest('.az-ampm-btn');
-    if (ampmBtn) {
+    var it = e.target.closest('.it');
+    if (it) {
       e.preventDefault();
-      popState = popState || {};
-      popState.ampm = ampmBtn.getAttribute('data-ampm') || 'AM';
-      pop.querySelectorAll('.az-ampm-btn').forEach(function (b) {
-        b.classList.toggle('on', b === ampmBtn);
-      });
-      return;
-    }
-    if (e.target.closest('.az-time-add')) {
-      e.preventDefault();
-      var hEl = pop.querySelector('.az-time-h');
-      var mEl = pop.querySelector('.az-time-m');
-      var onBtn = pop.querySelector('.az-ampm-btn.on');
-      var ampm = (onBtn && onBtn.getAttribute('data-ampm'))
-        || (popState && popState.ampm)
-        || 'AM';
-      var formatted = formatShift(hEl && hEl.value, mEl && mEl.value, ampm);
-      if (!formatted) {
-        toast('Enter a valid time (1–12) with AM/PM', true);
-        if (hEl) hEl.focus();
+      e.stopPropagation();
+      var statusVal = (it.getAttribute('data-status') || it.getAttribute('data-v') || '').trim();
+      // Clicking the active status again clears status only — shifts stay.
+      if (it.classList.contains('on')) {
+        setVal('', { keepShifts: true });
         return;
       }
-      setVal(formatted);
+      // Week off → same preferred-off dialog (this week / next N weeks + capacity rules).
+      if (statusNorm(statusVal) === 'week off') {
+        if (!popState || busy) return;
+        var rWo = popState.r;
+        var iWo = popState.i;
+        var woPidForm = riderProjectId(rWo);
+        if (!woPidForm) {
+          toast('Select a project for this rider first', true);
+          return;
+        }
+        var dayDate = dateOf(iWo);
+        var dayName = weekdayNameOf(dayDate);
+        var prevWo = rWo.week_off_day || '';
+        var fromYmd = ymd(dayDate);
+        pop.classList.remove('show');
+        popState = null;
+        openWoDlg(null, rWo, woPidForm, dayName, prevWo, { fromDate: fromYmd });
+        return;
+      }
+      if (statusVal) setVal(statusVal);
       return;
     }
-    var it = e.target.closest('.it');
-    if (it) { setVal(it.dataset.v); return; }
     if (e.target.closest('.un')) setVal('');
   });
   onEl(pop, 'change', function (e) {
     if (e.target.closest('.az-ms-row')) refreshMultiSummary();
-  });
-  onEl(pop, 'keydown', function (e) {
-    if (e.key !== 'Enter') return;
-    if (!e.target.closest('.az-time')) return;
-    e.preventDefault();
-    var addBtn = pop.querySelector('.az-time-add');
-    if (addBtn) addBtn.click();
   });
   onDoc('click', function (e) {
     if (!pop.contains(e.target) && !e.target.closest('.az-blk, .az-empty') && !e.target.closest('.az-shift-tip') && !e.target.closest('.ro-merge-shift')) pop.classList.remove('show');
@@ -2439,7 +2608,16 @@
     tip.style.left = left + 'px';
     tip.style.top = top + 'px';
   }
+  function wideDayColPx(grid) {
+    // Snug width for shift labels (e.g. "2 PM – 2 AM +1"); avoid week-column empty side space.
+    var stickyW = 261 + 64 + 58;
+    var weekDayW = Math.max(100, Math.floor(((grid && grid.clientWidth) || 900) - stickyW) / 7);
+    var fit = 114;
+    return Math.max(100, Math.min(weekDayW, fit));
+  }
   onWin('resize', function () {
+    var grid = panel && panel.querySelector('.az-grid[data-ro-wide="1"]');
+    if (grid) grid.style.setProperty('--ro-day-w', wideDayColPx(grid) + 'px');
     if (!projOpen) return;
     var pj = panel.querySelector('.ro-pj.open');
     if (pj) placeProjMenu(pj);
@@ -2585,19 +2763,20 @@
     hc.style.top = Math.round(top) + 'px';
   }
   panel.addEventListener('mouseover', function (e) {
-    var who = e.target.closest('.az-who');
-    if (!who || !panel.contains(who)) return;
-    var tr = who.closest('tr');
+    // Only the profile avatar opens the enlarged photo / info card — not the whole rider column.
+    var av = e.target.closest('.az-av');
+    if (!av || !panel.contains(av)) return;
+    var tr = av.closest('tr');
     if (!tr || cur === tr) return;
     cur = tr;
     clearTimeout(tm);
     tm = setTimeout(function () { placeHoverCard(tr); }, 160);
   });
   panel.addEventListener('mouseout', function (e) {
-    var who = e.target.closest('.az-who');
-    if (!who || !panel.contains(who)) return;
+    var av = e.target.closest('.az-av');
+    if (!av || !panel.contains(av)) return;
     var to = e.relatedTarget;
-    if (to && (who.contains(to) || hc.contains(to))) return;
+    if (to && (av.contains(to) || (hc && hc.contains(to)))) return;
     hideHoverCard();
   });
   onEl(hc, 'mouseleave', hideHoverCard);
@@ -2619,8 +2798,11 @@
   var impForm = document.getElementById('roImpForm');
   var impClose = document.getElementById('roImpClose');
   if (impBox) {
-    onEl(impClose, 'click', function () { impBox.classList.remove('show'); });
-    onEl(impBox, 'click', function (e) { if (e.target === impBox) impBox.classList.remove('show'); });
+    var closeImp = function () { impBox.classList.remove('show'); };
+    onEl(impClose, 'click', closeImp);
+    var impX = document.getElementById('roImpX');
+    onEl(impX, 'click', closeImp);
+    onEl(impBox, 'click', function (e) { if (e.target === impBox) closeImp(); });
   }
   if (impForm) {
     onEl(impForm, 'submit', function (e) {
@@ -2758,6 +2940,9 @@
     closeActPop();
     hideHoverCard();
     pop.classList.remove('show');
+    closeWoDlg(false);
+    var woDlgEl = getWoDlg();
+    if (woDlgEl) woDlgEl.removeAttribute('data-wo-bound');
     if (panel) panel.innerHTML = '';
   };
   } // end mountRoster

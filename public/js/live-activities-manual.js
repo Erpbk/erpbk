@@ -325,7 +325,8 @@
     hoverPop.id = 'lmu-hover';
     hoverPop.innerHTML =
       '<div class="hd"><div class="ic">🗓</div><div class="tx"><span>SHIFT DETAILS</span><b>' + esc(payload.name || 'Rider')
-      + '</b></div>' + (canEditHint ? '<span class="pill">Double-click to edit</span>' : '') + mailBtn + '</div>'
+      + '</b></div>' + (canEditHint ? '<span class="pill">Double-click to edit</span>' : '') + mailBtn +
+      '<button type="button" class="x" data-lmu-hover-close="1" aria-label="Close">×</button></div>'
       + '<div class="bd lmu-grid">'
       + (baseLbl ? '<div class="sec"><span class="lbl">DATE</span><div class="val">' + esc(baseLbl) + '</div></div>' : '')
       + '<div class="sec"><span class="lbl">STATUS</span><div class="val">● ' + esc(liveStatusLabel(r.status)) + (r.tag ? ' · ' + esc(r.tag) : '') + '</div></div>'
@@ -554,7 +555,7 @@
       + '<button type="button" data-live="" class="' + (!state.live_status ? 'on gy' : '') + '">Not set</button></div>'
       + '<div class="grid2"><label>Online time today (h:mm)<input id="lmu-online" value="' + esc(minutesToHmm(r.online_minutes || 0)) + '" placeholder="3:12 or 3.2"></label>'
       + '<label>Orders today<input id="lmu-orders" type="number" min="0" value="' + esc(String(r.orders != null ? r.orders : r.imported_orders || 0)) + '" placeholder="' + esc(String(r.imported_orders || 0)) + '"></label></div>'
-      + '<div class="grid2" style="margin-top:6px"><label>Exact login time<input id="lmu-exact" type="text" readonly value="' + esc(r.login_display || '—') + '" title="Calculated from online time when Online"></label>'
+      + '<div class="grid2" style="margin-top:6px"><label>Exact login time<input id="lmu-exact" type="text" readonly value="' + esc(r.login_display || '—') + '" title="From online time when Online, else imported Login Time"></label>'
       + '<div id="lmu-went-wrap" style="' + (state.live_status === 'offline' ? '' : 'display:none') + '"><label>Went offline at<select id="lmu-went">' + hmOptions(r.went_offline_at || '00:00') + '</select></label></div></div>'
       + '<div class="calc" id="lmu-calc"></div></div>'
       + '<div class="sec"><div class="row"><span class="lbl">SHIFTS — from Roster today</span><span id="lmu-shift-hd"></span></div>'
@@ -706,6 +707,12 @@
   // Single click = details, double-click = edit. Hover popovers removed.
   document.addEventListener('click', function (e) {
     if (e.detail > 1) return; // ignore click that is part of a double-click
+    if (e.target.closest('[data-lmu-hover-close]')) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeHover();
+      return;
+    }
     if (editPop && editPop.contains(e.target)) return;
     if (hoverPop && hoverPop.contains(e.target)) return;
     var open = e.target.closest('[data-lmu-open]');
@@ -727,7 +734,9 @@
   }, true);
 
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') closeEdit();
+    if (e.key !== 'Escape') return;
+    if (editPop) closeEdit();
+    else closeHover();
   });
 
   // Online minutes tick on cards

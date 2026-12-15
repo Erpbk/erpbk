@@ -85,7 +85,7 @@ class RosterImportSettingsController extends Controller
             'accepted_statuses' => 'nullable',
             'merge_adjacent' => 'sometimes|boolean',
             'merge_same_zone_only' => 'sometimes|boolean',
-            'max_shifts_per_day' => 'required|integer|min:1|max:8',
+            'max_shifts_per_day' => 'required|integer|min:1|max:48',
             'min_hours_per_day' => 'required|numeric|min:0|max:24',
             'overnight_mode' => 'required|in:keep_split,join',
             'existing_mode' => 'required|in:replace,add,skip',

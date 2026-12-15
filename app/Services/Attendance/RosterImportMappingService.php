@@ -329,7 +329,7 @@ class RosterImportMappingService
             ))),
             'merge_adjacent' => (bool) ($data['merge_adjacent'] ?? true),
             'merge_same_zone_only' => (bool) ($data['merge_same_zone_only'] ?? true),
-            'max_shifts_per_day' => max(1, min(8, (int) ($data['max_shifts_per_day'] ?? 4))),
+            'max_shifts_per_day' => max(1, min(48, (int) ($data['max_shifts_per_day'] ?? 4))),
             'min_hours_per_day' => max(0, (float) ($data['min_hours_per_day'] ?? 11)),
             'overnight_mode' => (string) ($data['overnight_mode'] ?? self::OVERNIGHT_KEEP_SPLIT),
             'existing_mode' => (string) ($data['existing_mode'] ?? self::EXISTING_REPLACE),

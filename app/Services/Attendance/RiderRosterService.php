@@ -207,29 +207,78 @@ class RiderRosterService
         return DB::transaction(function () use ($projectId, $riderId, $date, $value, $rangeEnd) {
             $riders = $this->projectRiders($projectId);
             $settingsMap = $this->settingsMap($projectId, $riders->pluck('id')->all());
-            $weekOffByRider = collect($settingsMap)->map(fn($s) => $s['week_off_day'] ?? null)->all();
+            $weekOffByRider = collect($settingsMap)->map(fn ($s) => $s['week_off_day'] ?? null)->all();
+            $ymd = $date->format('Y-m-d');
+            $dayName = self::WEEKDAYS[$date->dayOfWeek];
+            $previousPreferred = $weekOffByRider[$riderId] ?? null;
+            $existing = $this->cellValue($projectId, $riderId, $ymd);
+            $wasWeekOff = is_string($existing) && strcasecmp(trim($existing), 'Week off') === 0;
 
             if ($value === 'Week off') {
-                $day = self::WEEKDAYS[$date->dayOfWeek];
-                $current = $weekOffByRider[$riderId] ?? null;
-                if ($current !== $day) {
-                    $count = $this->weekOffCount($riders, $weekOffByRider, $day, $riderId);
+                if ($previousPreferred !== $dayName) {
+                    $count = $this->weekOffCount($riders, $weekOffByRider, $dayName, $riderId);
                     $max = $this->maxOff($riders);
                     if ($count >= $max) {
                         throw new InvalidArgumentException(
-                            "{$day} already has {$max} riders on week off. Please choose another day."
+                            "{$dayName} already has {$max} riders on week off. Please choose another day."
                         );
                     }
                 }
 
-                $ymd = $date->format('Y-m-d');
+                $cells = [];
+                // Changing preferred weekday via a manual mark — clear the old day's upcoming offs.
+                if (is_string($previousPreferred) && $previousPreferred !== '' && $previousPreferred !== $dayName) {
+                    $cells = array_merge(
+                        $cells,
+                        $this->clearFutureWeekOffForWeekday($projectId, $riderId, $previousPreferred, $date)
+                    );
+                }
+
+                $this->clearShiftsForDate($riderId, $ymd);
                 $this->upsertCell($projectId, $riderId, $ymd, 'Week off');
-                $this->upsertSetting($projectId, $riderId, ['week_off_day' => $day]);
+                $this->upsertSetting($projectId, $riderId, ['week_off_day' => $dayName]);
+                $cells[$ymd] = 'Week off';
 
                 return [
-                    'cells' => [$ymd => 'Week off'],
+                    'cells' => $cells,
                     'settings' => $this->settingFor($projectId, $riderId),
-                    'toast' => 'Week off saved for '.$date->format('D, M j'),
+                    'toast' => 'Week off saved for '.$date->format('D, M j')
+                        .($previousPreferred && $previousPreferred !== $dayName
+                            ? ' · preferred off day set to '.$dayName
+                            : ''),
+                ];
+            }
+
+            // Clearing / replacing a Week off that matches preferred day → same sync as off-day field clear.
+            if ($wasWeekOff && $previousPreferred === $dayName) {
+                $cells = $this->clearFutureWeekOffForWeekday($projectId, $riderId, $dayName, $date);
+                $this->upsertSetting($projectId, $riderId, ['week_off_day' => null]);
+
+                if ($this->isShift($value)) {
+                    $dutyCells = $this->applyDutyTimeFromDate($projectId, $riderId, $date, $rangeEnd, $value);
+                    $cells = array_merge($cells, $dutyCells);
+                    $extra = max(0, count($dutyCells) - 1);
+                    $toast = 'Duty time '.$this->shortShift($value).' set from '.$date->format('D, M j').' onward'
+                        .' · preferred off day cleared';
+                    if ($extra > 0) {
+                        $toast .= ' ('.$extra.' more day'.($extra === 1 ? '' : 's').' updated)';
+                    }
+
+                    return [
+                        'cells' => $cells,
+                        'settings' => $this->settingFor($projectId, $riderId),
+                        'toast' => $toast,
+                    ];
+                }
+
+                $this->upsertCell($projectId, $riderId, $ymd, $value);
+                $cells[$ymd] = $value;
+
+                return [
+                    'cells' => $cells,
+                    'settings' => $this->settingFor($projectId, $riderId),
+                    'toast' => ($value ? 'Saved' : 'Work block unassigned')
+                        .' · preferred off day cleared',
                 ];
             }
 
@@ -248,10 +297,10 @@ class RiderRosterService
                 ];
             }
 
-            $this->upsertCell($projectId, $riderId, $date->format('Y-m-d'), $value);
+            $this->upsertCell($projectId, $riderId, $ymd, $value);
 
             return [
-                'cells' => [$date->format('Y-m-d') => $value],
+                'cells' => [$ymd => $value],
                 'settings' => $this->settingFor($projectId, $riderId),
                 'toast' => $value ? 'Saved' : 'Work block unassigned',
             ];
@@ -266,17 +315,19 @@ class RiderRosterService
         int $riderId,
         ?string $rawDay,
         Carbon $fromDate,
-        Carbon $rangeEnd
+        Carbon $rangeEnd,
+        int $weeks = 1
     ): array {
         $day = $this->normalizeWeekday($rawDay);
+        $weeks = max(0, min(52, $weeks));
 
-        return DB::transaction(function () use ($projectId, $riderId, $day) {
+        return DB::transaction(function () use ($projectId, $riderId, $day, $fromDate, $weeks) {
             $riders = $this->projectRiders($projectId);
             $settingsMap = $this->settingsMap($projectId, $riders->pluck('id')->all());
-            $weekOffByRider = collect($settingsMap)->map(fn($s) => $s['week_off_day'] ?? null)->all();
-            $current = $weekOffByRider[$riderId] ?? null;
+            $weekOffByRider = collect($settingsMap)->map(fn ($s) => $s['week_off_day'] ?? null)->all();
+            $previousDay = $weekOffByRider[$riderId] ?? null;
 
-            if ($day !== null && $day !== $current) {
+            if ($day !== null && $day !== $previousDay) {
                 $count = $this->weekOffCount($riders, $weekOffByRider, $day, $riderId);
                 $max = $this->maxOff($riders);
                 if ($count >= $max) {
@@ -286,16 +337,138 @@ class RiderRosterService
                 }
             }
 
+            // Drop previously marked Week off days (old weekday and/or same weekday before re-apply).
+            $cells = [];
+            $daysToClear = [];
+            if (is_string($previousDay) && $previousDay !== '') {
+                $daysToClear[] = $previousDay;
+            }
+            if (is_string($day) && $day !== '') {
+                $daysToClear[] = $day;
+            }
+            foreach (array_unique($daysToClear) as $clearDay) {
+                $cells = array_merge(
+                    $cells,
+                    $this->clearFutureWeekOffForWeekday($projectId, $riderId, $clearDay, $fromDate)
+                );
+            }
+
             $this->upsertSetting($projectId, $riderId, ['week_off_day' => $day]);
 
+            $marked = 0;
+            if ($day !== null && $weeks > 0) {
+                $applied = $this->applyWeekOffForWeeks($projectId, $riderId, $day, $fromDate, $weeks);
+                $cells = array_merge($cells, $applied);
+                $marked = count($applied);
+            }
+
+            $cleared = count(array_filter($cells, static fn ($v) => $v === null));
+            if ($day === null) {
+                $toast = $cleared > 0
+                    ? 'Off day cleared · removed '.$cleared.' upcoming Week off mark'
+                        .($cleared === 1 ? '' : 's')
+                    : 'Off day cleared';
+            } elseif ($weeks <= 1) {
+                $toast = $marked > 0
+                    ? 'Off day '.$day.' · Week off marked for this week'
+                    : 'Preferred off day set to '.$day.' (no upcoming day left this week)';
+            } else {
+                $toast = 'Off day '.$day.' · Week off marked for '.$weeks.' week'
+                    .($weeks === 1 ? '' : 's')
+                    .($marked > 0 ? ' ('.$marked.' day'.($marked === 1 ? '' : 's').')' : '');
+            }
+
             return [
-                'cells' => [],
+                'cells' => $cells,
                 'settings' => $this->settingFor($projectId, $riderId),
-                'toast' => $day !== null
-                    ? 'Preferred off day set to '.$day.' (does not auto-mark future roster days)'
-                    : 'Off day cleared',
+                'toast' => $toast,
             ];
         });
+    }
+
+    /**
+     * Remove future Week off roster cells for a weekday (from today/anchor onward).
+     *
+     * @return array<string, null> ymd => null
+     */
+    protected function clearFutureWeekOffForWeekday(
+        int $projectId,
+        int $riderId,
+        string $day,
+        Carbon $fromDate
+    ): array {
+        $targetDow = array_search($day, self::WEEKDAYS, true);
+        if ($targetDow === false) {
+            return [];
+        }
+
+        $today = AppTimezone::now()->startOfDay();
+        $from = $fromDate->copy()->startOfDay();
+        if ($from->lt($today)) {
+            $from = $today->copy();
+        }
+
+        $rows = Roster::query()
+            ->where('project_id', $projectId)
+            ->where('rider_id', $riderId)
+            ->whereDate('date', '>=', $from->toDateString())
+            ->whereRaw('LOWER(TRIM(value)) = ?', ['week off'])
+            ->get(['date']);
+
+        $cells = [];
+        foreach ($rows as $row) {
+            $d = Carbon::parse($row->date)->startOfDay();
+            if ((int) $d->dayOfWeek !== (int) $targetDow) {
+                continue;
+            }
+            $ymd = $d->toDateString();
+            $this->upsertCell($projectId, $riderId, $ymd, null);
+            $cells[$ymd] = null;
+        }
+
+        return $cells;
+    }
+
+    /**
+     * Mark Week off on the chosen weekday for N weeks from the week containing $fromDate.
+     * Skips dates before today. Clears confirmed shifts on marked days.
+     *
+     * @return array<string, string> ymd => 'Week off'
+     */
+    protected function applyWeekOffForWeeks(
+        int $projectId,
+        int $riderId,
+        string $day,
+        Carbon $fromDate,
+        int $weeks
+    ): array {
+        $targetDow = array_search($day, self::WEEKDAYS, true);
+        if ($targetDow === false) {
+            return [];
+        }
+
+        $today = AppTimezone::now()->startOfDay();
+        $anchor = $fromDate->copy()->startOfDay();
+        if ($anchor->lt($today)) {
+            $anchor = $today->copy();
+        }
+
+        // WEEKDAYS[0] = Sunday — match Carbon::dayOfWeek.
+        $weekStart = $anchor->copy()->startOfWeek(Carbon::SUNDAY);
+        $cells = [];
+
+        for ($w = 0; $w < $weeks; $w++) {
+            $d = $weekStart->copy()->addWeeks($w)->addDays((int) $targetDow)->startOfDay();
+            if ($d->lt($today)) {
+                continue;
+            }
+            $ymd = $d->toDateString();
+            $this->clearShiftsForDate($riderId, $ymd);
+            $this->upsertCell($projectId, $riderId, $ymd, 'Week off');
+            $cells[$ymd] = 'Week off';
+        }
+
+        return $cells;
     }
 
     /**
@@ -538,13 +711,17 @@ class RiderRosterService
         string $date,
         array $shifts,
         float $minHours = 11.0,
-        int $maxShifts = 4,
-        ?int $userId = null
+        int $maxShifts = 48,
+        ?int $userId = null,
+        bool $mergeAdjacent = true,
+        bool $mergeSameZoneOnly = true
     ): array {
         $date = $this->normalizeRosterDate($date);
+        $maxShifts = max(1, min(48, $maxShifts));
 
-        if (count($shifts) > $maxShifts) {
-            throw new InvalidArgumentException('Maximum '.$maxShifts.' shifts per day.');
+        // Allow more raw rows when adjacent merge will collapse them (same as import).
+        if (count($shifts) > 48) {
+            throw new InvalidArgumentException('Maximum 48 shift rows per save.');
         }
 
         $normalized = [];
@@ -559,6 +736,10 @@ class RiderRosterService
             $startMin = $this->clockToMinutes($start);
             if ($startMin === null) {
                 throw new InvalidArgumentException('Invalid shift times.');
+            }
+            // Starts must be on the roster calendar day (12 AM–11 PM).
+            if ($startMin < 0 || $startMin >= 24 * 60) {
+                throw new InvalidArgumentException('Shift '.($i + 1).' must start within today (from 12 AM).');
             }
 
             // 2 PM → 2 AM means end is next calendar day (add 24h), not invalid.
@@ -600,6 +781,17 @@ class RiderRosterService
             if ($normalized[$i]['start_min'] < $prevEndSameDay) {
                 throw new InvalidArgumentException('Shift '.($i + 1).' overlaps shift '.$i);
             }
+        }
+
+        // Back-to-back blocks → one shift (same behaviour as roster import merge_adjacent).
+        $normalized = $this->mergeAdjacentNormalizedShifts(
+            $normalized,
+            $mergeAdjacent,
+            $mergeSameZoneOnly
+        );
+
+        if (count($normalized) > $maxShifts) {
+            throw new InvalidArgumentException('Maximum '.$maxShifts.' shifts per day after merging consecutive blocks.');
         }
 
         DB::transaction(function () use ($projectId, $riderId, $date, $normalized, $userId) {
@@ -661,12 +853,161 @@ class RiderRosterService
         }
 
         return [
+            'date' => $date,
             'shifts' => $payloadShifts,
             'count' => count($payloadShifts),
             'total_hours' => round($total, 2),
             'under_min' => $total > 0 && $total < $minHours,
             'min_hours' => $minHours,
         ];
+    }
+
+    /**
+     * Apply the same shift template across N calendar days starting at $date.
+     * Days already marked Week off (or matching the rider's preferred week_off_day)
+     * are skipped so the off day stays intact. The first day always receives the save.
+     *
+     * @param  list<array<string, mixed>>  $shifts
+     * @return array{
+     *   shifts: array<string, mixed>,
+     *   shifts_by_date: array<string, array<string, mixed>>,
+     *   applied: list<string>,
+     *   skipped: list<string>,
+     *   toast: string
+     * }
+     */
+    public function replaceShiftsAcrossDays(
+        int $projectId,
+        int $riderId,
+        string $date,
+        array $shifts,
+        int $applyDays,
+        float $minHours = 11.0,
+        int $maxShifts = 48,
+        ?int $userId = null,
+        bool $mergeAdjacent = true,
+        bool $mergeSameZoneOnly = true
+    ): array {
+        $date = $this->normalizeRosterDate($date);
+        $applyDays = max(1, min(60, $applyDays));
+        $preferredOff = $this->settingFor($projectId, $riderId)['week_off_day'] ?? null;
+        if (is_string($preferredOff)) {
+            $preferredOff = $this->normalizeWeekday($preferredOff);
+        } else {
+            $preferredOff = null;
+        }
+
+        $start = Carbon::parse($date)->startOfDay();
+        $applied = [];
+        $skipped = [];
+        $shiftsByDate = [];
+        $primary = null;
+
+        for ($offset = 0; $offset < $applyDays; $offset++) {
+            $cursor = $start->copy()->addDays($offset);
+            $ymd = $cursor->toDateString();
+            $dayName = self::WEEKDAYS[(int) $cursor->dayOfWeek];
+
+            // Always write the day the user opened; later days respect Week off.
+            if ($offset > 0) {
+                $existing = $this->cellValue($projectId, $riderId, $ymd);
+                $isWeekOffCell = is_string($existing) && strcasecmp(trim($existing), 'Week off') === 0;
+                $isPreferredOff = $preferredOff !== null && strcasecmp($preferredOff, $dayName) === 0;
+                if ($isWeekOffCell || $isPreferredOff) {
+                    $skipped[] = $ymd;
+                    continue;
+                }
+            }
+
+            $payload = $this->replaceShifts(
+                $projectId,
+                $riderId,
+                $ymd,
+                $shifts,
+                $minHours,
+                $maxShifts,
+                $userId,
+                $mergeAdjacent,
+                $mergeSameZoneOnly
+            );
+            $shiftsByDate[$ymd] = $payload;
+            $applied[] = $ymd;
+            if ($primary === null) {
+                $primary = $payload;
+            }
+        }
+
+        $toast = 'Shifts saved';
+        if ($applyDays > 1) {
+            $toast = 'Shifts saved for '.count($applied).' day'.(count($applied) === 1 ? '' : 's');
+            if ($skipped !== []) {
+                $toast .= ' · skipped '.count($skipped).' Week off';
+            }
+        }
+
+        return [
+            'shifts' => $primary ?? [
+                'date' => $date,
+                'shifts' => [],
+                'count' => 0,
+                'total_hours' => 0,
+                'under_min' => false,
+                'min_hours' => $minHours,
+            ],
+            'shifts_by_date' => $shiftsByDate,
+            'applied' => $applied,
+            'skipped' => $skipped,
+            'toast' => $toast,
+        ];
+    }
+
+    /**
+     * Merge back-to-back shifts (next start === previous end), matching import merge_adjacent.
+     *
+     * @param  list<array{start_min:int,end_min:int,start_time:string,end_time:string,end_next_day:bool,zone:?string,hours:float}>  $normalized
+     * @return list<array{start_min:int,end_min:int,start_time:string,end_time:string,end_next_day:bool,zone:?string,hours:float}>
+     */
+    protected function mergeAdjacentNormalizedShifts(
+        array $normalized,
+        bool $mergeAdjacent = true,
+        bool $mergeSameZoneOnly = true
+    ): array {
+        if (! $mergeAdjacent || $normalized === []) {
+            return $normalized;
+        }
+
+        $merged = [];
+        foreach ($normalized as $slot) {
+            if ($merged === []) {
+                $merged[] = $slot;
+                continue;
+            }
+
+            $prev = &$merged[count($merged) - 1];
+            $zonesMatch = ($slot['zone'] ?? null) === ($prev['zone'] ?? null);
+            $canMerge = $slot['start_min'] === $prev['end_min']
+                && (! $mergeSameZoneOnly || $zonesMatch);
+
+            if ($canMerge) {
+                $prev['end_min'] = $slot['end_min'];
+                $prev['end_time'] = $slot['end_time'];
+                $prev['end_next_day'] = ! empty($slot['end_next_day']) || $slot['end_min'] >= 24 * 60;
+                if (($prev['zone'] === null || $prev['zone'] === '')
+                    && $slot['zone'] !== null && $slot['zone'] !== '') {
+                    $prev['zone'] = $slot['zone'];
+                }
+                if ($prev['end_min'] === 24 * 60) {
+                    $prev['end_time'] = '23:59:59';
+                    $prev['end_next_day'] = true;
+                }
+                $prev['hours'] = round(($prev['end_min'] - $prev['start_min']) / 60, 2);
+            } else {
+                $merged[] = $slot;
+            }
+            unset($prev);
+        }
+
+        return $merged;
     }
 
     public function clearShiftsForDate(int $riderId, string $date): void
@@ -677,6 +1018,36 @@ class RiderRosterService
             ->where('rider_id', $riderId)
             ->whereDate('roster_date', $date)
             ->delete();
+    }
+
+    /**
+     * If confirmed shifts exist for the day, put the first start-time label back on the roster cell.
+     * Used when clearing a status without wiping shifts.
+     */
+    public function restoreCellFromShifts(int $projectId, int $riderId, string $date): ?string
+    {
+        $date = $this->normalizeRosterDate($date);
+        $first = RosterShift::query()
+            ->where('project_id', $projectId)
+            ->where('rider_id', $riderId)
+            ->whereDate('roster_date', $date)
+            ->orderBy('shift_no')
+            ->first();
+
+        if (! $first) {
+            return null;
+        }
+
+        $start = substr((string) $first->start_time, 0, 8);
+        $startMin = $this->clockToMinutes($this->normalizeClock($start) ?? $start);
+        if ($startMin === null) {
+            return null;
+        }
+
+        $label = $this->minutesTo12h($startMin);
+        $this->upsertCell($projectId, $riderId, $date, $label);
+
+        return $label;
     }
 
     /**

@@ -97,7 +97,8 @@
         </div>
         <div class="col-md-2">
           <label class="form-label">Max shifts / day</label>
-          <input type="number" min="1" max="8" name="max_shifts_per_day" class="form-control" value="{{ (int)($s['max_shifts_per_day'] ?? 4) }}">
+          <input type="number" min="1" max="48" name="max_shifts_per_day" class="form-control" value="{{ (int)($s['max_shifts_per_day'] ?? 4) }}">
+          <div class="ris-help">Import merge cap. Roster editor allows up to 48.</div>
         </div>
         <div class="col-md-2">
           <label class="form-label">Min hours / day</label>

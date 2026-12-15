@@ -62,9 +62,13 @@ class RiderRosterController extends Controller
         }
         $date = Carbon::parse($rawDate);
 
-        $viewMode = $request->get('view_mode', 'ten_days') ?: 'ten_days';
-        if (! in_array($viewMode, ['week', 'ten_days', 'month'], true)) {
-            $viewMode = 'ten_days';
+        $viewMode = $request->get('view_mode', 'fifteen_days') ?: 'fifteen_days';
+        // Legacy bookmark: ten_days → fifteen_days
+        if ($viewMode === 'ten_days') {
+            $viewMode = 'fifteen_days';
+        }
+        if (! in_array($viewMode, ['week', 'fifteen_days', 'month'], true)) {
+            $viewMode = 'fifteen_days';
         }
         $viewStart = max(1, (int) $request->get('view_start', 1));
 
@@ -86,7 +90,8 @@ class RiderRosterController extends Controller
             : \App\Services\Attendance\RosterImportMappingService::defaultsForProject(null);
         $duty = $this->projectDutyRequirements((int) ($projectId ?? 0), $importSettings);
         $minHours = $duty['min_hours'];
-        $maxShifts = (int) ($importSettings['max_shifts_per_day'] ?? 4);
+        // Boot payload: form allows many blocks; keep import setting for display/import only.
+        $maxShifts = max(48, (int) ($importSettings['max_shifts_per_day'] ?? 0));
 
         $focusYmd = $date->format('Y-m-d');
         if ($viewMode !== 'month' && $date->toDateString() === $todayKey) {
@@ -745,8 +750,8 @@ class RiderRosterController extends Controller
             return [$anchor->copy()->startOfMonth(), $anchor->copy()->endOfMonth()];
         }
 
-        $len = $viewMode === 'week' ? 7 : 10;
-        $back = $viewMode === 'week' ? 3 : 4;
+        $len = $viewMode === 'week' ? 7 : 15;
+        $back = $viewMode === 'week' ? 3 : 7;
         if ($anchor->equalTo($today)) {
             $start = $today->copy()->subDays($back);
         } else {
@@ -1075,37 +1080,77 @@ class RiderRosterController extends Controller
             'date' => 'required|date',
             'value' => 'nullable|string|max:64',
             'range_end' => 'nullable|date',
+            // When clearing a status only, leave confirmed shifts intact.
+            'keep_shifts' => 'sometimes|boolean',
         ]);
 
         $this->assertRiderInProject((int) $data['project_id'], (int) $data['rider_id']);
 
         $rangeEnd = Carbon::parse($data['range_end'] ?? Carbon::parse($data['date'])->endOfMonth()->addDays(45));
+        $keepShifts = (bool) ($data['keep_shifts'] ?? false);
+        $rawValue = $data['value'] ?? null;
+        $clearing = $rawValue === null || trim((string) $rawValue) === '';
 
         try {
-            // Status / single-value edits clear multi-shift rows for that day.
-            $this->roster->clearShiftsForDate((int) $data['rider_id'], $data['date']);
+            // Setting a status / unassign clears shifts. Clearing status with keep_shifts does not.
+            if (! $keepShifts) {
+                $this->roster->clearShiftsForDate((int) $data['rider_id'], $data['date']);
+            }
 
             $result = $this->roster->setCell(
                 (int) $data['project_id'],
                 (int) $data['rider_id'],
                 $data['date'],
-                $data['value'] ?? null,
+                $rawValue,
                 $rangeEnd
             );
+
+            if ($keepShifts && $clearing) {
+                $restored = $this->roster->restoreCellFromShifts(
+                    (int) $data['project_id'],
+                    (int) $data['rider_id'],
+                    $data['date']
+                );
+                if ($restored !== null) {
+                    $result['cells'][$data['date']] = $restored;
+                }
+                $result['toast'] = 'Status cleared';
+            }
         } catch (InvalidArgumentException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
 
-        $result['shifts'] = [
-            'date' => $data['date'],
-            'payload' => [
+        if ($keepShifts) {
+            $day = Carbon::parse($data['date']);
+            $map = $this->roster->shiftsMap(
+                (int) $data['project_id'],
+                [(int) $data['rider_id']],
+                $day->copy()->startOfDay(),
+                $day->copy()->endOfDay()
+            );
+            $payload = $map[(int) $data['rider_id']][$data['date']] ?? [
                 'shifts' => [],
                 'count' => 0,
                 'total_hours' => 0,
                 'under_min' => false,
                 'min_hours' => 11,
-            ],
-        ];
+            ];
+            $result['shifts'] = [
+                'date' => $data['date'],
+                'payload' => $payload,
+            ];
+        } else {
+            $result['shifts'] = [
+                'date' => $data['date'],
+                'payload' => [
+                    'shifts' => [],
+                    'count' => 0,
+                    'total_hours' => 0,
+                    'under_min' => false,
+                    'min_hours' => 11,
+                ],
+            ];
+        }
 
         return response()->json(['success' => true] + $result);
     }
@@ -1120,20 +1165,23 @@ class RiderRosterController extends Controller
             // Body date is preferred — route {date} has been mis-bound as rider id before,
             // and Eloquent's date cast treats numeric values as Unix timestamps (→ 1970-01-01).
             'date' => 'nullable|date_format:Y-m-d',
-            'shifts' => 'present|array|max:8',
+            // Roster editor: many same-day blocks allowed; last may end next calendar day.
+            'shifts' => 'present|array|max:48',
             'shifts.*.start_time' => 'required|string|max:16',
             'shifts.*.end_time' => 'required|string|max:16',
             'shifts.*.zone' => 'nullable|string|max:255',
             'shifts.*.end_next_day' => 'sometimes|boolean',
+            // How many calendar days (including start) to apply the same schedule.
+            'apply_days' => 'sometimes|integer|min:1|max:60',
         ]);
 
         // Prefer body rider_id; fall back to route {riderId}. Also accept legacy {rider}.
-        $rawRider = $data['rider_id'] ?? $riderId ?: $request->route('rider');
-        $rider = $this->resolveRosterRider($rawRider);
-        if (! $rider) {
+        $rawRider = $data['rider_id'] ?? $rider ?: $request->route('rider');
+        $riderModel = $this->resolveRosterRider($rawRider);
+        if (! $riderModel) {
             return response()->json(['success' => false, 'message' => 'Rider not found.'], 404);
         }
-        $resolvedRiderId = (int) $rider->id;
+        $resolvedRiderId = (int) $riderModel->id;
 
         try {
             $rosterDate = $this->normalizeRosterDate($data['date'] ?? $date);
@@ -1146,17 +1194,24 @@ class RiderRosterController extends Controller
         $importSettings = (new \App\Services\Attendance\RosterImportMappingService)->resolve((int) $data['project_id']);
         $duty = $this->projectDutyRequirements((int) $data['project_id'], $importSettings);
         $minHours = $duty['min_hours'];
-        $maxShifts = (int) ($importSettings['max_shifts_per_day'] ?? 4);
+        // Manual roster form is not capped by import "max shifts / day" (often 4).
+        $maxShifts = max(48, (int) ($importSettings['max_shifts_per_day'] ?? 0));
+        $mergeAdjacent = (bool) ($importSettings['merge_adjacent'] ?? true);
+        $mergeSameZoneOnly = (bool) ($importSettings['merge_same_zone_only'] ?? true);
+        $applyDays = (int) ($data['apply_days'] ?? 1);
 
         try {
-            $payload = $this->roster->replaceShifts(
+            $result = $this->roster->replaceShiftsAcrossDays(
                 (int) $data['project_id'],
                 $resolvedRiderId,
                 $rosterDate,
                 $data['shifts'],
+                $applyDays,
                 $minHours,
                 $maxShifts,
-                Auth::id()
+                Auth::id(),
+                $mergeAdjacent,
+                $mergeSameZoneOnly
             );
         } catch (InvalidArgumentException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
@@ -1170,18 +1225,22 @@ class RiderRosterController extends Controller
             return response()->json(['success' => false, 'message' => $friendly], 422);
         }
 
+        $rangeEnd = Carbon::parse($rosterDate)->addDays(max(0, $applyDays - 1));
         $cells = $this->roster->cellsMap(
             (int) $data['project_id'],
             [$resolvedRiderId],
             Carbon::parse($rosterDate)->startOfMonth()->subMonths(6),
-            Carbon::parse($rosterDate)->endOfMonth()->addMonths(4)
+            $rangeEnd->copy()->endOfMonth()->addMonths(4)
         );
 
         return response()->json([
             'success' => true,
             'cells' => $cells[$resolvedRiderId] ?? [],
-            'shifts' => $payload,
-            'toast' => 'Shifts saved',
+            'shifts' => $result['shifts'],
+            'shifts_by_date' => $result['shifts_by_date'],
+            'applied' => $result['applied'],
+            'skipped' => $result['skipped'],
+            'toast' => $result['toast'],
         ]);
     }
 
@@ -1193,13 +1252,19 @@ class RiderRosterController extends Controller
             'week_off_day' => 'nullable|string|max:16',
             'from_date' => 'nullable|date',
             'range_end' => 'nullable|date',
+            // 1 = this week only; N = mark that weekday for the next N weeks.
+            'weeks' => 'nullable|integer|min:0|max:52',
         ]);
 
         $this->assertRiderInProject((int) $data['project_id'], (int) $data['rider_id']);
 
-        $from = Carbon::parse($data['from_date'] ?? now()->addDay()->format('Y-m-d'))->startOfDay();
-        // range_end kept for API compat; preferred off day no longer regenerates future cells.
-        $rangeEnd = Carbon::parse($data['range_end'] ?? $from->copy()->addDays(30));
+        $from = Carbon::parse($data['from_date'] ?? now()->format('Y-m-d'))->startOfDay();
+        $rangeEnd = Carbon::parse($data['range_end'] ?? $from->copy()->addWeeks(52));
+        $weeks = array_key_exists('weeks', $data) ? (int) $data['weeks'] : 1;
+        // Clearing preferred day does not need cell marking.
+        if (($data['week_off_day'] ?? null) === null || trim((string) ($data['week_off_day'] ?? '')) === '') {
+            $weeks = 0;
+        }
 
         try {
             $result = $this->roster->setWeekOffDay(
@@ -1207,7 +1272,8 @@ class RiderRosterController extends Controller
                 (int) $data['rider_id'],
                 $data['week_off_day'] ?? null,
                 $from,
-                $rangeEnd
+                $rangeEnd,
+                $weeks
             );
         } catch (InvalidArgumentException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);

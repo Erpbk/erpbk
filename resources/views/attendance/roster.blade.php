@@ -426,10 +426,6 @@
     font-size: 15px;
   }
 
-  #ro-act-pop .x {
-    margin-left: 4px;
-  }
-
   #lmu-hover .hd,
   #lmu-edit .hd,
   #ro-act-pop .hd {
@@ -478,22 +474,38 @@
     font-weight: 700;
   }
 
+  #lmu-hover .x,
   #lmu-edit .x,
   #ro-act-pop .x {
-    margin-left: 0;
+    margin-left: auto;
     border: 0;
-    background: transparent;
+    background: rgba(255, 255, 255, .18);
     color: #fff;
-    font-size: 20px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-size: 18px;
     cursor: pointer;
     line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 28px;
+    padding: 0;
   }
 
-  #lmu-edit .x {
-    margin-left: auto;
+  #lmu-hover .x:hover,
+  #lmu-edit .x:hover,
+  #ro-act-pop .x:hover {
+    background: rgba(255, 255, 255, .32);
+  }
+
+  #ro-act-pop .x {
+    margin-left: 4px;
   }
 
   #lmu-hover .hd .tx,
+  #lmu-edit .hd .tx,
   #ro-act-pop .hd .tx {
     flex: 1;
     min-width: 0;
@@ -1013,15 +1025,47 @@
 <div id="az-toast" aria-live="polite"></div>
 <div id="az-dlg" aria-hidden="true">
   <div class="bx">
-    <div class="hd">Can't save</div>
+    <div class="hd">
+      <span class="az-dlg-ttl">Can't save</span>
+      <button type="button" class="az-x" aria-label="Close">×</button>
+    </div>
     <div class="bd"></div>
     <div class="ft"><button type="button">OK</button></div>
+  </div>
+</div>
+<div id="az-wo-dlg" aria-hidden="true">
+  <div class="bx">
+    <div class="hd">
+      <span>Set off day</span>
+      <button type="button" class="az-x" aria-label="Close">×</button>
+    </div>
+    <div class="bd">
+      <p class="az-wo-lead">Apply <b id="azWoDayLbl">—</b> as Week off for:</p>
+      <label class="az-wo-opt">
+        <input type="radio" name="azWoScope" value="1" checked>
+        <span>This week only</span>
+      </label>
+      <label class="az-wo-opt">
+        <input type="radio" name="azWoScope" value="n">
+        <span>Next</span>
+        <input type="number" id="azWoWeeks" min="1" max="52" value="4" class="az-wo-weeks">
+        <span>weeks</span>
+      </label>
+      <p class="az-wo-hint">Past days are skipped. Preferred off day is updated either way.</p>
+    </div>
+    <div class="ft">
+      <button type="button" class="az-wo-cancel">Cancel</button>
+      <button type="button" class="az-wo-ok">Apply</button>
+    </div>
   </div>
 </div>
 
 <div class="ro-imp-backdrop" id="roImpBackdrop" aria-hidden="true">
   <div class="ro-imp" role="dialog" aria-labelledby="roImpTitle">
-    <div class="hd" id="roImpTitle">Import roster</div>
+    <div class="hd">
+      <span id="roImpTitle">Import roster</span>
+      <button type="button" class="az-x" id="roImpX" aria-label="Close">×</button>
+    </div>
     <form id="roImpForm" class="bd" enctype="multipart/form-data">
       <p class="mb-2" style="color:#475569;font-size:13px;line-height:1.45">
         Columns: <code>Date, Rider Name, Transporter ID, Status, Break Time, Week Off Day, Shift / Status</code>.

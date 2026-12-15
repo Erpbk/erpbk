@@ -61,7 +61,8 @@ class LiveManualUpdateService
     public const BLOCK_STATUSES = ['off', 'absent', 'accident', 'suspended', 'restricted'];
 
     public function __construct(
-        private readonly RiderRosterService $rosterService
+        private readonly RiderRosterService $rosterService,
+        private readonly LiveAttendanceResolver $attendanceResolver
     ) {}
 
     /**
@@ -188,7 +189,14 @@ class LiveManualUpdateService
         $note = $row?->note;
 
         $loginAt = $row?->login_at;
-        $loginDisplay = $loginAt ? Carbon::parse($loginAt)->timezone($tz)->format('g:i A') : null;
+        $loginDisplay = $loginAt
+            ? Carbon::parse($loginAt)->timezone($tz)->format('g:i A')
+            : null;
+        // Fall back to imported Login Time when manual/calculated login_at is absent.
+        if ($loginDisplay === null && $row?->first_login_at) {
+            $imported = $this->attendanceResolver->formatLoginDisplay($row->first_login_at);
+            $loginDisplay = $imported !== '—' ? $imported : null;
+        }
 
         [$status, $tag, $cardClass, $countsPresent, $countsAbsent] = $this->resolveStatus(
             $row,

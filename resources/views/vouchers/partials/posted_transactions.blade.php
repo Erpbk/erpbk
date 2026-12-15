@@ -50,11 +50,12 @@ $currencyMark = \App\Helpers\Currency::mark();
                     $totalDebit += $debit;
                     $totalCredit += $credit;
                     $accountLabel = $item->account
-                        ? trim(($item->account->account_code ? $item->account->account_code . ' - ' : '') . ($item->account->name ?? ''))
+                        ? trim(($item->account->account_code ? $item->account->account_code . '-' : '') . ($item->account->name ?? ''))
                         : '—';
+                    $accountLabel = $accountLabel !== '' ? $accountLabel : '—';
                 @endphp
                 <tr>
-                    <td class="vpt-col-account">{{ $accountLabel !== '' ? $accountLabel : '—' }}</td>
+                    <td class="vpt-col-account">{{ $accountLabel }}</td>
                     <td class="vpt-col-narration vpt-narration">
                         @if($voucherType === 'RFV' && $finDetail)
                             {!! $item->narration !!}
@@ -95,18 +96,25 @@ $currencyMark = \App\Helpers\Currency::mark();
     print-color-adjust: exact;
 }
 .voucher-posted-transactions .vpt-header {
-    color: var(--vpt-blue);
-    font-weight: 700;
-    font-size: 0.82rem;
-    letter-spacing: 0.06em;
+    display: block;
+    color: #ffffff !important;
+    font-weight: 800;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    margin-bottom: 0.55rem;
-    padding-bottom: 0;
-    border-bottom: none;
+    margin: 0 0 0;
+    padding: 8px 12px;
+    background-color: #2F5FCF !important;
+    background-image: linear-gradient(90deg, #1E4B8E 0%, #2F5FCF 55%, #4A84E8 100%) !important;
+    border-left: 4px solid #F2A900;
+    border-radius: 6px 6px 0 0;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
 }
 .voucher-posted-transactions .table-responsive {
     border: 1px solid var(--vpt-line);
-    border-radius: var(--vpt-radius);
+    border-top: none !important;
+    border-radius: 0 0 var(--vpt-radius) var(--vpt-radius) !important;
     overflow: hidden;
     background: #fff;
 }
@@ -158,21 +166,21 @@ $currencyMark = \App\Helpers\Currency::mark();
 .voucher-posted-transactions .vpt-table .vpt-col-account,
 .voucher-posted-transactions .vpt-table .vpt-col-narration {
     text-align: left !important;
-}
-.voucher-posted-transactions .vpt-table .vpt-col-account {
-    white-space: normal;
-    overflow-wrap: anywhere;
-    word-break: break-word;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+    vertical-align: top;
+    line-height: 1.35;
 }
 .voucher-posted-transactions .vpt-table .vpt-col-debit,
 .voucher-posted-transactions .vpt-table .vpt-col-credit {
     text-align: right !important;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+    vertical-align: top;
 }
 .voucher-posted-transactions .vpt-narration {
     color: #334155;
-    word-break: break-word;
 }
 .voucher-posted-transactions .vpt-table .text-end {
     text-align: right !important;

@@ -45,7 +45,7 @@
             </div>
             <div class="rl-menu-body">
               @php $rlActCount = 0; @endphp
-              @can('suppliers_supplier_create')
+                @can('suppliers_supplier_create')
               @php $rlActCount++; @endphp
               <a role="menuitem" class="mi show-modal" href="javascript:void(0);"
                 data-size="xl" data-title="New Supplier" data-action="{{ $suppliersCreateUrl }}">
@@ -54,8 +54,8 @@
                   <path d="M3 21c0-4 3-6 7-6M18 14v6M15 17h6" />
                 </svg>
                 <span><b>Create New</b><small>Add a new supplier to the system</small></span>
-              </a>
-              @endcan
+                </a>
+                @endcan
             </div>
             <div class="rl-menu-ft">Suppliers · {{ $rlActCount }} actions</div>
           </div>
@@ -104,48 +104,48 @@
   <div class="filter-header">
     <div class="rider-htt"><b>Filter</b><span>Narrow the suppliers list</span></div>
     <button type="button" class="btn-close" id="closeSidebar" aria-label="Close"></button>
-  </div>
+                            </div>
   <div class="filter-body" id="searchTopbody">
     <form id="filterForm" action="{{ $suppliersIndexUrl }}" method="GET" data-rfp-skip-lock="1">
       @if(request()->filled('quick_search'))
       <input type="hidden" name="quick_search" id="filterQuickSearch" value="{{ request('quick_search') }}">
       @endif
-      <div class="row">
+                                    <div class="row">
         <div class="form-group col-md-12">
-          <label for="name">Name</label>
-          <input type="text" name="name" class="form-control" placeholder="Filter By Name" value="{{ request('name') }}">
-        </div>
+                                            <label for="name">Name</label>
+                                            <input type="text" name="name" class="form-control" placeholder="Filter By Name" value="{{ request('name') }}">
+                                        </div>
         <div class="form-group col-md-12">
           <label for="company_name">Company Name</label>
           <select class="form-control" id="company_name" name="company_name">
-            @php
-              $companies = company_table('suppliers')
-                ->whereNotNull('company_name')
-                ->where('company_name', '!=', '')
-                ->pluck('company_name')
-                ->unique();
-            @endphp
+                                                @php
+                                                $companies = company_table('suppliers')
+                                                ->whereNotNull('company_name')
+                                                ->where('company_name', '!=', '')
+                                                ->pluck('company_name')
+                                                ->unique();
+                                                @endphp
             <option value="">Select</option>
-            @foreach($companies as $company)
-            <option value="{{ $company }}" {{ request('company_name') == $company ? 'selected' : '' }}>{{ $company }}</option>
-            @endforeach
-          </select>
-        </div>
+                                                @foreach($companies as $company)
+                                                <option value="{{ $company }}" {{ request('company_name') == $company ? 'selected' : '' }}>{{ $company }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
         <div class="form-group col-md-12">
           <label for="status">Status</label>
           <select class="form-control" id="status" name="status">
             <option value="">Select</option>
             <option value="1" {{ (string) request('status') === '1' ? 'selected' : '' }}>Active</option>
             <option value="3" {{ (string) request('status') === '3' ? 'selected' : '' }}>In Active</option>
-          </select>
-        </div>
-        <div class="col-md-12 form-group text-center">
-          <button type="submit" class="btn btn-primary pull-right mt-3"><i class="fa fa-filter mx-2"></i> Filter Data</button>
-        </div>
-      </div>
-    </form>
-  </div>
-</div>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-12 form-group text-center">
+                                            <button type="submit" class="btn btn-primary pull-right mt-3"><i class="fa fa-filter mx-2"></i> Filter Data</button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
 <div class="rl-toast" id="rlToast" hidden></div>
 @else
 <div class="alert alert-danger mt-4" role="alert">
@@ -156,8 +156,8 @@
 
 @section('page-script')
 @include('delete_requests._confirm_delete_script', [
-  'entityName' => 'Supplier',
-  'confirmText' => 'This will submit a delete request or move the supplier to the Recycle Bin.',
+    'entityName' => 'Supplier',
+    'confirmText' => 'This will submit a delete request or move the supplier to the Recycle Bin.',
 ])
 <script>
 (function () {
@@ -236,7 +236,7 @@
         if ($(this).length) {
           $(this).select2({ dropdownParent: $('#searchTopbody'), allowClear: true, placeholder: 'Select' });
         }
-      });
+        });
     });
   }
 
@@ -330,15 +330,15 @@
           th.classList.add(isAsc ? 'sorted-desc' : 'sorted-asc', 'on');
           const ar = th.querySelector('.ar');
           if (ar) ar.textContent = isAsc ? '↓' : '↑';
-          rows.sort((a, b) => {
+                rows.sort((a, b) => {
             let aText = (a.children[colIndex]?.textContent || '').trim().toLowerCase();
             let bText = (b.children[colIndex]?.textContent || '').trim().toLowerCase();
-            const aVal = isNaN(aText) ? aText : parseFloat(aText);
-            const bVal = isNaN(bText) ? bText : parseFloat(bText);
-            if (aVal < bVal) return isAsc ? 1 : -1;
-            if (aVal > bVal) return isAsc ? -1 : 1;
-            return 0;
-          });
+                    const aVal = isNaN(aText) ? aText : parseFloat(aText);
+                    const bVal = isNaN(bText) ? bText : parseFloat(bText);
+                    if (aVal < bVal) return isAsc ? 1 : -1;
+                    if (aVal > bVal) return isAsc ? -1 : 1;
+                    return 0;
+                });
           rows.forEach(row => body.appendChild(row));
         };
       });

@@ -234,6 +234,7 @@ $payeeCode = $m[1];
     @if((isset($invoices) && $invoices->count() > 0) || (isset($existingInvoices) && $existingInvoices->count() > 0))
     <input type="hidden" value="{{ $invoiceTypeValue }}" name="invoice_type">
     <div class="rpf-section mt-4">
+        <h6 class="rpf-section-title">Select Invoices for Payment</h6>
         <div class="table-responsive rpf-invoice-scroll">
             <table class="table table-bordered rpf-invoice-table" id="invoices-table">
                 <thead>
@@ -345,11 +346,11 @@ $payeeCode = $m[1];
     </div>
     @else
     <input type="hidden" value="{{ $invoiceTypeValue }}" name="invoice_type">
-    <div class="alert alert-light border mt-4 mb-0">No unpaid invoices found for this {{ strtolower($__moduleSingular) }}.</div>
+    <div class="alert alert-light border mt-3 mb-0">No unpaid invoices found for this {{ strtolower($__moduleSingular) }}.</div>
     @endif
 
     {{-- Deductions / Additions (Rider Invoice table style) + Payment Summary --}}
-    <div class="rpf-section mt-4" id="rpf-payment-breakdown" aria-live="polite">
+    <div class="rpf-section mt-3" id="rpf-payment-breakdown" aria-live="polite">
         <div class="rpf-adj-stack d-none" id="rpf-adj-panels">
             <div class="rpf-inv-tbl-wrap">
                 <table class="rpf-inv-items-table">

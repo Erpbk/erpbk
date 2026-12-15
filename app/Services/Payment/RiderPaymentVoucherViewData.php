@@ -48,6 +48,7 @@ class RiderPaymentVoucherViewData
         $paidByAccount = $this->payingAccountLabel($payment);
 
         $amountInWords = $this->amountInWords($totalAmount);
+        $postedTransactions = $this->postedTransactions($payment);
 
         $referenceDisplay = $payment->reference
             ?: ($allocations->first()['invoice_number'] ?? null);
@@ -99,10 +100,10 @@ class RiderPaymentVoucherViewData
             'allocatedTotal' => $allocatedTotal,
             'difference' => $difference,
             'currencyCode' => $currencyCode,
-            'narration' => trim((string) ($payment->description ?? '')) ?: '—',
+            'narration' => $this->resolveDocumentNarration($payment, $paymentType, $postedTransactions),
             'internalNotes' => trim((string) ($payment->internal_notes ?? '')),
             'allocations' => $allocations,
-            'postedTransactions' => $this->postedTransactions($payment),
+            'postedTransactions' => $postedTransactions,
             'amountInWords' => $amountInWords,
             'attachmentUrl' => $payment->attachment
                 ? url('storage/vouchers/' . ltrim((string) $payment->attachment, '/'))
@@ -172,6 +173,63 @@ class RiderPaymentVoucherViewData
             ->where('reference_id', $payment->id)
             ->orderBy('id')
             ->get();
+    }
+
+    /**
+     * @param  Collection<int, Transactions>  $postedTransactions
+     */
+    private function resolveDocumentNarration(Payment $payment, string $paymentType, Collection $postedTransactions): string
+    {
+        $description = trim((string) ($payment->description ?? ''));
+        $generics = [
+            'journal voucher',
+            'salary payment',
+            'advance payment',
+            'advance loan',
+            'payment',
+            'payments voucher',
+            'payment voucher',
+            'c3',
+        ];
+        $isGenericText = static function (string $text) use ($generics, $paymentType): bool {
+            $n = trim($text);
+            if ($n === '' || $n === '—' || $n === '-') {
+                return true;
+            }
+            $lower = mb_strtolower($n);
+
+            return in_array($lower, $generics, true) || strcasecmp($n, $paymentType) === 0;
+        };
+
+        $lineNarrations = $postedTransactions
+            ->map(static fn ($t) => trim((string) ($t->narration ?? '')))
+            ->filter(static fn ($n) => $n !== '' && $n !== '-' && $n !== '—')
+            ->unique(static fn ($n) => mb_strtolower($n))
+            ->values();
+
+        $meaningfulLines = $lineNarrations
+            ->reject(static fn (string $n) => $isGenericText($n))
+            ->values();
+        $preferred = $meaningfulLines->isNotEmpty() ? $meaningfulLines : $lineNarrations;
+        $primaryLine = (string) ($preferred->first() ?? '');
+
+        if ($primaryLine !== '' && $isGenericText($description)) {
+            return $preferred->count() === 1
+                ? $primaryLine
+                : $preferred->implode('; ');
+        }
+
+        if ($description !== '' && ! $isGenericText($description)) {
+            return $description;
+        }
+
+        if ($primaryLine !== '') {
+            return $preferred->count() === 1
+                ? $primaryLine
+                : $preferred->implode('; ');
+        }
+
+        return $description !== '' ? $description : '—';
     }
 
     public function isRiderPayment(Payment $payment): bool

@@ -15,7 +15,7 @@
     @include('rider_invoices.partials.salary_slip_styles')
 
     @php
-    $settings = company_table('settings')->pluck('value', 'name')->toArray();
+        $settings = company_table('settings')->pluck('value', 'name')->toArray();
     $currency = \App\Helpers\Currency::code();
     $defaults = \App\Support\InvoiceModuleDefaults::all('supplier_invoices');
     $party = $supplierInvoice->supplier;
@@ -84,7 +84,7 @@
            data-action="{{ route('supplierInvoices.edit', $supplierInvoice->id) }}">
             <i class="ti ti-file-invoice"></i><span>Generate Invoice</span>
         </a>
-        @endif
+                @endif
         @endcan
 
         @if(Route::has('supplier_invoices.send_email'))
@@ -93,7 +93,7 @@
            data-action="{{ route('supplier_invoices.send_email', $supplierInvoice->id) }}">
             <i class="ti ti-mail"></i><span>Send Email</span>
         </a>
-        @endif
+    @endif
 
         <a href="{{ route('supplierInvoices.download', $supplierInvoice->id) }}?order=1" class="action-btn" target="_blank" rel="noopener">
             <i class="ti ti-download"></i><span>Download</span>
@@ -197,7 +197,7 @@
                                     <tr>
                                         <td class="k" width="32%">Created By</td>
                                         <td class="v" width="68%"><div class="party-val">{{ $createdByLabel }}</div></td>
-                                    </tr>
+                </tr>
                                 </table>
                                 <table class="party-line" width="100%" cellpadding="0" cellspacing="0">
                                     <tr>
@@ -209,13 +209,13 @@
                         </div>
                     </td>
                 </tr>
-            </table>
+        </table>
 
             @if($supplierInvoice->descriptions)
             <div class="desc"@if(!empty($invPdf['desc'])) style="{{ $invPdf['desc'] }}"@endif>
                 <span class="t"@if(!empty($invPdf['descTitle'])) style="{{ $invPdf['descTitle'] }}"@endif>Description</span>
                 <p @if(!empty($invPdf['descBody'])) style="{{ $invPdf['descBody'] }}"@endif>{{ $supplierInvoice->descriptions }}</p>
-            </div>
+    </div>
             @endif
 
             @if($supplierInvoice->items && $supplierInvoice->items->count() > 0)
@@ -238,7 +238,7 @@
                             <col style="width:10%">
                             <col style="width:12%">
                         </colgroup>
-                        <thead>
+            <thead>
                             <tr>
                                 <th rowspan="2" class="secondary-header">Sr.</th>
                                 <th rowspan="2" class="secondary-header">Product / Service Description</th>
@@ -253,8 +253,8 @@
                                 <th class="secondary-header">Rate</th>
                                 <th class="secondary-header">Amount</th>
                             </tr>
-                        </thead>
-                        <tbody>
+            </thead>
+            <tbody>
                             @foreach($supplierInvoice->items as $key => $item)
                             @php
                                 $qty = (float) ($item->qty ?? 0);
@@ -278,15 +278,15 @@
                                 <td>{{ number_format($vatRatePct, 0) }}%</td>
                                 <td class="num" style="text-align:center;">{{ number_format($vatAmtRow, 2) }}</td>
                                 <td class="num" style="font-weight:700;text-align:center;">{{ number_format($rowTotal, 2) }}</td>
-                            </tr>
+                </tr>
                             @endforeach
                             <tr class="accent-total">
                                 <td colspan="8" style="text-align:right;padding:8px 10px;">ITEMS TOTAL</td>
                                 <td class="num" style="padding:8px 10px;font-size:13px;text-align:right !important;">{!! \App\Helpers\Currency::format($totalAmt, 2) !!}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                </tr>
+            </tbody>
+        </table>
+    </div>
             </div>
 
             @include('rider_invoices.partials.salary_slip_totals_notes', [
@@ -297,9 +297,9 @@
                 'totalAmount' => $totalAmt,
                 'currency' => $currency,
             ])
-            @else
+    @else
             <div class="empty">No line items on this purchase order.</div>
-            @endif
+    @endif
 
             <div class="invoice-print-foot">
                 @include('invoices.partials.tax_invoice_footnotes', [

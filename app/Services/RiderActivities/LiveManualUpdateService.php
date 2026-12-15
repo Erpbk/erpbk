@@ -198,6 +198,16 @@ class LiveManualUpdateService
             $loginDisplay = $imported !== '—' ? $imported : null;
         }
 
+        // Prefer manual "went offline at"; fall back to imported Logout Time.
+        $logoutDisplay = null;
+        if ($row?->went_offline_at) {
+            $offlineDisp = $this->attendanceResolver->formatLoginDisplay($row->went_offline_at);
+            $logoutDisplay = $offlineDisp !== '—' ? $offlineDisp : null;
+        } elseif ($row?->logout_at) {
+            $importedLogout = $this->attendanceResolver->formatLoginDisplay($row->logout_at);
+            $logoutDisplay = $importedLogout !== '—' ? $importedLogout : null;
+        }
+
         [$status, $tag, $cardClass, $countsPresent, $countsAbsent] = $this->resolveStatus(
             $row,
             $effective,
@@ -258,6 +268,7 @@ class LiveManualUpdateService
             'orders' => $orders,
             'login_display' => $loginDisplay,
             'login_at' => $loginAt?->toIso8601String(),
+            'logout_display' => $logoutDisplay,
             'area' => $area,
             'alerts' => $alerts,
             'note' => $note,

@@ -1377,11 +1377,9 @@
       '</div></div>' +
       '<div class="nb-wave-banner__stats">' + statsHtml + '</div></div>';
 
-    var todayLbl = fmt(today, { weekday: 'short', day: 'numeric', month: 'short' });
-    var rangeLbl = view === 'm'
-      ? (fmt(a, { month: 'short', year: 'numeric' }))
+    var lbl = view === 'm'
+      ? fmt(a, { month: 'short', year: 'numeric' })
       : (fmt(a, { day: 'numeric', month: 'short' }) + '–' + fmt(b, { day: 'numeric', month: 'short' }));
-    var lbl = todayLbl + (view === 'm' ? '' : (' · ' + rangeLbl));
     html += '<section class="sheet ro-sheet">' +
       '<div class="ro-tools ro-tools--one">' +
       '<div class="ro-pj' + (projOpen ? ' open' : '') + '">' +
@@ -1403,6 +1401,17 @@
         return row + '</div>';
       }).join('') +
       '</div></div>' +
+      '<label class="ro-job" title="Filter by job / designation">' +
+      '<span class="ro-job-lbl">Job</span>' +
+      '<select id="roJobQuick" class="ro-job-sel" aria-label="Job">' +
+      '<option value="">All jobs</option>' +
+      (RO.job_options || []).map(function (opt) {
+        var val = String(opt.value || opt.label || '');
+        var lab = String(opt.label || opt.value || '');
+        if (!val) return '';
+        return '<option value="' + esc(val) + '"' + (filters.designation === val ? ' selected' : '') + '>' + esc(lab) + '</option>';
+      }).join('') +
+      '</select></label>' +
       '<span class="ro-lim" title="Max riders off on any one day = active riders ÷ 7, rounded up">Max off/day: <b>' + MX + '</b> · Online: <b>' + online + '</b></span>' +
       '<div class="seg ro-seg" role="tablist" aria-label="Date window">' +
       [['w', '1 Week'], ['15', '15 Days'], ['m', 'Full Month']].map(function (x) {
@@ -1418,15 +1427,17 @@
       'Export</button>' +
       '</div>' +
       '<div class="range ro-rg" aria-label="Date window navigation">' +
+      (view !== 'm'
+        ? ('<button type="button" class="nav month pm" title="Previous month">' +
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg></button>')
+        : '') +
       '<button type="button" class="nav prev pv" title="' + (view === '15' || view === '10' ? 'Previous 15 days' : (view === 'w' ? 'Previous week' : 'Previous month')) + '">' +
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 18-6-6 6-6"/></svg></button>' +
       '<button type="button" class="pill go" title="Go to today">' + esc(lbl) + '</button>' +
       '<button type="button" class="nav next nx" title="' + (view === '15' || view === '10' ? 'Next 15 days' : (view === 'w' ? 'Next week' : 'Next month')) + '">' +
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 18 6-6-6-6"/></svg></button>' +
       (view !== 'm'
-        ? ('<button type="button" class="nav month pm" title="Previous month">' +
-          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg></button>' +
-          '<button type="button" class="nav month nm" title="Next month">' +
+        ? ('<button type="button" class="nav month nm" title="Next month">' +
           '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m13 17 5-5-5-5"/><path d="m6 17 5-5-5-5"/></svg></button>')
         : '') +
       '</div>' +
@@ -2414,6 +2425,15 @@
   ensureWoDlg();
 
   panel.addEventListener('change', function (e) {
+    var jobQuick = e.target.closest('#roJobQuick, .ro-job-sel');
+    if (jobQuick) {
+      filters.designation = String(jobQuick.value || '');
+      var jobSide = document.getElementById('roFJob');
+      if (jobSide) jobSide.value = filters.designation;
+      updateFilterCount();
+      softNavigate(rosterQueryUrl({ page: '1' }).toString(), true);
+      return;
+    }
     var s = e.target.closest('.az-wo');
     if (!s || busy) return;
     var r = riderById(s.closest('tr').getAttribute('data-id'));

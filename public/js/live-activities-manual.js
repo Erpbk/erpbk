@@ -330,7 +330,10 @@
       + '<div class="bd lmu-grid">'
       + (baseLbl ? '<div class="sec"><span class="lbl">DATE</span><div class="val">' + esc(baseLbl) + '</div></div>' : '')
       + '<div class="sec"><span class="lbl">STATUS</span><div class="val">● ' + esc(liveStatusLabel(r.status)) + (r.tag ? ' · ' + esc(r.tag) : '') + '</div></div>'
-      + '<div class="sec"><span class="lbl">LOGGED IN AT</span><div class="val">' + esc(r.login_display || '—') + '</div></div>'
+      + '<div class="sec"><span class="lbl">LOGGED IN · OUT</span><div class="val">'
+      + esc(r.login_display || '—') + ' · '
+      + esc(r.logout_display || (r.went_offline_at ? displayHm(r.went_offline_at) : '') || '—')
+      + '</div></div>'
       + '<div class="sec"><span class="lbl">ONLINE · ORDERS</span><div class="val">⏱ ' + esc(minutesToHmm(r.online_minutes || 0)) + ' h · 📦 ' + esc(String(r.orders || 0)) + '</div></div>'
       + '<div class="sec lmu-span2"><div class="row"><span class="lbl">SHIFTS' + (r.changed_from_roster ? ' (changed from roster)' : '') + '</span><span class="val">' + shifts.length + ' blocks · ' + esc(String(totalH)) + 'h</span></div>'
       + (shiftBars || '<div class="muted">No shifts</div>') + '</div>'

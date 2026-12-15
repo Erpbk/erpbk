@@ -475,6 +475,34 @@
   }
 }
 
+.ro-job {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0 8px 0 10px;
+  border: 1px solid #dbe5f3;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+  margin: 0;
+}
+.ro-job-lbl {
+  font: 600 11.5px "Public Sans", sans-serif;
+  color: #64748b;
+  white-space: nowrap;
+}
+.ro-job-sel {
+  border: 0;
+  background: transparent;
+  font: 600 12.5px "Public Sans", sans-serif;
+  color: #0f172a;
+  padding: 0 2px 0 0;
+  max-width: 130px;
+  cursor: pointer;
+  outline: none;
+}
 .ro-lim {
   font: 600 11.5px "Public Sans", sans-serif; color: #475569;
   background: #fff; border: 1px solid #dbe5f3; border-radius: 8px; padding: 6px 10px; white-space: nowrap;

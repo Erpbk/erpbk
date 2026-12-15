@@ -300,12 +300,21 @@
     border-color: #f1f5f9;
   }
 
-  /* Visa status column: dashed arrow connector (demo v4 flow design) */
+  /* Visa status column: flow badges + in-cell arrows (avoids next-row bg clip) */
   .exp-panel .visa-status-flow,
   .module-list .visa-status-flow {
     position: relative;
     overflow: visible !important;
     white-space: nowrap;
+    text-align: center;
+    vertical-align: middle;
+    padding-top: 10px !important;
+    padding-bottom: 26px !important;
+  }
+
+  .exp-panel .visa-status-flow.is-last,
+  .module-list .visa-status-flow.is-last {
+    padding-bottom: 10px !important;
   }
 
   .exp-panel .visa-status-bdg,
@@ -313,13 +322,14 @@
     position: relative;
     z-index: 2;
     display: inline-block;
-    font-weight: 600;
+    font-weight: 700;
     font-size: 11.5px;
-    padding: 4px 10px;
-    border-radius: 6px;
-    background: #eef4ff;
-    color: #1e3a8a;
-    border: 1px solid #bfdbfe;
+    padding: 5px 12px;
+    border-radius: 8px;
+    background: #eef4ff !important;
+    color: #1e3a8a !important;
+    border: 1px solid #bfdbfe !important;
+    line-height: 1.25;
   }
 
   .exp-panel .visa-status-flow::after,
@@ -327,8 +337,10 @@
     content: "";
     position: absolute;
     left: 50%;
-    top: calc(50% + 12px);
-    bottom: calc(-50% + 12px);
+    top: auto;
+    bottom: 10px;
+    width: 0;
+    height: 12px;
     border-left: 2px dashed #94a3b8;
     transform: translateX(-1px);
     z-index: 1;
@@ -340,7 +352,7 @@
     content: "";
     position: absolute;
     left: 50%;
-    bottom: calc(-50% + 11px);
+    bottom: 2px;
     transform: translateX(-6px);
     border: 6px solid transparent;
     border-top: 8px solid #94a3b8;
@@ -353,7 +365,7 @@
   .exp-panel .visa-status-flow.is-last::before,
   .module-list .visa-status-flow.is-last::after,
   .module-list .visa-status-flow.is-last::before {
-    display: none;
+    display: none !important;
   }
 
   .exp-panel .visa-status-flow.is-done::after,
@@ -368,9 +380,9 @@
 
   .exp-panel .visa-status-flow.is-done .visa-status-bdg,
   .module-list .visa-status-flow.is-done .visa-status-bdg {
-    background: #dcfce7;
-    color: #15803d;
-    border-color: #86efac;
+    background: #dcfce7 !important;
+    color: #15803d !important;
+    border-color: #86efac !important;
   }
 
   .exp-panel .visa-status-flow.is-done .visa-status-bdg::before,

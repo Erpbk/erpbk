@@ -271,7 +271,14 @@
             <td>{{ \Carbon\Carbon::parse($r->date)->format('d M Y') }}</td>
             <td>{{ \Carbon\Carbon::parse($r->date)->format('l') }}</td>
             <td>{{ $r->d_rider_id }}</td>
-            <td> <a href="{{route('rider.activities',$r->rider_id)}}">{{ $rider->name ?? '—' }}</a> </td>
+            <td>
+              <x-entity-name-link
+                :name="$rider->name ?? '—'"
+                :code="$rider->rider_id ?? ($r->d_rider_id ?? '')"
+                :image-name="$rider->image_name ?? null"
+                :href="route('rider.activities', $r->rider_id)"
+              />
+            </td>
             <td>{{ $rider->fleet_supervisor ?? '—' }}</td>
             <td>{{ optional($customer)->name ?? '-' }}</td>
             <td class="text-center">

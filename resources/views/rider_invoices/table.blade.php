@@ -41,7 +41,14 @@
          <td>{{ $rider?->person_code ?? '—' }}</td>
          <td class="name">
             @if($rider)
-            <a href="{{ route('rider.ledger', $rider->id) }}" target="_blank">{{ $rider->rider_id . '-' . $rider->name }}</a>
+            <x-entity-name-link
+               :name="$rider->name"
+               :code="$rider->rider_id"
+               :image-name="$rider->image_name ?? null"
+               :href="route('rider.ledger', $rider->id)"
+               target="_blank"
+               :label="trim(($rider->rider_id ? $rider->rider_id.'-' : '').($rider->name ?? ''))"
+            />
             @else
             —
             @endif

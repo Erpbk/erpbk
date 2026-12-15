@@ -21,7 +21,14 @@
    <tbody >
       @foreach($data as $r)
          <tr class="text-center">
-            <td><a href="{{ route('riders.show', $r->id) }}">{{ $r->name }}</a><br/></td>
+            <td>
+                <x-entity-name-link
+                    :name="$r->name"
+                    :code="$r->rider_id"
+                    :image-name="$r->image_name ?? null"
+                    :href="route('riders.show', $r->id)"
+                /><br/>
+            </td>
             <td>
                @if ($r->contact)
                   <a href="tel:{{ $r->contact }}" target="_blank" class="text-primary">

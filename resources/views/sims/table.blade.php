@@ -119,7 +119,13 @@
           @if($r->assign_type === 'employee' && $r->employee)
           <a href="{{ route('employees.show', $r->employee->id) }}" class="table-link">{{ $r->employee->name }}</a>
           @elseif($r->riders)
-          <a href="{{ route('riders.show', $r->riders->id) }}" class="table-link">{{ $r->riders->name }}</a>
+          <x-entity-name-link
+            class="table-link"
+            :name="$r->riders->name"
+            :code="$r->riders->rider_id"
+            :image-name="$r->riders->image_name ?? null"
+            :href="route('riders.show', $r->riders->id)"
+          />
           @else
           -
           @endif

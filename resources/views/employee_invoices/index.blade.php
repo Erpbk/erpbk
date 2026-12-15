@@ -53,12 +53,12 @@
   .emp-demo .ei-status-due { font-size: 11px; font-weight: 700; color: #dc2626; font-variant-numeric: tabular-nums; }
   .emp-demo .ei-money { font-variant-numeric: tabular-nums; white-space: nowrap; }
   .emp-demo .ei-total { font-weight: 700; color: #0f172a; }
-  /* Compact circular hover card for invoice list (matches screenshot) */
-  .emp-demo .emp-hv { width: 210px; }
-  .emp-demo .emp-hv .ava {
+  /* Compact circular hover card for employee invoices (#empHv only) */
+  .emp-demo #empHv.emp-hv { width: 210px; }
+  .emp-demo #empHv .ava {
     width: 96px; height: 96px; border-radius: 50%;
   }
-  .emp-demo .emp-hv .ava.ph { font-size: 22px; }
+  .emp-demo #empHv .ava.ph { font-size: 22px; }
 </style>
 @endpush
 @section('content')

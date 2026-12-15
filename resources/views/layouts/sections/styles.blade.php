@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="{{ asset('assets/vendor/libs/select2/select2.css') }}" />
 <link rel="stylesheet" href="{{ asset('css/custom.css') }}?v=20261201-radius8" />
 <link rel="stylesheet" href="{{ asset('css/nb-wave-banner.css') }}?v={{ @filemtime(public_path('css/nb-wave-banner.css')) ?: time() }}" />
+<link rel="stylesheet" href="{{ asset('css/entity-hover-card.css') }}?v={{ @filemtime(public_path('css/entity-hover-card.css')) ?: time() }}" />
 <link rel="stylesheet" href="{{ asset('css/fixed-footer.css') }}?v=1.3" />
 <link rel="stylesheet" href="{{ asset('css/demo-pagination.css') }}?v={{ @filemtime(public_path('css/demo-pagination.css')) ?: time() }}" />
 @include('layouts.partials.company_brand_theme')

@@ -123,11 +123,14 @@
                 </td>
                 <td>
                     @if($r->rider_id)
-                    <a href="{{ route('riders.show', $r->rider_id) }}"
+                    <x-entity-name-link
                         class="table-link"
-                        target="_blank">
-                        {{ $r->rider->name }}
-                    </a>
+                        :name="$r->rider->name ?? '-'"
+                        :code="$r->rider->rider_id ?? ''"
+                        :image-name="$r->rider->image_name ?? null"
+                        :href="route('riders.show', $r->rider_id)"
+                        target="_blank"
+                    />
                     @elseif($r->rental_company_id)
                     <a href="{{ route('bikeRentCompanies.show', $r->rental_company_id) }}"
                         class="table-link"

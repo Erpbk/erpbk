@@ -43,7 +43,13 @@
                     </td>
                     <td>
                         @if($fine->rider)
-                        <a href="{{ route('riders.show', $fine->rider->id) }}" target="_blank">{{ $fine->rider->name }}</a>
+                        <x-entity-name-link
+                            :name="$fine->rider->name"
+                            :code="$fine->rider->rider_id"
+                            :image-name="$fine->rider->image_name ?? null"
+                            :href="route('riders.show', $fine->rider->id)"
+                            target="_blank"
+                        />
                         @elseif($fine->rentalCompany)
                         <a href="{{ route('bikeRentCompanies.files', $fine->rentalCompany->id) }}" target="_blank">{{ $fine->rentalCompany->name }}</a>
                         @else

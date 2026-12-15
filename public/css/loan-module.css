@@ -707,17 +707,21 @@
   margin-bottom: 18px;
 }
 
-/* Match live riders .entity-view-card-section-title (navy→blue + gold accent) */
+/* Match live riders .entity-view-card-section-title (navy→blue + gold + waves) */
 .loan-prof .lp-bh,
 .bank-prof .lp-bh,
 .loan-prof.rider-prof .lp-bh,
 .bank-prof.rider-prof .lp-bh,
 .loan-prof .lp-bh.entity-view-card-section-title,
 .bank-prof .lp-bh.entity-view-card-section-title {
+  position: relative !important;
+  isolation: isolate;
+  overflow: hidden !important;
   display: block !important;
   width: 100% !important;
   box-sizing: border-box;
-  background: linear-gradient(90deg, var(--navy, #1E4B8E), var(--blue, #2F5FCF)) !important;
+  background-color: var(--navy, #1E4B8E) !important;
+  background-image: linear-gradient(90deg, var(--navy, #1E4B8E), var(--blue, #2F5FCF) 55%, #4A84E8) !important;
   color: #fff !important;
   border: 0 !important;
   border-left: 4px solid var(--gold, #F2A900) !important;
@@ -730,6 +734,26 @@
   padding: 10px 12px !important;
   border-radius: 8px !important;
   margin: 0 0 12px !important;
+}
+
+.loan-prof .lp-bh::after,
+.bank-prof .lp-bh::after,
+.loan-prof.rider-prof .lp-bh::after,
+.bank-prof.rider-prof .lp-bh::after,
+.loan-prof .lp-bh.entity-view-card-section-title::after,
+.bank-prof .lp-bh.entity-view-card-section-title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 70%;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30 C100 5 200 55 300 30 S500 5 600 30 V60 H0Z' fill='rgba(255,255,255,0.16)'/%3E%3C/svg%3E") 0 100%/600px 100% repeat-x,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 40 C150 20 150 60 300 40 S450 20 600 40 V60 H0Z' fill='rgba(255,255,255,0.13)'/%3E%3C/svg%3E") 0 100%/600px 80% repeat-x;
+  animation: efdWave 5s linear infinite;
 }
 
 .loan-prof .lp-kv {

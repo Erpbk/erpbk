@@ -61,6 +61,9 @@ $contentLayout = (isset($container) ? (($container === 'container-xxl') ? "layou
   <!-- $isFront is used to append the front layout scripts only on the front layout otherwise the variable will be blank -->
   @include('layouts/sections/scripts' . $isFront)
 
+  {{-- Global name hover card tip (photo → ID → name) --}}
+  <div class="emp-hv" id="entityHv" role="tooltip" aria-hidden="true"></div>
+
 </body>
 
 </html>

@@ -40,9 +40,14 @@
             </td>
             <td> 
                 @if($maintenance->rider)
-                <a href="{{ route('riders.show', $maintenance->rider_id) }}" target="_blank">
-                    {{  $maintenance->rider->rider_id .'-'. $maintenance->rider->name  }}
-                </a>
+                <x-entity-name-link
+                    :name="$maintenance->rider->name"
+                    :code="$maintenance->rider->rider_id"
+                    :image-name="$maintenance->rider->image_name ?? null"
+                    :href="route('riders.show', $maintenance->rider_id)"
+                    :label="trim(($maintenance->rider->rider_id ? $maintenance->rider->rider_id.'-' : '').($maintenance->rider->name ?? ''))"
+                    target="_blank"
+                />
                 @elseif($maintenance->rentalCompany)
                 <a @if($maintenance->rentalCompany->customer_type == 'bike_rental')
                      href="{{ route('bikeRentCompanies.files', $maintenance->rental_company_id) }}"

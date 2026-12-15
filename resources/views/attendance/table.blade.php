@@ -59,14 +59,28 @@
             </td>
             <td style="text-align: center;">
                 @if($user)
-                <a href="@if($attendance->ref_type === 'employee'){{ safe_route('employees.show', ['employee' => $user->id], 'employees/{id}') }}@elseif($attendance->ref_type === 'rider'){{ safe_route('riders.show', ['rider' => $user->id], 'riders/{id}') }}@endif">{{ $user->name }}</a>
-                @if($attendance->ref_type === 'rider')
+                @if($attendance->ref_type === 'employee')
+                <x-entity-name-link
+                    :name="$user->name"
+                    :code="$user->employee_id ?? ''"
+                    :image-name="$user->image_name ?? null"
+                    :href="safe_route('employees.show', ['employee' => $user->id], 'employees/{id}')"
+                />
+                @elseif($attendance->ref_type === 'rider')
+                <x-entity-name-link
+                    :name="$user->name"
+                    :code="$user->rider_id ?? ''"
+                    :image-name="$user->image_name ?? null"
+                    :href="safe_route('riders.show', ['rider' => $user->id], 'riders/{id}')"
+                />
                 <div class="mt-1">
                     @include('riders._status_badges', [
                         'current' => \App\Models\Riders::currentStatusDisplay($user),
                         'rider' => $user,
                     ])
                 </div>
+                @else
+                {{ $user->name }}
                 @endif
                 @else
                 <span class="text-muted">N/A</span>

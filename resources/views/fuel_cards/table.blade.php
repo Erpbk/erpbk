@@ -50,7 +50,13 @@
          <td style="text-align: left;">
             @if($r->rider)
             <div class="fc-assigned-to">
-               <a href="{{ route('riders.show', $r->rider->id) }}" target="_blank">{{ $r->rider->name }}</a>
+               <x-entity-name-link
+                  :name="$r->rider->name"
+                  :code="$r->rider->rider_id"
+                  :image-name="$r->rider->image_name ?? null"
+                  :href="route('riders.show', $r->rider->id)"
+                  target="_blank"
+               />
                @if($r->assigneeIsAbsconded())
                   <span class="badge bg-label-danger">Absconded</span>
                @endif

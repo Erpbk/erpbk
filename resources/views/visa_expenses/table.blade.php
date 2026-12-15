@@ -60,6 +60,15 @@ $voucherEditDeleteFlags = \App\Models\VoucherType::getEditDeleteFlagsByModule('v
   #visaExpensesDataTable tbody tr:has(.dropdown-menu.show) td.rl-pin-status {
     z-index: 30;
   }
+  /* Visa status flow: keep arrow padding even when other td rules reset padding */
+  #visaExpensesDataTable td.visa-status-flow {
+    padding-top: 10px !important;
+    padding-bottom: 26px !important;
+    overflow: visible !important;
+  }
+  #visaExpensesDataTable td.visa-status-flow.is-last {
+    padding-bottom: 10px !important;
+  }
 </style>
 <div class="module-list" id="visa-expenses-inline-edit-scope">
    <div class="d-flex justify-content-end mb-2 px-1 js-visa-expense-delete-toolbar">

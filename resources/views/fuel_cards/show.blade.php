@@ -322,9 +322,14 @@
                         <span class="fc-info-label">Assigned Rider</span>
                         <span class="fc-info-value">
                             @if($card->rider)
-                            <a href="{{ route('riders.show', $card->rider->rider_id) }}" target="_blank" class="text-decoration-none">
-                                {{ $card->rider->name }}
-                            </a>
+                            <x-entity-name-link
+                                class="text-decoration-none"
+                                :name="$card->rider->name"
+                                :code="$card->rider->rider_id"
+                                :image-name="$card->rider->image_name ?? null"
+                                :href="route('riders.show', $card->rider->id)"
+                                target="_blank"
+                            />
                             @else
                             —
                             @endif
@@ -526,10 +531,14 @@
                                                 <span class="fc-avatar">{{ $initials($history->rider?->name) }}</span>
                                                 <span>
                                                     @if($history->rider)
-                                                    <a href="{{ route('riders.show', $history->rider->rider_id) }}"
-                                                       target="_blank" class="text-decoration-none d-block">
-                                                        {{ $history->rider->name }}
-                                                    </a>
+                                                    <x-entity-name-link
+                                                        class="text-decoration-none d-block"
+                                                        :name="$history->rider->name"
+                                                        :code="$history->rider->rider_id"
+                                                        :image-name="$history->rider->image_name ?? null"
+                                                        :href="route('riders.show', $history->rider->id)"
+                                                        target="_blank"
+                                                    />
                                                     <span class="fc-rider-sub">{{ $history->rider->rider_id }}</span>
                                                     @else
                                                     <span class="text-muted">Rider removed</span>
@@ -660,10 +669,14 @@
                                         <td>{{ $txn->trans_no ?: '—' }}</td>
                                         <td>
                                             @if($txn->rider)
-                                            <a href="{{ route('riders.show', $txn->rider->rider_id) }}"
-                                               target="_blank" class="text-decoration-none">
-                                                {{ $txn->rider->name }}
-                                            </a>
+                                            <x-entity-name-link
+                                                class="text-decoration-none"
+                                                :name="$txn->rider->name"
+                                                :code="$txn->rider->rider_id"
+                                                :image-name="$txn->rider->image_name ?? null"
+                                                :href="route('riders.show', $txn->rider->id)"
+                                                target="_blank"
+                                            />
                                             @else
                                             —
                                             @endif

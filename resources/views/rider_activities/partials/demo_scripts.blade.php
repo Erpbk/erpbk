@@ -940,64 +940,7 @@
       .catch(function () { toast('Could not update favorite'); });
   });
 
-  // Name hover card (photo → ID → name)
-  (function () {
-    var tip = document.getElementById('riderHv');
-    if (!tip) return;
-    var hideT;
-    var esc = function (s) {
-      return String(s || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    };
-    var show = function (a) {
-      clearTimeout(hideT);
-      var photo = a.dataset.hvPhoto || '';
-      var initials = esc(a.dataset.hvInitials || '');
-      var av = photo
-        ? '<img class="ava" src="' + esc(photo) + '" alt="">'
-        : '<div class="ava ph">' + initials + '</div>';
-      tip.innerHTML = '<div class="rider-hv-card">' + av + '<div class="rider-hv-meta"><span class="idpill">' + esc(a.dataset.hvId || '') + '</span><div class="nm">' + esc(a.dataset.hvName || '') + '</div></div></div>';
-      var img = tip.querySelector('img.ava');
-      if (img) {
-        img.addEventListener('error', function () {
-          var ph = document.createElement('div');
-          ph.className = 'ava ph';
-          ph.textContent = a.dataset.hvInitials || '';
-          img.replaceWith(ph);
-        }, { once: true });
-      }
-      tip.classList.add('show');
-      tip.setAttribute('aria-hidden', 'false');
-      var r = a.getBoundingClientRect();
-      var tw = tip.offsetWidth || 176;
-      var th = tip.offsetHeight || 210;
-      var left = r.left;
-      var top = r.bottom + 8;
-      if (left + tw > window.innerWidth - 12) left = window.innerWidth - tw - 12;
-      if (top + th > window.innerHeight - 12) top = r.top - th - 8;
-      tip.style.left = Math.max(8, left) + 'px';
-      tip.style.top = Math.max(8, top) + 'px';
-    };
-    var hide = function () {
-      hideT = setTimeout(function () {
-        tip.classList.remove('show');
-        tip.setAttribute('aria-hidden', 'true');
-      }, 120);
-    };
-    document.addEventListener('mouseover', function (e) {
-      var a = e.target.closest('.ra-demo .emp-name-link');
-      if (a) show(a);
-    });
-    document.addEventListener('mouseout', function (e) {
-      var a = e.target.closest('.ra-demo .emp-name-link');
-      if (a && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.emp-hv'))) hide();
-    });
-    tip.addEventListener('mouseenter', function () { clearTimeout(hideT); });
-    tip.addEventListener('mouseleave', hide);
-  })();
+  // Name hover: use global EntityHoverCard (photo → ID → name) from entity-hover-card.js
 
   // Projects strip + ops clock (shared Live / Rider Activities chrome)
   (function () {

@@ -2543,7 +2543,11 @@
     var idEl = hc.querySelector('.bd .id');
     var ph = hc.querySelector('.ph');
     if (nameEl) nameEl.textContent = r.name || '—';
-    if (idEl) idEl.textContent = r.rider_id || '—';
+    if (idEl) {
+      var code = String(r.rider_id || '').trim();
+      idEl.textContent = code;
+      idEl.style.display = code ? '' : 'none';
+    }
     var initials = esc(ini(r.name) || 'R');
     ph.innerHTML = '<div class="in">' + initials + '</div>' +
       (r.photo ? '<img src="' + esc(r.photo) + '" alt="">' : '');

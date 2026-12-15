@@ -31,7 +31,14 @@
                     <td>{{ $trip->transaction_id ?: '-' }}</td>
                     <td>
                         @if($trip->rider)
-                        <a href="{{ route('riders.show', $trip->rider->id) }}" target="_blank">{{ $trip->rider->rider_id }} - {{ $trip->rider->name }}</a>
+                        <x-entity-name-link
+                            :name="$trip->rider->name"
+                            :code="$trip->rider->rider_id"
+                            :image-name="$trip->rider->image_name ?? null"
+                            :href="route('riders.show', $trip->rider->id)"
+                            :label="trim(($trip->rider->rider_id ? $trip->rider->rider_id.' - ' : '').($trip->rider->name ?? ''))"
+                            target="_blank"
+                        />
                         @elseif($trip->rentalCompany)
                         <a href="{{ route('bikeRentCompanies.files', $trip->rentalCompany->id) }}" target="_blank">{{ $trip->rentalCompany->name }}</a>
                         @else

@@ -177,12 +177,12 @@
   </div>
 </div>
 
-{{-- Flag note modal --}}
+{{-- Flag / unflag note modal (mode swapped by JS) --}}
 <div class="vc-modal-ov" id="vcFlagM" hidden>
   <div class="vc-mbox vc-mbox--wave" role="dialog" aria-labelledby="vcFlagT" style="max-width:420px">
     <div class="vc-mhd nb-wave-banner">
       <div class="nb-wave-banner__brand">
-        <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-flag"></i></div>
+        <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-flag" id="vcFlagIco"></i></div>
         <div>
           <h5 id="vcFlagT" class="nb-wave-banner__title">Flag Voucher</h5>
           <p id="vcFlagSub" class="nb-wave-banner__sub"></p>
@@ -191,8 +191,9 @@
       <button type="button" class="x vc-mx" data-vc-mclose aria-label="Close">×</button>
     </div>
     <div class="vc-mbody">
-      <label for="vcFlagNote" class="vc-del-lbl">Note <span style="font-weight:400;color:#94a3b8">(optional)</span></label>
-      <textarea id="vcFlagNote" placeholder="Why is this voucher being flagged?" rows="3"></textarea>
+      <label for="vcFlagNote" class="vc-del-lbl">Note <span style="font-weight:400;color:#dc2626">*</span></label>
+      <textarea id="vcFlagNote" placeholder="Why is this voucher being flagged?" rows="3" required></textarea>
+      <p id="vcFlagNoteErr" class="small text-danger mt-1 mb-0" hidden>A note is required.</p>
       <div class="vc-mft">
         <button type="button" class="vc-ireset" data-vc-mclose>Cancel</button>
         <button type="button" class="vc-igo" id="vcFlagGo">Flag Voucher</button>

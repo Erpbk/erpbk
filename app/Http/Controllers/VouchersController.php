@@ -553,27 +553,62 @@ class VouchersController extends Controller
         ], 403);
       }
 
+      $unflagNote = trim((string) $request->input('unflag_note', ''));
+      if ($unflagNote === '') {
+        return response()->json([
+          'success' => false,
+          'message' => 'An unflag note is required.',
+          'is_flagged' => true,
+          'can_unflag' => true,
+        ], 422);
+      }
+
       $voucher->is_flagged = false;
       $voucher->unflagged_by = $user ? (int) $user->id : null;
       $voucher->unflagged_at = now();
+      $voucher->unflag_note = $unflagNote;
+      // Keep flag_note so the banner can show both notes for the latest cycle.
       $voucher->save();
+
+      $this->appendFlagApprovalEvent($voucher, $user, 'unflagged', $unflagNote, [
+        'unflagged_by' => $voucher->unflagged_by,
+        'unflagged_at' => optional($voucher->unflagged_at)?->toDateTimeString(),
+      ]);
 
       return response()->json([
         'success' => true,
         'message' => 'Voucher unflagged.',
         'is_flagged' => false,
         'can_unflag' => false,
+        'unflag_note' => $voucher->unflag_note,
+        'flag_note' => $voucher->flag_note,
       ]);
+    }
+
+    $flagNote = trim((string) $request->input('flag_note', ''));
+    if ($flagNote === '') {
+      return response()->json([
+        'success' => false,
+        'message' => 'A flag note is required.',
+        'is_flagged' => false,
+        'can_unflag' => false,
+      ], 422);
     }
 
     $voucher->is_flagged = true;
     $voucher->flagged_by = $user ? (int) $user->id : null;
     $voucher->flagged_at = now();
-    $voucher->flag_note = $request->input('flag_note', '') ?: null;
+    $voucher->flag_note = $flagNote;
     // New flag chain: clear previous unflag audit fields.
     $voucher->unflagged_by = null;
     $voucher->unflagged_at = null;
+    $voucher->unflag_note = null;
     $voucher->save();
+
+    $this->appendFlagApprovalEvent($voucher, $user, 'flagged', $flagNote, [
+      'flagged_by' => $voucher->flagged_by,
+      'flagged_at' => optional($voucher->flagged_at)?->toDateTimeString(),
+    ]);
 
     return response()->json([
       'success' => true,
@@ -581,6 +616,38 @@ class VouchersController extends Controller
       'is_flagged' => true,
       'can_unflag' => $voucher->canUnflagBy($user),
       'flag_note' => $voucher->flag_note,
+      'unflag_note' => null,
+    ]);
+  }
+
+  /**
+   * Append an immutable flagged/unflagged row to voucher_approval_events for History.
+   */
+  protected function appendFlagApprovalEvent(
+    Vouchers $voucher,
+    ?User $user,
+    string $action,
+    string $remark,
+    array $extra = []
+  ): void {
+    if (! \Illuminate\Support\Facades\Schema::hasTable('voucher_approval_events')) {
+      return;
+    }
+
+    $voucher->approvalEvents()->create([
+      'company_id' => $voucher->company_id ?? null,
+      'action' => $action,
+      'from_status' => $voucher->approval_status,
+      'to_status' => $voucher->approval_status,
+      'user_id' => $user?->id,
+      'user_name' => $user?->name,
+      'remark' => $remark,
+      'ip_address' => request()?->ip(),
+      'details' => array_merge([
+        'voucher_type' => $voucher->voucher_type,
+        'trans_code' => $voucher->trans_code,
+        'amount' => $voucher->amount,
+      ], $extra),
     ]);
   }
 

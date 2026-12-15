@@ -898,19 +898,45 @@
     });
 
     // Voucher flag toggle (shared flag; unflag restricted server-side)
-    // State for the flag-note modal
-    var vcFlagPending = null; // { $btn, url }
+    // State for the flag/unflag note modal: { $btn, url, mode: 'flag'|'unflag' }
+    var vcFlagPending = null;
 
-    function vcFlagPost($btn, url, flagNote) {
+    function vcFlagOpenModal(mode, $btn, url) {
+      vcFlagPending = { $btn: $btn, url: url, mode: mode };
+      var voucherId = $btn.closest('.vc-id-cell').find('.vc-lnk').text() || '';
+      var isUnflag = mode === 'unflag';
+      $('#vcFlagT').text(isUnflag ? 'Unflag Voucher' : 'Flag Voucher');
+      $('#vcFlagSub').text(voucherId);
+      $('#vcFlagNote')
+        .val('')
+        .attr('placeholder', isUnflag
+          ? 'Why is this voucher being unflagged?'
+          : 'Why is this voucher being flagged?');
+      $('#vcFlagNoteErr').attr('hidden', true);
+      $('#vcFlagGo').text(isUnflag ? 'Unflag Voucher' : 'Flag Voucher');
+      $('#vcFlagIco').attr('class', isUnflag ? 'ti ti-flag-off' : 'ti ti-flag');
+      var $m = $('#vcFlagM');
+      $m.removeAttr('hidden').addClass('open');
+      setTimeout(function () { $('#vcFlagNote').trigger('focus'); }, 50);
+    }
+
+    function vcFlagPost($btn, url, mode, note) {
       var csrf = $('meta[name="csrf-token"]').attr('content') || '';
       $btn.addClass('is-busy');
+
+      var payload = { _token: csrf };
+      if (mode === 'unflag') {
+        payload.unflag_note = note || '';
+      } else {
+        payload.flag_note = note || '';
+      }
 
       $.ajax({
         url: url,
         method: 'POST',
         dataType: 'json',
         headers: { 'X-CSRF-TOKEN': csrf },
-        data: { _token: csrf, flag_note: flagNote || '' },
+        data: payload,
         success: function (res) {
           if (!res || !res.success) {
             toast((res && res.message) || 'Could not update flag.');
@@ -975,36 +1001,37 @@
       if (!url) return;
 
       if (flagged) {
-        // Unflag — post directly (no modal needed)
         if (!canUnflag) {
           toast('Only an admin, the flagger, or a user with full vouchers access can unflag it.');
           return;
         }
-        vcFlagPost($btn, url, '');
+        vcFlagOpenModal('unflag', $btn, url);
         return;
       }
 
-      // Flag — show note modal
-      vcFlagPending = { $btn: $btn, url: url };
-      var voucherId = $btn.closest('.vc-id-cell').find('.vc-lnk').text() || '';
-      $('#vcFlagSub').text(voucherId);
-      $('#vcFlagNote').val('');
-      var $m = $('#vcFlagM');
-      $m.removeAttr('hidden').addClass('open');
+      vcFlagOpenModal('flag', $btn, url);
     });
 
-    // Submit flag from modal
+    // Submit flag / unflag from modal
     $(document).on('click', '#vcFlagGo', function () {
       if (!vcFlagPending) return;
       var note = ($('#vcFlagNote').val() || '').trim();
-      vcFlagPost(vcFlagPending.$btn, vcFlagPending.url, note);
+      if (!note) {
+        $('#vcFlagNoteErr').removeAttr('hidden');
+        $('#vcFlagNote').trigger('focus');
+        return;
+      }
+      $('#vcFlagNoteErr').attr('hidden', true);
+      var pending = vcFlagPending;
       vcFlagPending = null;
       closeModal($('#vcFlagM')[0]);
+      vcFlagPost(pending.$btn, pending.url, pending.mode, note);
     });
 
     // Cancel / close clears pending state
     $('#vcFlagM').on('click', '[data-vc-mclose]', function () {
       vcFlagPending = null;
+      $('#vcFlagNoteErr').attr('hidden', true);
     });
 
     $(document).on('click', '[data-phase2="reject"]', function () {

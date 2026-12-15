@@ -79,6 +79,7 @@ class Vouchers extends BaseModel
     'flag_note',
     'unflagged_by',
     'unflagged_at',
+    'unflag_note',
     'custom_field_values',
     'deleted_by'
   ];

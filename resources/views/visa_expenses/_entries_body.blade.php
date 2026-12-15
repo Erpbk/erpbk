@@ -34,7 +34,7 @@ $activeCategoryName = $activeRenewalCategory->name ?? ($account->renewalCategory
 @endphp
 
 @include('partials.expense_panel_styles')
-<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261201-e0ecff">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
 <style>
   .exp-panel .module-list .rl-tbox {
     max-height: none;

@@ -16,8 +16,8 @@
   --link: #2563EB;
   --text: #0F1E36;
   --muted: #51627F;
-  --line: #E0ECFF;
-  --border: #E0ECFF;
+  --line: #D5DEEC;
+  --border: #C5D0E6;
   --soft: #F7F9FD;
   --ink: #0F1E36;
   color: var(--text);
@@ -93,9 +93,9 @@
 /* ---------- Left profile card (demo .pcard) ---------- */
 .rider-prof .entity-view-card {
   background: #fff !important;
-  border: 0 !important;
+  border: 1px solid var(--border, #C5D0E6) !important;
   border-radius: 12px !important;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06) !important;
+  box-shadow: 0 2px 10px rgba(30, 64, 175, 0.08) !important;
   overflow: hidden;
   /* Top padding matches tab row so Active/star lines up with nav links */
   padding: 0 14px 18px !important;
@@ -774,17 +774,18 @@
 #cardBody .card,
 .rider-prof #cardBody .card {
   margin-bottom: 15px;
-  border: 0 !important;
   padding: 0;
 }
 
+.rider-prof #cardBody .rider-info-group > .card,
 .rider-prof .rider-info-section .rider-info-group > .card,
-.rider-prof .rider-info-section [data-rfp-entity="rider"] > .card {
+.rider-prof .rider-info-section [data-rfp-entity="rider"] > .card,
+.rider-prof .rider-info-section [data-rfp-entity="garage"] > .card,
+.rider-prof .rider-info-section [data-rfp-entity="supplier"] > .card {
   background: #fff !important;
-  border: 1px solid #E0ECFF !important;
-  border-top: 0 !important;
+  border: 1px solid var(--border, #C5D0E6) !important;
   border-radius: 10px !important;
-  box-shadow: none !important;
+  box-shadow: 0 2px 10px rgba(30, 64, 175, 0.08) !important;
   margin-bottom: 18px !important;
   overflow: hidden !important;
 }
@@ -2449,7 +2450,7 @@
 }
 #modalTop.rider-doc-modal .modal-content,
 #modalTop.visa-expense-modal .modal-content {
-  border: 0;
+  border: 1px solid #C5D0E6;
   border-radius: 14px;
   overflow: hidden;
   box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
@@ -3424,7 +3425,7 @@
 .rider-prof .global-pagination-container,
 .rider-prof .demo-pager,
 .rider-prof .rider-inv-pager {
-  border-color: #E0ECFF !important;
+  border-color: var(--border, #C5D0E6) !important;
 }
 
 .rider-prof table thead th,
@@ -3433,12 +3434,12 @@
 .rider-prof .rl-tbox td,
 .rider-prof .module-list .rl-tbox thead th,
 .rider-prof .module-list .rl-tbox td {
-  border-right-color: #E0ECFF !important;
-  border-bottom-color: #E0ECFF !important;
+  border-right-color: var(--line, #D5DEEC) !important;
+  border-bottom-color: var(--line, #D5DEEC) !important;
 }
 
 .rider-prof .rl-pg:not(.cur):not(.disabled),
 .rider-prof .rl-per-page,
 .rider-prof .gp-per-page {
-  border-color: #E0ECFF !important;
+  border-color: var(--border, #C5D0E6) !important;
 }

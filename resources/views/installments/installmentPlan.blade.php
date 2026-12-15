@@ -91,7 +91,7 @@
     </div>
 </section>
 
-<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261031-visa-tables">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
 <div class="content px-3">
     @include('flash::message')
     <div class="clearfix"></div>

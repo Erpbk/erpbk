@@ -7,9 +7,9 @@
   --rl-head-ink: #1e3a8a;
   --rl-blue: #3b3fd8;
   --rl-blue-h: #2f33b8;
-  --rl-edge: #E0ECFF;
-  --rl-edge-soft: #E0ECFF;
-  --rl-edge-strong: #E0ECFF;
+  --rl-edge: #D5DEEC;
+  --rl-edge-soft: #D5DEEC;
+  --rl-edge-strong: #C5D0E6;
   --rl-head: #dbeafe;
   --rl-zebra: #f8fbff;
   --rl-hover: #eef4ff;
@@ -763,14 +763,14 @@ body:has(.module-list) .container-p-y {
 
 /* Table frame */
 .module-list .rl-tbox {
-  border: 1px solid #E0ECFF !important;
+  border: 1px solid var(--rl-edge-strong) !important;
   border-radius: 12px;
   background: var(--rl-surface);
   overflow: auto;
   max-height: calc(100vh - 190px);
   /* Height follows rows; max-height still caps tall result sets */
   min-height: 0;
-  box-shadow: 0 1px 2px rgba(30, 64, 175, 0.04);
+  box-shadow: 0 2px 10px rgba(30, 64, 175, 0.08);
 }
 
 .module-list .rl-tbox table {
@@ -781,12 +781,14 @@ body:has(.module-list) .container-p-y {
   border: 0 !important;
 }
 
-.module-list .rl-tbox thead th {
+.module-list .rl-tbox thead th,
+.module-list #dataTableBuilder thead th {
   position: sticky;
   top: 0;
   z-index: 5;
-  background: var(--rl-head);
-  color: var(--rl-head-ink);
+  background: var(--rl-head) !important;
+  background-color: var(--rl-head) !important;
+  color: var(--rl-head-ink) !important;
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -794,9 +796,9 @@ body:has(.module-list) .container-p-y {
   padding: 11px 10px;
   border-top: 0 !important;
   border-left: 0 !important;
-  border-right: 1px solid #E0ECFF !important;
-  border-bottom: 1px solid #E0ECFF !important;
-  box-shadow: 0 3px 6px -2px rgba(96, 165, 250, 0.25);
+  border-right: 1px solid var(--rl-edge) !important;
+  border-bottom: 1px solid var(--rl-edge) !important;
+  box-shadow: 0 3px 6px -2px rgba(96, 165, 250, 0.25) !important;
   white-space: nowrap;
   cursor: pointer;
   text-align: center;
@@ -834,8 +836,8 @@ body:has(.module-list) .container-p-y {
   padding: 9px 10px;
   border-top: 0 !important;
   border-left: 0 !important;
-  border-bottom: 1px solid #E0ECFF !important;
-  border-right: 1px solid #E0ECFF !important;
+  border-bottom: 1px solid var(--rl-edge) !important;
+  border-right: 1px solid var(--rl-edge) !important;
   text-align: center;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -864,7 +866,7 @@ body:has(.module-list) .container-p-y {
 }
 
 .module-list .rl-tbox tbody tr:last-child td {
-  border-bottom: 1px solid #E0ECFF !important;
+  border-bottom: 1px solid var(--rl-edge) !important;
 }
 
 .module-list .rl-tbox tbody tr:nth-child(even) td {
@@ -1711,14 +1713,15 @@ body:has(.module-list) .export-btn[data-format="pdf"] {
 .module-list .rl-pager,
 .module-list .global-pagination-container,
 .module-list .demo-pager {
-  border-color: #E0ECFF !important;
+  border-color: var(--rl-edge-strong) !important;
 }
 
 .module-list .rl-tbox thead th,
+.module-list #dataTableBuilder thead th,
 .module-list .rl-tbox td,
 .module-list .rl-tbox table > :not(caption) > * > td {
-  border-right-color: #E0ECFF !important;
-  border-bottom-color: #E0ECFF !important;
+  border-right-color: var(--rl-edge) !important;
+  border-bottom-color: var(--rl-edge) !important;
 }
 
 .module-list .rl-pg:not(.cur):not(.disabled),

@@ -1,81 +1,91 @@
-@push('third_party_stylesheets')
-@endpush
-<table class="table table-striped dataTable no-footer" id="dataTableBuilder">
-   @php $vf = static fn (string $f): bool => field_visible('garage', $f); @endphp
-   <thead class="text-center">
-      <tr role="row">
-      <tr role="row">
-         @if($vf('name'))<th title="Name" class="sorting_desc" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-sort="descending" aria-label="Name: activate to sort column ascending">Name</th>@endif
-         @if($vf('garage_type'))<th title="Type" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1">Type</th>@endif
-         @if($vf('contact_person'))<th title="Contact Person" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Contact Person: activate to sort column ascending">Contact Person</th>@endif
-         @if($vf('contact_number'))<th title="Contact Number" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Contact Number: activate to sort column ascending">Contact Number</th>@endif
-         <th title="Action" class="sorting_disabled" rowspan="1" colspan="1" aria-label="Action"><a data-bs-toggle="modal" data-bs-target="#searchModal" href="javascript:void(0);"> <i class="fa fa-search"></i></a></th>
-         <th tabindex="0" rowspan="1" colspan="1" aria-sort="descending">
-            <a data-bs-toggle="modal" data-bs-target="#customoizecolmn" href="javascript:void(0);"> <i class="fa fa-filter"></i></a>
-         </th>
-      </tr>
+@php
+  $vf = static fn (string $f): bool => field_visible('garage', $f);
+  $columns = [];
+  if ($vf('name')) $columns[] = ['key' => 'name', 'title' => 'Name'];
+  if ($vf('garage_type')) $columns[] = ['key' => 'garage_type', 'title' => 'Type'];
+  if ($vf('contact_person')) $columns[] = ['key' => 'contact_person', 'title' => 'Contact Person'];
+  if ($vf('contact_number')) $columns[] = ['key' => 'contact_number', 'title' => 'Contact Number'];
+  $ajaxFragment = $ajaxFragment ?? false;
+@endphp
+@if(!$ajaxFragment)
+<table class="table" id="dataTableBuilder">
+   <thead>
+      <tr id="rlHead">
+         @foreach($columns as $col)
+         <th title="{{ $col['title'] }}" class="sorting" data-k="{{ $col['key'] }}" tabindex="0">{{ $col['title'] }}<span class="ar">⇅</span></th>
+         @endforeach
+         <th class="nosort" tabindex="0">Actions</th>
       </tr>
    </thead>
-   <tbody>
-      @foreach($data as $r)
-      <tr class="text-center" data-id="{{ $r->id }}">
-         @if($vf('name'))<td><a href="{{ route('garages.show', $r->id) }}">{{$r->name}}</a></td>@endif
-         @if($vf('garage_type'))<td @if($r->garage_type === 'internal') class="text-success" @else class="text-danger" @endif>{{ ($r->garage_type ?? 'external') === 'internal' ? 'Internal' : 'External' }}</td>@endif
-         @if($vf('contact_person'))<td>{{$r->contact_person}}</td>@endif
-         @if($vf('contact_number'))<td>{{$r->contact_number}}</td>@endif
-         <td>
-            <div class='btn-group'>
-               @include('layouts.partials.module_contract_action', [
-                  'module' => 'garages',
-                  'recordId' => $r->id,
-                  'variant' => 'btn-group',
-               ])
-               <!-- <a href="javascript:void(0);" data-size="md" data-title="New Item" data-action=="{{ route('garages.show', $r->id) }}" class='btn btn-default btn-xs'>
-                    <i class="fa fa-eye"></i>
-                </a> -->
-               @can('garages_garage_edit')
-               <a href="javascript:void(0);" data-size="lg" data-title="Update Garage" data-action="{{ route('garages.edit', $r->id) }}" class='btn btn-info btn-sm show-modal'>
-                  <i class="fa fa-edit"></i>
-               </a>
-               @endcan
-               @can('garages_garage_delete')
-               <a href="javascript:void(0);" onclick='confirmDelete("{{route('garages.delete', $r->id) }}")' class='btn btn-danger btn-sm confirm-modal' data-size="lg" data-title="Delete Sim">
-                  <i class="fa fa-trash"></i>
-               </a>
-               @endcan
+   <tbody id="rlBody">
+@endif
+      @forelse($data as $r)
+      @php $garagePendingDeletion = record_is_pending_deletion($r); @endphp
+      <tr class="text-center {{ $garagePendingDeletion ? 'table-warning' : '' }}" data-id="{{ $r->id }}">
+         @foreach($columns as $col)
+         @switch($col['key'])
+         @case('name')
+         <td class="name text-start">
+            <div class="rl-nmw">
+               <a href="{{ route('garages.show', $r->id) }}" class="emp-name-link">{{ $r->name }}</a>
+               @include('delete_requests._pending_badge', ['model' => $r])
             </div>
          </td>
-         <td></td>
+         @break
+         @case('garage_type')
+         <td class="{{ ($r->garage_type ?? 'external') === 'internal' ? 'text-success' : 'text-danger' }}">
+            {{ ($r->garage_type ?? 'external') === 'internal' ? 'Internal' : 'External' }}
+         </td>
+         @break
+         @case('contact_person')
+         <td>{{ $r->contact_person ?: 'N/A' }}</td>
+         @break
+         @case('contact_number')
+         <td>{{ $r->contact_number ?: 'N/A' }}</td>
+         @break
+         @endswitch
+         @endforeach
+         <td>
+            @if($garagePendingDeletion)
+               <span class="text-muted small">Locked</span>
+            @else
+            <div class="dropdown">
+               <button class="rl-dots" type="button" id="actiondropdown_{{ $r->id }}" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Row actions">⋯</button>
+               <div class="dropdown-menu dropdown-menu-end" aria-labelledby="actiondropdown_{{ $r->id }}">
+                  @include('layouts.partials.module_contract_action', [
+                     'module' => 'garages',
+                     'recordId' => $r->id,
+                     'recordLabel' => ($r->name ?? 'Garage') . ' — Contracts',
+                  ])
+                  <a href="{{ route('garages.show', $r->id) }}" class="dropdown-item waves-effect">
+                     <i class="fa fa-eye my-1"></i> View
+                  </a>
+                  @can('garages_garage_edit')
+                  <a href="javascript:void(0);" class="dropdown-item waves-effect show-modal"
+                     data-size="xl" data-title="Edit Garage" data-action="{{ route('garages.edit', $r->id) }}">
+                     <i class="fa fa-edit my-1"></i> Edit
+                  </a>
+                  @endcan
+                  @can('garages_garage_delete')
+                  <a href="javascript:void(0);" onclick="confirmDelete('{{ route('garages.delete', $r->id) }}')" class="dropdown-item waves-effect">
+                     <i class="fa fa-trash my-1"></i> Delete
+                  </a>
+                  @endcan
+               </div>
+            </div>
+            @endif
+         </td>
       </tr>
-      @endforeach
+      @empty
+      <tr>
+         <td colspan="{{ count($columns) + 1 }}" class="rl-empty text-center">
+            No garages match this search.
+         </td>
+      </tr>
+      @endforelse
+@if(!$ajaxFragment)
    </tbody>
 </table>
-@if(method_exists($data, 'links'))
-{!! $data->links('components.global-pagination') !!}
 @endif
-<div class="modal modal-default filtetmodal fade" id="customoizecolmn" tabindex="-1" data-bs-backdrop="static" role="dialog" aria-hidden="true">
-   <div class="modal-dialog modal-lg modal-slide-top modal-full-top">
-      <div class="modal-content">
-         <div class="modal-header">
-            <h5 class="modal-title">Filter Riders</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-         </div>
-         <div class="modal-body" id="searchTopbody">
-            <div style="display: none;" class="loading-overlay" id="loading-overlay">
-               <div class="spinner-border text-primary" role="status"></div>
-            </div>
-            <form id="filterForm" action="{{ route('banks.index') }}" method="GET">
-               <div class="row">
-                  <div class="form-group col-md-12">
-                     <input type="number" name="search" class="form-control" placeholder="Search">
-                  </div>
-                  <div class="col-md-12 form-group text-center">
-                     <button type="submit" class="btn btn-primary pull-right mt-3"><i class="fa fa-filter mx-2"></i> Filter Data</button>
-                  </div>
-               </div>
-            </form>
-         </div>
-      </div>
-   </div>
-</div>
+
 @include('delete_requests._pending_table_script', ['items' => $data])

@@ -1,5 +1,5 @@
 {{-- Loaded in #rightSideModal (AJAX) or as a standalone page --}}
-<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v=20261030-tbox">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
 <link rel="stylesheet" href="{{ asset('css/vat-list.css') }}?v=20261113d">
 @include('invoices.partials.status_badge_styles')
 @php

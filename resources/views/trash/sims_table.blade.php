@@ -35,7 +35,7 @@
          </td>
          <td>
             @if($r->assign_to && $r->riders)
-               <a href="{{ route('riders.show', $r->riders->id) }}" class="table-link">
+               <a href="{{ route('riders.show', $r->riders->id) }}" class="table-link" target="_blank" rel="noopener noreferrer">
                {{$r->riders->name}}
                </a>
             @else

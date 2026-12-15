@@ -92,7 +92,8 @@ class ReportController extends Controller
     $salikMonthValues = array_values(array_unique($salikMonthValues));
 
     $reportMode = strtolower((string) $request->input('report_mode', 'report')) === 'wps' ? 'wps' : 'report';
-    $wpsSalary = (float) config('rider_report.wps_salary', 2200);
+    $defaultWpsSalary = (float) config('rider_report.wps_salary', 2200);
+    $wpsSalary = $defaultWpsSalary;
     $wpsMohreValue = (string) config('rider_report.wps_mohre_value', 'WPS (Mohre)');
 
     $result = Riders::with(['customer', 'bikes']);
@@ -145,6 +146,7 @@ class ReportController extends Controller
 
     // Overall stats across all filtered riders (independent of pagination)
     $allRiderAccountMap = (clone $result)->pluck('account_id', 'id');
+    $allWpsSalaryMap = (clone $result)->pluck('wps_salary', 'id');
     $allRiderIds = $allRiderAccountMap->keys()->filter()->values()->all();
     $allAccountIds = $allRiderAccountMap->filter()->unique()->values()->all();
     if ($reportMode === 'wps') {
@@ -153,7 +155,8 @@ class ReportController extends Controller
         $fromMonth,
         $toMonth,
         $salikMonthValues,
-        $wpsSalary
+        $defaultWpsSalary,
+        $allWpsSalaryMap
       );
     } else {
       $overallStats = $this->aggregateRiderReportStats(
@@ -289,6 +292,7 @@ class ReportController extends Controller
     $sumPayable = 0;
     $sumPaid = 0;
     $sumBalance = 0;
+    $sumWpsSalary = 0;
 
     foreach ($result as $rider) {
       $riderId = $rider->id;
@@ -364,8 +368,11 @@ class ReportController extends Controller
         . e($rider->name) . '</a>';
 
       if ($reportMode === 'wps') {
+        $riderWpsSalary = $rider->wps_salary !== null && $rider->wps_salary !== ''
+          ? (float) $rider->wps_salary
+          : $defaultWpsSalary;
         $wpsPayable = max(0.0, $payable - $previousBalance);
-        $amountExact = $wpsPayable - $wpsSalary;
+        $amountExact = $wpsPayable - $riderWpsSalary;
         $wpsAmount = $amountExact >= 0
           ? 0.0
           : -1.0 * (float) (ceil(abs($amountExact) / 100) * 100);
@@ -383,11 +390,12 @@ class ReportController extends Controller
         $data .= '<td>' . e(optional($rider->customer)->name) . '</td>';
         $data .= '<td><a target="_blank" href="' . e($detailUrl) . '" title="View rider report details"><span class="rr-mon">' . e($billingMonthLabel) . '</span></a></td>';
         $data .= '<td align="center"><span class="' . $payableClass . '">' . $fmt($wpsPayable) . '</span></td>';
-        $data .= '<td align="center"><span class="rr-num bold">' . $fmt($wpsSalary) . '</span></td>';
+        $data .= '<td align="center"><span class="rr-num bold">' . $fmt($riderWpsSalary) . '</span></td>';
         $data .= '<td align="center"><span class="' . $amountClass . '" ' . $amountTitle . '>' . $fmt($wpsAmount) . '</span></td>';
         $data .= '</tr>';
 
         $sumPayable += $wpsPayable;
+        $sumWpsSalary += $riderWpsSalary;
         $sumTotalAmount += $wpsAmount;
         $sumBalance += $balance;
       } else {
@@ -446,7 +454,7 @@ class ReportController extends Controller
         $data .= '<td style="font-weight:700;color:#000;">Totals</td>';
         $data .= str_repeat('<td></td>', 6);
         $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumPayable) . '</td>';
-        $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($wpsSalary * $result->count()) . '</td>';
+        $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumWpsSalary) . '</td>';
         $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumTotalAmount) . '</td>';
         $data .= '</tr>';
       } else {
@@ -1416,7 +1424,8 @@ class ReportController extends Controller
     string $fromMonth,
     string $toMonth,
     array $salikMonthValues,
-    float $wpsSalary
+    float $defaultWpsSalary,
+    $wpsSalaryByRider = null
   ): array {
     $zeros = [
       'total_amount' => 0.0,
@@ -1559,8 +1568,14 @@ class ReportController extends Controller
         $previousBalance
       );
       $payable = $components['payable'];
+      $riderSalaryRaw = is_array($wpsSalaryByRider) || $wpsSalaryByRider instanceof \Illuminate\Support\Collection
+        ? ($wpsSalaryByRider[$riderId] ?? null)
+        : null;
+      $riderWpsSalary = $riderSalaryRaw !== null && $riderSalaryRaw !== ''
+        ? (float) $riderSalaryRaw
+        : $defaultWpsSalary;
       $wpsPayable = max(0.0, $payable - $previousBalance);
-      $amountExact = $wpsPayable - $wpsSalary;
+      $amountExact = $wpsPayable - $riderWpsSalary;
       $wpsAmount = $amountExact >= 0
         ? 0.0
         : -1.0 * (float) (ceil(abs($amountExact) / 100) * 100);

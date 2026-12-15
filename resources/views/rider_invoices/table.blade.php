@@ -8,7 +8,8 @@
          <th class="sorting" data-k="inv_date" title="Inv Date">Inv Date <span class="ar">⇅</span></th>
          <th class="sorting" data-k="billing_month" title="Billing Month">Billing Month <span class="ar">⇅</span></th>
          <th class="sorting" data-k="person_code" title="Person Code">Person Code <span class="ar">⇅</span></th>
-         <th class="sorting" data-k="rider" title="Rider">Rider <span class="ar">⇅</span></th>
+         <th class="sorting" data-k="rider_id" title="Rider ID">Rider ID <span class="ar">⇅</span></th>
+         <th class="sorting" data-k="rider" title="Rider Name">Rider Name <span class="ar">⇅</span></th>
          <th class="sorting" data-k="rider_status" title="Rider Status">Rider Status <span class="ar">⇅</span></th>
          <th class="sorting" data-k="descriptions" title="Descriptions">Descriptions <span class="ar">⇅</span></th>
          <th class="sorting" data-k="project" title="Project">Project <span class="ar">⇅</span></th>
@@ -39,6 +40,7 @@
          <td>{{ $r->inv_date ? \Carbon\Carbon::parse($r->inv_date)->format('d M Y') : '—' }}</td>
          <td>{{ $r->billing_month ? \Carbon\Carbon::parse($r->billing_month)->format('M-Y') : '—' }}</td>
          <td>{{ $rider?->person_code ?? '—' }}</td>
+         <td>{{ $rider?->rider_id ?? '—' }}</td>
          <td class="name">
             @if($rider)
             <x-entity-name-link
@@ -47,7 +49,6 @@
                :image-name="$rider->image_name ?? null"
                :href="route('rider.ledger', $rider->id)"
                target="_blank"
-               :label="trim(($rider->rider_id ? $rider->rider_id.'-' : '').($rider->name ?? ''))"
             />
             @else
             —
@@ -118,7 +119,7 @@
       </tr>
       @empty
       <tr>
-         <td colspan="15" class="rl-empty text-center text-muted py-4">No rider invoices found.</td>
+         <td colspan="16" class="rl-empty text-center text-muted py-4">No rider invoices found.</td>
       </tr>
       @endforelse
    </tbody>

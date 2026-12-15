@@ -1868,6 +1868,10 @@ trait ManagesVisaInstallments
 
         foreach ($ids as $id) {
             try {
+                request()->attributes->remove('delete_approval_created');
+                request()->attributes->remove('delete_approval_request');
+                DeleteRequestService::clearActiveRootRequest();
+
                 $result = $this->performInstallmentDelete($id);
                 if (!empty($result['queued'])) {
                     $queued++;
@@ -1876,15 +1880,17 @@ trait ManagesVisaInstallments
                 }
             } catch (\Throwable $e) {
                 $errors[] = "Installment #{$id}: " . $e->getMessage();
+            } finally {
+                DeleteRequestService::clearActiveRootRequest();
             }
         }
 
         $parts = [];
+        if ($queued > 0) {
+            $parts[] = "{$queued} deletion request" . ($queued === 1 ? '' : 's') . " submitted";
+        }
         if ($deleted > 0) {
             $parts[] = "{$deleted} deleted";
-        }
-        if ($queued > 0) {
-            $parts[] = "{$queued} queued for approval";
         }
         if ($errors !== []) {
             $parts[] = count($errors) . ' failed';
@@ -1892,6 +1898,9 @@ trait ManagesVisaInstallments
 
         return response()->json([
             'success' => $deleted > 0 || $queued > 0,
+            'queued' => $queued > 0,
+            'queued_count' => $queued,
+            'deleted_count' => $deleted,
             'message' => $parts !== []
                 ? ('Installments: ' . implode(', ', $parts) . '.')
                 : 'No installments were deleted.',

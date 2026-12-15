@@ -1,3 +1,36 @@
+@once
+<div class="modal fade" id="visaBulkDeleteConfirmModal" tabindex="-1" aria-labelledby="visaBulkDeleteConfirmTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header nb-wave-modal nb-wave-modal--plus" id="visaBulkDeleteConfirmHeader">
+        <h5 class="modal-title" id="visaBulkDeleteConfirmTitle">
+          <span class="nb-wave-modal-title">Submit Deletion Request</span>
+          <span class="nb-wave-modal-sub d-block">Selected tickets go to Deletion Requests for approval</span>
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body py-4">
+        <div class="d-flex align-items-start gap-3">
+          <div class="flex-shrink-0 rounded-circle d-inline-flex align-items-center justify-content-center"
+               style="width:42px;height:42px;background:#fff7ed;color:#c2410c;">
+            <i class="ti ti-alert-triangle" style="font-size:1.35rem;"></i>
+          </div>
+          <div>
+            <div class="fw-semibold mb-1" id="visaBulkDeleteConfirmHeading">Are you sure?</div>
+            <div class="text-muted" id="visaBulkDeleteConfirmText">This will submit a deletion request for the selected tickets.</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-label-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="visaBulkDeleteConfirmBtn">
+          <i class="ti ti-send me-1"></i> Submit Request
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+@endonce
 <script>
 (function () {
   function closestCard(el) {
@@ -17,7 +50,6 @@
     if (!scope) return null;
     var card = closestCard(scope) || (scope.closest ? closestCard(scope) : null);
     if (!card && scope.querySelector) {
-      // scope may already be the module-list inside a card
       card = scope.closest ? closestCard(scope) : null;
     }
     if (card) {
@@ -32,6 +64,128 @@
       return '<i class="ti ti-trash"></i>Delete Selected (' + count + ')';
     }
     return '<i class="fa fa-trash me-1"></i> Delete Selected (' + count + ')';
+  }
+
+  function ensureWaveHeader() {
+    var header = document.getElementById('visaBulkDeleteConfirmHeader');
+    if (!header) return;
+    if (window.NbWaveBanner && typeof window.NbWaveBanner.applyModal === 'function') {
+      window.NbWaveBanner.applyModal(header, { plus: true });
+    } else {
+      header.classList.add('nb-wave-modal', 'nb-wave-modal--plus');
+    }
+  }
+
+  function openBulkDeleteConfirm(opts) {
+    opts = opts || {};
+    var modalEl = document.getElementById('visaBulkDeleteConfirmModal');
+    if (!modalEl) {
+      if (window.confirm(opts.text || 'Submit deletion request?')) {
+        if (typeof opts.onConfirm === 'function') opts.onConfirm();
+      }
+      return;
+    }
+
+    var titleEl = document.getElementById('visaBulkDeleteConfirmTitle');
+    var headingEl = document.getElementById('visaBulkDeleteConfirmHeading');
+    var textEl = document.getElementById('visaBulkDeleteConfirmText');
+    var confirmBtn = document.getElementById('visaBulkDeleteConfirmBtn');
+
+    if (titleEl) {
+      titleEl.innerHTML =
+        '<span class="nb-wave-modal-title">' + (opts.title || 'Submit Deletion Request') + '</span>' +
+        '<span class="nb-wave-modal-sub d-block">' + (opts.subtitle || 'Selected tickets go to Deletion Requests for approval') + '</span>';
+    }
+    if (headingEl) headingEl.textContent = opts.heading || 'Are you sure?';
+    if (textEl) textEl.textContent = opts.text || '';
+    if (confirmBtn) {
+      confirmBtn.innerHTML = '<i class="ti ti-send me-1"></i> ' + (opts.confirmLabel || 'Submit Request');
+      confirmBtn.disabled = false;
+    }
+
+    ensureWaveHeader();
+
+    var onConfirm = typeof opts.onConfirm === 'function' ? opts.onConfirm : null;
+    var handler = function () {
+      if (confirmBtn) confirmBtn.removeEventListener('click', handler);
+      if (window.bootstrap && window.bootstrap.Modal) {
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+      } else if (window.jQuery && $(modalEl).modal) {
+        $(modalEl).modal('hide');
+      }
+      if (onConfirm) onConfirm();
+    };
+
+    if (confirmBtn) {
+      confirmBtn.onclick = null;
+      confirmBtn.addEventListener('click', handler);
+    }
+
+    if (window.bootstrap && window.bootstrap.Modal) {
+      window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    } else if (window.jQuery && $(modalEl).modal) {
+      $(modalEl).modal('show');
+    }
+  }
+
+  function showBulkDeleteResult(response) {
+    var queued = !!(response && (response.queued || response.queued_count > 0));
+    var message = (response && response.message) || 'Done';
+    if (typeof toastr !== 'undefined') {
+      if (queued) toastr.warning(message);
+      else toastr.success(message);
+    } else if (typeof Swal !== 'undefined') {
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: queued ? 'warning' : 'success',
+        title: queued ? 'Deletion request submitted' : 'Done',
+        text: message,
+        showConfirmButton: false,
+        timer: 2400,
+        timerProgressBar: true
+      });
+    }
+    if (!response || response.reload !== false) {
+      setTimeout(function () { location.reload(); }, 450);
+    }
+  }
+
+  function showBulkDeleteError(xhr) {
+    var message = (xhr && xhr.responseJSON && xhr.responseJSON.message)
+      || 'Could not submit deletion request.';
+    if (typeof toastr !== 'undefined') {
+      toastr.error(message);
+    } else if (typeof Swal !== 'undefined') {
+      Swal.fire({ icon: 'error', title: 'Error', text: message });
+    } else {
+      alert(message);
+    }
+  }
+
+  function postBulkDelete(url, selectedIds) {
+    if (typeof Swal !== 'undefined') {
+      Swal.fire({
+        title: 'Submitting...',
+        allowOutsideClick: false,
+        didOpen: function () { Swal.showLoading(); }
+      });
+    }
+    $.ajax({
+      url: url,
+      type: 'POST',
+      dataType: 'json',
+      headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      data: { _token: @json(csrf_token()), ids: selectedIds },
+      success: function (response) {
+        if (typeof Swal !== 'undefined') Swal.close();
+        showBulkDeleteResult(response);
+      },
+      error: function (xhr) {
+        if (typeof Swal !== 'undefined') Swal.close();
+        showBulkDeleteError(xhr);
+      }
+    });
   }
 
   window.toggleVisaExpenseSelectAll = function (selectAllCheckbox) {
@@ -80,39 +234,22 @@
       return cb.value;
     });
     if (selectedIds.length === 0) {
-      Swal.fire('Error', 'Please select expenses to delete', 'error');
+      if (typeof toastr !== 'undefined') toastr.error('Please select expenses to delete');
+      else if (typeof Swal !== 'undefined') Swal.fire('Error', 'Please select expenses to delete', 'error');
       return;
     }
 
-    Swal.fire({
-      title: 'Are you sure?',
-      text: 'You are about to delete ' + selectedIds.length + ' visa expense(s).',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#d33',
-      cancelButtonColor: '#3085d6',
-      confirmButtonText: 'Yes, delete them!'
-    }).then(function (result) {
-      if (!result.isConfirmed) return;
-      Swal.fire({ title: 'Deleting...', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
-      $.ajax({
-        url: @json(route('VisaExpense.bulkDelete')),
-        type: 'POST',
-        dataType: 'json',
-        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-        data: { _token: @json(csrf_token()), ids: selectedIds },
-        success: function (response) {
-          Swal.fire({ title: response.success ? 'Done' : 'Notice', text: response.message || 'Done', icon: response.success ? 'success' : 'warning' })
-            .then(function () { if (response.reload !== false) location.reload(); });
-        },
-        error: function (xhr) {
-          Swal.fire({
-            title: 'Error!',
-            text: (xhr.responseJSON && xhr.responseJSON.message) || 'Could not delete selected expenses.',
-            icon: 'error'
-          });
-        }
-      });
+    openBulkDeleteConfirm({
+      title: 'Submit Deletion Request',
+      subtitle: 'Selected tickets go to Deletion Requests for approval',
+      heading: 'Delete ' + selectedIds.length + ' visa expense' + (selectedIds.length === 1 ? '' : 's') + '?',
+      text: 'This will submit a deletion request for ' + selectedIds.length + ' selected ticket'
+        + (selectedIds.length === 1 ? '' : 's')
+        + '. Each request will appear separately under Deletion Requests.',
+      confirmLabel: 'Submit Request',
+      onConfirm: function () {
+        postBulkDelete(@json(route('VisaExpense.bulkDelete')), selectedIds);
+      }
     });
   };
 
@@ -162,7 +299,8 @@
       return cb.value;
     });
     if (selectedIds.length === 0) {
-      Swal.fire('Error', 'Please select installments to delete', 'error');
+      if (typeof toastr !== 'undefined') toastr.error('Please select installments to delete');
+      else if (typeof Swal !== 'undefined') Swal.fire('Error', 'Please select installments to delete', 'error');
       return;
     }
 
@@ -173,39 +311,22 @@
       || (demo && demo.getAttribute && demo.getAttribute('data-bulk-delete-url'))
       || @json(route('Installments.bulkDeleteInstallments'));
     if (!url) {
-      Swal.fire('Error', 'Bulk delete URL is not configured.', 'error');
+      if (typeof toastr !== 'undefined') toastr.error('Bulk delete URL is not configured.');
+      else if (typeof Swal !== 'undefined') Swal.fire('Error', 'Bulk delete URL is not configured.', 'error');
       return;
     }
 
-    Swal.fire({
-      title: 'Are you sure?',
-      text: 'You are about to delete ' + selectedIds.length + ' installment(s).',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#d33',
-      cancelButtonColor: '#3085d6',
-      confirmButtonText: 'Yes, delete them!'
-    }).then(function (result) {
-      if (!result.isConfirmed) return;
-      Swal.fire({ title: 'Deleting...', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
-      $.ajax({
-        url: url,
-        type: 'POST',
-        dataType: 'json',
-        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-        data: { _token: @json(csrf_token()), ids: selectedIds },
-        success: function (response) {
-          Swal.fire({ title: response.success ? 'Done' : 'Notice', text: response.message || 'Done', icon: response.success ? 'success' : 'warning' })
-            .then(function () { if (response.reload !== false) location.reload(); });
-        },
-        error: function (xhr) {
-          Swal.fire({
-            title: 'Error!',
-            text: (xhr.responseJSON && xhr.responseJSON.message) || 'Could not delete selected installments.',
-            icon: 'error'
-          });
-        }
-      });
+    openBulkDeleteConfirm({
+      title: 'Submit Deletion Request',
+      subtitle: 'Selected installments go to Deletion Requests for approval',
+      heading: 'Delete ' + selectedIds.length + ' installment' + (selectedIds.length === 1 ? '' : 's') + '?',
+      text: 'This will submit a deletion request for ' + selectedIds.length + ' selected installment'
+        + (selectedIds.length === 1 ? '' : 's')
+        + '. Each request will appear separately under Deletion Requests.',
+      confirmLabel: 'Submit Request',
+      onConfirm: function () {
+        postBulkDelete(url, selectedIds);
+      }
     });
   };
 })();

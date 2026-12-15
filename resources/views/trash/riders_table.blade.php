@@ -23,7 +23,7 @@
       <tr class="text-center">
          <td>{{ $r->rider_id ?? '-' }}</td>
          <td class="text-start">
-            <a href="{{ route('riders.show', $r->id) }}" target="_blank">{{ $r->name ?? '-' }}</a>
+            <a href="{{ route('riders.show', $r->id) }}" target="_blank" rel="noopener noreferrer">{{ $r->name ?? '-' }}</a>
          </td>
          <td>
             @if($r->company_contact)

@@ -23,10 +23,16 @@
         ->implode('');
     $initials = $initials !== '' ? $initials : 'R';
     $text = $label !== null ? (string) $label : $displayName;
+    $hrefStr = trim((string) $href);
+    $openInNewTab = $hrefStr !== ''
+        && ! str_starts_with(strtolower($hrefStr), 'javascript:')
+        && $hrefStr !== '#';
 @endphp
 <a
     href="{{ $href }}"
-    {{ $attributes->class(['emp-name-link']) }}
+    {{ $attributes
+        ->class(['emp-name-link'])
+        ->merge($openInNewTab ? ['target' => '_blank', 'rel' => 'noopener noreferrer'] : []) }}
     data-hv-id="{{ $code }}"
     data-hv-name="{{ $displayName }}"
     data-hv-photo="{{ $photoUrl }}"

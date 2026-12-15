@@ -1498,10 +1498,10 @@
       html += '<tr data-id="' + r.id + '" data-rider-db-id="' + r.id + '"><td class="c0"><div class="az-who">' +
         '<button class="az-star' + (r.favourite ? ' on' : '') + '" type="button" title="Favourite">★</button>' +
         (r.profile_url
-          ? '<a class="' + avCls + '" href="' + esc(r.profile_url) + '" data-ini="' + initials + '">' + avInner + '</a>'
+          ? '<a class="' + avCls + '" href="' + esc(r.profile_url) + '" target="_blank" rel="noopener noreferrer" data-ini="' + initials + '">' + avInner + '</a>'
           : '<span class="' + avCls + '" data-ini="' + initials + '">' + avInner + '</span>') +
         '<div class="az-inf"><div class="az-nm">' +
-        (r.profile_url ? '<a href="' + esc(r.profile_url) + '" class="hn la-nm-name">' + esc(r.name) + '</a>' : '<span class="n hn la-nm-name">' + esc(r.name) + '</span>') +
+        (r.profile_url ? '<a href="' + esc(r.profile_url) + '" class="hn la-nm-name" target="_blank" rel="noopener noreferrer">' + esc(r.name) + '</a>' : '<span class="n hn la-nm-name">' + esc(r.name) + '</span>') +
         (r.fleet_supervisor ? '<span class="az-fs" title="Fleet supervisor">' + esc(r.fleet_supervisor) + '</span>' : '') +
         '</div><div class="az-id">' + esc(r.rider_id) + '</div>' +
         '<div class="az-off">Off day: <select class="az-wo' + (r.week_off_day && woCount(r.week_off_day) > MX ? ' over' : '') +

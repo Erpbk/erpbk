@@ -79,6 +79,10 @@
             <label>Ethnicity</label>
             <p>{{@$result['ethnicity']}}</p>
         </div>
+        <div class="col-md-3 form-group col-3">
+            <label>Academic Qualification</label>
+            <p>{{@$result['academic_qualification'] ?: '—'}}</p>
+        </div>
         <!--col-->
         <div class="col-md-3 form-group col-3">
             <label>DOB </label>
@@ -135,6 +139,10 @@
         <div class="col-md-3 form-group col-3">
             <label>Ethnicity</label>
             <input type="text" class="form-control form-control-sm" name="ethnicity" value="{{@$result['ethnicity']}}" @fieldReadonly('rider', 'ethnicity')>
+        </div>
+        <div class="col-md-3 form-group col-3">
+            <label>Academic Qualification</label>
+            <input type="text" class="form-control form-control-sm" name="academic_qualification" value="{{@$result['academic_qualification']}}" @fieldReadonly('rider', 'academic_qualification')>
         </div>
         <div class="col-md-3 form-group col-3">
             <label>DOB</label>

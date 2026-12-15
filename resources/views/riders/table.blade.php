@@ -62,6 +62,8 @@ $ajaxFragment = $ajaxFragment ?? false;
                </div>
                <a href="{{ safe_route('riders.show', ['rider' => $r->id], 'riders/{id}') }}"
                   class="emp-name-link"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   data-hv-id="{{ $r->rider_id }}"
                   data-hv-name="{{ $r->name }}"
                   data-hv-photo="{{ $photoUrl ?? '' }}"

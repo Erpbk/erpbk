@@ -442,6 +442,7 @@
                     <div class="emp-nm">
                       <a class="nm emp-name-link"
                          href="{{ $profileUrl }}"
+                         @if($profileUrl) target="_blank" rel="noopener noreferrer" @endif
                          data-hv-id="{{ $personCode }}"
                          data-hv-name="{{ $user->name }}"
                          data-hv-photo="{{ $photoUrl ?? '' }}"

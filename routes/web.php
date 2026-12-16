@@ -349,6 +349,7 @@ Route::prefix('app/{company_slug}')->middleware(['web', 'tenant', 'company.route
     Route::post('bikes/import', [BikesController::class, 'processImport'])->name('bikes.processImport');
     Route::get('bikes/export', [BikesController::class, 'exportCustomizableBikes'])->name('bikes.export');
     Route::get('bikes/download-template', [BikesController::class, 'downloadSampleTemplate'])->name('bikes.download-template');
+    Route::get('bikes/vehicle-models', [BikesController::class, 'vehicleModels'])->name('bikes.vehicle-models');
 
     Route::any('bikes/assign_rider/{id?}', [BikesController::class, 'assign_rider'])->name('bikes.assign_rider');
     Route::any('bikes/assignrider/{id?}', [BikesController::class, 'assignrider'])->name('bikes.assignrider');

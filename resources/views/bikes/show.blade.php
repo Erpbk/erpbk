@@ -29,6 +29,10 @@
         <p>{{ $bikes->model ?? 'N/A' }}</p>
       </div>
       <div class="col-md-3 form-group col-3 bike-info-field">
+        <label>Vehicle Type</label>
+        <p>{{ $bikes->vehicle_type ?? 'N/A' }}</p>
+      </div>
+      <div class="col-md-3 form-group col-3 bike-info-field">
         <label>Vehicle Model Type</label>
         <p>{{ $bikes->model_type ?? 'N/A' }}</p>
       </div>

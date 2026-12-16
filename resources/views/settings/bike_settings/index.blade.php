@@ -47,7 +47,8 @@
 $activeCategoryId = (int) (request()->query('active_category_id', 0));
 $showAssignFieldsTab = request()->query('tab') === 'assign-fields';
 $showImportMappingsTab = request()->query('tab') === 'import-mappings';
-$showBikeFieldsMainTab = request()->query->has('active_category_id') && !$showAssignFieldsTab && !$showImportMappingsTab;
+$showVehicleModelsTab = ($moduleKey ?? '') === 'bike_list' && request()->query('tab') === 'vehicle-models';
+$showBikeFieldsMainTab = request()->query->has('active_category_id') && !$showAssignFieldsTab && !$showImportMappingsTab && !$showVehicleModelsTab;
 $settingsRoutePrefix = $settingsRoutePrefix ?? 'settings-panel.bike-settings';
 $settingsRouteParams = $settingsRouteParams ?? [];
 $settingsHeading = $settingsHeading ?? 'Bike Settings';
@@ -142,7 +143,7 @@ $attendanceRefType = $attendanceRefType ?? null;
       <div class="card-body">
         <ul class="nav nav-tabs mb-3" id="bikeSettingsMainTabs" role="tablist">
           <li class="nav-item" role="presentation">
-            <button class="nav-link {{ ($showBikeFieldsMainTab || $showAssignFieldsTab || $showImportMappingsTab || !empty($activateModuleTopBarTab) || !empty($activateVisaCategoriesTab)) ? '' : 'active' }}" data-bs-toggle="tab" data-bs-target="#tab-general" type="button" role="tab">
+            <button class="nav-link {{ ($showBikeFieldsMainTab || $showAssignFieldsTab || $showImportMappingsTab || $showVehicleModelsTab || !empty($activateModuleTopBarTab) || !empty($activateVisaCategoriesTab)) ? '' : 'active' }}" data-bs-toggle="tab" data-bs-target="#tab-general" type="button" role="tab">
               General
             </button>
           </li>
@@ -217,6 +218,13 @@ $attendanceRefType = $attendanceRefType ?? null;
           </li>
           @endif
           @if($showModuleStructureTabs)
+          @if(($moduleKey ?? '') === 'bike_list')
+          <li class="nav-item" role="presentation">
+            <button class="nav-link {{ $showVehicleModelsTab ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tab-vehicle-models" type="button" role="tab" id="tab-vehicle-models-btn">
+              Vehicle Models
+            </button>
+          </li>
+          @endif
           <li class="nav-item" role="presentation">
             <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-docs" type="button" role="tab">
               Documents
@@ -253,7 +261,7 @@ $attendanceRefType = $attendanceRefType ?? null;
 
         <div class="tab-content">
           {{-- Tab: General --}}
-          <div class="tab-pane fade {{ ($showBikeFieldsMainTab || $showAssignFieldsTab || $showImportMappingsTab || !empty($activateModuleTopBarTab) || !empty($activateVisaCategoriesTab)) ? '' : 'show active' }}" id="tab-general" role="tabpanel">
+          <div class="tab-pane fade {{ ($showBikeFieldsMainTab || $showAssignFieldsTab || $showImportMappingsTab || $showVehicleModelsTab || !empty($activateModuleTopBarTab) || !empty($activateVisaCategoriesTab)) ? '' : 'show active' }}" id="tab-general" role="tabpanel">
             @include('settings.partials._module_general_label_form', [
             'settingsRoutePrefix' => $settingsRoutePrefix,
             'settingsRouteParams' => $settingsRouteParams,
@@ -1057,6 +1065,13 @@ $attendanceRefType = $attendanceRefType ?? null;
               </div>
             </div>
           </div>
+
+          {{-- Tab: Vehicle Models --}}
+          @if(($moduleKey ?? '') === 'bike_list')
+          <div class="tab-pane fade {{ $showVehicleModelsTab ? 'show active' : '' }}" id="tab-vehicle-models" role="tabpanel">
+            @include('settings.bike_settings._vehicle_models_tab')
+          </div>
+          @endif
 
           {{-- Tab: Documents --}}
           <div class="tab-pane fade" id="tab-docs" role="tabpanel">

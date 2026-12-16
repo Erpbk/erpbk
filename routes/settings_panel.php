@@ -293,6 +293,10 @@ Route::prefix('settings-panel')->middleware(['settings.panel', 'company.settings
     Route::put('module-settings/bike_list/documents/{id}', [App\Http\Controllers\BikeSettingsController::class, 'updateDocumentType'])->name('settings-panel.bike-settings.update-document-type');
     Route::delete('module-settings/bike_list/documents/{id}', [App\Http\Controllers\BikeSettingsController::class, 'destroyDocumentType'])->name('settings-panel.bike-settings.destroy-document-type');
 
+    Route::post('module-settings/bike_list/vehicle-models', [App\Http\Controllers\BikeSettingsController::class, 'storeVehicleModel'])->name('settings-panel.bike-settings.store-vehicle-model');
+    Route::put('module-settings/bike_list/vehicle-models/{id}', [App\Http\Controllers\BikeSettingsController::class, 'updateVehicleModel'])->name('settings-panel.bike-settings.update-vehicle-model');
+    Route::delete('module-settings/bike_list/vehicle-models/{id}', [App\Http\Controllers\BikeSettingsController::class, 'destroyVehicleModel'])->name('settings-panel.bike-settings.destroy-vehicle-model');
+
     Route::get('module-settings/bike_list/bike-top/accordion-body', [App\Http\Controllers\BikeSettingsController::class, 'bikeTopAccordionBody'])->name('settings-panel.bike-settings.bike-top-accordion-body');
     Route::post('module-settings/bike_list/bike-top/categories', [App\Http\Controllers\BikeSettingsController::class, 'storeBikeTopCategory'])->name('settings-panel.bike-settings.store-bike-top-category');
     Route::get('module-settings/bike_list/bike-top/categories/{id}/field-values', [App\Http\Controllers\BikeSettingsController::class, 'bikeTopCategoryFieldValues'])->name('settings-panel.bike-settings.bike-top-category-field-values');

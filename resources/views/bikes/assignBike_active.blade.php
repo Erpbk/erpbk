@@ -3,10 +3,18 @@ $bike = $bike ?? \App\Models\Bikes::find($id);
 $assignBranchScopedOptions = $assignBranchScopedOptions ?? [];
 $vehicleTypeName = $bike?->vehicle_type ?? '';
 if ($bike && $bike->vehicle_type) {
-    $vehicleModel = \App\Models\VehicleModels::find($bike->vehicle_type);
-    if ($vehicleModel && ! empty($vehicleModel->name)) {
-        $vehicleTypeName = $vehicleModel->name;
+    if (\App\Support\BikeVehicleTypes::isValid((string) $bike->vehicle_type)) {
+        $vehicleTypeName = \App\Support\BikeVehicleTypes::types()[(string) $bike->vehicle_type] ?? (string) $bike->vehicle_type;
+    } elseif (ctype_digit((string) $bike->vehicle_type)) {
+        $vehicleModel = \App\Models\VehicleModels::query()->withoutGlobalScope('company')->find($bike->vehicle_type);
+        if ($vehicleModel && ! empty($vehicleModel->name)) {
+            $vehicleTypeName = $vehicleModel->vehicle_type
+                ?: $vehicleModel->name;
+        }
     }
+}
+if ($bike && ! empty($bike->model_type)) {
+    $vehicleTypeName = trim($vehicleTypeName . ($vehicleTypeName !== '' ? ' · ' : '') . $bike->model_type);
 }
 
 $selectedDesignation = \App\Models\Riders::designationFromVehicleType($bike->vehicle_type ?? null) ?? '';

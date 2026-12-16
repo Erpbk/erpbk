@@ -690,25 +690,49 @@ class Riders extends BaseModel
       return null;
     }
 
-    $name = strtolower(trim((string) $vehicleType));
+    $raw = trim((string) $vehicleType);
 
-    if (ctype_digit((string) $vehicleType) || is_numeric($vehicleType)) {
-      static $vehicleModelNameCache = [];
-      $cacheKey = (string) $vehicleType;
-      if (! array_key_exists($cacheKey, $vehicleModelNameCache)) {
-        $vehicleModelNameCache[$cacheKey] = strtolower((string) (
-          \App\Support\CompanyQuery::table('vehicle_models')->where('id', $vehicleType)->value('name') ?? ''
-        ));
+    // 1) Known category key (Cycle / Motorcycle / Car/Van / Truck)
+    $fromCategory = \App\Support\BikeVehicleTypes::designationFor($raw);
+    if ($fromCategory !== null) {
+      return $fromCategory;
+    }
+
+    // 2) Legacy numeric vehicle_models.id → use model's vehicle_type category, then name
+    if (ctype_digit($raw) || is_numeric($raw)) {
+      static $vehicleModelCache = [];
+      $cacheKey = (string) ((int) $raw);
+      if (! array_key_exists($cacheKey, $vehicleModelCache)) {
+        $row = \App\Models\VehicleModels::query()->withoutGlobalScope('company')->find((int) $raw);
+        $vehicleModelCache[$cacheKey] = $row
+          ? [
+            'vehicle_type' => (string) ($row->vehicle_type ?? ''),
+            'name' => (string) ($row->name ?? ''),
+          ]
+          : ['vehicle_type' => '', 'name' => ''];
       }
-      if ($vehicleModelNameCache[$cacheKey] !== '') {
-        $name = $vehicleModelNameCache[$cacheKey];
+      $cached = $vehicleModelCache[$cacheKey];
+      if ($cached['vehicle_type'] !== '') {
+        $fromModelType = \App\Support\BikeVehicleTypes::designationFor($cached['vehicle_type']);
+        if ($fromModelType !== null) {
+          return $fromModelType;
+        }
+      }
+      if ($cached['name'] !== '') {
+        $inferred = \App\Support\BikeVehicleTypes::inferTypeFromModelName($cached['name']);
+        $fromInferred = \App\Support\BikeVehicleTypes::designationFor($inferred);
+        if ($fromInferred !== null) {
+          return $fromInferred;
+        }
       }
     }
 
-    if (str_contains($name, 'cyclist')) {
+    // 3) Legacy free-text / model name keyword fallback
+    $name = strtolower($raw);
+    if (str_contains($name, 'cyclist') || str_contains($name, 'cycle')) {
       return 'Cyclist';
     }
-    if (str_contains($name, 'car') || str_contains($name, 'van')) {
+    if (str_contains($name, 'car') || str_contains($name, 'van') || str_contains($name, 'truck')) {
       return 'Driver';
     }
     if (str_contains($name, 'walk')) {

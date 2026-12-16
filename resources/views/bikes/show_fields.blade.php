@@ -22,6 +22,12 @@
     <p>{{ $bikes->model }}</p>
 </div>
 
+<!-- Vehicle Type Field -->
+<div class="col-sm-12">
+    {!! Form::label('vehicle_type', 'Vehicle Type:') !!}
+    <p>{{ $bikes->vehicle_type }}</p>
+</div>
+
 <!-- Model Type Field -->
 <div class="col-sm-12">
     {!! Form::label('model_type', 'Model Type:') !!}

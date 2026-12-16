@@ -21,6 +21,7 @@ use App\Services\BikeHistoryLogger;
 use App\Services\Rider\RiderEmploymentStatusService;
 use App\Services\RiderHistoryLogger;
 use App\Support\AppTimezone;
+use App\Support\BikeVehicleTypes;
 use App\Support\CompanyModuleVisibility;
 use App\Support\PublicStorageDisk;
 use App\Support\CompanyQuery;
@@ -554,21 +555,29 @@ class BikesController extends AppBaseController
     /**
      * Store a newly created Bikes in storage.
      */
+    /**
+     * AJAX: active vehicle models for a vehicle type (shared + company).
+     */
+    public function vehicleModels(Request $request)
+    {
+        $vehicleType = trim((string) $request->query('vehicle_type', ''));
+        if ($vehicleType === '' || ! BikeVehicleTypes::isValid($vehicleType)) {
+            return response()->json([]);
+        }
+
+        return response()->json(BikeVehicleTypes::modelsForSelect($vehicleType));
+    }
+
     public function store(CreateBikesRequest $request)
     {
         $input = $request->all();
 
-        // Check if selected vehicle type is Cyclist
-        $vehicleModel = CompanyQuery::table('vehicle_models')->find($request->vehicle_type);
-
-        if ($vehicleModel && strtolower($vehicleModel->name) === 'cyclist') {
-            unset(
-                $input['bike_code'],
-                $input['chassis_number'],
-                $input['engine'],
-                $input['model_type'],
-                $input['policy_no'],
-            );
+        if (BikeVehicleTypes::isCycle($request->vehicle_type)) {
+            $input['bike_code'] = '';
+            $input['chassis_number'] = '';
+            $input['engine'] = '';
+            $input['model_type'] = '';
+            $input['policy_no'] = '';
         }
 
         $input = $this->normalizeBikeInputForDatabase($input, true);
@@ -644,7 +653,17 @@ class BikesController extends AppBaseController
             return response()->json(['errors' => ['error' => 'Bike not found!']], 422);
         }
 
-        $input = $this->normalizeBikeInputForDatabase($request->all(), false);
+        $input = $request->all();
+        if (BikeVehicleTypes::isCycle($request->vehicle_type)) {
+            // Use empty string — model_type (and similar) may be NOT NULL locally.
+            $input['bike_code'] = '';
+            $input['chassis_number'] = '';
+            $input['engine'] = '';
+            $input['model_type'] = '';
+            $input['policy_no'] = '';
+        }
+
+        $input = $this->normalizeBikeInputForDatabase($input, false);
         $input = \App\Support\RoleFieldAccess::stripNonEditableInput($input, 'bike', is_array($bikes->custom_field_values ?? null) ? $bikes->custom_field_values : []);
         $bikes = $this->bikesRepository->update($input, $id);
         $bikes->updated_by = Auth::user()->id;
@@ -2017,12 +2036,12 @@ class BikesController extends AppBaseController
 
         $sampleData = [
             [
-                '1',
-                'HONDA UNICORN',
+                'DXB-A-12345',
+                'Motorcycle',
                 'ME4KC20F0NA015779',
                 'BLACK',
                 '2022',
-                'UNICORN',
+                'Honda Unicorn',
                 'KC20EA0035034',
                 'Leasing Company Name',
                 '',
@@ -2041,12 +2060,12 @@ class BikesController extends AppBaseController
                 'Customer Name',
             ],
             [
-                '1',
-                'HONDA UNICORN',
+                'DXB-B-67890',
+                'Motorcycle',
                 'ME4KC20F7NA010241',
                 'BLACK',
                 '2022',
-                'UNICORN',
+                'Honda Unicorn',
                 'KC20EA0029505',
                 'Leasing Company Name',
                 '',

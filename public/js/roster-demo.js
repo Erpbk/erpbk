@@ -2208,10 +2208,10 @@
       e.preventDefault();
       e.stopPropagation();
       var nextPid = pi.getAttribute('data-p') || '';
-      var url = new URL(RO.urls.page, window.location.origin);
+      // Keep Job / other list filters while changing project (same soft-nav path).
+      var url = rosterQueryUrl({ page: '1' });
       if (nextPid) url.searchParams.set('project_id', nextPid);
-      if (RO.date) url.searchParams.set('date', RO.date);
-      url.searchParams.set('view_mode', viewModeParam());
+      else url.searchParams.delete('project_id');
       softNavigate(url.toString(), true);
       return;
     }
@@ -2430,8 +2430,13 @@
       filters.designation = String(jobQuick.value || '');
       var jobSide = document.getElementById('roFJob');
       if (jobSide) jobSide.value = filters.designation;
-      updateFilterCount();
-      softNavigate(rosterQueryUrl({ page: '1' }).toString(), true);
+      updateFilterBadge();
+      // Instant client filter (resolved job on loaded rows), then soft-nav like project.
+      render();
+      var jobUrl = rosterQueryUrl({ page: '1' });
+      if (filters.designation) jobUrl.searchParams.set('designation', filters.designation);
+      else jobUrl.searchParams.delete('designation');
+      softNavigate(jobUrl.toString(), true);
       return;
     }
     var s = e.target.closest('.az-wo');

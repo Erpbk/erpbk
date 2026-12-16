@@ -6,6 +6,7 @@ use App\Models\Bikes;
 use App\Models\Riders;
 use App\Models\LeasingCompanies;
 use App\Models\Customers;
+use App\Support\BikeVehicleTypes;
 use App\Support\ExcelDate;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -119,13 +120,18 @@ class ImportBikes implements ToCollection, WithHeadingRow
 
     protected function prepareBikeData($row)
     {
+        [$vehicleType, $modelType] = BikeVehicleTypes::resolveBikeVehicleFields(
+            isset($row['vehicle_type']) ? (string) $row['vehicle_type'] : null,
+            isset($row['model_type']) ? (string) $row['model_type'] : null
+        );
+
         $data = [
             'plate' => $row['plate'] ?? '',
-            'vehicle_type' => $row['vehicle_type'] ?? null,
+            'vehicle_type' => $vehicleType,
             'chassis_number' => $row['chassis_number'] ?? null,
             'color' => $row['color'] ?? null,
             'model' => $row['model'] ?? null,
-            'model_type' => $row['model_type'] ?? null,
+            'model_type' => $modelType ?? '',
             'engine' => $row['engine'] ?? null,
             'bike_code' => $row['bike_code'] ?? null,
             'emirates' => $row['emirates'] ?? null,

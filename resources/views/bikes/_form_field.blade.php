@@ -80,7 +80,27 @@ $value = 'own';
     @php
     $dropdownKey = $spec['dropdown'] ?? null;
     $opts = [];
+    $isSystemVehicleType = $item->field_key === 'vehicle_type';
+    $isSystemModelType = $item->field_key === 'model_type';
 
+    if ($isSystemVehicleType) {
+        $opts = \App\Support\BikeVehicleTypes::types();
+        $fieldId = 'vehicle_type';
+    } elseif ($isSystemModelType) {
+        $selectedVehicleType = old('vehicle_type', $isEdit ? ($bikes->vehicle_type ?? null) : null);
+        $opts = [];
+        if ($selectedVehicleType) {
+            foreach (\App\Support\BikeVehicleTypes::modelsForSelect((string) $selectedVehicleType) as $row) {
+                $opts[$row['name']] = $row['name'];
+            }
+        }
+        // Grandfather current stored name so edits don't wipe legacy values before user picks a catalog model.
+        $currentModel = trim((string) ($value ?? ''));
+        if ($currentModel !== '' && ! isset($opts[$currentModel]) && ! \App\Support\BikeVehicleTypes::isCategoryLabel($currentModel)) {
+            $opts[$currentModel] = $currentModel . ' (current)';
+        }
+        $fieldId = 'model_type';
+    } else {
     // Prefer user-configured fixed-field options (stored in Bike Settings).
     $rawOptions = $spec['options'] ?? null;
     $parsedOptions = [];
@@ -103,9 +123,14 @@ $value = 'own';
     $opts = \App\Models\LeasingCompanies::dropdownWithOwnOption();
     } else {
     switch ($dropdownKey) {
+    case 'bike_vehicle_types':
+    $opts = \App\Support\BikeVehicleTypes::types();
+    break;
+    case 'bike_vehicle_models':
     case 'vehicle_models':
-    $opts = company_table('vehicle_models')->where('status', 1)->pluck('name', 'id')->toArray();
-    $opts = ['' => 'Select Model'] + $opts;
+    foreach (\App\Support\BikeVehicleTypes::modelsForSelect() as $row) {
+        $opts[$row['name']] = $row['name'];
+    }
     break;
     case 'branch':
     $opts = \App\Models\Branch::dropdown();
@@ -149,6 +174,7 @@ $value = 'own';
                 break;
     }
     }
+    }
     $opts = \App\Models\BikeCustomField::withoutPlaceholderSelectOptions($opts);
     $selectPlaceholder = \App\Models\BikeCustomField::selectPlaceholderLabel($item->label);
     @endphp
@@ -158,11 +184,11 @@ $value = 'own';
     $opts,
     $value,
     [
-    'class' => 'form-select select2',
+    'class' => 'form-select select2' . ($isSystemVehicleType || $isSystemModelType ? ' bike-vehicle-cascade' : ''),
     'id' => $fieldId,
     'required' => $req,
     'placeholder' => $selectPlaceholder,
-    ] + $rfpSelectLock
+    ] + ($isSystemModelType ? ['data-bike-model-select' => '1'] : []) + $rfpSelectLock
     ) !!}
     @elseif (($spec['type'] ?? '') === 'textarea')
     {!! Form::label($item->field_key, $item->label . ($req ? ':' : ''), ['class' => 'fw-bold' . ($req ? ' required' : '')]) !!}

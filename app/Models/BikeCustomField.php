@@ -346,6 +346,11 @@ class BikeCustomField extends BaseModel
         $specs = self::fixedFieldInputSpecs();
         $spec = ModuleFieldSource::mergeFixedFieldSpec($fieldKey, $specs[$fieldKey] ?? null);
 
+        // System cascading selects — ignore settings assignment overrides (top-bar / filters too).
+        if (in_array($fieldKey, ['vehicle_type', 'model_type'], true)) {
+            return array_merge($spec, $specs[$fieldKey] ?? []);
+        }
+
         $assignment = BikeFieldCategoryAssignment::where('field_key', $fieldKey)->first();
         if ($assignment) {
             if (!empty($assignment->input_type)) {
@@ -462,9 +467,21 @@ class BikeCustomField extends BaseModel
         $opts = [];
 
         switch ($dropdownKey) {
+            case 'bike_vehicle_types':
+                $opts = ['' => 'Select Vehicle Type'] + \App\Support\BikeVehicleTypes::types();
+                break;
+            case 'bike_vehicle_models':
+                $opts = ['' => 'Select Model'];
+                foreach (\App\Support\BikeVehicleTypes::modelsForSelect() as $row) {
+                    $opts[$row['name']] = $row['name'];
+                }
+                break;
             case 'vehicle_models':
-                $opts = \App\Support\CompanyQuery::table('vehicle_models')->where('status', 1)->pluck('name', 'id')->toArray();
-                $opts = ['' => 'Select Model'] + $opts;
+                // Legacy dropdown key — prefer name-keyed shared/company catalog.
+                $opts = ['' => 'Select Model'];
+                foreach (\App\Support\BikeVehicleTypes::modelsForSelect() as $row) {
+                    $opts[$row['name']] = $row['name'];
+                }
                 break;
             case 'branch':
                 $opts = Branch::dropdown();
@@ -548,7 +565,8 @@ class BikeCustomField extends BaseModel
     public static function fixedFieldInputSpecs(): array
     {
         return [
-            'vehicle_type' => ['type' => 'select', 'dropdown' => 'vehicle_models'],
+            'vehicle_type' => ['type' => 'select', 'dropdown' => 'bike_vehicle_types'],
+            'model_type' => ['type' => 'select', 'dropdown' => 'bike_vehicle_models'],
             'branch_id' => ['type' => 'select', 'dropdown' => 'branch'],
             'company' => ['type' => 'select', 'dropdown' => 'leasing_companies'],
             'bike_owner' => self::bikeOwnerFieldSpec(),
@@ -687,13 +705,20 @@ class BikeCustomField extends BaseModel
 
                 $spec = ModuleFieldSource::mergeFixedFieldSpec($fieldKey, $specs[$fieldKey] ?? null);
 
+                // vehicle_type / model_type are system cascading selects — ignore settings overrides.
+                $isSystemVehicleField = in_array($fieldKey, ['vehicle_type', 'model_type'], true);
+
                 // Settings can override fixed input type + config.
-                if (!empty($a->input_type)) {
+                if (! $isSystemVehicleField && !empty($a->input_type)) {
                     $spec['type'] = $a->input_type === 'dropdown' ? 'select' : $a->input_type;
                 }
 
                 $spec['required'] = self::isAlwaysRequiredFixedField($fieldKey);
-                $spec = self::applyAssignmentConfigToSpec($spec, is_array($a->input_config) ? $a->input_config : null);
+                if (! $isSystemVehicleField) {
+                    $spec = self::applyAssignmentConfigToSpec($spec, is_array($a->input_config) ? $a->input_config : null);
+                } else {
+                    $spec = array_merge($spec, $specs[$fieldKey] ?? []);
+                }
 
                 if ($fieldKey === 'bike_owner') {
                     $spec = array_merge($spec, self::bikeOwnerFieldSpec());

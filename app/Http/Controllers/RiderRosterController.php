@@ -157,7 +157,7 @@ class RiderRosterController extends Controller
                 'status_days' => $statusDays['days'],
                 'status_changed_at' => $statusDays['changed_at'] ?? null,
                 'fleet_supervisor' => trim((string) ($r->fleet_supervisor ?? '')),
-                'designation' => (($desig = trim((string) $r->resolvedDesignation())) !== '' && $desig !== '-')
+                'designation' => (($desig = trim((string) ($r->designation ?? ''))) !== '' && $desig !== '-')
                     ? $desig
                     : '',
                 'photo' => $photoUrl,

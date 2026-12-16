@@ -5,12 +5,27 @@ namespace App\Http\Requests;
 use App\Models\Bikes;
 use App\Models\BikeCustomField;
 use App\Models\LeasingCompanies;
+use App\Support\BikeVehicleTypes;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class CreateBikesRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $merge = [];
+        foreach (['vehicle_type', 'model_type'] as $key) {
+            if ($this->exists($key) && trim((string) $this->input($key)) === '') {
+                $merge[$key] = null;
+            }
+        }
+        if ($merge !== []) {
+            $this->merge($merge);
+        }
+    }
+
     /**
      * Determine if the user is authorized to make this request.
      *
@@ -80,16 +95,25 @@ class CreateBikesRequest extends FormRequest
                 }
             });
 
-        // Bike-specific: cyclist vehicle type disables some required fields
-        $vehicleTypeId = $this->input('vehicle_type');
-        $vehicleModel = \App\Support\CompanyQuery::table('vehicle_models')->find($vehicleTypeId);
-        if ($vehicleModel && strtolower((string) $vehicleModel->name) === 'cyclist') {
+        // Bike-specific: Cycle vehicle type disables some required fields
+        if (BikeVehicleTypes::isCycle($this->input('vehicle_type'))) {
             foreach (['bike_code', 'chassis_number', 'engine', 'model_type', 'policy_no'] as $key) {
                 if (isset($rules[$key])) {
                     $rules[$key] = $normalizePresenceRule($rules[$key], false);
                 }
             }
         }
+
+        $rules['vehicle_type'] = [
+            Rule::requiredIf(fn () => \App\Support\RoleFieldAccess::isRequired('bike', 'vehicle_type')
+                && \App\Support\RoleFieldAccess::canEdit('bike', 'vehicle_type')
+                && \App\Support\RoleFieldAccess::canView('bike', 'vehicle_type')),
+            'nullable',
+            'string',
+            Rule::in(BikeVehicleTypes::keys()),
+        ];
+
+        $rules['model_type'] = ['nullable', 'string', 'max:255'];
 
         // bike_owner is derived from company select; never required from the form.
         $rules['bike_owner'] = 'nullable|string|in:Owned,Leased';
@@ -101,14 +125,25 @@ class CreateBikesRequest extends FormRequest
     {
         $validator->after(function (Validator $validator) {
             $company = $this->input('company');
-            if ($company === null || $company === '') {
+            if ($company !== null && $company !== '' && $company !== 'own') {
+                if (! LeasingCompanies::whereKey($company)->exists()) {
+                    $validator->errors()->add('company', 'Selected company is invalid.');
+                }
+            }
+
+            $vehicleType = trim((string) $this->input('vehicle_type'));
+            $modelType = trim((string) $this->input('model_type'));
+
+            if ($vehicleType !== '' && ! BikeVehicleTypes::isValid($vehicleType)) {
+                $validator->errors()->add('vehicle_type', 'Selected vehicle type is invalid.');
+            }
+
+            if (BikeVehicleTypes::isCycle($vehicleType)) {
                 return;
             }
-            if ($company === 'own') {
-                return;
-            }
-            if (! LeasingCompanies::whereKey($company)->exists()) {
-                $validator->errors()->add('company', 'Selected company is invalid.');
+
+            if ($modelType !== '' && $vehicleType !== '' && ! BikeVehicleTypes::modelExistsForType($modelType, $vehicleType)) {
+                $validator->errors()->add('model_type', 'Selected model is invalid for this vehicle type.');
             }
         });
     }

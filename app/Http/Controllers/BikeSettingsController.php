@@ -15,6 +15,8 @@ use App\Http\Controllers\Concerns\SavesModuleDisplayLabel;
 use App\Http\Controllers\Concerns\SavesModuleMenuIcons;
 use App\Models\Settings;
 use App\Models\UserTableSettings;
+use App\Models\VehicleModels;
+use App\Support\BikeVehicleTypes;
 use App\Support\CompanyContext;
 use App\Support\CompanyScope;
 use App\Support\ModuleFieldSource;
@@ -47,6 +49,9 @@ class BikeSettingsController extends Controller
         'leased_return_by',
         'leased_return_date',
         'bike_top_option_id',
+        // System-managed cascading selects (configured via Vehicle Models tab).
+        'vehicle_type',
+        'model_type',
     ];
 
     public function __construct()
@@ -201,6 +206,16 @@ class BikeSettingsController extends Controller
                 ->get();
         }
 
+        $vehicleModels = collect();
+        $bikeVehicleTypes = BikeVehicleTypes::types();
+        if (Schema::hasTable('vehicle_models')) {
+            $vehicleModels = BikeVehicleTypes::modelsQuery(null, false)
+                ->orderByRaw('CASE WHEN company_id IS NULL THEN 0 ELSE 1 END')
+                ->orderBy('vehicle_type')
+                ->orderBy('name')
+                ->get();
+        }
+
         return view('settings.bike_settings.index', compact(
             'categories',
             'fixedAssignments',
@@ -217,6 +232,8 @@ class BikeSettingsController extends Controller
             'bikeTopAllOptionIds',
             'assignFieldAssignments',
             'defaultCategory',
+            'vehicleModels',
+            'bikeVehicleTypes',
         ) + [
             'moduleKey' => 'bike_list',
             'moduleSchemaFieldKeys' => ModuleFieldSource::schemaFieldKeysForModule('bike_list'),
@@ -1443,5 +1460,105 @@ class BikeSettingsController extends Controller
 
         return $this->bikeSettingsIndexRedirect(null, 'assign-fields')
             ->with('success', 'Assign custom field removed.');
+    }
+
+    public function storeVehicleModel(Request $request)
+    {
+        $companyId = $this->currentCompanyId();
+        if ($companyId === null) {
+            return $this->bikeSettingsIndexRedirect(null, 'vehicle-models')
+                ->with('error', 'Company context is required.');
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'vehicle_type' => ['required', 'string', Rule::in(BikeVehicleTypes::keys())],
+            'status' => ['nullable', Rule::in(['0', '1', 0, 1])],
+        ]);
+
+        $name = trim((string) $validated['name']);
+        $vehicleType = (string) $validated['vehicle_type'];
+
+        $duplicate = BikeVehicleTypes::modelsQuery(null, false)
+            ->where('vehicle_type', $vehicleType)
+            ->whereRaw('LOWER(name) = ?', [strtolower($name)])
+            ->exists();
+
+        if ($duplicate) {
+            return $this->bikeSettingsIndexRedirect(null, 'vehicle-models')
+                ->with('error', 'A model with this name already exists for that vehicle type.');
+        }
+
+        VehicleModels::create([
+            'company_id' => $companyId,
+            'name' => $name,
+            'vehicle_type' => $vehicleType,
+            'status' => (string) ((int) ($validated['status'] ?? 1)),
+        ]);
+
+        return $this->bikeSettingsIndexRedirect(null, 'vehicle-models')
+            ->with('success', 'Vehicle model added.');
+    }
+
+    public function updateVehicleModel(Request $request, string $company_slug, int $id)
+    {
+        $model = VehicleModels::query()->withoutGlobalScope('company')->findOrFail($id);
+
+        if ($model->isShared() || ! $model->isOwnedByCurrentCompany()) {
+            abort(403, 'Shared or other-company vehicle models cannot be edited.');
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'vehicle_type' => ['required', 'string', Rule::in(BikeVehicleTypes::keys())],
+            'status' => ['nullable', Rule::in(['0', '1', 0, 1])],
+        ]);
+
+        $name = trim((string) $validated['name']);
+        $vehicleType = (string) $validated['vehicle_type'];
+
+        $duplicate = BikeVehicleTypes::modelsQuery(null, false)
+            ->where('vehicle_type', $vehicleType)
+            ->whereRaw('LOWER(name) = ?', [strtolower($name)])
+            ->where('id', '!=', $model->id)
+            ->exists();
+
+        if ($duplicate) {
+            return $this->bikeSettingsIndexRedirect(null, 'vehicle-models')
+                ->with('error', 'A model with this name already exists for that vehicle type.');
+        }
+
+        $model->name = $name;
+        $model->vehicle_type = $vehicleType;
+        $model->status = (string) ((int) ($validated['status'] ?? $model->status ?? 1));
+        $model->save();
+
+        return $this->bikeSettingsIndexRedirect(null, 'vehicle-models')
+            ->with('success', 'Vehicle model updated.');
+    }
+
+    public function destroyVehicleModel(string $company_slug, int $id)
+    {
+        $model = VehicleModels::query()->withoutGlobalScope('company')->findOrFail($id);
+
+        if ($model->isShared() || ! $model->isOwnedByCurrentCompany()) {
+            abort(403, 'Shared or other-company vehicle models cannot be deleted.');
+        }
+
+        $inUse = Schema::hasTable('bikes')
+            && Schema::hasColumn('bikes', 'model_type')
+            && Bikes::query()
+                ->whereRaw('LOWER(model_type) = ?', [strtolower((string) $model->name)])
+                ->exists();
+
+        if ($inUse) {
+            return $this->bikeSettingsIndexRedirect(null, 'vehicle-models')
+                ->with('error', 'Cannot delete: bikes still reference this model.');
+        }
+
+        $model->delete();
+
+        return $this->bikeSettingsIndexRedirect(null, 'vehicle-models')
+            ->with('success', 'Vehicle model deleted.');
     }
 }

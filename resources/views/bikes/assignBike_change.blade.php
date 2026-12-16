@@ -1,6 +1,21 @@
 @php
 $bike = \App\Models\Bikes::find($id);
 $vehicleTypeName = $bike->vehicle_type ?? '';
+if ($bike && $bike->vehicle_type) {
+    if (\App\Support\BikeVehicleTypes::isValid((string) $bike->vehicle_type)) {
+        $vehicleTypeName = \App\Support\BikeVehicleTypes::types()[(string) $bike->vehicle_type] ?? (string) $bike->vehicle_type;
+    } elseif (ctype_digit((string) $bike->vehicle_type)) {
+        $vehicleModel = \App\Models\VehicleModels::query()->withoutGlobalScope('company')->find($bike->vehicle_type);
+        if ($vehicleModel && ! empty($vehicleModel->vehicle_type)) {
+            $vehicleTypeName = (string) $vehicleModel->vehicle_type;
+        } elseif ($vehicleModel && ! empty($vehicleModel->name)) {
+            $vehicleTypeName = (string) $vehicleModel->name;
+        }
+    }
+}
+if ($bike && ! empty($bike->model_type)) {
+    $vehicleTypeName = trim($vehicleTypeName . ($vehicleTypeName !== '' ? ' · ' : '') . $bike->model_type);
+}
 $rider = null;
 $company = null;
 if ($bike && $bike->rider_id) {

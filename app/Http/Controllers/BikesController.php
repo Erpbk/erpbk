@@ -653,6 +653,8 @@ class BikesController extends AppBaseController
             return response()->json(['errors' => ['error' => 'Bike not found!']], 422);
         }
 
+        $previousVehicleType = $bikes->vehicle_type;
+
         $input = $request->all();
         if (BikeVehicleTypes::isCycle($request->vehicle_type)) {
             // Use empty string — model_type (and similar) may be NOT NULL locally.
@@ -668,37 +670,45 @@ class BikesController extends AppBaseController
         $bikes = $this->bikesRepository->update($input, $id);
         $bikes->updated_by = Auth::user()->id;
         $bikes->save();
+        $bikes->refresh();
 
-        // Sync customer_id and designation to rider if changed and rider is assigned
-        if ($bikes->rider_id && $request->has('customer_id')) {
-            $rider = Riders::find($bikes->rider_id);
-            if ($rider) {
-                $prevRiderCustomerId = $rider->customer_id;
-                $customer_id = $request->customer_id;
-                $designation = $this->resolveDesignationForBikeAssign($bikes, $request->input('designation'));
-                // Bike form field name is `emirates` (not `emirate_hub`)
-                $emirate_hub = $request->input('emirates');
-                $riderUpdate = [
-                    'customer_id' => $customer_id,
-                    'emirate_hub' => $emirate_hub,
-                ];
-                if ($designation !== null && $designation !== '') {
-                    $riderUpdate['designation'] = $designation;
-                }
-                $rider->update($riderUpdate);
-                if ((string) $prevRiderCustomerId !== (string) $customer_id) {
-                    RiderHistoryLogger::projectChange(
-                        (int) $rider->id,
-                        $prevRiderCustomerId !== null && $prevRiderCustomerId !== '' ? (string) $prevRiderCustomerId : null,
-                        (string) $customer_id,
-                        $prevRiderCustomerId ? optional(Customers::find($prevRiderCustomerId))->name : null,
-                        optional(Customers::find($customer_id))->name,
-                        now()->toDateString(),
-                        'bike_update',
-                        RiderHistoryLogger::resolveBranchId($rider, $bikes),
-                        $rider->fresh() ?? $rider,
-                        $bikes
-                    );
+        // Designation sync is riders-module only (never rental/garage/employee assignees).
+        if ($this->bikeIsAssignedToRider($bikes)) {
+            if (array_key_exists('vehicle_type', $input)) {
+                $this->syncAssignedRiderDesignationFromVehicleType($bikes, $previousVehicleType);
+            }
+
+            if ($request->has('customer_id')) {
+                $rider = Riders::find($bikes->rider_id);
+                if ($rider) {
+                    $prevRiderCustomerId = $rider->customer_id;
+                    $customer_id = $request->customer_id;
+                    // Bike form field name is `emirates` (not `emirate_hub`)
+                    $emirate_hub = $request->input('emirates');
+                    $riderUpdate = [
+                        'customer_id' => $customer_id,
+                        'emirate_hub' => $emirate_hub,
+                    ];
+                    // Prefer vehicle-type mapping; only touch designation for rider assigns.
+                    $designation = $this->resolveDesignationForBikeAssign($bikes, $request->input('designation'));
+                    if ($designation !== null && $designation !== '') {
+                        $riderUpdate['designation'] = $designation;
+                    }
+                    $rider->update($riderUpdate);
+                    if ((string) $prevRiderCustomerId !== (string) $customer_id) {
+                        RiderHistoryLogger::projectChange(
+                            (int) $rider->id,
+                            $prevRiderCustomerId !== null && $prevRiderCustomerId !== '' ? (string) $prevRiderCustomerId : null,
+                            (string) $customer_id,
+                            $prevRiderCustomerId ? optional(Customers::find($prevRiderCustomerId))->name : null,
+                            optional(Customers::find($customer_id))->name,
+                            now()->toDateString(),
+                            'bike_update',
+                            RiderHistoryLogger::resolveBranchId($rider, $bikes),
+                            $rider->fresh() ?? $rider,
+                            $bikes
+                        );
+                    }
                 }
             }
         }
@@ -1164,7 +1174,31 @@ class BikesController extends AppBaseController
     }
 
     /**
-     * Resolve rider job/designation for bike assign: prefer vehicle type mapping, then request value.
+     * Bike is assigned to a riders-module rider only (not rental/garage/employee).
+     */
+    private function bikeIsAssignedToRider(?Bikes $bike): bool
+    {
+        if ($bike === null) {
+            return false;
+        }
+
+        $riderId = $bike->rider_id;
+        if ($riderId === null || $riderId === '' || (int) $riderId < 1) {
+            return false;
+        }
+
+        // Rental / garage assignees use rental_company_id; never treat those as rider assigns.
+        $rentalId = $bike->rental_company_id ?? null;
+        if ($rentalId !== null && $rentalId !== '' && (int) $rentalId > 0) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Resolve rider job/designation for rider-only bike flows: prefer vehicle type mapping, then request value.
+     * Callers must gate with bikeIsAssignedToRider() / assign_type === 'rider'.
      */
     private function resolveDesignationForBikeAssign(Bikes $bike, mixed $requestDesignation = null): ?string
     {
@@ -1176,6 +1210,39 @@ class BikesController extends AppBaseController
         $fromRequest = trim((string) ($requestDesignation ?? ''));
 
         return $fromRequest !== '' ? $fromRequest : null;
+    }
+
+    /**
+     * When vehicle_type changes on a rider-assigned bike, keep the rider's designation in sync.
+     */
+    private function syncAssignedRiderDesignationFromVehicleType(Bikes $bike, ?string $previousVehicleType = null): void
+    {
+        if (! $this->bikeIsAssignedToRider($bike)) {
+            return;
+        }
+
+        $newType = trim((string) ($bike->vehicle_type ?? ''));
+        $oldType = trim((string) ($previousVehicleType ?? ''));
+        if ($previousVehicleType !== null && strcasecmp($oldType, $newType) === 0) {
+            return;
+        }
+
+        $designation = $this->resolveDesignationForBikeAssign($bike);
+        if ($designation === null || $designation === '') {
+            return;
+        }
+
+        $rider = Riders::find($bike->rider_id);
+        if (! $rider) {
+            return;
+        }
+
+        if (strcasecmp(trim((string) ($rider->designation ?? '')), $designation) === 0) {
+            return;
+        }
+
+        $rider->designation = $designation;
+        $rider->save();
     }
 
     // assign bike to rider or company
@@ -1337,6 +1404,8 @@ class BikesController extends AppBaseController
                 $historyMessage .= "────────────────\n";
                 $historyMessage .= "*Bike No:* {$bike->plate}\n";
 
+                // Designation applies only for riders-module assigns (never rental/garage/employee).
+                $designation = null;
                 if ($assignType === 'rider') {
                     $rider = Riders::findOrFail($request->rider_id);
                     $designation = $this->resolveDesignationForBikeAssign($bike, $request->input('designation'));

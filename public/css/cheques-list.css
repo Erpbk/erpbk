@@ -10,12 +10,12 @@
   outline-offset: 1px;
 }
 
-/* Match riders header: riders-styles.css sets #dataTableBuilder thead to #f8f9fa */
+/* Use shared module-list header (blue) so borders stay visible on screen */
 .module-list.cheques-list .rl-tbox thead th,
 .module-list.cheques-list .rl-tbox #dataTableBuilder thead th {
-  background: #f8f9fa !important;
-  background-color: #f8f9fa !important;
-  color: #000 !important;
+  background: var(--rl-head, #dbeafe) !important;
+  background-color: var(--rl-head, #dbeafe) !important;
+  color: var(--rl-head-ink, #1e3a8a) !important;
 }
 
 /* Wave banner stats used as <button> filters */

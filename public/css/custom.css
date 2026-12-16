@@ -121,6 +121,11 @@ select {
   color: black !important;
   text-align: center !important;
 }
+/* Updated module-list UIs own header color/borders — do not force black/gray */
+.module-list #dataTableBuilder thead th,
+.vc-list #dataTableBuilder thead th {
+  color: var(--rl-head-ink, var(--vc-head-ink, #1e3a8a)) !important;
+}
 
 .totals-cards {
   display: flex;
@@ -484,6 +489,11 @@ th {
   top: 0;
   z-index: 10;
   background-color: #e0e4e8;
+}
+/* Keep updated list modules on the blue header + visible borders */
+.module-list #dataTableBuilder thead th,
+.vc-list #dataTableBuilder thead th {
+  background-color: var(--rl-head, var(--vc-head, #dbeafe)) !important;
 }
 
 /* Ensure table container is scrollable */

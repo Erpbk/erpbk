@@ -741,7 +741,7 @@ class LedgerDataTable extends DataTable
      */
     protected function usesProfileLedgerUi(): bool
     {
-        return in_array((string) ($this->ledger_context ?? ''), ['rider', 'loan', 'bank', 'supplier'], true);
+        return in_array((string) ($this->ledger_context ?? ''), ['rider', 'loan', 'bank', 'supplier', 'garage'], true);
     }
 
     protected function profileLedgerForwardClass(): string

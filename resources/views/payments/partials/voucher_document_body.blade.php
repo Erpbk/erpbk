@@ -178,7 +178,7 @@
             <tr>
               <th class="ctr">S.No</th>
               <th>Invoice #</th>
-              <th class="ctr">Billing Month</th>
+              <th class="bm">Billing Month</th>
               <th class="num">Amount Paid</th>
             </tr>
           </thead>
@@ -187,7 +187,7 @@
             <tr>
               <td class="ctr">{{ $loop->iteration }}</td>
               <td>{{ $row['invoice_number'] ?? '—' }}</td>
-              <td class="ctr">{{ $row['billing_month'] ?? '—' }}</td>
+              <td class="bm">{{ $row['billing_month'] ?? '—' }}</td>
               <td class="num">{{ number_format((float) ($row['payment'] ?? 0), 2) }}</td>
             </tr>
             @empty

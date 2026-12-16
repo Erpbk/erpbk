@@ -52,8 +52,8 @@ $voucherCloneParams = static function ($transCode) use ($__companySlug): array {
     </script>
 @else
     @if(!empty($voucher))
-    <div class="rpv-toolbar d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom no-print">
-        <div class="d-flex align-items-center gap-2 flex-wrap">
+    <div class="rpv-toolbar vp-toolbar d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom no-print">
+        <div class="d-flex align-items-center gap-2 flex-wrap vp-info-line">
             <h5 class="mb-0 fw-bold">{{ $voucherNo ?? '' }}</h5>
             <span class="badge bg-label-primary">{{ $moduleBadge }}</span>
             @if($voucherPendingDeletion)
@@ -61,7 +61,7 @@ $voucherCloneParams = static function ($transCode) use ($__companySlug): array {
             @endif
             <x-voucher-approval.status-badge :voucher="$voucher" />
         </div>
-        <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2 vp-panel-actions">
             @if($voucherPendingDeletion)
                 <span class="text-muted small"><i class="ti ti-lock me-1"></i>Locked — awaiting delete approval</span>
             @else

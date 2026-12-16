@@ -1,83 +1,421 @@
 @extends('garages.view')
 
 @section('page_content')
+@php
+  $garages = $garages ?? $garage ?? null;
+  $allFiles = collect($files ?? []);
+  $completeCount = $allFiles->count();
+  $expiredCount = 0;
+  foreach ($allFiles as $f) {
+    if (empty($f->expiry_date)) {
+      continue;
+    }
+    $badge = \App\Support\EntityExpiry::badgeForDate($f->expiry_date, $f->name ?? 'Document');
+    if (($badge['status'] ?? '') === 'expired') {
+      $expiredCount++;
+    }
+  }
+@endphp
+
 <div class="card-action mb-0">
-    <div class="card mb-4 border-warning">
-        <div class="table-responsive my-3">
-            <table class="table table-hover mb-0" id="files-table">
-                <thead class="table-light">
-                    <tr class="row flex align-items-center m-0">
-                        <div class="d-flex justify-content-between align-items-center p-3">
-                            <div>
-                                <h4 class="mb-1"><i class="ti ti-file text-primary me-2"></i>Documents</h4>
-                            </div>
-                            <div class="text-end">
-                                <div class="mb-2">
-                                    <div class="input-group input-group-sm" style="max-width: 250px;">
-                                        <input type="text" class="form-control" id="file-search" placeholder="Search documents...">
-                                        <button class="btn btn-outline-secondary" type="button" id="clear-search" title="Clear SearchBox">
-                                            <i class="ti ti-x"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                                @can('garages_documents_create')
-                                <a class="btn btn-primary show-modal action-btn"
-                                    href="javascript:void(0);"
-                                    data-action="{{ route('files.create', ['type_id' => $garages->id, 'type' => 'garage']) }}"
-                                    data-size="sm"
-                                    data-title="Upload File">
-                                    <i class="ti ti-upload me-1"></i>Upload File
-                                </a>
-                                @endcan
-                            </div>
-                        </div>
-                    </tr>
-                    <tr>
-                        <th width="50">#</th>
-                        <th class="text-start">Document</th>
-                        <th class="text-start">Expiry</th>
-                        <th width="120" class="text-end">Action</th>
-                    </tr>
-                </thead>
-                @php $counter = 0; @endphp
-                <tbody id="files-table-body">
-                    @foreach($files as $file)
-                    <tr class="file-row" data-name="{{ strtolower($file->name) }}">
-                        <td class="row-counter">{{ $counter++ }}</td>
-                        <td class="text-start">
-                            <a href="{{ storage_url($file->type . '/' . $file->type_id . '/' . $file->file_name) }}" target="_blank">
-                                {{ ucwords(str_replace('_', ' ', $file->name)) }}
-                            </a>
-                        </td>
-                        @include('partials.entity_file_expiry_cell', ['file' => $file])
-                        <td class="text-end">
-                            @can('garages_documents_delete')
-                            <a href="javascript:void(0);"
-                                data-url="{{ route('files.destroy', $file->id) }}"
-                                class="btn btn-danger btn-sm delete-file">
-                                <i class="fa fa-trash my-1"></i>
-                            </a>
-                            @endcan
-                        </td>
-                    </tr>
-                    @endforeach
-                </tbody>
-                <tfoot id="no-results" style="display: none;">
-                    <tr>
-                        <td colspan="4" class="text-center py-4">
-                            <div class="text-muted">
-                                <i class="ti ti-search-off fs-4 mb-2"></i>
-                                <p class="mb-0">No documents found</p>
-                            </div>
-                        </td>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
+  @can('garages_documents_view')
+  <div class="card rider-docs-card rider-mcard mb-4" id="garage-docs-card">
+    <div class="rider-mhdr">
+      <div class="rider-hic" aria-hidden="true"><i class="ti ti-folder"></i></div>
+      <div class="rider-htt">
+        <b>Documents</b>
+        <span>Uploads and files for this garage</span>
+      </div>
+      <div class="rider-stats">
+        <span class="rider-stat" style="--c:#16A34A"><b>{{ $completeCount }}</b><em>Complete</em></span>
+        <span class="rider-stat" style="--c:#DC2626"><b>{{ $expiredCount }}</b><em>Expired</em></span>
+      </div>
     </div>
+
+    <div class="rider-mbar">
+      <div class="rider-docs-search">
+        <input type="text"
+          class="rider-field"
+          id="file-search"
+          placeholder="Quick Search..."
+          autocomplete="off">
+      </div>
+      <div class="rider-acts rider-docs-toolbar">
+        <button type="button" class="rider-btn" id="garage-docs-print">
+          <i class="ti ti-printer"></i>Print
+        </button>
+        <button type="button" class="rider-btn" id="garage-docs-pdf">
+          <i class="fas fa-file-pdf"></i>PDF
+        </button>
+        @can('garages_documents_create')
+        <a class="rider-btn show-modal rider-docs-upload-btn"
+          href="javascript:void(0);"
+          data-action="{{ route('files.create', ['type_id' => $garages->id, 'type' => 'garage']) }}"
+          data-size="sm"
+          data-title="Upload">
+          <i class="ti ti-upload"></i>Upload
+        </a>
+        @endcan
+      </div>
+    </div>
+
+    <div class="rider-mbody">
+      <div class="rider-tw table-responsive">
+        <table class="table table-hover align-middle mb-0 rider-docs-table" id="files-table">
+          <thead>
+            <tr>
+              <th style="width: 56px;" class="text-center">#</th>
+              <th class="text-start">Document</th>
+              <th style="width: 120px;" class="text-center">Type</th>
+              <th style="width: 140px;" class="text-center">Status</th>
+              <th style="width: 160px;" class="text-center">Expiry</th>
+              <th style="width: 160px;" class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody id="files-table-body">
+            @php $counter = 1; @endphp
+
+            @foreach($allFiles as $garageFile)
+            @php
+              $displayName = ucwords(str_replace('_', ' ', (string) ($garageFile->name ?? 'Document')));
+              $fileUrl = storage_url($garageFile->type . '/' . $garageFile->type_id . '/' . $garageFile->file_name);
+              $ext = strtolower((string) ($garageFile->file_type ?? pathinfo((string) $garageFile->file_name, PATHINFO_EXTENSION)));
+              $iconClass = match (true) {
+                in_array($ext, ['pdf'], true) => 'ti-file-check text-success',
+                in_array($ext, ['doc', 'docx'], true) => 'ti-file-type-doc text-primary',
+                in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true) => 'ti-photo text-success',
+                default => 'ti-file-text text-secondary',
+              };
+              $docBadge = !empty($garageFile->expiry_date)
+                ? \App\Support\EntityExpiry::badgeForDate($garageFile->expiry_date, $displayName, $fileUrl)
+                : ['status' => 'none', 'label' => 'No expiry', 'class' => 'bg-secondary', 'text' => 'No expiry', 'expiry' => null, 'name' => $displayName];
+              $rowStatus = ($docBadge['status'] ?? '') === 'expired' ? 'expired' : 'complete';
+            @endphp
+            <tr class="file-row is-{{ $rowStatus }}" data-name="{{ strtolower($displayName . ' ' . ($garageFile->name ?? '')) }}">
+              <td class="row-counter text-center text-muted">{{ $counter++ }}</td>
+              <td class="text-start">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="rider-docs-file-icon">
+                    <i class="ti {{ $iconClass }}"></i>
+                  </span>
+                  <div class="min-w-0">
+                    <a href="{{ $fileUrl }}"
+                      class="js-vc-doc-view rider-docs-name fw-medium"
+                      rel="noopener"
+                      data-file-url="{{ $fileUrl }}"
+                      data-file-name="{{ $garageFile->file_name ?: ($displayName . '.pdf') }}"
+                      data-file-meta="{{ $displayName }}"
+                      data-file-context="{{ $displayName }}">
+                      {{ $displayName }}
+                    </a>
+                    <div class="text-muted small">
+                      Uploaded document
+                      @if(!empty($garageFile->updated_at))
+                        · {{ \App\Helpers\General::DateFormat($garageFile->updated_at) }}
+                      @endif
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td class="text-center">
+                <span class="badge bg-label-secondary">Single</span>
+              </td>
+              <td class="text-center">
+                @if($rowStatus === 'expired')
+                  <span class="badge bg-label-danger">Expired</span>
+                @else
+                  <span class="badge bg-label-success">Complete</span>
+                @endif
+              </td>
+              <td class="text-center">
+                @include('riders._document_expiry_badge', ['badge' => $docBadge])
+              </td>
+              <td class="text-end">
+                <div class="rider-docs-actions d-inline-flex align-items-center justify-content-end gap-1">
+                  @can('garages_documents_edit')
+                  <a class="rider-btn rider-docs-ico-btn is-edit show-modal"
+                    href="javascript:void(0);"
+                    data-action="{{ route('files.edit', $garageFile->id) }}"
+                    data-size="sm"
+                    data-title="Edit Document"
+                    title="Edit"
+                    aria-label="Edit">
+                    <i class="ti ti-edit"></i>
+                  </a>
+                  @endcan
+                  @can('garages_documents_delete')
+                  <a href="javascript:void(0);"
+                    data-url="{{ route('files.destroy', $garageFile->id) }}"
+                    class="rider-btn rider-docs-ico-btn is-delete delete-file"
+                    title="Delete"
+                    aria-label="Delete">
+                    <i class="ti ti-trash"></i>
+                  </a>
+                  @endcan
+                </div>
+              </td>
+            </tr>
+            @endforeach
+
+            @if($allFiles->isEmpty())
+            <tr>
+              <td colspan="6" class="text-center py-5">
+                <i class="ti ti-folder-off fs-2 text-muted d-block mb-2"></i>
+                <div class="fw-medium">No documents uploaded</div>
+                <div class="text-muted small mb-3">Upload a garage document to get started</div>
+                @can('garages_documents_create')
+                <a class="rider-btn show-modal rider-docs-upload-btn"
+                  href="javascript:void(0);"
+                  data-action="{{ route('files.create', ['type_id' => $garages->id, 'type' => 'garage']) }}"
+                  data-size="sm"
+                  data-title="Upload">
+                  <i class="ti ti-upload"></i>Upload
+                </a>
+                @endcan
+              </td>
+            </tr>
+            @endif
+          </tbody>
+        </table>
+
+        <div id="no-results" class="rider-docs-empty text-center py-5" style="display: none;">
+          <i class="ti ti-search-off fs-2 text-muted d-block mb-2"></i>
+          <div class="fw-medium">No documents found</div>
+          <div class="text-muted small">Try a different search term</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  @else
+  <div class="card">
+    <div class="card-body text-center py-5">
+      <i class="ti ti-lock fs-2 text-muted d-block mb-2"></i>
+      <h5 class="mb-1">Access denied</h5>
+      <p class="text-muted mb-0">You are not authorized to view garage documents.</p>
+    </div>
+  </div>
+  @endcan
 </div>
 @endsection
 
 @section('page-script')
-@include('partials.entity_files_table_script')
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script type="text/javascript">
+  $(document).ready(function() {
+    $(document).on('click', '.delete-file', function(e) {
+      e.preventDefault();
+      const url = $(this).data('url');
+      if (!url) return;
+
+      Swal.fire({
+        title: 'Delete document?',
+        text: 'This cannot be undone.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Yes, delete it'
+      }).then((result) => {
+        if (!result.isConfirmed) return;
+        $.ajax({
+          url: url,
+          type: 'DELETE',
+          data: { _token: '{{ csrf_token() }}' },
+          success: function() {
+            Swal.fire('Deleted!', 'Document has been deleted.', 'success').then(() => location.reload());
+          },
+          error: function() {
+            Swal.fire('Error!', 'Failed to delete document.', 'error');
+          }
+        });
+      });
+    });
+
+    function recalculateCounters() {
+      let counter = 1;
+      $('.file-row:visible').each(function() {
+        $(this).find('.row-counter').text(counter++);
+      });
+    }
+
+    $(document).on('click', '.rider-docs-upload-btn.show-modal, .rider-docs-card .show-modal', function() {
+      const title = String($(this).data('title') || '').toLowerCase();
+      if (title === 'upload' || title.indexOf('upload') === 0 || title.indexOf('edit') === 0) {
+        $('#modalTop').addClass('rider-doc-modal');
+      }
+    });
+    $('#modalTop').on('shown.bs.modal', function() {
+      if ($(this).find('.rider-doc-create-form, .rider-doc-upload-form, .garage-form').length) {
+        $(this).addClass('rider-doc-modal');
+      }
+    });
+    $('#modalTop').on('hidden.bs.modal', function() {
+      $(this).removeClass('rider-doc-modal');
+    });
+
+    $('#file-search').on('keyup', function() {
+      const searchTerm = $(this).val().toLowerCase().trim();
+      const rows = $('.file-row');
+      let visibleRows = 0;
+
+      rows.each(function() {
+        const fileName = String($(this).data('name') || '');
+        if (!searchTerm || fileName.includes(searchTerm)) {
+          $(this).show();
+          visibleRows++;
+        } else {
+          $(this).hide();
+        }
+      });
+
+      recalculateCounters();
+
+      if (visibleRows === 0 && searchTerm !== '') {
+        $('#no-results').show();
+        $('#files-table-body').hide();
+      } else {
+        $('#no-results').hide();
+        $('#files-table-body').show();
+      }
+    });
+
+    function printDocs() {
+      const card = document.getElementById('garage-docs-card');
+      if (!card) return;
+      const w = window.open('', '_blank');
+      if (!w) return;
+      w.document.write('<html><head><title>Garage Documents</title>');
+      w.document.write('<link rel="stylesheet" href="{{ asset('css/rider-profile-demo.css') }}">');
+      w.document.write('<style>body{font-family:Inter,sans-serif;padding:16px} .rider-mbar,.rider-docs-actions{display:none!important}</style>');
+      w.document.write('</head><body>');
+      w.document.write(card.outerHTML);
+      w.document.write('</body></html>');
+      w.document.close();
+      setTimeout(function() { w.focus(); w.print(); }, 300);
+    }
+
+    $('#garage-docs-print, #garage-docs-pdf').on('click', printDocs);
+  });
+</script>
+
+<style>
+  .rider-docs-card {
+    border: 1px solid #C5D0E6 !important;
+    border-radius: 0.85rem;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(30, 64, 175, 0.08);
+  }
+
+  .rider-docs-toolbar { flex-shrink: 0; }
+
+  .rider-docs-search {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    width: auto;
+  }
+
+  .rider-docs-search .rider-field {
+    width: 180px;
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    margin: 0;
+    padding: 0 12px !important;
+    font-size: 13.5px !important;
+    line-height: 1.25 !important;
+    border: 1px solid #93C5FD !important;
+    border-radius: 9px !important;
+    box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
+  }
+
+  .rider-docs-search .rider-field:focus {
+    border-color: #93C5FD !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18) !important;
+  }
+
+  .rider-docs-table thead th {
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border-bottom: 1px solid #D5DEEC !important;
+    border-right: 1px solid #D5DEEC !important;
+    padding: 0.75rem 1rem;
+    white-space: nowrap;
+  }
+
+  .rider-docs-table tbody td {
+    padding: 0.9rem 1rem;
+    border-color: #D5DEEC !important;
+    vertical-align: middle;
+  }
+
+  .rider-docs-table tbody tr.file-row:hover { background: #f8fafc; }
+
+  .rider-docs-file-icon {
+    width: 2.15rem;
+    height: 2.15rem;
+    border-radius: 0.55rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #f1f5f9;
+    flex-shrink: 0;
+  }
+  .rider-docs-file-icon i { font-size: 1.05rem; }
+
+  .rider-docs-name {
+    color: #0f172a;
+    text-decoration: none;
+    display: block;
+    line-height: 1.25;
+  }
+
+  .rider-docs-actions {
+    float: none;
+    vertical-align: middle;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .rider-docs-actions .rider-docs-ico-btn {
+    width: 36px;
+    min-width: 36px;
+    padding: 7px 0;
+    gap: 0;
+  }
+
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-edit,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-edit > i,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-edit > i::before {
+    color: #2563EB !important;
+  }
+
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-delete,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-delete > i,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn.is-delete > i::before {
+    color: #DC2626 !important;
+  }
+
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn:hover,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn:hover > i,
+  .rider-prof .rider-docs-actions .rider-docs-ico-btn:hover > i::before {
+    color: #fff !important;
+  }
+
+  .rider-docs-actions .rider-docs-ico-btn > i { font-size: 18px !important; }
+  .rider-docs-empty { background: #fff; }
+
+  @media (max-width: 576px) {
+    .rider-docs-search {
+      width: 100%;
+      min-width: 100%;
+      max-width: 100%;
+    }
+    .rider-docs-toolbar { width: 100%; }
+  }
+</style>
 @endsection

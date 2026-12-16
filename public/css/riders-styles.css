@@ -1,6 +1,8 @@
 /* Riders Page Styles */
 
-/* Prevent word wrap in riders table headers */
+/* Prevent word wrap in riders table headers.
+   Skip .module-list tables — module-list.css owns those borders/header colors.
+   An ID selector here was washing the list UI into a flat white card. */
 #dataTableBuilder thead th {
   white-space: nowrap;
   position: sticky;
@@ -8,6 +10,12 @@
   z-index: 10;
   background-color: #f8f9fa;
   box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.1);
+}
+.module-list #dataTableBuilder thead th,
+.vc-list #dataTableBuilder thead th {
+  background-color: var(--rl-head, var(--vc-head, #dbeafe)) !important;
+  color: var(--rl-head-ink, var(--vc-head-ink, #1e3a8a)) !important;
+  box-shadow: 0 3px 6px -2px rgba(96, 165, 250, 0.25) !important;
 }
 
 .table-responsive {

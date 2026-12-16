@@ -1937,7 +1937,7 @@ $riderPrintMeta = [
                 <ul class="nav nav-pills flex-nowrap mb-0" id="mainNavigation">
                   <!-- Priority navigation items (always visible when possible) -->
                   <li class="nav-item nav-priority-1">
-                    <a class="nav-link rider-expired-count-link @if(Route::is('riders.show') || Route::is('riders.create')) active @endif"
+                    <a class="nav-link rider-expired-count-link @if((Route::is('riders.show') || Route::is('riders.create')) && !Route::is('VisaExpense.*') && !Route::is('LicenseExpense.*') && !Route::is('LegalCase.*') && !Route::is('Installments.*')) active @endif"
                       href="@isset($result['id']){{route('riders.show',$result['id'])}}@else#@endif">
                       <i class="ti ti-user-check ti-sm me-1_5"></i>Information
                       @include('riders._document_status_badges', ['expiredCount' => $riderInfoExpiredCount ?? 0, 'expiringCount' => $riderInfoExpiringCount ?? 0])
@@ -2027,7 +2027,7 @@ $riderPrintMeta = [
                   @endphp
                   @if($visaExpenseAccount)
                   <li class="nav-item nav-priority-5" @if(($riderVisaExpiredCount ?? 0)> 0 || ($riderVisaExpiringCount ?? 0) > 0) style="z-index: 5;" @endif>
-                    <a class="nav-link rider-expired-count-link @if(Route::is('VisaExpense.generatentries')) active @endif"
+                    <a class="nav-link rider-expired-count-link @if(Route::is('VisaExpense.generatentries') || Route::is('VisaExpense.showForRider') || Route::is('Installments.installmentPlan')) active @endif"
                       href="{{ \App\Support\VisaRenewalCategoryService::generatentriesUrl($visaExpenseAccount->id, $visaExpenseAccount->rider_id ?? $result['id']) }}">
                       <i class="ti ti-file-invoice ti-sm me-1_5"></i>Visa Expense
                       @include('riders._document_status_badges', [

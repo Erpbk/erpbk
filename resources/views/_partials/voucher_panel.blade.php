@@ -104,6 +104,82 @@
   #voucherPanel .offcanvas-body { flex: 1 1 auto; overflow-y: auto; min-height: 0; }
   #voucherPanel .voucher-panel-footer { flex-shrink: 0; border-top: 1px solid var(--bs-border-color); padding: 0.75rem 1rem; text-align: left; background: var(--bs-body-bg); }
 
+  /* Header: title | buttons | close – one line (FleetValue voucher panel redesign) */
+  #voucherPanel .vp-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 10px 6px 10px 10px;
+  }
+  #voucherPanel .vp-header #voucherPanelTitle {
+    font-size: 15px;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    flex: 0 1 auto;
+    max-width: 40%;
+  }
+  #voucherPanel .vp-header .btn-close {
+    margin: 0;
+    padding: 6px;
+    flex-shrink: 0;
+  }
+  #voucherPanel .vp-actions {
+    margin-left: auto !important;
+    flex-wrap: nowrap !important;
+    gap: 3px !important;
+    align-items: center;
+    min-width: 0;
+  }
+  #voucherPanel .vp-actions > .btn,
+  #voucherPanel .vp-actions > a.btn,
+  #voucherPanel .vp-actions > button {
+    width: 54px;
+    height: 24px;
+    flex: 0 0 54px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 2px !important;
+    font-size: 10px !important;
+    line-height: 1 !important;
+    border-radius: 5px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  #voucherPanel .vp-actions > .btn.btn-primary,
+  #voucherPanel .vp-actions > a.btn-primary {
+    background: #fff !important;
+    color: var(--bs-primary, #2b4fd6) !important;
+    border-color: var(--bs-primary, #2b4fd6) !important;
+  }
+  #voucherPanel .vp-actions i,
+  #voucherPanel .vp-actions svg {
+    font-size: 11px !important;
+    width: 11px;
+    height: 11px;
+    margin-right: 2px !important;
+    margin-left: 0 !important;
+  }
+  #voucherPanel .vp-actions .me-1 { margin-right: 2px !important; }
+  #voucherPanel .vp-body { padding-top: 6px !important; }
+  #voucherPanel .vp-body .vd-ss-wrap { padding-top: 0 !important; }
+  #voucherPanel .vp-body .rpv-sheet { padding-top: 10px !important; }
+  #voucherPanel .vp-body .rpv-toolbar.vp-toolbar-empty,
+  #voucherPanel .vp-body .vp-toolbar.vp-toolbar-empty {
+    display: none !important;
+  }
+  @media print {
+    #voucherPanel .vp-actions { display: none !important; }
+  }
+  @media (max-width: 900px) {
+    #voucherPanel .vp-header #voucherPanelTitle { max-width: 28%; }
+    #voucherPanel .vp-actions { flex-wrap: wrap !important; }
+  }
+
   /* Fold / tablet (< 1200): All Vouchers numbers on the left; module nav stays closed. */
   @media (max-width: 1199.98px) {
     body.voucher-panels-open {
@@ -148,11 +224,12 @@
   }
 </style>
 <div class="offcanvas offcanvas-end voucher-panel-offcanvas" data-bs-scroll="true" data-bs-backdrop="true" tabindex="-1" id="voucherPanel" aria-labelledby="voucherPanelTitle">
-  <div class="offcanvas-header border-bottom">
+  <div class="offcanvas-header border-bottom vp-header">
     <h5 id="voucherPanelTitle" class="offcanvas-title">Voucher</h5>
+    <div id="voucherPanelActions" class="d-flex align-items-center gap-2 vp-actions" aria-label="Voucher actions"></div>
     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
   </div>
-  <div class="offcanvas-body p-4" id="voucherPanelBody" style="min-height: 200px;">
+  <div class="offcanvas-body p-4 vp-body" id="voucherPanelBody" style="min-height: 200px;">
     <div class="p-4 text-center text-muted">
       <div class="spinner-border spinner-border-sm" role="status"></div>
       <p class="mb-0 mt-2 small">Loading…</p>

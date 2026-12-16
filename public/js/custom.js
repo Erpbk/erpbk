@@ -893,6 +893,7 @@ $('body').on('click', '.show-voucher-panel', function (e) {
 
   $('#voucherPanelTitle').text(title || 'Voucher');
   $('#voucherPanelFooter').text('—');
+  $('#voucherPanelActions').empty();
   $('#voucherPanelBody').html(
     '<div class="p-4 text-center text-muted"><div class="spinner-border spinner-border-sm" role="status"></div><p class="mb-0 mt-2 small">Loading…</p></div>'
   );
@@ -906,14 +907,40 @@ $('body').on('click', '.show-voucher-panel', function (e) {
     } else {
       $('#voucherPanelFooter').text('—');
     }
+    mountVoucherPanelHeaderActions();
     syncVoucherMenuOffset();
   });
 });
+
+function mountVoucherPanelHeaderActions() {
+  var $slot = $('#voucherPanelActions');
+  var $body = $('#voucherPanelBody');
+  if (!$slot.length || !$body.length) return;
+
+  $slot.empty();
+
+  var $actions = $body.find('.vp-panel-actions').first();
+  if (!$actions.length) {
+    var $toolbar = $body.find('.rpv-toolbar, .vp-toolbar').first();
+    if ($toolbar.length) {
+      $actions = $toolbar.children('div').last();
+    }
+  }
+  if (!$actions.length) return;
+
+  // Move buttons + nested approval modals into the offcanvas header.
+  $slot.append($actions.contents());
+  $actions.remove();
+
+  $body.find('.vp-info-line').remove();
+  $body.find('.rpv-toolbar, .vp-toolbar').addClass('vp-toolbar-empty');
+}
 
 $('#voucherPanel').on('hidden.bs.offcanvas', function () {
   $('body').removeClass('voucher-panels-open');
   $('#voucherListSidebar').removeClass('visible').attr('aria-hidden', 'true');
   $('#voucherListSidebarBackdrop').removeClass('visible').attr('aria-hidden', 'true');
+  $('#voucherPanelActions').empty();
   restoreModuleMenuAfterVouchers();
 });
 

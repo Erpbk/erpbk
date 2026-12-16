@@ -42,17 +42,28 @@ class GaragesController extends AppBaseController
     $query = Garages::query()
       ->orderBy('id', 'desc');
     $this->applyModuleTopBarFilters($query, $request, 'garages');
-    if ($request->has('name') && !empty($request->name)) {
+    if ($request->filled('name')) {
       $query->where('name', 'like', '%' . $request->name . '%');
     }
-    if ($request->has('contact_person') && !empty($request->contact_person)) {
+    if ($request->filled('contact_person')) {
       $query->where('contact_person', $request->contact_person);
     }
-    if ($request->has('status') && !empty($request->status)) {
+    if ($request->filled('status')) {
       $query->where('status', $request->status);
     }
-    if ($request->has('branch_id') && !empty($request->branch_id)) {
+    if ($request->filled('branch_id')) {
       $query->where('branch_id', $request->branch_id);
+    }
+    if ($request->filled('quick_search')) {
+      $term = '%' . trim((string) $request->quick_search) . '%';
+      $query->where(function ($q) use ($term) {
+        $q->where('name', 'like', $term)
+          ->orWhere('contact_person', 'like', $term)
+          ->orWhere('contact_number', 'like', $term)
+          ->orWhere('address', 'like', $term)
+          ->orWhere('detail', 'like', $term)
+          ->orWhere('garage_type', 'like', $term);
+      });
     }
     // Apply pagination using the trait
     $data = $this->applyPagination($query, $paginationParams);
@@ -60,14 +71,21 @@ class GaragesController extends AppBaseController
       $tableData = view('garages.table', [
         'data' => $data,
       ])->render();
-      $paginationLinks = $data->links('components.global-pagination')->render();
+      $paginationLinks = method_exists($data, 'total')
+        ? view('components.riders-demo-pagination', ['paginator' => $data])->render()
+        : '';
+
       return response()->json([
-        'tableData' => $tableData,
-        'paginationLinks' => $paginationLinks,
+        'success' => true,
+        'html' => $tableData,
+        'pagination' => $paginationLinks,
+        'total' => method_exists($data, 'total') ? $data->total() : $data->count(),
+        'per_page' => method_exists($data, 'perPage') ? $data->perPage() : $data->count(),
       ]);
     }
     return view('garages.index', array_merge([
       'data' => $data,
+      'hideModuleTopBarSlider' => true,
     ], $this->moduleTopBarListingData($request, 'garages')));
   }
 
@@ -178,7 +196,10 @@ class GaragesController extends AppBaseController
       return redirect(route('garages.show', $id));
     }
 
-    return $ledgerDataTable->with(['account_id' => $garages->account_id])
+    return $ledgerDataTable->with([
+        'account_id' => $garages->account_id,
+        'ledger_context' => 'garage',
+      ])
       ->render('garages.ledger', [
         'garages' => $garages,
         'dataTable' => $ledgerDataTable,

@@ -26,8 +26,24 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap !important;
     width: 18%;
+    min-width: 5.5rem;
+    padding-left: 10px !important;
   }
   .vd-ss-wrap .items-table .ctr { text-align: center; width: 7%; }
+  /* Billing Month needs more than .ctr (7%) or it collides with Amount Paid */
+  .vd-ss-wrap .items-table th.bm,
+  .vd-ss-wrap .items-table td.bm {
+    text-align: center;
+    width: 16%;
+    min-width: 6.5rem;
+    white-space: nowrap !important;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+  .vd-ss-wrap .items-table thead th {
+    white-space: nowrap !important;
+    letter-spacing: 0.02em;
+  }
   /* Long account / narration wrap to next line (override salary_slip nowrap) */
   .vd-ss-wrap .invoice-box table.items-table td.acc,
   .vd-ss-wrap .invoice-box table.items-table .acc,

@@ -50,7 +50,10 @@ $rfpEntity = 'bike';
 $rfpField = $item->kind === 'fixed' ? $item->field_key : ('cf_' . $item->field->id);
 $rfpVisible = field_visible($rfpEntity, (string) $rfpField);
 $rfpEditable = field_editable($rfpEntity, (string) $rfpField);
-$rfpRequired = field_required($rfpEntity, (string) $rfpField);
+// Model Type is a cascaded catalog field — always optional (matches Create/Update request rules).
+$rfpRequired = ($item->kind === 'fixed' && $item->field_key === 'model_type')
+    ? false
+    : field_required($rfpEntity, (string) $rfpField);
 $rfpLock = $rfpEditable ? [] : ['readonly' => 'readonly'];
 $rfpSelectLock = $rfpEditable ? [] : ['disabled' => true];
 

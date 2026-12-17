@@ -876,6 +876,11 @@ class RoleFieldAccess
 
     public static function isRequired(string $entityKey, string $fieldName): bool
     {
+        // Bike model_type is cascaded/optional — never enforce via role field permissions.
+        if ($entityKey === 'bike' && $fieldName === 'model_type') {
+            return false;
+        }
+
         return self::field($entityKey, $fieldName)['required'];
     }
 

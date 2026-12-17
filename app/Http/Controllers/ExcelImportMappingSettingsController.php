@@ -128,12 +128,17 @@ class ExcelImportMappingSettingsController extends Controller
         Flash::success($profile->label . ' mappings saved.');
 
         if ($request->input('return_to') === 'module_settings') {
-            return redirect()->route('settings-panel.module-settings.index', [
+            $returnModule = trim((string) $request->input('return_module', $module));
+            if ($returnModule === '') {
+                $returnModule = $module;
+            }
+
+            return redirect()->route('settings-panel.module-settings.index', array_filter([
                 'company_slug' => $company_slug,
-                'module' => $module,
+                'module' => $returnModule,
                 'tab' => 'import-mappings',
-                'scope_id' => $scopeId,
-            ]);
+                'scope_id' => $scopeId ?: null,
+            ]));
         }
 
         return redirect()->route('settings-panel.excel-import-mappings.index', [

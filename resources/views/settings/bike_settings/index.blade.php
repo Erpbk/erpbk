@@ -210,7 +210,7 @@ $attendanceRefType = $attendanceRefType ?? null;
             </button>
           </li>
           @endif
-          @if(($moduleKey ?? '') === 'sim_invoices')
+          @if(in_array(($moduleKey ?? ''), ['sim_invoices', 'rider_invoices', 'invoices'], true) && !empty($excelImportMappingProfile))
           <li class="nav-item" role="presentation">
             <button class="nav-link {{ $showImportMappingsTab ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tab-sim-invoice-import-mappings" type="button" role="tab" id="tab-sim-invoice-import-mappings-btn">
               Import Mappings
@@ -864,7 +864,7 @@ $attendanceRefType = $attendanceRefType ?? null;
           @include('settings.sim_settings._assign_fields_tab')
           @endif
 
-          @if(($moduleKey ?? '') === 'sim_invoices')
+          @if(in_array(($moduleKey ?? ''), ['sim_invoices', 'rider_invoices', 'invoices'], true) && !empty($excelImportMappingProfile))
           @include('settings.sim_settings._import_mappings_tab')
           @endif
 

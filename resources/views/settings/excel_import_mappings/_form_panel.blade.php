@@ -1,12 +1,13 @@
 @php
   $companySlug = $companySlug ?? (request()->route('company_slug') ?? session('company_slug'));
   $moduleKey = $moduleKey ?? ($profile->key ?? 'sim_invoices');
+  $settingsModuleKey = $settingsModuleKey ?? $moduleKey;
   $embedded = ! empty($embedded);
   $storeUrl = route('settings-panel.excel-import-mappings.store', ['company_slug' => $companySlug, 'module' => $moduleKey]);
   if ($embedded) {
       $indexUrl = route('settings-panel.module-settings.index', [
           'company_slug' => $companySlug,
-          'module' => $moduleKey,
+          'module' => $settingsModuleKey,
           'tab' => 'import-mappings',
       ]);
   } else {
@@ -124,6 +125,9 @@
       <form method="POST" action="{{ $storeUrl }}" id="{{ $formId }}">
         @csrf
         <input type="hidden" name="return_to" value="{{ $embedded ? 'module_settings' : 'standalone' }}">
+        @if($embedded)
+          <input type="hidden" name="return_module" value="{{ $settingsModuleKey }}">
+        @endif
 
         @if($profile->hasScope())
           <div class="row g-3 align-items-end mb-4">
@@ -197,8 +201,9 @@
                     <select name="column_mappings[{{ $field['key'] }}]"
                             class="form-select form-select-sm eim-col-select"
                             data-field="{{ $field['key'] }}"
+                            data-required="{{ !empty($field['required']) ? '1' : '0' }}"
                             @if(!empty($field['required'])) required @endif>
-                      <option value="">Select column…</option>
+                      <option value="">{{ !empty($field['required']) ? 'Select column…' : 'Nothing' }}</option>
                       @foreach($excelColumnChoices as $col => $label)
                         <option value="{{ $col }}" @selected((int)($columnMappings[$field['key']] ?? 0) === (int)$col)>
                           {{ $label }}
@@ -366,8 +371,15 @@
       return defaultColLabel(col);
     }
 
-    function colOptions(selected) {
-      var html = '<option value="">Select column…</option>';
+    function emptyOptionLabel($sel) {
+      if ($sel.hasClass('eim-item-col-select')) {
+        return 'Select column…';
+      }
+      return String($sel.data('required') || '') === '1' ? 'Select column…' : 'Nothing';
+    }
+
+    function colOptions(selected, emptyLabel) {
+      var html = '<option value="">' + escapeHtml(emptyLabel || 'Select column…') + '</option>';
       Object.keys(columnChoices).forEach(function (col) {
         html += '<option value="' + col + '"' + (parseInt(selected, 10) === parseInt(col, 10) ? ' selected' : '') + '>'
           + escapeHtml(previewColLabel(col)) + '</option>';
@@ -379,7 +391,7 @@
       $form.find('.eim-col-select, .eim-item-col-select').each(function () {
         var $sel = $(this);
         var current = $sel.val();
-        $sel.html(colOptions(current));
+        $sel.html(colOptions(current, emptyOptionLabel($sel)));
       });
     }
 

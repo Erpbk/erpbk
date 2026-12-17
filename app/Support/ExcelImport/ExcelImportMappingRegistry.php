@@ -15,6 +15,8 @@ class ExcelImportMappingRegistry
 
     public const MODULE_ATTENDANCE_RIDER = 'attendance_rider';
 
+    public const MODULE_RIDER_SALARY_PAYMENTS = 'rider_salary_payments';
+
     /** @var array<string, ExcelImportModuleProfile>|null */
     private static ?array $profiles = null;
 
@@ -99,6 +101,25 @@ class ExcelImportMappingRegistry
                 defaultHeaderRowsToSkip: 1,
                 permission: 'riders_attendance_view',
                 maxColumnIndex: 40,
+            ),
+            self::MODULE_RIDER_SALARY_PAYMENTS => new ExcelImportModuleProfile(
+                key: self::MODULE_RIDER_SALARY_PAYMENTS,
+                label: 'Rider Salary Payment Import',
+                fields: [
+                    ['key' => 'invoice_number', 'label' => 'Invoice Number', 'required' => true],
+                    ['key' => 'account_code', 'label' => 'Paying Account Code', 'required' => true],
+                    ['key' => 'amount', 'label' => 'Amount', 'required' => true],
+                    ['key' => 'payment_date', 'label' => 'Payment Date', 'required' => true],
+                    ['key' => 'description', 'label' => 'Narration / Description', 'required' => true],
+                    ['key' => 'rider_id', 'label' => 'Rider ID (optional)', 'required' => false],
+                    ['key' => 'billing_month', 'label' => 'Billing Month (optional)', 'required' => false],
+                ],
+                scope: null,
+                dynamic: null,
+                importType: 'default',
+                defaultHeaderRowsToSkip: 1,
+                permission: 'riders_invoices_view',
+                maxColumnIndex: 60,
             ),
         ];
 

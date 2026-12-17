@@ -35,15 +35,33 @@ class ExcelImportMappingService
             'options' => [],
         ];
 
+        // Prefill salary-payment settings UI with the same built-in sample layout.
+        if ($moduleKey === ExcelImportMappingRegistry::MODULE_RIDER_SALARY_PAYMENTS) {
+            $defaults['column_mappings'] = $this->sanitizeColumnMappings(
+                $profile,
+                \App\Imports\ImportPaidRiderInvoice::defaultColumnMap()
+            );
+        }
+
         $stored = $this->findStored($moduleKey, $scopeId, $importType);
         if (! $stored) {
             return $defaults;
         }
 
+        $columnMappings = $this->sanitizeColumnMappings($profile, (array) ($stored->column_mappings ?? []));
+        if ($moduleKey === ExcelImportMappingRegistry::MODULE_RIDER_SALARY_PAYMENTS) {
+            $requiredKeys = $profile->requiredFieldKeys();
+            foreach (\App\Imports\ImportPaidRiderInvoice::defaultColumnMap() as $key => $defaultCol) {
+                if (empty($columnMappings[$key]) && in_array($key, $requiredKeys, true)) {
+                    $columnMappings[$key] = (int) $defaultCol;
+                }
+            }
+        }
+
         return [
             'configured' => true,
             'header_rows_to_skip' => max(0, (int) $stored->header_rows_to_skip),
-            'column_mappings' => $this->sanitizeColumnMappings($profile, (array) ($stored->column_mappings ?? [])),
+            'column_mappings' => $columnMappings,
             'dynamic_mappings' => $this->sanitizeDynamicMappings($profile, (array) ($stored->dynamic_mappings ?? [])),
             'options' => is_array($stored->options) ? $stored->options : [],
         ];

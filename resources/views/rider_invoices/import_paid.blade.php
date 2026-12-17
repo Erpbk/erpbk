@@ -1,488 +1,736 @@
-@extends('layouts.app')
+@extends('layouts.app', ['hideModuleTopBarSlider' => true])
+
 @section('title', 'Import Rider Salary Payments')
+
 @push('third_party_stylesheets')
+<link rel="stylesheet" href="{{ asset('css/nb-wave-banner.css') }}?v={{ @filemtime(public_path('css/nb-wave-banner.css')) ?: time() }}">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
 <style>
-    #filePreviewTable td, #filePreviewTable th { white-space: nowrap; font-size: 12px; padding: 4px 8px; vertical-align: middle; }
-    #filePreviewTable thead th { background-color: #f8f9fa; position: sticky; top: 0; z-index: 5; }
-    #filePreviewTable .col-head.mapped { background-color: #eaf3ff; }
-    #filePreviewTable .col-head.dup-col { background-color: #fdeaea; }
-    .map-badges { min-height: 18px; margin-top: 2px; }
-    .map-badges .badge { font-size: 10px; font-weight: 500; margin: 0 2px 2px 0; display: inline-block; }
-    .map-field select.map-select { font-size: 13px; }
-    .map-field.is-unmapped select.map-select { border-color: #dc3545; }
-    #mappingStatus.complete { color: #28a745; font-weight: 600; }
-    #mappingStatus.incomplete { color: #d39e00; font-weight: 600; }
-    #previewEmpty {
-        min-height: 280px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #6c757d;
-        font-size: 1.05rem;
-        font-weight: 500;
-    }
+  :root {
+    --ira-blue-600: #2563eb;
+    --ira-amber: #f59e0b;
+    --ira-green: #16a34a;
+    --ira-line: #e5e9f2;
+    --ira-radius: 10px;
+    --ira-ctl-h: 36px;
+    --ira-btn-h: 30px;
+  }
+
+  .salary-import-page.module-list {
+    min-height: calc(100vh - 120px);
+    background-color: #dde4f4 !important;
+    padding: 0 0 32px;
+  }
+  .salary-import-page .rl-wrap {
+    gap: 0;
+    max-width: 100%;
+  }
+
+  .ira-hdr.nb-wave-banner {
+    min-height: 44px;
+    padding: 5px 10px;
+    border-left-width: 6px;
+    border-radius: 16px 16px 0 0;
+    flex-wrap: nowrap;
+    gap: 10px;
+    margin-bottom: 0;
+  }
+  .ira-hdr .nb-wave-banner__ico {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--ira-amber);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, .25);
+    color: #1e293b;
+    font-size: 16px;
+  }
+  .ira-hdr .nb-wave-banner__title { font-size: 15px; font-weight: 700; margin: 0; line-height: 1.2; }
+  .ira-hdr .nb-wave-banner__sub {
+    font-size: 11px; margin: 0; opacity: .88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .ira-stats { display: flex; gap: 5px; flex-shrink: 0; margin-left: auto; }
+  .ira-stat {
+    width: 118px; height: 34px; border-radius: 9px; padding: 2px 10px;
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22);
+    display: flex; flex-direction: column; justify-content: center; color: #fff; text-decoration: none;
+  }
+  .ira-stat .v { font-size: 12.5px; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ira-stat .l { font-size: 8.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .9; }
+  .ira-stat.is-on { border: 1.5px solid #fff; background: rgba(255,255,255,.16); }
+  .ira-stat.is-btn {
+    align-items: center; cursor: pointer; gap: 1px;
+  }
+  .ira-stat.is-btn:hover { background: rgba(255,255,255,.25); color: #fff; text-decoration: none; }
+  .ira-back {
+    width: 26px; height: 26px; border-radius: 8px; background: rgba(255,255,255,.15);
+    border: 1px solid rgba(255,255,255,.3); color: #fff; display: inline-flex;
+    align-items: center; justify-content: center; flex-shrink: 0; text-decoration: none;
+  }
+  .ira-back:hover { background: rgba(255,255,255,.28); color: #fff; text-decoration: none; }
+
+  .ira-card {
+    background: #dde4f4;
+    border: 1px solid #c5d0e8;
+    border-top: none;
+    border-radius: 0 0 16px 16px;
+    box-shadow: 0 4px 20px rgba(15,23,42,.06);
+    padding: 16px 20px;
+  }
+
+  .ira-steps {
+    height: var(--ira-ctl-h); display: flex; align-items: center; background: #fff;
+    border: 1px solid var(--ira-line); border-radius: var(--ira-radius); padding: 3px; margin-bottom: 12px;
+  }
+  .ira-step {
+    flex: 1; height: 28px; border-radius: 8px; display: flex; align-items: center;
+    justify-content: center; gap: 8px; font-size: 12px; font-weight: 600;
+    color: #64748b; position: relative;
+  }
+  .ira-step b {
+    width: 18px; height: 18px; border-radius: 50%; background: #e2e8f0; color: #475569;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 10px;
+  }
+  .ira-step:not(:last-child)::after {
+    content: ''; position: absolute; right: -6px; top: 50%; width: 12px; height: 2px; background: #cbd5e1;
+  }
+  .ira-step.is-on { background: var(--ira-blue-600); color: #fff; box-shadow: 0 3px 10px rgba(37,99,235,.3); }
+  .ira-step.is-on b { background: #fff; color: var(--ira-blue-600); }
+  .ira-step.is-done { color: #15803d; }
+  .ira-step.is-done b { background: var(--ira-green); color: #fff; font-size: 0; }
+  .ira-step.is-done b::before { content: '✓'; font-size: 11px; }
+
+  .ira-ctl-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .ira-info {
+    flex: 1; min-width: 240px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    background: #fff; border: 1px solid var(--ira-line); border-radius: var(--ira-radius);
+    padding: 8px 12px; font-size: 12px; color: #475569;
+  }
+  .ira-info i { color: var(--ira-blue-600); }
+  .ira-info-links { display: inline-flex; align-items: center; gap: 14px; margin-left: auto; flex-wrap: wrap; }
+  .ira-info a { color: var(--ira-blue-600); font-weight: 600; text-decoration: none; }
+  .ira-info a:hover { text-decoration: underline; }
+
+  .ira-pv {
+    border: 1px solid #e5e9f2; border-radius: 14px; padding: 12px 14px; background: #fff; margin-bottom: 12px;
+  }
+  .ira-pv-hd {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 8px; flex-wrap: wrap;
+  }
+  .ira-pv-hd h5 { margin: 0; font-size: 15px; font-weight: 600; }
+  .ira-vbar {
+    display: flex; align-items: center; gap: 8px; margin-right: auto; font-size: 12px; font-weight: 600; flex-wrap: wrap;
+  }
+  .ira-vbar .p { padding: 4px 10px; border-radius: 20px; }
+  .ira-vbar .tot { background: #eff6ff; color: #1e40af; }
+  .ira-vbar .ok { background: #dcfce7; color: #166534; }
+  .ira-vbar .hint { color: #64748b; font-weight: 500; }
+  .ira-btn-o {
+    height: 30px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px;
+    border-radius: 10px; border: 1px solid #2563eb; background: #fff; color: #2563eb;
+    font: 600 12px inherit; cursor: pointer;
+  }
+  .ira-btn-o:hover { background: #eff6ff; }
+  .ira-dz {
+    border: 2px dashed #93c5fd;
+    background: linear-gradient(180deg, #f8fbff, #eff6ff);
+    border-radius: 14px; min-height: 220px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; cursor: pointer; color: #475569; transition: .2s; padding: 20px;
+  }
+  .ira-dz:hover, .ira-dz.is-drag { border-color: #2563eb; background: #dbeafe; }
+  .ira-dz-ic {
+    width: 64px; height: 64px; border-radius: 18px; background: #2563eb; color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 32px;
+    box-shadow: 0 8px 18px rgba(37, 99, 235, .3);
+  }
+  .ira-dz-t { font-size: 15px; font-weight: 700; color: #0f172a; }
+  .ira-dz-s { font-size: 12px; color: #64748b; text-align: center; }
+  .ira-sample-link {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 4px;
+    height: 30px; padding: 0 12px; border-radius: 10px;
+    border: 1px solid #2563eb; background: #fff; color: #2563eb;
+    font: 700 12px inherit; text-decoration: none;
+  }
+  .ira-sample-link:hover { background: #eff6ff; color: #1d4ed8; text-decoration: none; }
+  .ira-chips span {
+    display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 9px;
+    border-radius: 6px; margin: 0 3px; background: #fff; border: 1px solid #cbd5e1; color: #334155;
+  }
+
+  .ira-wrap {
+    max-height: min(420px, 50vh); overflow: auto; border: 1px solid #e5e9f2;
+    border-radius: 10px; background: #fff; display: none;
+  }
+  .ira-wrap.is-on { display: block; }
+  .ira-tbl { width: max-content; min-width: 100%; border-collapse: collapse; font-size: 12px; margin: 0; }
+  .ira-tbl th {
+    position: sticky; top: 0; background: #1e4b8e; color: #fff; font-size: 10px;
+    letter-spacing: .04em; text-transform: uppercase; padding: 8px 10px; text-align: left; white-space: nowrap; z-index: 1;
+  }
+  .ira-tbl th.mapped { background: #2563eb; }
+  .ira-tbl .map-badges { min-height: 16px; margin-top: 2px; text-transform: none; letter-spacing: 0; }
+  .ira-tbl .map-badges .badge {
+    font-size: 9px; font-weight: 600; margin: 0 2px 2px 0; display: inline-block;
+    background: #dbeafe; color: #1e40af;
+  }
+  .ira-tbl td { padding: 8px 10px; border-bottom: 1px solid #eef2f7; vertical-align: top; color: #0f172a; white-space: nowrap; }
+  .ira-tbl td.mapped { background: #eff6ff; }
+  .ira-tbl .row-num { background: #f1f5f9; color: #94a3b8; font-weight: 600; text-align: center; min-width: 36px; }
+
+  .ira-actions {
+    display: flex; gap: 8px; justify-content: flex-end; border-top: 1px solid #c5d0e8;
+    padding-top: 10px; margin-top: 10px;
+  }
+  .ira-btn {
+    height: var(--ira-btn-h); display: inline-flex; align-items: center; gap: 6px;
+    padding: 0 12px; border-radius: var(--ira-radius); font: 700 12px inherit;
+    cursor: pointer; border: 1px solid; text-decoration: none;
+  }
+  .ira-btn-warn { color: #b45309; border-color: #fcd34d; background: #fffbeb; }
+  .ira-btn-warn:hover { background: #fef3c7; color: #92400e; text-decoration: none; }
+  .ira-btn-pri {
+    color: #fff; border-color: transparent; background: linear-gradient(135deg, #1d4ed8, #2563eb);
+  }
+  .ira-btn-pri:hover { color: #fff; filter: brightness(1.05); text-decoration: none; }
+  .ira-btn-pri:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+
+  .ira-progress {
+    display: none; margin-top: 12px; background: #fff; border: 1px solid var(--ira-line);
+    border-radius: 12px; padding: 12px 14px;
+  }
+  .ira-progress.is-on { display: block; }
+  .ira-progress .bar {
+    height: 10px; background: #e2e8f0; border-radius: 10px; overflow: hidden; margin: 8px 0 6px;
+  }
+  .ira-progress .bar > span {
+    display: block; height: 100%; width: 0%;
+    background: linear-gradient(90deg, #1d4ed8, #3b82f6); transition: width .2s;
+  }
+
+  .ira-result { margin-top: 12px; display: none; }
+  .ira-result.is-on { display: block; }
+  .ira-alert {
+    border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 12.5px; font-weight: 600; background: #fff;
+  }
+  .ira-alert.ok { border: 1px solid #bbf7d0; color: #166534; }
+  .ira-alert.bad { border: 1px solid #fecaca; color: #991b1b; }
+  .ira-alert.warn { border: 1px solid #fde68a; color: #92400e; }
+  .ira-alert ul { margin: 6px 0 0; padding-left: 18px; font-weight: 500; max-height: 240px; overflow: auto; }
+
+  @media (max-width: 1100px) { .ira-stats { display: none; } }
 </style>
 @endpush
+
 @section('content')
-<section class="content-header">
-    <div class="container-fluid">
-        <div class="row mb-2">
-            <div class="col-sm-6"><h1>Import Rider Salary Payments</h1></div>
-            <div class="col-sm-6">
-                <div class="d-flex justify-content-end">
-                    <a class="btn btn-primary" href="{{ route('riderInvoices.index') }}">Back to Invoices</a>
-                </div>
-            </div>
+@php
+  $fieldLabels = $fieldLabels ?? [];
+  $requiredFields = $requiredFields ?? [];
+  $columnMappings = $columnMappings ?? [];
+  $headerRowsToSkip = (int) ($headerRowsToSkip ?? 1);
+  $mappingConfigured = ! empty($mappingConfigured);
+  $importSettingsUrl = $importSettingsUrl ?? null;
+  $formAction = $formAction ?? route('riderInvoices.importPaid');
+  $backUrl = $backUrl ?? route('riderInvoices.index');
+  $sampleUrl = $sampleUrl ?? asset('sample/rider_salary_payment_sample.xlsx');
+  $mappedRequired = 0;
+  $totalRequired = 0;
+  foreach ($requiredFields as $key => $required) {
+      if (! $required) {
+          continue;
+      }
+      $totalRequired++;
+      if (! empty($columnMappings[$key])) {
+          $mappedRequired++;
+      }
+  }
+@endphp
+
+<div class="module-list salary-import-page" id="salaryImportPage">
+  <div class="rl-wrap container-fluid px-3">
+    <div class="nb-wave-banner ira-hdr" id="iraHdr">
+      <div class="nb-wave-banner__brand">
+        <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-file-import"></i></div>
+        <div>
+          <h1 class="nb-wave-banner__title">Import Rider Salary Payments</h1>
+          <p class="nb-wave-banner__sub">Bulk import salary payments · Excel / CSV</p>
         </div>
-    </div>
-</section>
+      </div>
 
-<div class="content px-3">
-    <div class="card">
-        <div class="card-body">
-            <div class="alert alert-info">
-                Each row creates a salary payment against the rider invoice identified by <strong>Invoice Number</strong>
-                (e.g. <code>RINV-0012</code>), using the same accounting and balance logic as a manual salary payment.
-                The payment amount must not exceed the invoice outstanding balance. Partial payments leave the invoice
-                partially paid. The credit (paying) account is matched by <strong>account code</strong>.
-                Narration / description is saved on the payment (e.g.
-                <em>Nasir Masood Haji Zafar Masood Salary Advance Processed By C3 FMO Sep-26</em>).
-            </div>
-
-            <form id="paidVoucherImportForm" action="{{ route('riderInvoices.importPaid') }}" method="POST" enctype="multipart/form-data">
-                @csrf
-                <div class="row">
-                    <div class="col-md-4">
-                        <div class="form-group">
-                            <label for="file">Import File</label>
-                            <input type="file" name="file" id="file" class="form-control" accept=".xlsx,.csv,.xls" required>
-                            <small class="text-muted">One row = one salary payment against the invoice number.</small>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <a href="javascript:void(0);" id="toggleMappingHelp" class="small"><i class="fas fa-question-circle"></i> How does column mapping work?</a>
-                </div>
-                <div id="mappingHelpBox" class="alert alert-info mb-4" style="display:none;">
-                    <h6 class="alert-heading mb-2"><i class="fas fa-info-circle"></i> How to map columns</h6>
-                    <ul class="mb-0 pl-3">
-                        <li>Select a file to preview columns, then map every required field below.</li>
-                        <li>Invoice Number is required and must match an existing unpaid or partially paid rider invoice.</li>
-                        <li>Rows with a missing invoice, a fully paid invoice, or an amount above outstanding are skipped with an error.</li>
-                        <li>Rider ID and Billing Month are optional; when mapped, they must match the invoice.</li>
-                    </ul>
-                </div>
-
-                <div class="row">
-                    <div class="col-lg-7 mb-3">
-                        <div id="fileReadError" class="alert alert-danger py-2 mb-3" style="display:none;">
-                            <i class="fas fa-exclamation-triangle"></i> Could not read the selected file. Please choose a valid .xlsx or .csv file.
-                        </div>
-
-                        <div id="previewCard" class="card border mb-0">
-                            <div class="card-header py-2 d-flex justify-content-between align-items-center">
-                                <strong>File Preview <small class="text-muted" id="previewFileName"></small></strong>
-                                <span id="mappingStatus"></span>
-                            </div>
-                            <div class="card-body p-2">
-                                <div id="previewEmpty">Select a File to Preview</div>
-                                <div id="previewTableWrap" class="table-responsive" style="max-height: 480px; display:none;">
-                                    <table class="table table-sm table-bordered mb-0" id="filePreviewTable"></table>
-                                </div>
-                                <div id="mappingWarning" class="text-danger small mt-2" style="display:none;"></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-lg-5 mb-3">
-                        <h5 class="mb-3">Column Mapping</h5>
-                        <div class="row">
-                            <div class="form-group col-md-6 map-field" data-field="invoice_number" data-required="1">
-                                <label for="col_invoice_number">Invoice Number</label>
-                                <select name="col_invoice_number" id="col_invoice_number" class="form-control map-select" required disabled>
-                                    <option value="">Select a file first…</option>
-                                </select>
-                                <small class="text-muted">e.g. RINV-0012</small>
-                            </div>
-                            <div class="form-group col-md-6 map-field" data-field="account_code" data-required="1">
-                                <label for="col_account_code">Paying Account Code</label>
-                                <select name="col_account_code" id="col_account_code" class="form-control map-select" required disabled>
-                                    <option value="">Select a file first…</option>
-                                </select>
-                                <small class="text-muted">Credit account, matched by account code</small>
-                            </div>
-                            <div class="form-group col-md-6 map-field" data-field="amount" data-required="1">
-                                <label for="col_amount">Amount</label>
-                                <select name="col_amount" id="col_amount" class="form-control map-select" required disabled>
-                                    <option value="">Select a file first…</option>
-                                </select>
-                            </div>
-                            <div class="form-group col-md-6 map-field" data-field="payment_date" data-required="1">
-                                <label for="col_payment_date">Payment Date</label>
-                                <select name="col_payment_date" id="col_payment_date" class="form-control map-select" required disabled>
-                                    <option value="">Select a file first…</option>
-                                </select>
-                            </div>
-                            <div class="form-group col-md-6 map-field" data-field="description" data-required="1">
-                                <label for="col_description">Narration / Description</label>
-                                <select name="col_description" id="col_description" class="form-control map-select" required disabled>
-                                    <option value="">Select a file first…</option>
-                                </select>
-                            </div>
-                            <div class="form-group col-md-6 map-field" data-field="rider_id" data-required="0">
-                                <label for="col_rider_id">Rider ID <span class="text-muted">(optional)</span></label>
-                                <select name="col_rider_id" id="col_rider_id" class="form-control map-select" disabled>
-                                    <option value="">Select a file first…</option>
-                                </select>
-                            </div>
-                            <div class="form-group col-md-6 map-field" data-field="billing_month" data-required="0">
-                                <label for="col_billing_month">Billing Month <span class="text-muted">(optional)</span></label>
-                                <select name="col_billing_month" id="col_billing_month" class="form-control map-select" disabled>
-                                    <option value="">Select a file first…</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="form-group text-center mt-3">
-                    <button type="submit" class="btn btn-success" id="importBtn" disabled><i class="fas fa-upload"></i> Import Salary Payments</button>
-                </div>
-
-                <div id="importProgressWrap" class="mt-3" style="display:none;">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <strong id="importProgressLabel">Uploading file...</strong>
-                        <span id="importProgressPct">0%</span>
-                    </div>
-                    <div class="progress" style="height: 22px;">
-                        <div id="importProgressBar"
-                             class="progress-bar progress-bar-striped progress-bar-animated bg-success"
-                             role="progressbar"
-                             style="width: 0%;"
-                             aria-valuenow="0"
-                             aria-valuemin="0"
-                             aria-valuemax="100">0%</div>
-                    </div>
-                    <small class="text-muted" id="importProgressHint">Please keep this page open until import finishes.</small>
-                </div>
-
-                <div id="importResult" class="mt-3" style="display:none;"></div>
-            </form>
+      <div class="ira-stats">
+        <div class="ira-stat is-on">
+          <div class="v" id="ira-stat-file">No file</div>
+          <div class="l">File</div>
         </div>
+        <div class="ira-stat">
+          <div class="v" id="ira-stat-rows">0</div>
+          <div class="l">Rows in file</div>
+        </div>
+        <div class="ira-stat">
+          <div class="v" id="ira-stat-map">{{ $mappedRequired }}/{{ $totalRequired }}</div>
+          <div class="l">Mapped req.</div>
+        </div>
+        <div class="ira-stat">
+          <div class="v">{{ $mappingConfigured ? 'Saved' : 'Defaults' }}</div>
+          <div class="l">Mappings</div>
+        </div>
+        @can('gn_settings')
+          @if($importSettingsUrl)
+            <a class="ira-stat is-btn" href="{{ $importSettingsUrl }}" title="Configure Mappings" target="_blank">
+              <i class="ti ti-settings" style="font-size:13px"></i>
+              <div class="l">Mappings</div>
+            </a>
+          @endif
+        @endcan
+      </div>
+
+      <a href="{{ $backUrl }}" class="ira-back" title="Back to Invoices">
+        <i class="ti ti-arrow-left"></i>
+      </a>
     </div>
+
+    <div class="ira-card">
+      <div class="ira-steps" id="ira-steps">
+        <div class="ira-step is-on" data-s="1"><b>1</b>Upload file</div>
+        <div class="ira-step" data-s="2"><b>2</b>Preview</div>
+        <div class="ira-step" data-s="3"><b>3</b>Start import</div>
+      </div>
+
+      <div class="ira-alert {{ $mappingConfigured ? 'ok' : 'warn' }}" id="iraMappingBanner">
+        @if($mappingConfigured)
+          Column mappings are loaded from Import Mappings settings.
+        @else
+          Using built-in default column mappings. Save custom mappings in settings for your sheet layout.
+        @endif
+        @can('gn_settings')
+          @if($importSettingsUrl)
+            <a href="{{ $importSettingsUrl }}" target="_blank" style="margin-left:8px;">Configure mappings</a>
+          @endif
+        @endcan
+      </div>
+
+      <form action="{{ $formAction }}" method="POST" enctype="multipart/form-data" id="paidVoucherImportForm">
+        @csrf
+
+        <div class="ira-ctl-row">
+          <div class="ira-info">
+            <i class="ti ti-info-circle"></i>
+            <span class="ira-info-txt">
+              Each row creates a salary payment against the invoice number. Amount cannot exceed outstanding balance.
+              Columns come from settings (skip {{ $headerRowsToSkip }} header row{{ $headerRowsToSkip === 1 ? '' : 's' }}).
+            </span>
+            <span class="ira-info-links">
+              <a href="{{ $sampleUrl }}" download="rider_salary_payment_sample.xlsx">
+                <i class="ti ti-download"></i> Download sample file
+              </a>
+              <a href="javascript:void(0);" id="ira-mapping-help">
+                <i class="ti ti-help-circle"></i> How does column mapping work?
+              </a>
+            </span>
+          </div>
+        </div>
+
+        <div class="ira-pv" id="salary-pv-card">
+          <div class="ira-pv-hd">
+            <h5>File Preview</h5>
+            <div class="ira-vbar" id="salary-pv-vbar">
+              <span class="p hint">Select a file to preview</span>
+            </div>
+            <button type="button" class="ira-btn-o" id="salary-pv-choose-btn">
+              <i class="ti ti-upload"></i> Select File
+            </button>
+          </div>
+
+          <input
+            type="file"
+            name="file"
+            id="salary-pv-file"
+            class="d-none"
+            accept=".csv,.xlsx,.xls,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+            required>
+
+          <div class="ira-dz" id="salary-pv-empty">
+            <div class="ira-dz-ic"><i class="ti ti-cloud-upload"></i></div>
+            <div class="ira-dz-t">Drag &amp; drop your file here, or click to browse</div>
+            <div class="ira-dz-s">Column mappings load from Import Mappings settings · matches sample template</div>
+            <a href="{{ $sampleUrl }}" class="ira-sample-link" id="salary-sample-link" download="rider_salary_payment_sample.xlsx">
+              <i class="ti ti-download"></i> Download sample file
+            </a>
+            <div class="ira-chips"><span>.XLSX</span><span>.XLS</span><span>.CSV</span></div>
+          </div>
+
+          <div class="ira-wrap" id="salary-pv-grid-wrap">
+            <table class="ira-tbl" id="salary-pv-table"></table>
+          </div>
+        </div>
+
+        <div class="ira-actions">
+          <a href="{{ $backUrl }}" class="ira-btn ira-btn-warn">
+            <i class="ti ti-arrow-left"></i> Back to Invoices
+          </a>
+          <button type="submit" class="ira-btn ira-btn-pri" id="importBtn" disabled>
+            <i class="ti ti-upload"></i> Import Salary Payments
+          </button>
+        </div>
+
+        <div class="ira-progress" id="importProgressWrap">
+          <div class="d-flex justify-content-between align-items-center">
+            <strong id="importProgressLabel">Uploading file...</strong>
+            <span id="importProgressPct">0%</span>
+          </div>
+          <div class="bar"><span id="importProgressBar"></span></div>
+          <small class="text-muted" id="importProgressHint">Please keep this page open until import finishes.</small>
+        </div>
+
+        <div class="ira-result" id="importResult"></div>
+      </form>
+    </div>
+  </div>
 </div>
 @endsection
 
 @section('page-script')
 <script src="{{ asset('assets/vendor/libs/xlsx/xlsx.full.min.js') }}"></script>
+<script src="{{ asset('js/nb-wave-banner.js') }}?v={{ @filemtime(public_path('js/nb-wave-banner.js')) ?: time() }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
 (function () {
-    var processTimer = null;
+  var fieldLabels = @json($fieldLabels);
+  var requiredFields = @json($requiredFields);
+  var columnMappings = @json($columnMappings);
+  var headerRowsToSkip = @json($headerRowsToSkip);
+  var backUrl = @json($backUrl);
+  var PREVIEW_ROWS = 20;
+  var MAX_COLS = 60;
 
-    function setProgress(pct, label) {
-        pct = Math.max(0, Math.min(100, Math.round(pct)));
-        $('#importProgressBar').css('width', pct + '%').attr('aria-valuenow', pct).text(pct + '%');
-        $('#importProgressPct').text(pct + '%');
-        if (label) $('#importProgressLabel').text(label);
+  var form = document.getElementById('paidVoucherImportForm');
+  var fileInput = document.getElementById('salary-pv-file');
+  var chooseBtn = document.getElementById('salary-pv-choose-btn');
+  var empty = document.getElementById('salary-pv-empty');
+  var gridWrap = document.getElementById('salary-pv-grid-wrap');
+  var table = document.getElementById('salary-pv-table');
+  var vbar = document.getElementById('salary-pv-vbar');
+  var importBtn = document.getElementById('importBtn');
+  var steps = Array.from(document.querySelectorAll('#ira-steps .ira-step'));
+  var processTimer = null;
+  var previewActive = false;
+
+  function escapeHtml(text) {
+    return String(text == null ? '' : text)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function truncate(text, len) {
+    text = String(text == null ? '' : text);
+    return text.length > len ? text.slice(0, len) + '…' : text;
+  }
+  function colLetter(n) {
+    var s = '';
+    while (n > 0) {
+      var m = (n - 1) % 26;
+      s = String.fromCharCode(65 + m) + s;
+      n = Math.floor((n - 1) / 26);
     }
-
-    function startProcessingAnimation() {
-        var pct = 55;
-        setProgress(pct, 'Importing salary payments...');
-        clearInterval(processTimer);
-        processTimer = setInterval(function () {
-            if (pct >= 92) return;
-            pct += Math.max(0.4, (92 - pct) * 0.04);
-            setProgress(pct, 'Importing salary payments...');
-        }, 400);
-    }
-
-    function stopProgress(success, detailMessage) {
-        clearInterval(processTimer);
-        processTimer = null;
-        setProgress(100, success ? 'Import complete' : 'Import failed');
-        $('#importProgressBar').removeClass('progress-bar-animated').toggleClass('bg-success', !!success).toggleClass('bg-danger', !success);
-        if (detailMessage) $('#importProgressHint').text(detailMessage);
-    }
-
-    function resetProgressUi() {
-        clearInterval(processTimer);
-        processTimer = null;
-        $('#importProgressWrap').hide();
-        $('#importProgressBar').addClass('progress-bar-animated progress-bar-striped').removeClass('bg-danger').addClass('bg-success');
-        setProgress(0, 'Uploading file...');
-        $('#importProgressHint').text('Please keep this page open until import finishes.');
-    }
-
-    $('#paidVoucherImportForm').on('submit', function (e) {
-        e.preventDefault();
-        var formData = new FormData(this);
-        $('#importBtn').prop('disabled', true);
-        $('#importResult').hide().empty();
-        resetProgressUi();
-        $('#importProgressWrap').show();
-        setProgress(0, 'Uploading file...');
-
-        $.ajax({
-            url: $(this).attr('action'),
-            type: 'POST',
-            data: formData,
-            processData: false,
-            contentType: false,
-            dataType: 'json',
-            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            xhr: function () {
-                var xhr = $.ajaxSettings.xhr();
-                if (xhr.upload) {
-                    xhr.upload.addEventListener('progress', function (event) {
-                        if (!event.lengthComputable) return;
-                        setProgress((event.loaded / event.total) * 50, 'Uploading file...');
-                        if (event.loaded >= event.total) startProcessingAnimation();
-                    }, false);
-                }
-                return xhr;
-            },
-            beforeSend: function () {
-                setTimeout(function () { if (!processTimer) startProcessingAnimation(); }, 800);
-            },
-            success: function (response) {
-                var imported = parseInt((response && response.imported_count) || 0, 10) || 0;
-                var skipped = parseInt((response && response.skipped_count) || 0, 10) || 0;
-                var skippedLog = [];
-                if (response && response.skipped_log) {
-                    skippedLog = Array.isArray(response.skipped_log) ? response.skipped_log : Object.values(response.skipped_log);
-                }
-                var countLabel = imported + ' imported';
-                if (skipped > 0) countLabel += ', ' + skipped + ' failed';
-                stopProgress(true, countLabel);
-
-                var message = (response && response.message) ? response.message : ('Import finished. Successfully imported: ' + imported + '.');
-                var html = '<div class="alert alert-success mb-2">' + $('<div>').text(message).html() + '</div>';
-                if (skippedLog.length || skipped > 0) {
-                    html += '<div class="alert alert-warning mb-2"><strong>Failed records (' + (skippedLog.length || skipped) + '):</strong>';
-                    if (skippedLog.length) {
-                        html += '<ul class="mb-0 mt-2 pl-3" style="max-height:240px;overflow:auto;">';
-                        skippedLog.forEach(function (line) {
-                            html += '<li>' + $('<div>').text(line).html() + '</li>';
-                        });
-                        html += '</ul>';
-                    }
-                    html += '</div>';
-                    html += '<div class="text-center"><a href="{{ route('riderInvoices.index') }}" class="btn btn-primary">Back to Invoices</a></div>';
-                }
-
-                $('#importProgressWrap').hide();
-                $('#importResult').html(html).show();
-                $('#importBtn').prop('disabled', false);
-
-                if (skipped === 0 && !skippedLog.length) {
-                    setTimeout(function () { window.location.href = "{{ route('riderInvoices.index') }}"; }, 1500);
-                }
-            },
-            error: function (xhr) {
-                stopProgress(false, 'Import failed');
-                var message = (xhr.responseJSON && xhr.responseJSON.message) || 'Import failed';
-                if (xhr.responseJSON && xhr.responseJSON.errors) {
-                    var firstKey = Object.keys(xhr.responseJSON.errors)[0];
-                    message = xhr.responseJSON.errors[firstKey][0] || message;
-                }
-                $('#importProgressWrap').hide();
-                $('#importResult').html('<div class="alert alert-danger">' + $('<div>').text(message).html() + '</div>').show();
-                $('#importBtn').prop('disabled', false);
-            }
-        });
+    return s;
+  }
+  function setSteps(n) {
+    steps.forEach(function (el) {
+      var s = Number(el.getAttribute('data-s') || 0);
+      el.classList.toggle('is-on', s === n);
+      el.classList.toggle('is-done', s < n);
     });
-})();
-
-(function () {
-    var FIELDS = [
-        { key: 'invoice_number', label: 'Invoice Number', required: true, match: [/invoice number/, /invoice_number/, /invoice no/, /\binv\b/, /rinv/] },
-        { key: 'account_code', label: 'Account Code', required: true, match: [/account code/, /account_code/, /acc(ount)?\s*code/, /\bcode\b/] },
-        { key: 'amount', label: 'Amount', required: true, match: [/amount/, /\bpaid\b/, /payment amt/] },
-        { key: 'payment_date', label: 'Payment Date', required: true, match: [/payment date/, /date of payment/, /\bdate\b/] },
-        { key: 'description', label: 'Narration', required: true, match: [/description/, /narration/, /remarks/] },
-        { key: 'rider_id', label: 'Rider ID', required: false, match: [/rider id/, /rider_id/] },
-        { key: 'billing_month', label: 'Billing Month', required: false, match: [/billing/, /\bmonth\b/] }
-    ];
-    var TOTAL_REQUIRED = FIELDS.filter(function (f) { return f.required; }).length;
-    var MAX_COLS = 60;
-    var PREVIEW_ROWS = 20;
-    var previewActive = false;
-    var headers = [];
-    var colCount = 0;
-
-    function colLetter(n) {
-        var s = '';
-        while (n > 0) {
-            var m = (n - 1) % 26;
-            s = String.fromCharCode(65 + m) + s;
-            n = Math.floor((n - 1) / 26);
+  }
+  function indexToField() {
+    var map = {};
+    Object.keys(columnMappings || {}).forEach(function (field) {
+      var idx = parseInt(columnMappings[field], 10);
+      if (!isNaN(idx) && idx > 0) {
+        map[idx] = field;
+      }
+    });
+    return map;
+  }
+  function requiredMappedCount() {
+    var n = 0;
+    Object.keys(requiredFields || {}).forEach(function (key) {
+      if (requiredFields[key] && columnMappings[key]) n++;
+    });
+    return n;
+  }
+  function totalRequiredCount() {
+    var n = 0;
+    Object.keys(requiredFields || {}).forEach(function (key) {
+      if (requiredFields[key]) n++;
+    });
+    return n;
+  }
+  function setProgress(pct, label) {
+    pct = Math.max(0, Math.min(100, Math.round(pct)));
+    var bar = document.getElementById('importProgressBar');
+    if (bar) bar.style.width = pct + '%';
+    var pctEl = document.getElementById('importProgressPct');
+    if (pctEl) pctEl.textContent = pct + '%';
+    if (label) {
+      var labelEl = document.getElementById('importProgressLabel');
+      if (labelEl) labelEl.textContent = label;
+    }
+  }
+  function startProcessingAnimation() {
+    var pct = 55;
+    setProgress(pct, 'Importing salary payments...');
+    clearInterval(processTimer);
+    processTimer = setInterval(function () {
+      if (pct >= 92) return;
+      pct += Math.max(0.4, (92 - pct) * 0.04);
+      setProgress(pct, 'Importing salary payments...');
+    }, 400);
+  }
+  function stopProgress(success, detailMessage) {
+    clearInterval(processTimer);
+    processTimer = null;
+    setProgress(100, success ? 'Import complete' : 'Import failed');
+    var bar = document.getElementById('importProgressBar');
+    if (bar) {
+      bar.style.background = success
+        ? 'linear-gradient(90deg, #15803d, #22c55e)'
+        : 'linear-gradient(90deg, #b91c1c, #ef4444)';
+    }
+    if (detailMessage) {
+      var hint = document.getElementById('importProgressHint');
+      if (hint) hint.textContent = detailMessage;
+    }
+  }
+  function resetProgressUi() {
+    clearInterval(processTimer);
+    processTimer = null;
+    document.getElementById('importProgressWrap').classList.remove('is-on');
+    var bar = document.getElementById('importProgressBar');
+    if (bar) bar.style.background = 'linear-gradient(90deg, #1d4ed8, #3b82f6)';
+    setProgress(0, 'Uploading file...');
+    document.getElementById('importProgressHint').textContent = 'Please keep this page open until import finishes.';
+  }
+  function renderPreview(rows, colCount) {
+    var byCol = indexToField();
+    var html = '<thead><tr><th class="row-num">#</th>';
+    for (var c = 1; c <= colCount; c++) {
+      var field = byCol[c];
+      var mapped = !!field;
+      html += '<th class="' + (mapped ? 'mapped' : '') + '" data-col="' + c + '">';
+      html += '<div>' + colLetter(c) + '</div>';
+      html += '<div class="map-badges">';
+      if (mapped) {
+        html += '<span class="badge">' + escapeHtml(fieldLabels[field] || field) + '</span>';
+      }
+      html += '</div></th>';
+    }
+    html += '</tr></thead><tbody>';
+    rows.forEach(function (row, idx) {
+      html += '<tr><td class="row-num">' + (idx + 1) + '</td>';
+      for (var c = 1; c <= colCount; c++) {
+        html += '<td class="' + (byCol[c] ? 'mapped' : '') + '">' + escapeHtml(truncate(row[c - 1], 40)) + '</td>';
+      }
+      html += '</tr>';
+    });
+    html += '</tbody>';
+    table.innerHTML = html;
+  }
+  function showPreview(fileName, rows, colCount, dataRowCount) {
+    previewActive = true;
+    empty.style.display = 'none';
+    gridWrap.classList.add('is-on');
+    renderPreview(rows, colCount);
+    document.getElementById('ira-stat-file').textContent = fileName.length > 18 ? fileName.slice(0, 16) + '…' : fileName;
+    document.getElementById('ira-stat-rows').textContent = String(dataRowCount);
+    document.getElementById('ira-stat-map').textContent = requiredMappedCount() + '/' + totalRequiredCount();
+    vbar.innerHTML =
+      '<span class="p tot">' + dataRowCount + ' data rows</span>' +
+      '<span class="p ok">' + requiredMappedCount() + ' of ' + totalRequiredCount() + ' required mapped</span>' +
+      '<span class="p hint">skip ' + headerRowsToSkip + ' header</span>';
+    var canImport = requiredMappedCount() === totalRequiredCount() && dataRowCount > 0;
+    importBtn.disabled = !canImport;
+    setSteps(canImport ? 3 : 2);
+  }
+  function resetPreview() {
+    previewActive = false;
+    empty.style.display = '';
+    gridWrap.classList.remove('is-on');
+    table.innerHTML = '';
+    importBtn.disabled = true;
+    document.getElementById('ira-stat-file').textContent = 'No file';
+    document.getElementById('ira-stat-rows').textContent = '0';
+    vbar.innerHTML = '<span class="p hint">Select a file to preview</span>';
+    setSteps(1);
+  }
+  function readFile(file) {
+    if (!file) {
+      resetPreview();
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      try {
+        var data = new Uint8Array(e.target.result);
+        var workbook = XLSX.read(data, { type: 'array' });
+        var sheet = workbook.Sheets[workbook.SheetNames[0]];
+        var rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+        if (!rows.length) {
+          resetPreview();
+          return;
         }
-        return s;
-    }
-    function normalize(text) { return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
-    function escapeHtml(text) {
-        return String(text == null ? '' : text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-    function truncate(text, len) {
-        text = String(text == null ? '' : text);
-        return text.length > len ? text.slice(0, len) + '…' : text;
-    }
-    function getMapping() {
-        var mapping = {};
-        FIELDS.forEach(function (f) {
-            var v = $('#col_' + f.key).val();
-            mapping[f.key] = v ? parseInt(v, 10) : null;
+        var colCount = 0;
+        rows.forEach(function (row) {
+          colCount = Math.max(colCount, Array.isArray(row) ? row.length : 0);
         });
-        return mapping;
-    }
-    function autoMap() {
-        var mapping = {}, assigned = {};
-        FIELDS.forEach(function (f) { mapping[f.key] = null; });
-        FIELDS.forEach(function (f) {
-            for (var i = 0; i < f.match.length && !mapping[f.key]; i++) {
-                for (var c = 1; c <= colCount; c++) {
-                    if (assigned[c]) continue;
-                    var h = normalize(headers[c - 1]);
-                    if (h && f.match[i].test(h)) {
-                        mapping[f.key] = c;
-                        assigned[c] = f.key;
-                        break;
-                    }
-                }
-            }
+        colCount = Math.min(Math.max(colCount, 1), MAX_COLS);
+        var dataRows = rows.slice(headerRowsToSkip);
+        var previewRows = dataRows.slice(0, PREVIEW_ROWS).map(function (row) {
+          var out = [];
+          for (var c = 0; c < colCount; c++) out.push(row[c] != null ? row[c] : '');
+          return out;
         });
-        return mapping;
-    }
-    function buildSelects(mapping) {
-        $('.map-field').each(function () {
-            var key = $(this).data('field');
-            var field = FIELDS.filter(function (f) { return f.key === key; })[0];
-            var $sel = $(this).find('select.map-select');
-            $sel.empty().prop('disabled', false);
-            $sel.append($('<option>', { value: '', text: field.required ? 'Select column…' : '— Not mapped —' }));
-            for (var c = 1; c <= colCount; c++) {
-                var label = colLetter(c);
-                var h = String(headers[c - 1] || '').trim();
-                if (h) label += ' — ' + truncate(h, 28);
-                $sel.append($('<option>', { value: c, text: label }));
-            }
-            $sel.val(mapping[key] ? String(mapping[key]) : '');
-        });
-    }
-    function resetSelects() {
-        $('.map-field').each(function () {
-            $(this).find('select.map-select').empty().append($('<option>', { value: '', text: 'Select a file first…' })).prop('disabled', true);
-            $(this).removeClass('is-unmapped');
-        });
-    }
-    function renderPreview(rows) {
-        var html = '<thead><tr><th class="text-muted text-center" style="width:36px;">#</th>';
-        for (var c = 1; c <= colCount; c++) {
-            html += '<th class="text-center col-head" data-col="' + c + '"><div>' + colLetter(c) + '</div><div class="map-badges"></div></th>';
+        showPreview(file.name, previewRows, colCount, dataRows.length);
+      } catch (err) {
+        resetPreview();
+        if (window.Swal) {
+          Swal.fire({ icon: 'error', title: 'Could not read file', text: 'Please choose a valid .xlsx or .csv file.' });
         }
-        html += '</tr></thead><tbody>';
-        rows.forEach(function (row, idx) {
-            html += '<tr><th class="text-muted text-center">' + (idx + 1) + '</th>';
-            for (var c = 1; c <= colCount; c++) html += '<td>' + escapeHtml(truncate(row[c - 1], 40)) + '</td>';
-            html += '</tr>';
-        });
-        html += '</tbody>';
-        $('#filePreviewTable').html(html);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  chooseBtn.addEventListener('click', function () { fileInput.click(); });
+  empty.addEventListener('click', function (e) {
+    if (e.target.closest('#salary-sample-link')) return;
+    fileInput.click();
+  });
+  var sampleLink = document.getElementById('salary-sample-link');
+  if (sampleLink) {
+    sampleLink.addEventListener('click', function (e) { e.stopPropagation(); });
+  }
+  empty.addEventListener('dragover', function (e) {
+    e.preventDefault();
+    empty.classList.add('is-drag');
+  });
+  empty.addEventListener('dragleave', function () { empty.classList.remove('is-drag'); });
+  empty.addEventListener('drop', function (e) {
+    e.preventDefault();
+    empty.classList.remove('is-drag');
+    var file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!file) return;
+    var dt = new DataTransfer();
+    dt.items.add(file);
+    fileInput.files = dt.files;
+    readFile(file);
+  });
+  fileInput.addEventListener('change', function () {
+    readFile(fileInput.files && fileInput.files[0]);
+  });
+
+  document.getElementById('ira-mapping-help').addEventListener('click', function () {
+    var lines = Object.keys(fieldLabels).map(function (key) {
+      var col = columnMappings[key];
+      var req = requiredFields[key] ? 'required' : 'optional';
+      return fieldLabels[key] + ' → ' + (col ? ('column ' + colLetter(parseInt(col, 10))) : 'not mapped') + ' (' + req + ')';
+    }).join('\n');
+    var text = 'Column mappings are configured in Import Mappings settings and auto-loaded here.\n\n'
+      + 'Header rows skipped: ' + headerRowsToSkip + '\n\n'
+      + lines;
+    if (window.Swal) {
+      Swal.fire({
+        icon: 'info',
+        title: 'How does column mapping work?',
+        html: '<pre style="text-align:left;white-space:pre-wrap;font-size:12px;margin:0;">' + escapeHtml(text) + '</pre>',
+        width: 560,
+        confirmButtonText: 'OK'
+      });
+    } else {
+      alert(text);
     }
-    function requiredDuplicates(mapping) {
-        var byCol = {};
-        FIELDS.forEach(function (f) {
-            if (!mapping[f.key]) return;
-            (byCol[mapping[f.key]] = byCol[mapping[f.key]] || []).push(f);
-        });
-        var dups = [];
-        Object.keys(byCol).forEach(function (c) {
-            if (byCol[c].length > 1) dups.push({ col: parseInt(c, 10), fields: byCol[c] });
-        });
-        return dups;
-    }
-    function updateUi() {
-        if (!previewActive) return;
-        var mapping = getMapping();
-        var dups = requiredDuplicates(mapping);
-        var dupCols = {};
-        dups.forEach(function (d) { dupCols[d.col] = true; });
-        $('#filePreviewTable .col-head').each(function () {
-            var c = parseInt($(this).attr('data-col'), 10);
-            var $badges = $(this).find('.map-badges').empty();
-            var mapped = false;
-            FIELDS.forEach(function (f) {
-                if (mapping[f.key] !== c) return;
-                mapped = true;
-                $badges.append('<span class="badge ' + (dupCols[c] ? 'bg-danger' : (f.required ? 'bg-primary' : 'bg-secondary')) + ' text-white">' + f.label + '</span>');
+  });
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!previewActive || importBtn.disabled) return;
+
+    var formData = new FormData(form);
+    importBtn.disabled = true;
+    var result = document.getElementById('importResult');
+    result.classList.remove('is-on');
+    result.innerHTML = '';
+    resetProgressUi();
+    document.getElementById('importProgressWrap').classList.add('is-on');
+    setProgress(0, 'Uploading file...');
+
+    $.ajax({
+      url: form.getAttribute('action'),
+      type: 'POST',
+      data: formData,
+      processData: false,
+      contentType: false,
+      dataType: 'json',
+      headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      xhr: function () {
+        var xhr = $.ajaxSettings.xhr();
+        if (xhr.upload) {
+          xhr.upload.addEventListener('progress', function (event) {
+            if (!event.lengthComputable) return;
+            setProgress((event.loaded / event.total) * 50, 'Uploading file...');
+            if (event.loaded >= event.total) startProcessingAnimation();
+          }, false);
+        }
+        return xhr;
+      },
+      beforeSend: function () {
+        setTimeout(function () { if (!processTimer) startProcessingAnimation(); }, 800);
+      },
+      success: function (response) {
+        var imported = parseInt((response && response.imported_count) || 0, 10) || 0;
+        var skipped = parseInt((response && response.skipped_count) || 0, 10) || 0;
+        var skippedLog = [];
+        if (response && response.skipped_log) {
+          skippedLog = Array.isArray(response.skipped_log) ? response.skipped_log : Object.values(response.skipped_log);
+        }
+        var countLabel = imported + ' imported';
+        if (skipped > 0) countLabel += ', ' + skipped + ' failed';
+        stopProgress(true, countLabel);
+
+        var message = (response && response.message) ? response.message : ('Import finished. Successfully imported: ' + imported + '.');
+        var html = '<div class="ira-alert ok">' + escapeHtml(message) + '</div>';
+        if (skippedLog.length || skipped > 0) {
+          html += '<div class="ira-alert warn"><strong>Failed records (' + (skippedLog.length || skipped) + '):</strong>';
+          if (skippedLog.length) {
+            html += '<ul>';
+            skippedLog.forEach(function (line) {
+              html += '<li>' + escapeHtml(line) + '</li>';
             });
-            $(this).toggleClass('mapped', mapped && !dupCols[c]).toggleClass('dup-col', !!dupCols[c]);
-        });
-        $('.map-field[data-required="1"]').each(function () {
-            $(this).toggleClass('is-unmapped', !mapping[$(this).data('field')]);
-        });
-        var mappedRequired = FIELDS.filter(function (f) { return f.required && mapping[f.key]; }).length;
-        var complete = mappedRequired === TOTAL_REQUIRED && dups.length === 0;
-        $('#mappingStatus').text(mappedRequired + ' of ' + TOTAL_REQUIRED + ' required columns mapped')
-            .toggleClass('complete', complete).toggleClass('incomplete', !complete);
-        if (dups.length) {
-            $('#mappingWarning').text('Duplicate mapping: ' + dups.map(function (d) {
-                return 'column ' + colLetter(d.col) + ' is assigned to ' + d.fields.map(function (f) { return f.label; }).join(' and ');
-            }).join('; ') + '.').show();
-        } else {
-            $('#mappingWarning').hide().empty();
+            html += '</ul>';
+          }
+          html += '</div>';
         }
-        $('#importBtn').prop('disabled', !complete);
-    }
-    function showPreviewMode(fileName, rows) {
-        previewActive = true;
-        $('#fileReadError').hide();
-        $('#previewFileName').text('— ' + fileName);
-        $('#previewEmpty').hide();
-        $('#previewTableWrap').show();
-        renderPreview(rows);
-        buildSelects(autoMap());
-        updateUi();
-    }
-    function resetMappingUi(showError) {
-        previewActive = false;
-        resetSelects();
-        $('#previewFileName').text('');
-        $('#mappingStatus').text('').removeClass('complete incomplete');
-        $('#filePreviewTable').empty();
-        $('#previewTableWrap').hide();
-        $('#previewEmpty').css('display', 'flex');
-        $('#mappingWarning').hide().empty();
-        $('#importBtn').prop('disabled', true);
-        $('#fileReadError').toggle(!!showError);
-    }
 
-    $(document).on('change', '.map-select', updateUi);
-    $('#toggleMappingHelp').on('click', function () { $('#mappingHelpBox').slideToggle(150); });
-    $('#file').on('change', function () {
-        var file = this.files && this.files[0];
-        if (!file) { resetMappingUi(false); return; }
-        var reader = new FileReader();
-        reader.onload = function (e) {
-            try {
-                var workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array', sheetRows: PREVIEW_ROWS + 1 });
-                var sheet = workbook.Sheets[workbook.SheetNames[0]];
-                var rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
-                colCount = 0;
-                rows.forEach(function (row) { colCount = Math.max(colCount, row.length); });
-                colCount = Math.min(colCount, MAX_COLS);
-                if (!rows.length || !colCount) throw new Error('Empty sheet');
-                headers = (rows[0] || []).slice(0, colCount);
-                showPreviewMode(file.name, rows.slice(0, PREVIEW_ROWS));
-            } catch (err) {
-                resetMappingUi(true);
-            }
-        };
-        reader.onerror = function () { resetMappingUi(true); };
-        reader.readAsArrayBuffer(file);
+        document.getElementById('importProgressWrap').classList.remove('is-on');
+        result.innerHTML = html;
+        result.classList.add('is-on');
+        importBtn.disabled = false;
+
+        if (skipped === 0 && !skippedLog.length) {
+          setTimeout(function () { window.location.href = backUrl; }, 1500);
+        }
+      },
+      error: function (xhr) {
+        stopProgress(false, 'Import failed');
+        var message = (xhr.responseJSON && xhr.responseJSON.message) || 'Import failed';
+        if (xhr.responseJSON && xhr.responseJSON.errors) {
+          var firstKey = Object.keys(xhr.responseJSON.errors)[0];
+          message = xhr.responseJSON.errors[firstKey][0] || message;
+        }
+        document.getElementById('importProgressWrap').classList.remove('is-on');
+        result.innerHTML = '<div class="ira-alert bad">' + escapeHtml(message) + '</div>';
+        result.classList.add('is-on');
+        importBtn.disabled = false;
+      }
     });
+  });
 })();
 </script>
 @endsection

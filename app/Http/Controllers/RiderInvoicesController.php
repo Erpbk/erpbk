@@ -20,10 +20,12 @@ use App\Models\VoucherType;
 use App\Repositories\RiderInvoicesRepository;
 use App\Services\Email\CompanyEmailBrandingService;
 use App\Services\Email\UserEmailService;
+use App\Services\ExcelImport\ExcelImportMappingService;
 use App\Services\RiderInvoice\RiderInvoiceTemplateResolver;
 use App\Services\RiderInvoice\RiderInvoiceViewDataBuilder;
 use App\Services\TransactionService;
 use App\Support\CompanyQuery;
+use App\Support\ExcelImport\ExcelImportMappingRegistry;
 use App\Traits\GlobalPagination;
 use App\Traits\TracksCascadingDeletions;
 use App\Support\InvoicePdf;
@@ -945,47 +947,39 @@ class RiderInvoicesController extends AppBaseController
     }
 
     /**
-     * Import paid rider invoices from Excel
+     * Import paid rider invoices from Excel (settings-driven column mapping).
      */
-    public function importPaid(Request $request)
+    public function importPaid(Request $request, ExcelImportMappingService $mappingService)
     {
+        $moduleKey = ExcelImportMappingRegistry::MODULE_RIDER_SALARY_PAYMENTS;
+        $resolvedMapping = $this->resolveSalaryPaymentImportMapping($mappingService);
+
         if ($request->isMethod('post')) {
             $this->validate($request, [
                 'file' => 'required|max:50000|mimes:xlsx,csv,xls',
-                'col_invoice_number' => 'required|integer|min:1',
-                'col_rider_id' => 'nullable|integer|min:1',
-                'col_billing_month' => 'nullable|integer|min:1',
-                'col_account_code' => 'required|integer|min:1',
-                'col_amount' => 'required|integer|min:1',
-                'col_payment_date' => 'required|integer|min:1',
-                'col_description' => 'required|integer|min:1',
             ], [
                 'file.required' => 'Excel File Required',
-                'col_invoice_number.required' => 'Map the Invoice Number column.',
-                'col_account_code.required' => 'Map the paying account code column.',
-                'col_amount.required' => 'Map the Amount column.',
-                'col_payment_date.required' => 'Map the Payment Date column.',
-                'col_description.required' => 'Map the Description / Narration column.',
             ]);
 
-            $columnMap = [
-                'invoice_number' => (int) $request->col_invoice_number,
-                'account_code' => (int) $request->col_account_code,
-                'amount' => (int) $request->col_amount,
-                'payment_date' => (int) $request->col_payment_date,
-                'description' => (int) $request->col_description,
-            ];
-            if ($request->filled('col_rider_id')) {
-                $columnMap['rider_id'] = (int) $request->col_rider_id;
-            }
-            if ($request->filled('col_billing_month')) {
-                $columnMap['billing_month'] = (int) $request->col_billing_month;
+            $columnMap = $resolvedMapping['column_mappings'];
+            $headerRowsToSkip = $resolvedMapping['header_rows_to_skip'];
+            $requiredKeys = ['invoice_number', 'account_code', 'amount', 'payment_date', 'description'];
+            foreach ($requiredKeys as $key) {
+                if (empty($columnMap[$key])) {
+                    $message = 'Salary payment import mappings are incomplete. Configure required columns in Import Mappings settings.';
+                    if ($request->ajax() || $request->wantsJson()) {
+                        return response()->json(['success' => false, 'message' => $message], 422);
+                    }
+                    Flash::error($message);
+
+                    return redirect()->back();
+                }
             }
 
             $provided = array_filter($columnMap, fn ($v) => $v !== null && $v !== '');
             if (count($provided) !== count(array_unique($provided))) {
-                $message = 'Column numbers must be unique.';
-                if ($request->ajax()) {
+                $message = 'Column numbers must be unique. Fix Import Mappings settings.';
+                if ($request->ajax() || $request->wantsJson()) {
                     return response()->json(['success' => false, 'message' => $message], 422);
                 }
                 Flash::error($message);
@@ -994,7 +988,7 @@ class RiderInvoicesController extends AppBaseController
             }
 
             try {
-                $import = new ImportPaidRiderInvoice($columnMap);
+                $import = new ImportPaidRiderInvoice($columnMap, $headerRowsToSkip);
                 Excel::import($import, $request->file('file'));
                 $importedCount = $import->importedCount;
                 $skippedLog = $import->skippedLog;
@@ -1021,7 +1015,7 @@ class RiderInvoicesController extends AppBaseController
             } catch (ValidationException $e) {
                 throw $e;
             } catch (\Exception $e) {
-                if ($request->ajax()) {
+                if ($request->ajax() || $request->wantsJson()) {
                     return response()->json([
                         'success' => false,
                         'message' => 'Error importing paid invoices: '.$e->getMessage(),
@@ -1033,7 +1027,73 @@ class RiderInvoicesController extends AppBaseController
             }
         }
 
-        return view('rider_invoices.import_paid');
+        $profile = $mappingService->profile($moduleKey);
+        $fieldLabels = collect($profile->fields)->mapWithKeys(
+            fn (array $field) => [$field['key'] => $field['label']]
+        )->all();
+        $requiredFields = collect($profile->fields)
+            ->mapWithKeys(fn (array $field) => [$field['key'] => ! empty($field['required'])])
+            ->all();
+
+        $importSettingsUrl = null;
+        $companySlug = $request->route('company_slug') ?? session('company_slug');
+        if ($companySlug && auth()->user()?->can('gn_settings')) {
+            $importSettingsUrl = route('settings-panel.excel-import-mappings.index', [
+                'company_slug' => $companySlug,
+                'module' => $moduleKey,
+            ]);
+        }
+
+        $sampleRel = 'sample/rider_salary_payment_sample.xlsx';
+        $sampleFull = public_path($sampleRel);
+        $sampleUrl = is_file($sampleFull)
+            ? asset($sampleRel).'?v='.(@filemtime($sampleFull) ?: time())
+            : asset($sampleRel);
+
+        return view('rider_invoices.import_paid', [
+            'fieldLabels' => $fieldLabels,
+            'requiredFields' => $requiredFields,
+            'columnMappings' => $resolvedMapping['column_mappings'],
+            'headerRowsToSkip' => $resolvedMapping['header_rows_to_skip'],
+            'mappingConfigured' => $resolvedMapping['configured'],
+            'importSettingsUrl' => $importSettingsUrl,
+            'formAction' => route('riderInvoices.importPaid'),
+            'backUrl' => route('riderInvoices.index'),
+            'sampleUrl' => $sampleUrl,
+        ]);
+    }
+
+    /**
+     * Resolve salary-payment import column map from settings, falling back to built-in defaults.
+     *
+     * @return array{configured:bool,header_rows_to_skip:int,column_mappings:array<string,int>}
+     */
+    private function resolveSalaryPaymentImportMapping(ExcelImportMappingService $mappingService): array
+    {
+        $moduleKey = ExcelImportMappingRegistry::MODULE_RIDER_SALARY_PAYMENTS;
+        $resolved = $mappingService->resolve($moduleKey);
+        $defaults = ImportPaidRiderInvoice::defaultColumnMap();
+        $columnMappings = $resolved['column_mappings'] ?? [];
+
+        if (! $resolved['configured'] || empty($columnMappings)) {
+            return [
+                'configured' => false,
+                'header_rows_to_skip' => (int) ($resolved['header_rows_to_skip'] ?? 1),
+                'column_mappings' => $defaults,
+            ];
+        }
+
+        foreach ($defaults as $key => $defaultCol) {
+            if (empty($columnMappings[$key]) && in_array($key, ['invoice_number', 'account_code', 'amount', 'payment_date', 'description'], true)) {
+                $columnMappings[$key] = $defaultCol;
+            }
+        }
+
+        return [
+            'configured' => true,
+            'header_rows_to_skip' => max(0, (int) ($resolved['header_rows_to_skip'] ?? 1)),
+            'column_mappings' => $columnMappings,
+        ];
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Models\Riders;
 use App\Models\liveactivities;
 use App\Services\Attendance\RiderRosterService;
 use App\Services\Rider\RiderEmploymentStatusService;
+use App\Services\RiderActivities\LiveAttendanceResolver;
 use App\Services\RiderActivities\LiveManualUpdateService;
 use App\Services\RiderActivities\RiderActivityInsightCardsService;
 use App\Support\AppTimezone;
@@ -368,7 +369,7 @@ class RiderRosterController extends Controller
     /**
      * Bulk Live Activities (today) + Rider Activities (past) for the roster window.
      */
-    public function activities(Request $request, LiveManualUpdateService $manual)
+    public function activities(Request $request, LiveManualUpdateService $manual, LiveAttendanceResolver $attendanceResolver)
     {
         if (! \App\Support\RoleFieldAccess::canAccessModule('attendance')) {
             abort(403, 'Unauthorized action.');
@@ -481,6 +482,15 @@ class RiderRosterController extends Controller
                     $ontimePct = $ontimeRaw > 0 && $ontimeRaw <= 1
                         ? round($ontimeRaw * 100, 1)
                         : round($ontimeRaw, 1);
+                    $loginDisplay = $attendanceResolver->formatLoginDisplay($row->login_at);
+                    if ($loginDisplay === '—') {
+                        $loginDisplay = null;
+                    }
+                    $logoutDisplay = $attendanceResolver->formatLoginDisplay($row->logout_at);
+                    if ($logoutDisplay === '—') {
+                        $logoutDisplay = null;
+                    }
+
                     $activities[$rid][$ymd] = [
                         'status' => $dayStatus,
                         'hours' => $hours,
@@ -490,6 +500,8 @@ class RiderRosterController extends Controller
                         'min_hours' => $minHours,
                         'min_orders' => $duty['min_orders'],
                         'duty_req_mode' => $duty['mode'],
+                        'login' => $loginDisplay,
+                        'logout' => $logoutDisplay,
                     ];
                 }
             }

@@ -349,7 +349,10 @@
         line2 = '<i class="lmu-dot"></i><b class="ro-merge-st">' + esc(statusTxt) + '</b>' +
           '<span class="lmu-pill">⏱ ' + esc(String(meta.hours != null ? meta.hours : 0)) + 'h</span>';
         if (meta.login) {
-          line2 += '<span class="lmu-pill" title="Exact login time">🕒 ' + esc(String(meta.login)) + '</span>';
+          line2 += '<span class="lmu-pill" title="Login time">🕒 ' + esc(String(meta.login)) + '</span>';
+        }
+        if (meta.logout) {
+          line2 += '<span class="lmu-pill" title="Logout time">OUT ' + esc(String(meta.logout)) + '</span>';
         }
       } else {
         line2 = '<i class="lmu-dot"></i><b class="ro-merge-st">' + esc(statusTxt) + '</b>';
@@ -784,6 +787,8 @@
       showPills: true,
       hours: hours,
       orders: orders,
+      login: act.login || '',
+      logout: act.logout || '',
       readonly: true,
       attrs: 'data-ro-act="1" data-ro-status="' + esc(st) + '"'
     });
@@ -818,6 +823,7 @@
       hours: resolved.online_hours != null ? resolved.online_hours : 0,
       orders: resolved.orders != null ? resolved.orders : 0,
       login: resolved.login_display || '',
+      logout: resolved.logout_display || '',
       attrs: 'data-lmu-card="1"'
     });
     if (!card) {
@@ -1790,7 +1796,7 @@
         '<div class="az-live-grid">' +
         '<label>Online time (h:mm)<input type="text" id="azLiveOnline" value="' + esc(liveOnlineHmm) + '" placeholder="3:12 or 3.2"></label>' +
         '<label>Orders<input type="number" id="azLiveOrders" min="0" value="' + esc(String(liveOrders === '' ? '' : liveOrders)) + '" placeholder="0"></label>' +
-        '<label>Exact login time<input type="text" id="azLiveExact" readonly value="' + esc(liveRes.login_display || '—') + '" title="From online time when Online, else imported Login Time"></label>' +
+        '<label>Exact login time<input type="text" id="azLiveExact" readonly value="' + esc(liveRes.login_display || '—') + '" title="From Live login time (import or online calc)"></label>' +
         '</div>' +
         '<div class="az-live-calc" id="azLiveCalc"></div>' +
         '</div>';

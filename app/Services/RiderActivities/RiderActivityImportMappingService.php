@@ -140,8 +140,8 @@ class RiderActivityImportMappingService
             'currently_on_shift' => 'Currently On Shift',
             'online_status' => 'Online Status',
             'login_hr' => 'Login Hours',
-            'first_login_time' => 'Login Time',
-            'logout_time' => 'Logout Time',
+            'login_at' => 'Login Time',
+            'logout_at' => 'Logout Time',
             'delivered_orders' => 'Delivered Orders',
             'cancelled_orders' => 'Cancelled Orders',
             'rejected_orders' => 'Rejected Orders',
@@ -163,8 +163,8 @@ class RiderActivityImportMappingService
             'currently_on_shift' => false,
             'online_status' => false,
             'login_hr' => false,
-            'first_login_time' => false,
-            'logout_time' => false,
+            'login_at' => false,
+            'logout_at' => false,
             'delivered_orders' => false,
             'cancelled_orders' => false,
             'rejected_orders' => false,
@@ -202,8 +202,8 @@ class RiderActivityImportMappingService
                 // Rider sheets: prefer Valid Online Time; Live sheets: App Online Time.
                 $importType === self::TYPE_RIDER && str_contains($header, 'valid online time') => 'login_hr',
                 str_contains($header, 'courier app online time') || (str_contains($header, 'online time') && ! str_contains($header, 'peak')) => 'login_hr',
-                str_contains($header, 'first login') || $header === 'login time' || $header === 'login at' => 'first_login_time',
-                str_contains($header, 'logout') || str_contains($header, 'log out') || $header === 'logout time' => 'logout_time',
+                str_contains($header, 'first login') || $header === 'login time' || $header === 'login at' => 'login_at',
+                str_contains($header, 'logout') || str_contains($header, 'log out') || $header === 'logout time' => 'logout_at',
                 str_contains($header, 'delivered tasks') || str_contains($header, 'delivered orders') => 'delivered_orders',
                 str_contains($header, 'cancelled tasks') || str_contains($header, 'cancelled orders') => 'cancelled_orders',
                 str_contains($header, 'rejected orders') => 'rejected_orders',
@@ -422,6 +422,24 @@ class RiderActivityImportMappingService
         if (isset($inputMappings[self::ORDER_META_KEY]) && is_array($inputMappings[self::ORDER_META_KEY])) {
             $embeddedOrder = $inputMappings[self::ORDER_META_KEY];
             unset($inputMappings[self::ORDER_META_KEY]);
+        }
+
+        // Legacy mapping keys → canonical column names.
+        foreach (['first_login_time' => 'login_at', 'logout_time' => 'logout_at'] as $from => $to) {
+            if (array_key_exists($from, $inputMappings) && ! array_key_exists($to, $inputMappings)) {
+                $inputMappings[$to] = $inputMappings[$from];
+            }
+            unset($inputMappings[$from]);
+        }
+        if ($embeddedOrder !== []) {
+            $embeddedOrder = array_values(array_map(
+                static fn ($field) => match ((string) $field) {
+                    'first_login_time' => 'login_at',
+                    'logout_time' => 'logout_at',
+                    default => (string) $field,
+                },
+                $embeddedOrder
+            ));
         }
 
         foreach ($inputMappings as $field => $value) {
@@ -723,6 +741,16 @@ class RiderActivityImportMappingService
 
             if (is_array($storedRequired) && array_key_exists($field, $storedRequired)) {
                 $resolved[$field] = (bool) $storedRequired[$field];
+                continue;
+            }
+
+            $legacyRequiredKey = match ($field) {
+                'login_at' => 'first_login_time',
+                'logout_at' => 'logout_time',
+                default => null,
+            };
+            if ($legacyRequiredKey !== null && is_array($storedRequired) && array_key_exists($legacyRequiredKey, $storedRequired)) {
+                $resolved[$field] = (bool) $storedRequired[$legacyRequiredKey];
                 continue;
             }
 

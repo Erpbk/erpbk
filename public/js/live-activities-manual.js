@@ -558,7 +558,7 @@
       + '<button type="button" data-live="" class="' + (!state.live_status ? 'on gy' : '') + '">Not set</button></div>'
       + '<div class="grid2"><label>Online time today (h:mm)<input id="lmu-online" value="' + esc(minutesToHmm(r.online_minutes || 0)) + '" placeholder="3:12 or 3.2"></label>'
       + '<label>Orders today<input id="lmu-orders" type="number" min="0" value="' + esc(String(r.orders != null ? r.orders : r.imported_orders || 0)) + '" placeholder="' + esc(String(r.imported_orders || 0)) + '"></label></div>'
-      + '<div class="grid2" style="margin-top:6px"><label>Exact login time<input id="lmu-exact" type="text" readonly value="' + esc(r.login_display || '—') + '" title="From online time when Online, else imported Login Time"></label>'
+      + '<div class="grid2" style="margin-top:6px"><label>Exact login time<input id="lmu-exact" type="text" readonly value="' + esc(r.login_display || '—') + '" title="From Live login time (import or online calc)"></label>'
       + '<div id="lmu-went-wrap" style="' + (state.live_status === 'offline' ? '' : 'display:none') + '"><label>Went offline at<select id="lmu-went">' + hmOptions(r.went_offline_at || '00:00') + '</select></label></div></div>'
       + '<div class="calc" id="lmu-calc"></div></div>'
       + '<div class="sec"><div class="row"><span class="lbl">SHIFTS — from Roster today</span><span id="lmu-shift-hd"></span></div>'

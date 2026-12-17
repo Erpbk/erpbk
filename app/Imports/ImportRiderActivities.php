@@ -6,6 +6,8 @@ use App\Models\Riders;
 use App\Models\RiderActivities;
 use App\Services\Attendance\RiderAttendanceActivitySync;
 use App\Services\Rider\RiderHistoricalIdResolver;
+use App\Services\RiderActivities\ActivityClockTime;
+use App\Services\RiderActivities\LiveActivityToRiderActivitySync;
 use App\Services\RiderActivities\RiderActivityImportMappingService;
 use App\Support\ExcelDate;
 use Illuminate\Support\Collection;
@@ -377,6 +379,19 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
       $data['login_hr'] = $loginHours;
     }
 
+    if ($this->isMapped('login_at')) {
+      $loginHms = ActivityClockTime::parseToHms($this->columnValue($row, 'login_at'));
+      if ($loginHms !== null) {
+        $data['login_at'] = ActivityClockTime::combineDateAndTime($date, $loginHms);
+      }
+    }
+    if ($this->isMapped('logout_at')) {
+      $logoutHms = ActivityClockTime::parseToHms($this->columnValue($row, 'logout_at'));
+      if ($logoutHms !== null) {
+        $data['logout_at'] = $logoutHms;
+      }
+    }
+
     // Prefer project duty rules (Orders / Hours / Both|Either) over sheet Valid Day.
     if ($this->isMapped('login_hr') || $this->isMapped('delivered_orders')) {
       $rider->loadMissing('customer');
@@ -412,6 +427,8 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
     if (!$result || !$result->id) {
       throw new \Exception('Failed to save rider activity for Rider ID: ' . $riderIdValue . ', Date: ' . $date);
     }
+
+    LiveActivityToRiderActivitySync::fillMissingTimesFromLive($result->fresh());
 
     if ($this->importedDateFrom === null || $date < $this->importedDateFrom) {
       $this->importedDateFrom = $date;
@@ -487,9 +504,9 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
 
     $value = is_string($value) ? trim($value) : $value;
 
-    // Dash placeholders in metric cells mean zero (except identity / Yes-No fields).
+    // Dash placeholders in metric cells mean zero (except identity / Yes-No / clock fields).
     if (
-      ! in_array($field, ['date', 'rider_id', 'delivery_rating', 'on_shift', 'payout_type'], true)
+      ! in_array($field, ['date', 'rider_id', 'delivery_rating', 'on_shift', 'payout_type', 'login_at', 'logout_at'], true)
       && $this->isDashPlaceholder($value)
     ) {
       return 0;

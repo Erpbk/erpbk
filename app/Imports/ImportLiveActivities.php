@@ -4,6 +4,8 @@ namespace App\Imports;
 
 use App\Models\Riders;
 use App\Models\liveactivities;
+use App\Services\RiderActivities\ActivityClockTime;
+use App\Services\RiderActivities\LiveActivityToRiderActivitySync;
 use App\Services\RiderActivities\LiveManualUpdateService;
 use App\Services\RiderActivities\RiderActivityImportMappingService;
 use App\Support\AppTimezone;
@@ -371,11 +373,17 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
     if ($this->isMapped('delivery_rating')) {
       $data['delivery_rating'] = $this->columnValue($row, 'delivery_rating') ?? '-';
     }
-    if ($this->isMapped('first_login_time')) {
-      $data['first_login_at'] = $this->parseTimeValue($this->columnValue($row, 'first_login_time'));
+    if ($this->isMapped('login_at')) {
+      $loginHms = ActivityClockTime::parseToHms($this->columnValue($row, 'login_at'));
+      if ($loginHms !== null) {
+        $data['login_at'] = ActivityClockTime::combineDateAndTime($date, $loginHms);
+      }
     }
-    if ($this->isMapped('logout_time')) {
-      $data['logout_at'] = $this->parseTimeValue($this->columnValue($row, 'logout_time'));
+    if ($this->isMapped('logout_at')) {
+      $logoutHms = ActivityClockTime::parseToHms($this->columnValue($row, 'logout_at'));
+      if ($logoutHms !== null) {
+        $data['logout_at'] = $logoutHms;
+      }
     }
 
     $onlineFlag = $this->isMapped('online_status')
@@ -421,6 +429,8 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
     if (!$result || !$result->id) {
       throw new \Exception('Failed to save live activity for Rider ID: ' . $riderIdValue . ', Date: ' . $date);
     }
+
+    LiveActivityToRiderActivitySync::syncFromLive($result);
 
     if ($existing) {
       $this->updatedCount++;
@@ -485,55 +495,6 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
       ->delete();
 
     return $removed;
-  }
-
-  /**
-   * Normalize Excel/time cell to H:i:s for TIME column, or null.
-   */
-  private function parseTimeValue(mixed $value): ?string
-  {
-    if ($value === null || $value === '' || $value === 0 || $value === '0') {
-      return null;
-    }
-
-    if (is_numeric($value)) {
-      // Excel serial fraction of a day
-      $seconds = (int) round(((float) $value - floor((float) $value)) * 86400);
-      $seconds = max(0, min(86399, $seconds));
-
-      return sprintf('%02d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds % 3600, 60), $seconds % 60);
-    }
-
-    $raw = trim((string) $value);
-    if ($raw === '' || $this->isDashPlaceholder($raw)) {
-      return null;
-    }
-
-    if (preg_match('/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i', $raw, $m)) {
-      $h = (int) $m[1];
-      $min = (int) $m[2];
-      $sec = isset($m[3]) && $m[3] !== '' ? (int) $m[3] : 0;
-      $ap = isset($m[4]) ? strtoupper($m[4]) : null;
-      if ($ap === 'PM' && $h < 12) {
-        $h += 12;
-      }
-      if ($ap === 'AM' && $h === 12) {
-        $h = 0;
-      }
-      if ($h > 23 || $min > 59) {
-        return null;
-      }
-
-      return sprintf('%02d:%02d:%02d', $h, $min, $sec);
-    }
-
-    try {
-      return \Carbon\Carbon::parse($raw, \App\Support\AppTimezone::forCompany(
-          (int) (\App\Support\CompanyContext::id() ?? 0) ?: null
-      ))->format('H:i:s');
-    } catch (\Throwable $e) {
-      return null;
-    }
   }
 
   private function isMapped(string $field): bool
@@ -726,7 +687,7 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
     $value = is_string($value) ? trim($value) : $value;
 
     // Dash placeholders in metric/text cells mean zero (except identity/time fields).
-    if (! in_array($field, ['date', 'rider_id', 'first_login_time', 'logout_time'], true) && $this->isDashPlaceholder($value)) {
+    if (! in_array($field, ['date', 'rider_id', 'login_at', 'logout_at'], true) && $this->isDashPlaceholder($value)) {
       return 0;
     }
 

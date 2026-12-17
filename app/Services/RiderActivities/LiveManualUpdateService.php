@@ -192,11 +192,6 @@ class LiveManualUpdateService
         $loginDisplay = $loginAt
             ? Carbon::parse($loginAt)->timezone($tz)->format('g:i A')
             : null;
-        // Fall back to imported Login Time when manual/calculated login_at is absent.
-        if ($loginDisplay === null && $row?->first_login_at) {
-            $imported = $this->attendanceResolver->formatLoginDisplay($row->first_login_at);
-            $loginDisplay = $imported !== '—' ? $imported : null;
-        }
 
         // Prefer manual "went offline at"; fall back to imported Logout Time.
         $logoutDisplay = null;
@@ -333,6 +328,9 @@ class LiveManualUpdateService
             if (! empty($resolved['login_display'])) {
                 $html .= '<span class="lmu-pill">🕒 '.e($resolved['login_display']).'</span>';
             }
+            if (! empty($resolved['logout_display'])) {
+                $html .= '<span class="lmu-pill">OUT '.e($resolved['logout_display']).'</span>';
+            }
         }
         $html .= '</div></div>';
 
@@ -422,14 +420,13 @@ class LiveManualUpdateService
 
         // Always persist shifts JSON on manual save (attendance is embedded per shift).
         // "Same as roster" is detected on read by comparing to roster — not by storing null.
-        $row->fill([
+        $fill = [
             'shifts' => $normalized,
             'shift_attendance' => null,
             'live_status' => $liveStatus,
             'online_minutes' => $onlineMinutes,
             'online_saved_at' => $now,
             'went_offline_at' => $liveStatus === 'offline' ? $wentOffline : null,
-            'login_at' => $loginAt,
             'orders_manual' => $ordersManual,
             'status_manual' => $statusManual,
             'area' => isset($payload['area']) ? (trim((string) $payload['area']) ?: null) : null,
@@ -437,8 +434,15 @@ class LiveManualUpdateService
             'note' => isset($payload['note']) ? (trim((string) $payload['note']) ?: null) : null,
             'manual_updated_by' => $userId,
             'manual_updated_at' => $now,
-        ]);
+        ];
+        // Only overwrite login_at when calc produced a value — preserve imported login otherwise.
+        if ($loginAt !== null) {
+            $fill['login_at'] = $loginAt;
+        }
+        $row->fill($fill);
         $row->save();
+
+        LiveActivityToRiderActivitySync::syncFromLive($row->fresh());
 
         return $row->fresh();
     }

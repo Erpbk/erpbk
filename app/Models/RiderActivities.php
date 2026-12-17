@@ -22,6 +22,8 @@ class RiderActivities extends BaseModel
     'rejected_orders',
     'rejected_orders_percentage',
     'login_hr',
+    'login_at',
+    'logout_at',
     'date',
     'delivery_rating'
   ];
@@ -32,6 +34,7 @@ class RiderActivities extends BaseModel
     'avg_time' => 'decimal:2',
     'rejected_orders_percentage' => 'decimal:2',
     'login_hr' => 'decimal:2',
+    'login_at' => 'datetime',
     //'date' => 'date'
   ];
 
@@ -46,6 +49,8 @@ class RiderActivities extends BaseModel
     'rejected_orders' => 'nullable',
     'rejected_orders_percentage' => 'nullable|numeric',
     'login_hr' => 'nullable|numeric',
+    'login_at' => 'nullable',
+    'logout_at' => 'nullable',
     'date' => 'nullable',
     'created_at' => 'nullable',
     'updated_at' => 'nullable'

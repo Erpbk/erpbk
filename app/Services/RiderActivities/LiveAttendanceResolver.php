@@ -81,7 +81,7 @@ class LiveAttendanceResolver
 
         $hours = (float) ($row->login_hr ?? 0);
         $delivered = (int) ($row->delivered_orders ?? 0);
-        $loginDisplay = $this->formatLoginDisplay($row?->first_login_at);
+        $loginDisplay = $this->formatLoginDisplay($row?->login_at);
 
         $changeStatus = $change ? (string) $change->status : null;
         $isBlock = $change && $change->isBlockStatus();
@@ -401,7 +401,7 @@ class LiveAttendanceResolver
             }
         }
 
-        $loginAt = $row->first_login_at ?? null;
+        $loginAt = $row->login_at ?? null;
         $logoutAt = $row->logout_at ?? null;
         if ($loginAt !== null && $loginAt !== '' && $dutyStartMinutes !== null) {
             $start = $this->timeColumnToMinutes($loginAt);
@@ -427,9 +427,16 @@ class LiveAttendanceResolver
         if ($value instanceof Carbon) {
             return ((int) $value->format('G')) * 60 + (int) $value->format('i');
         }
+        if ($value instanceof \DateTimeInterface) {
+            return ((int) $value->format('G')) * 60 + (int) $value->format('i');
+        }
         $raw = trim((string) $value);
         if ($raw === '') {
             return null;
+        }
+        // Datetime strings from login_at (Y-m-d H:i:s).
+        if (preg_match('/\d{4}-\d{2}-\d{2}[ T](\d{1,2}):(\d{2})(?::\d{2})?/', $raw, $m)) {
+            return ((int) $m[1]) * 60 + (int) $m[2];
         }
         if (preg_match('/^(\d{1,2}):(\d{2})(?::\d{2})?$/', $raw, $m)) {
             return ((int) $m[1]) * 60 + (int) $m[2];

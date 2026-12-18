@@ -230,7 +230,7 @@
   $mappingConfigured = ! empty($mappingConfigured);
   $importSettingsUrl = $importSettingsUrl ?? null;
   $formAction = $formAction ?? route('riderInvoices.importPaid');
-  $backUrl = $backUrl ?? route('riderInvoices.index');
+  $backUrl = $backUrl ?? route('rider.payments');
   $sampleUrl = $sampleUrl ?? asset('sample/rider_salary_payment_sample.xlsx');
   $mappedRequired = 0;
   $totalRequired = 0;
@@ -283,7 +283,7 @@
         @endcan
       </div>
 
-      <a href="{{ $backUrl }}" class="ira-back" title="Back to Invoices">
+      <a href="{{ $backUrl }}" class="ira-back" title="Back to Payments">
         <i class="ti ti-arrow-left"></i>
       </a>
     </div>
@@ -365,7 +365,7 @@
 
         <div class="ira-actions">
           <a href="{{ $backUrl }}" class="ira-btn ira-btn-warn">
-            <i class="ti ti-arrow-left"></i> Back to Invoices
+            <i class="ti ti-arrow-left"></i> Back to Payments
           </a>
           <button type="submit" class="ira-btn ira-btn-pri" id="importBtn" disabled>
             <i class="ti ti-upload"></i> Import Salary Payments

@@ -1011,7 +1011,7 @@ class RiderInvoicesController extends AppBaseController
 
                 Flash::success($message);
 
-                return redirect()->route('riderInvoices.index');
+                return redirect()->route('rider.payments');
             } catch (ValidationException $e) {
                 throw $e;
             } catch (\Exception $e) {
@@ -1058,7 +1058,7 @@ class RiderInvoicesController extends AppBaseController
             'mappingConfigured' => $resolvedMapping['configured'],
             'importSettingsUrl' => $importSettingsUrl,
             'formAction' => route('riderInvoices.importPaid'),
-            'backUrl' => route('riderInvoices.index'),
+            'backUrl' => route('rider.payments'),
             'sampleUrl' => $sampleUrl,
         ]);
     }

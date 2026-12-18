@@ -111,7 +111,16 @@ $tableColumns = $tableColumnsReport;
                 WPS
             </button>
         </div>
-        <input class="rl-search" type="search" id="quickSearch" name="quick_search" placeholder="Quick Search..." value="{{ request('quick_search') }}" aria-label="Quick search">
+        <div class="rr-search-filter">
+            <input class="rl-search" type="search" id="quickSearch" name="quick_search" placeholder="Quick Search..." value="{{ request('quick_search') }}" aria-label="Quick search">
+            <button type="button" class="rl-btn openFilterSidebar" id="openFilterSidebar" title="More Filters">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-3.5-3.5" />
+                </svg>
+                Filter
+            </button>
+        </div>
     </div>
 
     <div class="nb-wave-stack">
@@ -197,15 +206,8 @@ $tableColumns = $tableColumnsReport;
                             </svg>
                             <span><b>Column Control</b><small>Show/hide table columns</small></span>
                         </button>
-                        <button type="button" role="menuitem" class="mi openFilterSidebar" id="openFilterSidebar">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="11" cy="11" r="7" />
-                                <path d="m20 20-3.5-3.5" />
-                            </svg>
-                            <span><b>More Filters</b><small>Rider, project, designation</small></span>
-                        </button>
                     </div>
-                    <div class="rl-menu-ft" id="actFt">Rider Report · 3 actions</div>
+                    <div class="rl-menu-ft" id="actFt">Rider Report · 2 actions</div>
                 </div>
             </div>
             </div>
@@ -406,7 +408,7 @@ $tableColumns = $tableColumnsReport;
         $('#sum_project_label').text(mode === 'wps' ? 'WPS Employee List' : (
             ($('#customer_id').val() ? ($('#customer_id option:selected').text() || '').trim() : 'All Projects')
         ));
-        $('#actFt').text((mode === 'wps' ? 'WPS Employee List' : 'Rider Report') + ' · 3 actions');
+        $('#actFt').text((mode === 'wps' ? 'WPS Employee List' : 'Rider Report') + ' · 2 actions');
         rebuildThead();
         rebuildColumnList();
         if (window.ColumnController) {
@@ -1126,48 +1128,7 @@ $tableColumns = $tableColumnsReport;
             return false;
         });
 
-        // Name hover card
-        (function() {
-            const tip = document.getElementById('riderHv');
-            if (!tip) return;
-            let hideT;
-            const show = function(a) {
-                clearTimeout(hideT);
-                const photo = a.dataset.hvPhoto || '';
-                const initials = a.dataset.hvInitials || '';
-                const av = photo
-                    ? '<img class="ava" src="' + photo + '" alt="">'
-                    : '<div class="ava ph">' + initials + '</div>';
-                tip.innerHTML = '<div class="emp-hv-top">' + av + '<div class="idpill">' + (a.dataset.hvId || '') + '</div><div class="nm">' + (a.dataset.hvName || '') + '</div></div>';
-                tip.classList.add('show');
-                tip.setAttribute('aria-hidden', 'false');
-                const r = a.getBoundingClientRect();
-                const tw = tip.offsetWidth || 230;
-                const th = tip.offsetHeight || 220;
-                let left = r.left;
-                let top = r.bottom + 8;
-                if (left + tw > window.innerWidth - 12) left = window.innerWidth - tw - 12;
-                if (top + th > window.innerHeight - 12) top = r.top - th - 8;
-                tip.style.left = Math.max(8, left) + 'px';
-                tip.style.top = Math.max(8, top) + 'px';
-            };
-            const hide = function() {
-                hideT = setTimeout(function() {
-                    tip.classList.remove('show');
-                    tip.setAttribute('aria-hidden', 'true');
-                }, 120);
-            };
-            document.addEventListener('mouseover', function(e) {
-                const a = e.target.closest('#dataTableBuilder .emp-name-link');
-                if (a) show(a);
-            });
-            document.addEventListener('mouseout', function(e) {
-                const a = e.target.closest('#dataTableBuilder .emp-name-link');
-                if (a && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.emp-hv'))) hide();
-            });
-            tip.addEventListener('mouseenter', function() { clearTimeout(hideT); });
-            tip.addEventListener('mouseleave', hide);
-        })();
+        // Name hover: global EntityHoverCard (entity-hover-card.js) via #riderHv
 
         loadFiltersFromURL();
         setMode(mode, { skipFetch: true });

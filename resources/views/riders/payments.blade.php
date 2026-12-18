@@ -26,7 +26,9 @@ foreach ($payOutVoucherCodes as $code) {
   }
 }
 $canImport = \App\Support\RiderVoucherPermissions::can('IMPORT', 'create');
-$payActCount = count($payOutVisibleTypes) + ($canImport ? 1 : 0);
+$canImportSalaryPayments = \App\Support\RiderVoucherPermissions::can('PAY', 'create')
+  || user_can('riders_invoices_create');
+$payActCount = count($payOutVisibleTypes) + ($canImport ? 1 : 0) + ($canImportSalaryPayments ? 1 : 0);
 @endphp
 <div style="display: none;" class="loading-overlay" id="loading-overlay">
   <div class="spinner-border text-primary" role="status"></div>
@@ -87,6 +89,14 @@ $payActCount = count($payOutVisibleTypes) + ($canImport ? 1 : 0);
                 <span><b>{{ $isPaymentVoucher ? 'Salary Payment' : $label }}</b><small>{{ $itemDesc }}</small></span>
               </a>
               @endforeach
+              @if($canImportSalaryPayments)
+              <a role="menuitem" class="mi" href="{{ route('riderInvoices.importPaid') }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                </svg>
+                <span><b>Import Salary Payments</b><small>Upload salary payments from Excel / CSV</small></span>
+              </a>
+              @endif
               @if($canImport)
               <a role="menuitem" class="mi show-modal" href="javascript:void(0);"
                 data-size="sm"

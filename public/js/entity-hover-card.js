@@ -11,8 +11,15 @@
   window.__entityHoverCardBound = true;
 
   function ensureTip() {
-    // Prefer shared tips; never steal #empHv (employee module keeps its own card).
-    var tip = document.getElementById('entityHv') || document.getElementById('riderHv');
+    // Prefer page tip (#riderHv). Never steal #empHv (employee module owns that card).
+    // If both #riderHv and a stray #entityHv exist, keep one tip to avoid double cards.
+    var riderTip = document.getElementById('riderHv');
+    var entityTip = document.getElementById('entityHv');
+    if (riderTip && entityTip && entityTip !== riderTip) {
+      entityTip.remove();
+      entityTip = null;
+    }
+    var tip = riderTip || entityTip;
     if (tip) {
       tip.classList.add('emp-hv');
       return tip;

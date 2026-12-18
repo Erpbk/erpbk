@@ -308,48 +308,83 @@ body:has(.rr-demo) #filterSidebar {
   border-left: none;
 }
 
+/* Match riders / payments filter drawer navy wave header */
 body:has(.rr-demo) #filterSidebar .filter-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--indigo, #3b3fd8);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(
+    90deg,
+    var(--nb-navy, #1E4B8E) 0%,
+    var(--nb-blue, #2F5FCF) 55%,
+    var(--nb-blue2, #4A84E8) 100%
+  );
   color: #fff;
-  padding: 18px 20px;
-  border-bottom: none;
-  position: sticky;
-  top: 0;
+  padding: 12px 16px;
+  border-bottom: 0;
+  border-left: 5px solid #F2A900;
+  flex: none;
   z-index: 2;
+}
+
+body:has(.rr-demo) #filterSidebar .filter-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 65%;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30 C100 5 200 55 300 30 S500 5 600 30 V60 H0Z' fill='rgba(255,255,255,0.16)'/%3E%3C/svg%3E") 0 100%/600px 100% repeat-x,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 40 C150 20 150 60 300 40 S450 20 600 40 V60 H0Z' fill='rgba(255,255,255,0.13)'/%3E%3C/svg%3E") 0 100%/600px 80% repeat-x;
+}
+
+body:has(.rr-demo) #filterSidebar .filter-header > * {
+  position: relative;
+  z-index: 1;
 }
 
 body:has(.rr-demo) #filterSidebar .filter-header h5 {
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 800;
   color: #fff;
 }
 
 body:has(.rr-demo) #filterSidebar .filter-header .rr-f-sub {
   margin: 3px 0 0;
-  font-size: 11.5px;
-  color: #dbe3ff;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.92);
 }
 
 body:has(.rr-demo) #filterSidebar .filter-header .btn-close,
 body:has(.rr-demo) #filterSidebar #closeSidebar {
-  width: 32px;
-  height: 32px;
-  background: rgba(255, 255, 255, 0.18);
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: transparent;
   border: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   color: #fff;
-  font-size: 18px;
-  opacity: 1;
+  filter: invert(1) grayscale(1) brightness(2);
+  opacity: 0.9;
   box-shadow: none;
+  appearance: none;
+  -webkit-appearance: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0;
   line-height: 1;
+}
+body:has(.rr-demo) #filterSidebar .filter-header .btn-close:hover,
+body:has(.rr-demo) #filterSidebar #closeSidebar:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.14);
 }
 
 body:has(.rr-demo) #filterSidebar .filter-body {
@@ -616,6 +651,76 @@ body:has(.rr-demo) #columnControlOverlay.show {
   border-bottom-color: #172e6e;
 }
 .rr-demo .rr-tab svg { width: 16px; height: 16px; }
+
+.rr-demo .rr-search-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.rr-demo .rr-search-filter .rl-search {
+  min-width: 200px;
+}
+/* Match module-list Filter / Actions button (outside .module-list host) */
+.rr-demo .rr-search-filter .rl-btn {
+  position: relative;
+  flex-shrink: 0;
+  white-space: nowrap;
+  appearance: none;
+  -webkit-appearance: none;
+  height: 36px;
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
+  color: #2563EB;
+  border: 1px solid #93C5FD;
+  box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
+  font: 700 13px Inter, system-ui, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+.rr-demo .rr-search-filter .rl-btn::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -1px;
+  height: 9px;
+  border: 0;
+  border-bottom: 4px solid #2563EB;
+  border-left: 1.5px solid #2563EB;
+  border-right: 1.5px solid #2563EB;
+  border-radius: 0 0 10px 10px;
+  pointer-events: none;
+}
+.rr-demo .rr-search-filter .rl-btn svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: #2563EB;
+  stroke: currentColor;
+}
+.rr-demo .rr-search-filter .rl-btn:hover {
+  background: linear-gradient(90deg, var(--nb-navy, #1E4B8E) 0%, var(--nb-blue, #2F5FCF) 55%, var(--nb-blue2, #4A84E8) 100%);
+  border-color: #1E4B8E;
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(30, 75, 142, 0.35);
+  transform: translateY(-2px);
+}
+.rr-demo .rr-search-filter .rl-btn:hover::after {
+  border-bottom-color: #1E3A8A;
+  border-left-color: #1E3A8A;
+  border-right-color: #1E3A8A;
+}
+.rr-demo .rr-search-filter .rl-btn:hover svg {
+  color: #fff;
+}
 
 .rr-demo .rr-under-bar {
   display: flex;
@@ -908,5 +1013,14 @@ body:has(.rr-demo) #columnControlOverlay.show {
 
 @media (max-width: 900px) {
   .rr-demo .rr-under-bar .rr-under-right { margin-left: 0; width: 100%; }
-  .rr-demo .rr-tabs-row #quickSearch { width: 100%; }
+  .rr-demo .rr-search-filter {
+    width: 100%;
+    margin-left: 0;
+  }
+  .rr-demo .rr-search-filter .rl-search,
+  .rr-demo .rr-tabs-row #quickSearch {
+    width: 100%;
+    min-width: 0;
+    flex: 1;
+  }
 }

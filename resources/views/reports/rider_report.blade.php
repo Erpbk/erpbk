@@ -28,7 +28,10 @@
     }
     .rr-demo .bg-label-success { background-color: #dcfce7; color: #15803d; }
     .rr-demo .bg-label-danger { background-color: #fee2e2; color: #dc2626; }
+    .rr-demo .bg-label-warning { background-color: #fef3c7; color: #b45309; }
     .rr-demo .bg-label-secondary { background-color: #eceff3; color: #6b7280; }
+    .rr-demo .bg-label-info { background-color: #e0f2fe; color: #0369a1; }
+    .rr-demo .bg-label-primary { background-color: #ede9fe; color: #6d28d9; }
     .rr-demo .nb-wave-stack > #totalsBar {
         margin: 0;
         border-radius: 16px 16px 0 0;
@@ -87,6 +90,7 @@ $tableColumnsReport = [
 $tableColumnsWps = [
     ['data' => 'person_code', 'title' => 'Person Code'],
     ['data' => 'id', 'title' => 'ID'],
+    ['data' => 'type', 'title' => 'Type'],
     ['data' => 'name', 'title' => 'Name'],
     ['data' => 'status', 'title' => 'Status'],
     ['data' => 'wps', 'title' => 'WPS'],
@@ -159,9 +163,9 @@ $tableColumns = $tableColumnsReport;
                 </div>
             </div>
             <div class="nb-wave-banner__stats rr-stats-wps" id="statsWps">
-                <div class="nb-wave-banner__stat is-info" title="WPS riders">
+                <div class="nb-wave-banner__stat is-info" title="WPS riders and employees">
                     <div class="nb-wave-banner__stat-value" id="wps_riders_count">0</div>
-                    <div class="nb-wave-banner__stat-label">Riders</div>
+                    <div class="nb-wave-banner__stat-label">People</div>
                 </div>
                 <div class="nb-wave-banner__stat is-warning" title="This-month payable">
                     <div class="nb-wave-banner__stat-value" id="wps_total_payable">0.00</div>
@@ -323,7 +327,11 @@ $tableColumns = $tableColumnsReport;
                                 <label for="designation">Designation</label>
                                 <select class="form-control form-select select2" id="designation" name="designation">
                                     @php
-                                    $emiratedesignation = company_table('riders')->whereNotNull('designation')->where('designation', '!=', '')->select('designation')->distinct()->pluck('designation');
+                                    $emiratedesignation = company_table('riders')->whereNotNull('designation')->where('designation', '!=', '')->select('designation')->distinct()->pluck('designation')
+                                        ->merge(company_table('employees')->whereNotNull('designation')->where('designation', '!=', '')->select('designation')->distinct()->pluck('designation'))
+                                        ->unique()
+                                        ->sort()
+                                        ->values();
                                     @endphp
                                     <option value="" selected>Select</option>
                                     @foreach($emiratedesignation as $des)
@@ -422,15 +430,21 @@ $tableColumns = $tableColumnsReport;
         }
     }
 
+    function applyWpsCellTitles() {
+        if (mode !== 'wps') return;
+        document.querySelectorAll('#dataTableBuilder tbody td').forEach(function(td) {
+            if (td.hasAttribute('colspan') || td.getAttribute('title')) return;
+            const text = (td.textContent || '').replace(/\s+/g, ' ').trim();
+            if (text) td.setAttribute('title', text);
+        });
+    }
+
     function rebuildThead() {
         const cols = COLS[mode];
         const tr = document.querySelector('#dataTableBuilder thead tr');
         if (!tr) return;
         tr.innerHTML = cols.map(function(c) {
-            const w = (mode === 'wps' && c.data === 'person_code') ? ' style="width:11.5%"' :
-                (mode === 'wps' && c.data === 'id') ? ' style="width:10.5%"' :
-                (mode === 'wps' && c.data === 'name') ? ' style="width:19%"' : '';
-            return '<th title="' + c.title + '" data-column-key="' + c.data + '"' + w + '>' + c.title + '</th>';
+            return '<th title="' + c.title + '" data-column-key="' + c.data + '">' + c.title + '</th>';
         }).join('');
         if (window.RiderReportColumns) {
             window.RiderReportColumns.setKeys(cols.map(function(c) { return c.data; }));
@@ -574,6 +588,7 @@ $tableColumns = $tableColumnsReport;
                 } finally {
                     $('#loading-overlay').removeClass('show');
                     if (window.RiderReportColumns) window.RiderReportColumns.apply();
+                    applyWpsCellTitles();
                     if (window.ColumnController && typeof window.ColumnController.reapplySettings === 'function') {
                         setTimeout(function() { window.ColumnController.reapplySettings(); }, 60);
                     }
@@ -619,6 +634,7 @@ $tableColumns = $tableColumnsReport;
                 } finally {
                     $('#loading-overlay').removeClass('show');
                     if (window.RiderReportColumns) window.RiderReportColumns.apply();
+                    applyWpsCellTitles();
                     if (window.ColumnController && typeof window.ColumnController.reapplySettings === 'function') {
                         setTimeout(function() { window.ColumnController.reapplySettings(); }, 60);
                     }
@@ -708,7 +724,7 @@ $tableColumns = $tableColumnsReport;
     function buildPrintHtml() {
         const matrix = visibleTableMatrix();
         const title = (mode === 'wps' ? 'WPS Employee List' : 'Rider Report');
-        const countLabel = mode === 'wps' ? 'Employees' : 'Riders';
+        const countLabel = mode === 'wps' ? 'People' : 'Riders';
         const month = lastBillingLabel || $('#billing_month_bar').val() || '';
         const printed = new Date().toLocaleDateString('en-GB');
         const fontSize = mode === 'wps' ? 10 : 8;

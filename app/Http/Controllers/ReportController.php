@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\General;
 use App\Models\BikeMaintenance;
+use App\Models\Employee;
 use App\Models\FuelCards;
 use App\Models\FuelData;
 use App\Models\Riders;
@@ -95,6 +96,20 @@ class ReportController extends Controller
     $defaultWpsSalary = (float) config('rider_report.wps_salary', 2200);
     $wpsSalary = $defaultWpsSalary;
     $wpsMohreValue = (string) config('rider_report.wps_mohre_value', 'WPS (Mohre)');
+
+    if ($reportMode === 'wps') {
+      return $this->riderReportWpsCombinedData(
+        $request,
+        $fromMonth,
+        $toMonth,
+        $fromCarbon,
+        $toCarbon,
+        $billingMonthLabel,
+        $salikMonthValues,
+        $defaultWpsSalary,
+        $wpsMohreValue
+      );
+    }
 
     $result = Riders::with(['customer', 'bikes']);
 
@@ -1600,5 +1615,689 @@ class ReportController extends Controller
       'total_deductions' => 0.0,
       'total_paid' => $sumPaid,
     ];
+  }
+
+  /**
+   * WPS tab: riders and employees whose wps value is WPS (Mohre), on one list.
+   *
+   * @param  array<int, string>  $salikMonthValues
+   * @return array<string, mixed>
+   */
+  private function riderReportWpsCombinedData(
+    Request $request,
+    string $fromMonth,
+    string $toMonth,
+    Carbon $fromCarbon,
+    Carbon $toCarbon,
+    string $billingMonthLabel,
+    array $salikMonthValues,
+    float $defaultWpsSalary,
+    string $wpsMohreValue
+  ): array {
+    $riderQuery = Riders::with(['customer', 'bikes'])->where('wps', $wpsMohreValue);
+    $includeEmployees = true;
+
+    if ($request->rider_id && $request->rider_id !== '') {
+      $riderQuery->where('id', $request->rider_id);
+      $includeEmployees = false;
+    }
+    if ($request->customer_id && $request->customer_id !== '') {
+      $riderQuery->where('customer_id', $request->customer_id);
+      $includeEmployees = false;
+    }
+    if ($request->designation && $request->designation !== '') {
+      $riderQuery->where('designation', $request->designation);
+    }
+
+    $quickSearch = trim((string) $request->quick_search);
+    if ($quickSearch !== '') {
+      $riderQuery->where(function ($query) use ($quickSearch) {
+        $query->where('name', 'like', '%' . $quickSearch . '%')
+          ->orWhere('rider_id', 'like', '%' . $quickSearch . '%')
+          ->orWhere('person_code', 'like', '%' . $quickSearch . '%')
+          ->orWhere('wps', 'like', '%' . $quickSearch . '%')
+          ->orWhere('emirate_hub', 'like', '%' . $quickSearch . '%')
+          ->orWhere('designation', 'like', '%' . $quickSearch . '%')
+          ->orWhereHas('customer', function ($customerQuery) use ($quickSearch) {
+            $customerQuery->where('name', 'like', '%' . $quickSearch . '%');
+          });
+      });
+    }
+
+    $employeeQuery = Employee::with('department')->where('wps', $wpsMohreValue);
+    if ($request->designation && $request->designation !== '') {
+      $employeeQuery->where('designation', $request->designation);
+    }
+    if ($quickSearch !== '') {
+      $employeeQuery->where(function ($query) use ($quickSearch) {
+        $query->where('name', 'like', '%' . $quickSearch . '%')
+          ->orWhere('employee_id', 'like', '%' . $quickSearch . '%')
+          ->orWhere('person_code', 'like', '%' . $quickSearch . '%')
+          ->orWhere('wps', 'like', '%' . $quickSearch . '%')
+          ->orWhere('designation', 'like', '%' . $quickSearch . '%')
+          ->orWhereHas('department', function ($departmentQuery) use ($quickSearch) {
+            $departmentQuery->where('name', 'like', '%' . $quickSearch . '%');
+          });
+      });
+    }
+
+    $employeesForCounts = $includeEmployees ? (clone $employeeQuery)->get() : collect();
+    $statusCounts = $this->wpsCombinedStatusCounts(
+      (clone $riderQuery)->setEagerLoads([]),
+      $employeesForCounts
+    );
+
+    $this->applyRiderStatusFilter($riderQuery, $request);
+    $selectedStatuses = $this->riderReportSelectedStatuses($request);
+
+    $riders = $riderQuery->orderBy('name')->get();
+    $employees = $includeEmployees ? $employeeQuery->orderBy('name')->get() : collect();
+    if ($selectedStatuses !== []) {
+      $employees = $employees->filter(function ($employee) use ($selectedStatuses) {
+        $label = strtolower($this->employeeWpsStatusDisplay($employee->status)['label']);
+        foreach ($selectedStatuses as $status) {
+          $wanted = strtolower(trim((string) $status));
+          if ($wanted === $label) {
+            return true;
+          }
+          if (in_array($wanted, ['absconder', 'absconded'], true) && in_array($label, ['absconder', 'absconded'], true)) {
+            return true;
+          }
+        }
+
+        return false;
+      })->values();
+    }
+
+    $people = collect();
+    foreach ($riders as $rider) {
+      $people->push([
+        'kind' => 'rider',
+        'name' => (string) $rider->name,
+        'rider' => $rider,
+        'employee' => null,
+      ]);
+    }
+    foreach ($employees as $employee) {
+      $people->push([
+        'kind' => 'employee',
+        'name' => (string) $employee->name,
+        'rider' => null,
+        'employee' => $employee,
+      ]);
+    }
+    $people = $people->sortBy(function ($row) {
+      return strtolower(trim((string) $row['name'])) . '|' . $row['kind'];
+    }, SORT_NATURAL)->values();
+
+    $perPage = $request->get('per_page', 25);
+    if ($perPage === 'all' || $perPage === '-1' || $perPage == -1) {
+      $perPage = max(1, $people->count());
+    } else {
+      $perPage = (int) $perPage;
+      if ($perPage <= 0) {
+        $perPage = 25;
+      }
+    }
+
+    $page = (int) ($request->get('page') ?: 1);
+    $totalCount = $people->count();
+    $pagePeople = $people->forPage($page, $perPage)->values();
+
+    $allRiderAccountMap = $riders->pluck('account_id', 'id');
+    $allWpsSalaryMap = $riders->pluck('wps_salary', 'id');
+    $riderStats = $this->aggregateWpsRiderReportStats(
+      $allRiderAccountMap,
+      $fromMonth,
+      $toMonth,
+      $salikMonthValues,
+      $defaultWpsSalary,
+      $allWpsSalaryMap
+    );
+    $employeeStats = $this->aggregateWpsEmployeeReportStats(
+      $employees,
+      $fromMonth,
+      $toMonth,
+      $defaultWpsSalary
+    );
+    $overallStats = [
+      'total_amount' => $riderStats['total_amount'] + $employeeStats['total_amount'],
+      'total_payable' => $riderStats['total_payable'] + $employeeStats['total_payable'],
+      'total_balance' => $riderStats['total_balance'] + $employeeStats['total_balance'],
+      'total_paid' => $riderStats['total_paid'] + $employeeStats['total_paid'],
+    ];
+
+    $pageRiders = $pagePeople->where('kind', 'rider')->pluck('rider')->filter();
+    $pageEmployees = $pagePeople->where('kind', 'employee')->pluck('employee')->filter();
+    $riderMetrics = $this->wpsRiderPageMetrics(
+      $pageRiders,
+      $fromMonth,
+      $toMonth,
+      $salikMonthValues,
+      $defaultWpsSalary
+    );
+    $employeeMetrics = $this->wpsEmployeePageMetrics(
+      $pageEmployees,
+      $fromMonth,
+      $toMonth,
+      $defaultWpsSalary
+    );
+
+    $fmt = static fn ($n) => number_format((float) $n, 2);
+    $data = '';
+    $sumPayable = 0.0;
+    $sumWpsSalary = 0.0;
+    $sumAmount = 0.0;
+
+    foreach ($pagePeople as $person) {
+      if ($person['kind'] === 'rider') {
+        $rider = $person['rider'];
+        $metrics = $riderMetrics[$rider->id] ?? [
+          'payable' => 0.0,
+          'salary' => $defaultWpsSalary,
+          'amount' => 0.0,
+          'amount_exact' => 0.0,
+        ];
+        $data .= $this->renderWpsRiderRow(
+          $rider,
+          $metrics,
+          $fromCarbon,
+          $toCarbon,
+          $billingMonthLabel,
+          $wpsMohreValue,
+          $fmt
+        );
+      } else {
+        $employee = $person['employee'];
+        $metrics = $employeeMetrics[$employee->id] ?? [
+          'payable' => 0.0,
+          'salary' => $defaultWpsSalary,
+          'amount' => 0.0,
+          'amount_exact' => 0.0,
+        ];
+        $data .= $this->renderWpsEmployeeRow(
+          $employee,
+          $metrics,
+          $billingMonthLabel,
+          $wpsMohreValue,
+          $fmt
+        );
+      }
+      $sumPayable += (float) ($metrics['payable'] ?? 0);
+      $sumWpsSalary += (float) ($metrics['salary'] ?? 0);
+      $sumAmount += (float) ($metrics['amount'] ?? 0);
+    }
+
+    if ($pagePeople->count() > 0) {
+      $data .= '<tr class="font-weight-bold total-row">';
+      $data .= '<td style="font-weight:700;color:#000;">Totals</td>';
+      $data .= str_repeat('<td></td>', 7);
+      $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumPayable) . '</td>';
+      $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumWpsSalary) . '</td>';
+      $data .= '<td style="text-align:center;font-weight:700;color:#000;">' . $fmt($sumAmount) . '</td>';
+      $data .= '</tr>';
+    }
+
+    $paginationLinks = view('components.global-pagination', [
+      'paginator' => new \Illuminate\Pagination\LengthAwarePaginator(
+        $pagePeople,
+        $totalCount,
+        max(1, (int) $perPage),
+        $page,
+        ['path' => url()->current(), 'query' => $request->query()]
+      ),
+      'perPageOptions' => [20, 50, 100, -1],
+      'theme' => 'demo',
+      'itemLabel' => 'people',
+    ])->render();
+
+    return [
+      'data' => $data,
+      'report_mode' => 'wps',
+      'wps_salary' => $defaultWpsSalary,
+      'billing_month_label' => $billingMonthLabel,
+      'riders_count' => $totalCount,
+      'total_amount' => $overallStats['total_amount'],
+      'total_additions' => 0.0,
+      'total_deductions' => 0.0,
+      'total_payable' => $overallStats['total_payable'],
+      'total_paid' => $overallStats['total_paid'],
+      'total_balance' => $overallStats['total_balance'],
+      'status_counts' => $statusCounts,
+      'paginationLinks' => $paginationLinks,
+      'totalCount' => $totalCount,
+      'perPage' => $perPage,
+      'page' => $page,
+    ];
+  }
+
+  /**
+   * @return list<string>
+   */
+  private function riderReportSelectedStatuses(Request $request): array
+  {
+    $raw = $request->filled('bike_assignment_status')
+      ? $request->input('bike_assignment_status')
+      : $request->input('status');
+
+    if (is_array($raw)) {
+      $statuses = $raw;
+    } else {
+      $statuses = preg_split('/\s*,\s*/', trim((string) $raw), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    }
+
+    $normalized = [];
+    foreach ($statuses as $status) {
+      $status = trim((string) $status);
+      if ($status === '') {
+        continue;
+      }
+      if (preg_match('/^\d+$/', $status)) {
+        $mapped = General::RiderStatus((int) $status);
+        if ($mapped !== 'not-set') {
+          $status = $mapped;
+        }
+      }
+      $normalized[] = $status;
+    }
+
+    return array_values(array_unique($normalized));
+  }
+
+  /**
+   * @param  \Illuminate\Database\Eloquent\Builder  $riderQuery
+   * @param  \Illuminate\Support\Collection<int, \App\Models\Employee>  $employees
+   * @return list<array{label: string, count: int}>
+   */
+  private function wpsCombinedStatusCounts($riderQuery, $employees): array
+  {
+    $counts = [];
+    $labels = [];
+    foreach ($riderQuery->get(['id', 'status', 'display_status']) as $rider) {
+      $label = Riders::currentStatusDisplay($rider)['label'] ?: 'Unknown';
+      $key = strtolower($label);
+      $counts[$key] = ($counts[$key] ?? 0) + 1;
+      if (! isset($labels[$key])) {
+        $labels[$key] = $label;
+      }
+    }
+    foreach ($employees as $employee) {
+      $label = $this->employeeWpsStatusDisplay($employee->status)['label'];
+      $key = strtolower($label);
+      $counts[$key] = ($counts[$key] ?? 0) + 1;
+      if (! isset($labels[$key])) {
+        $labels[$key] = $label;
+      }
+    }
+    arsort($counts);
+
+    $out = [];
+    foreach ($counts as $key => $count) {
+      $out[] = ['label' => (string) ($labels[$key] ?? $key), 'count' => (int) $count];
+    }
+
+    return $out;
+  }
+
+  /**
+   * @return array{label: string, badge: string}
+   */
+  private function employeeWpsStatusDisplay($status): array
+  {
+    $raw = strtolower(trim((string) $status));
+    $label = $raw !== '' ? ucwords(str_replace('_', ' ', $raw)) : 'Unknown';
+    $badge = match ($raw) {
+      'active' => 'bg-label-success',
+      'inactive' => 'bg-label-danger',
+      'on_leave', 'on leave' => 'bg-label-warning',
+      default => 'bg-label-secondary',
+    };
+
+    return ['label' => $label, 'badge' => $badge];
+  }
+
+  /**
+   * @param  \Illuminate\Support\Collection<int, \App\Models\Riders>  $riders
+   * @param  array<int, string>  $salikMonthValues
+   * @return array<int, array{payable: float, salary: float, amount: float, amount_exact: float}>
+   */
+  private function wpsRiderPageMetrics($riders, string $fromMonth, string $toMonth, array $salikMonthValues, float $defaultWpsSalary): array
+  {
+    $out = [];
+    $riderIds = $riders->pluck('id')->filter()->values()->all();
+    if ($riderIds === []) {
+      return $out;
+    }
+
+    $accountIds = $riders->pluck('account_id')->filter()->unique()->values()->all();
+    $invoiceTotals = company_table('rider_invoices')
+      ->whereIn('rider_id', $riderIds)
+      ->whereDate('billing_month', '>=', $fromMonth)
+      ->whereDate('billing_month', '<=', $toMonth)
+      ->select('rider_id', DB::raw('SUM(total_amount) as total'))
+      ->groupBy('rider_id')
+      ->pluck('total', 'rider_id');
+
+    $voucherByRider = [];
+    $voucherRows = company_table('vouchers')
+      ->whereIn('ref_id', $riderIds)
+      ->whereIn('voucher_type', ['VC', 'COD', 'AL', 'PN', 'INC'])
+      ->whereDate('billing_month', '>=', $fromMonth)
+      ->whereDate('billing_month', '<=', $toMonth)
+      ->select('ref_id', 'voucher_type', DB::raw('SUM(amount) as total'))
+      ->groupBy('ref_id', 'voucher_type')
+      ->get();
+    foreach ($voucherRows as $row) {
+      $voucherByRider[$row->ref_id][$row->voucher_type] = (float) $row->total;
+    }
+
+    $rtaTotals = company_table('rta_fines')
+      ->whereIn('rider_id', $riderIds)
+      ->whereDate('billing_month', '>=', $fromMonth)
+      ->whereDate('billing_month', '<=', $toMonth)
+      ->select('rider_id', DB::raw('SUM(total_amount) as total'))
+      ->groupBy('rider_id')
+      ->pluck('total', 'rider_id');
+
+    $salikTotals = company_table('saliks')
+      ->whereIn('rider_id', $riderIds)
+      ->where(function ($q) use ($fromMonth, $toMonth, $salikMonthValues) {
+        $q->where(function ($dateQ) use ($fromMonth, $toMonth) {
+          $dateQ->whereDate('billing_month', '>=', $fromMonth)
+            ->whereDate('billing_month', '<=', $toMonth);
+        })->orWhereIn('billing_month', $salikMonthValues);
+      })
+      ->select('rider_id', DB::raw('SUM(total_amount) as total'))
+      ->groupBy('rider_id')
+      ->pluck('total', 'rider_id');
+
+    $fuelTotals = $this->fuelChargeTotalsByRider($riderIds, $fromMonth, $toMonth);
+    $maByAccount = ! empty($accountIds)
+      ? $this->maintenanceChargeTotalsByAccount($accountIds, $fromMonth, $toMonth)
+      : collect();
+    $visaTotals = $this->visaInstallmentTotalsByRider(
+      $riderIds,
+      $accountIds,
+      $fromMonth,
+      $toMonth,
+      $salikMonthValues
+    );
+
+    $previousBalances = collect();
+    $jvByAccount = collect();
+    if (! empty($accountIds)) {
+      $previousBalances = Transactions::whereIn('account_id', $accountIds)
+        ->whereDate('billing_month', '<', $fromMonth)
+        ->select('account_id', DB::raw('SUM(credit - debit) as balance'))
+        ->groupBy('account_id')
+        ->pluck('balance', 'account_id');
+
+      $jvByAccount = Transactions::whereIn('account_id', $accountIds)
+        ->whereDate('billing_month', '>=', $fromMonth)
+        ->whereDate('billing_month', '<=', $toMonth)
+        ->where(function ($q) {
+          $q->where('reference_type', 'JV')
+            ->orWhere(function ($inner) {
+              $inner->where('reference_type', 'Voucher')
+                ->whereIn('reference_id', company_table('vouchers')
+                  ->where('voucher_type', 'JV')
+                  ->select('id'));
+            });
+        })
+        ->select('account_id', DB::raw('SUM(credit - debit) as total'))
+        ->groupBy('account_id')
+        ->pluck('total', 'account_id');
+    }
+
+    foreach ($riders as $rider) {
+      $vouchers = $voucherByRider[$rider->id] ?? [];
+      $previousBalance = $rider->account_id ? (float) ($previousBalances[$rider->account_id] ?? 0) : 0.0;
+      $components = $this->riderReportPayableComponents(
+        (float) ($invoiceTotals[$rider->id] ?? 0),
+        (float) ($vouchers['VC'] ?? 0),
+        (float) ($vouchers['COD'] ?? 0),
+        (float) ($rtaTotals[$rider->id] ?? 0),
+        (float) ($salikTotals[$rider->id] ?? 0),
+        (float) ($fuelTotals[$rider->id] ?? 0),
+        $rider->account_id ? (float) ($maByAccount[$rider->account_id] ?? 0) : 0.0,
+        (float) ($vouchers['AL'] ?? 0),
+        (float) ($vouchers['PN'] ?? 0),
+        (float) ($visaTotals[$rider->id] ?? 0),
+        $rider->account_id ? (float) ($jvByAccount[$rider->account_id] ?? 0) : 0.0,
+        (float) ($vouchers['INC'] ?? 0),
+        $previousBalance
+      );
+      $salary = $rider->wps_salary !== null && $rider->wps_salary !== ''
+        ? (float) $rider->wps_salary
+        : $defaultWpsSalary;
+      $wpsPayable = max(0.0, $components['payable'] - $previousBalance);
+      $amountExact = $wpsPayable - $salary;
+      $wpsAmount = $amountExact >= 0
+        ? 0.0
+        : -1.0 * (float) (ceil(abs($amountExact) / 100) * 100);
+
+      $out[(int) $rider->id] = [
+        'payable' => $wpsPayable,
+        'salary' => $salary,
+        'amount' => $wpsAmount,
+        'amount_exact' => $amountExact,
+      ];
+    }
+
+    return $out;
+  }
+
+  /**
+   * @param  \Illuminate\Support\Collection<int, \App\Models\Employee>  $employees
+   * @return array{total_amount: float, total_payable: float, total_balance: float, total_paid: float}
+   */
+  private function aggregateWpsEmployeeReportStats($employees, string $fromMonth, string $toMonth, float $defaultWpsSalary): array
+  {
+    $zeros = [
+      'total_amount' => 0.0,
+      'total_payable' => 0.0,
+      'total_balance' => 0.0,
+      'total_paid' => 0.0,
+    ];
+    if ($employees->isEmpty()) {
+      return $zeros;
+    }
+
+    $metrics = $this->wpsEmployeePageMetrics($employees, $fromMonth, $toMonth, $defaultWpsSalary, true);
+    $sumAmount = 0.0;
+    $sumPayable = 0.0;
+    $sumBalance = 0.0;
+    $sumPaid = 0.0;
+    foreach ($metrics as $row) {
+      $sumAmount += (float) $row['amount'];
+      $sumPayable += (float) $row['payable'];
+      $sumBalance += (float) ($row['balance'] ?? 0);
+      $sumPaid += (float) ($row['paid'] ?? 0);
+    }
+
+    return [
+      'total_amount' => $sumAmount,
+      'total_payable' => $sumPayable,
+      'total_balance' => $sumBalance,
+      'total_paid' => $sumPaid,
+    ];
+  }
+
+  /**
+   * Employee WPS figures: this-month invoice net of ledger deductions/additions.
+   *
+   * @param  \Illuminate\Support\Collection<int, \App\Models\Employee>  $employees
+   * @return array<int, array{payable: float, salary: float, amount: float, amount_exact: float, balance?: float, paid?: float}>
+   */
+  private function wpsEmployeePageMetrics($employees, string $fromMonth, string $toMonth, float $defaultWpsSalary, bool $withBalance = false): array
+  {
+    $out = [];
+    $employeeIds = $employees->pluck('id')->filter()->values()->all();
+    if ($employeeIds === []) {
+      return $out;
+    }
+
+    $invoiceTotals = company_table('employee_invoices')
+      ->whereIn('employee_id', $employeeIds)
+      ->whereDate('billing_month', '>=', $fromMonth)
+      ->whereDate('billing_month', '<=', $toMonth)
+      ->select('employee_id', DB::raw('SUM(total_amount) as total'))
+      ->groupBy('employee_id')
+      ->pluck('total', 'employee_id');
+
+    $accountIds = $employees->pluck('account_id')->filter()->unique()->values()->all();
+    $monthNetByAccount = collect();
+    $previousByAccount = collect();
+    $paidByAccount = collect();
+    $excludedTypes = ['EmployeeInvoice', 'Invoice', 'PAY', 'PV', 'RV', 'RI'];
+
+    if (! empty($accountIds)) {
+      $monthNetByAccount = Transactions::whereIn('account_id', $accountIds)
+        ->whereDate('billing_month', '>=', $fromMonth)
+        ->whereDate('billing_month', '<=', $toMonth)
+        ->where(function ($q) use ($excludedTypes) {
+          $q->whereNull('reference_type')
+            ->orWhereNotIn('reference_type', $excludedTypes);
+        })
+        ->select('account_id', DB::raw('SUM(debit - credit) as net'))
+        ->groupBy('account_id')
+        ->pluck('net', 'account_id');
+
+      if ($withBalance) {
+        $previousByAccount = Transactions::whereIn('account_id', $accountIds)
+          ->whereDate('billing_month', '<', $fromMonth)
+          ->select('account_id', DB::raw('SUM(credit - debit) as balance'))
+          ->groupBy('account_id')
+          ->pluck('balance', 'account_id');
+
+        $paidByAccount = \App\Models\Payment::whereIn('payee_account_id', $accountIds)
+          ->whereDate('billing_month', '>=', $fromMonth)
+          ->whereDate('billing_month', '<=', $toMonth)
+          ->select('payee_account_id', DB::raw('SUM(amount) as total'))
+          ->groupBy('payee_account_id')
+          ->pluck('total', 'payee_account_id');
+      }
+    }
+
+    foreach ($employees as $employee) {
+      $invoice = (float) ($invoiceTotals[$employee->id] ?? 0);
+      $net = $employee->account_id ? (float) ($monthNetByAccount[$employee->account_id] ?? 0) : 0.0;
+      $wpsPayable = max(0.0, $invoice - $net);
+      $salary = $defaultWpsSalary;
+      $amountExact = $wpsPayable - $salary;
+      $wpsAmount = $amountExact >= 0
+        ? 0.0
+        : -1.0 * (float) (ceil(abs($amountExact) / 100) * 100);
+
+      $row = [
+        'payable' => $wpsPayable,
+        'salary' => $salary,
+        'amount' => $wpsAmount,
+        'amount_exact' => $amountExact,
+      ];
+      if ($withBalance) {
+        $previous = $employee->account_id ? (float) ($previousByAccount[$employee->account_id] ?? 0) : 0.0;
+        $paid = $employee->account_id ? (float) ($paidByAccount[$employee->account_id] ?? 0) : 0.0;
+        $row['paid'] = $paid;
+        $row['balance'] = ($wpsPayable + $previous) - $paid;
+      }
+      $out[(int) $employee->id] = $row;
+    }
+
+    return $out;
+  }
+
+  /**
+   * @param  array{payable: float, salary: float, amount: float, amount_exact: float}  $metrics
+   * @param  callable  $fmt
+   */
+  private function renderWpsRiderRow($rider, array $metrics, Carbon $fromCarbon, Carbon $toCarbon, string $billingMonthLabel, string $wpsMohreValue, $fmt): string
+  {
+    $statusDisplay = Riders::currentStatusDisplay($rider);
+    $detailUrl = route('reports.rider_report_detail', [
+      'rider' => $rider->id,
+      'from_month' => $fromCarbon->format('Y-m'),
+      'to_month' => $toCarbon->format('Y-m'),
+    ]);
+    $hvInitials = collect(explode(' ', (string) $rider->name))
+      ->map(fn ($p) => mb_substr($p, 0, 1))
+      ->take(2)
+      ->implode('');
+    $hvPhoto = '';
+    if (! empty($rider->image_name) && $rider->image_name !== 'default.png') {
+      $hvPhoto = (string) (storage_url('profile/' . $rider->image_name) ?? '');
+    }
+    $nameCell = '<a target="_blank" href="' . route('riders.show', $rider->id) . '" class="emp-name-link"'
+      . ' data-hv-id="' . e($rider->rider_id) . '"'
+      . ' data-hv-name="' . e($rider->name) . '"'
+      . ' data-hv-photo="' . e($hvPhoto) . '"'
+      . ' data-hv-initials="' . e(strtoupper($hvInitials)) . '">'
+      . e($rider->name) . '</a>';
+
+    $wpsPayable = (float) $metrics['payable'];
+    $wpsAmount = (float) $metrics['amount'];
+    $payableClass = $wpsPayable > 0 ? 'rr-num pos' : 'rr-num zero';
+    $amountClass = $wpsAmount < 0 ? 'rr-num neg' : 'rr-num zero';
+    $amountTitle = 'title="' . e('Exact: ' . number_format((float) $metrics['amount_exact'], 2)) . '"';
+
+    $html = '<tr>';
+    $html .= '<td class="excel-text" style="mso-number-format:\'\@\';" title="' . e($rider->person_code) . '">' . e($rider->person_code) . '</td>';
+    $html .= '<td class="excel-text" style="mso-number-format:\'\@\';" title="' . e($rider->rider_id) . '">' . e($rider->rider_id) . '</td>';
+    $html .= '<td><span class="badge bg-label-info">Rider</span></td>';
+    $html .= '<td class="rr-name-cell" title="' . e($rider->name) . '">' . $nameCell . '</td>';
+    $html .= '<td title="' . e($statusDisplay['label']) . '"><span class="badge ' . $statusDisplay['badge'] . '">' . e($statusDisplay['label']) . '</span></td>';
+    $html .= '<td>' . e($wpsMohreValue) . '</td>';
+    $html .= '<td title="' . e(optional($rider->customer)->name) . '">' . e(optional($rider->customer)->name) . '</td>';
+    $html .= '<td><a target="_blank" href="' . e($detailUrl) . '" title="View rider report details"><span class="rr-mon">' . e($billingMonthLabel) . '</span></a></td>';
+    $html .= '<td align="center"><span class="' . $payableClass . '">' . $fmt($wpsPayable) . '</span></td>';
+    $html .= '<td align="center"><span class="rr-num bold">' . $fmt($metrics['salary']) . '</span></td>';
+    $html .= '<td align="center"><span class="' . $amountClass . '" ' . $amountTitle . '>' . $fmt($wpsAmount) . '</span></td>';
+    $html .= '</tr>';
+
+    return $html;
+  }
+
+  /**
+   * @param  array{payable: float, salary: float, amount: float, amount_exact: float}  $metrics
+   * @param  callable  $fmt
+   */
+  private function renderWpsEmployeeRow($employee, array $metrics, string $billingMonthLabel, string $wpsMohreValue, $fmt): string
+  {
+    $statusDisplay = $this->employeeWpsStatusDisplay($employee->status);
+    $detailUrl = route('employee.invoices', $employee->id);
+    $hvInitials = collect(explode(' ', (string) $employee->name))
+      ->map(fn ($p) => mb_substr($p, 0, 1))
+      ->take(2)
+      ->implode('');
+    $hvPhoto = (string) ($employee->profile_image_url ?? '');
+    $nameCell = '<a target="_blank" href="' . route('employees.show', $employee->id) . '" class="emp-name-link"'
+      . ' data-hv-id="' . e($employee->employee_id) . '"'
+      . ' data-hv-name="' . e($employee->name) . '"'
+      . ' data-hv-photo="' . e($hvPhoto) . '"'
+      . ' data-hv-initials="' . e(strtoupper($hvInitials)) . '">'
+      . e($employee->name) . '</a>';
+
+    $project = trim((string) (optional($employee->department)->name ?: $employee->designation));
+    $wpsPayable = (float) $metrics['payable'];
+    $wpsAmount = (float) $metrics['amount'];
+    $payableClass = $wpsPayable > 0 ? 'rr-num pos' : 'rr-num zero';
+    $amountClass = $wpsAmount < 0 ? 'rr-num neg' : 'rr-num zero';
+    $amountTitle = 'title="' . e('Exact: ' . number_format((float) $metrics['amount_exact'], 2)) . '"';
+
+    $html = '<tr>';
+    $html .= '<td class="excel-text" style="mso-number-format:\'\@\';" title="' . e($employee->person_code) . '">' . e($employee->person_code) . '</td>';
+    $html .= '<td class="excel-text" style="mso-number-format:\'\@\';" title="' . e($employee->employee_id) . '">' . e($employee->employee_id) . '</td>';
+    $html .= '<td><span class="badge bg-label-primary">Employee</span></td>';
+    $html .= '<td class="rr-name-cell" title="' . e($employee->name) . '">' . $nameCell . '</td>';
+    $html .= '<td title="' . e($statusDisplay['label']) . '"><span class="badge ' . $statusDisplay['badge'] . '">' . e($statusDisplay['label']) . '</span></td>';
+    $html .= '<td>' . e($wpsMohreValue) . '</td>';
+    $html .= '<td title="' . e($project) . '">' . e($project) . '</td>';
+    $html .= '<td><a target="_blank" href="' . e($detailUrl) . '" title="View employee invoices"><span class="rr-mon">' . e($billingMonthLabel) . '</span></a></td>';
+    $html .= '<td align="center"><span class="' . $payableClass . '">' . $fmt($wpsPayable) . '</span></td>';
+    $html .= '<td align="center"><span class="rr-num bold">' . $fmt($metrics['salary']) . '</span></td>';
+    $html .= '<td align="center"><span class="' . $amountClass . '" ' . $amountTitle . '>' . $fmt($wpsAmount) . '</span></td>';
+    $html .= '</tr>';
+
+    return $html;
   }
 }

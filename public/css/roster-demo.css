@@ -1854,3 +1854,32 @@ td.c0 .az-desig.is-rider {
 }
 .ro-soft-nav-loading.is-on { display: flex; }
 .ro-soft-nav-loading .spinner-border { width: 2rem; height: 2rem; }
+
+/* FleetValue roster cell redesign – EFD, Dec 2026 */
+.az-grid.az-grid.az-grid col.col-day,
+.az-grid.az-grid.az-grid col.col-tdy,
+.az-grid.az-grid.az-grid thead th.dh,
+.az-grid.az-grid.az-grid tbody td.day,
+.az-grid.az-grid.az-grid thead td.sumc{width:114px!important;min-width:114px!important;max-width:114px!important}
+.az-grid.az-grid.az-grid table{width:max-content!important;min-width:0!important}
+
+.lmu-card.ro-merged{overflow:hidden}
+.lmu-card.ro-merged,.lmu-card.ro-merged *{font-family:"Public Sans",system-ui,sans-serif!important}
+
+.lmu-card.ro-merged .ro-merge-shift{display:flex!important;flex-wrap:wrap;align-items:center;align-content:center;justify-content:flex-start;column-gap:2px;row-gap:0;overflow:visible!important;height:auto!important;text-align:left}
+.lmu-card.ro-merged .ro-merge-shift::after{content:"";order:1;flex:0 0 100%;height:0}
+.lmu-card.ro-merged .ro-merge-shift>.az-subline{display:contents!important}
+
+.lmu-card.ro-merged .ro-merge-st{order:0!important;flex:0 0 auto!important;font-size:10.5px;line-height:11px;font-weight:800;text-transform:uppercase;letter-spacing:.2px}
+.lmu-card.ro-merged .ro-merge-shift .lmu-dot{order:1!important;flex:0 0 auto;margin-left:3px}
+
+.lmu-card.ro-merged .ro-merge-top{order:2;flex:0 0 100%;display:flex;align-items:center;justify-content:space-between!important;gap:2px;white-space:nowrap;line-height:11px;overflow:visible}
+.lmu-card.ro-merged .ro-merge-top>b{font-size:10px!important;font-weight:700;letter-spacing:0!important;word-spacing:normal!important;text-overflow:clip!important;overflow:visible!important;min-width:0}
+.lmu-card.ro-merged .ro-merge-top .ro-merge-ord{font-size:10px;font-weight:700;padding:0 1px;flex:0 0 auto;font-variant-numeric:tabular-nums;margin-left:auto!important}
+
+.lmu-card.ro-merged .ro-merge-shift .lmu-pill:not(.ro-merge-ord){line-height:9.5px;font-size:8.5px;font-weight:700;padding:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lmu-card.ro-merged .lmu-pill[title="Login time"]{order:3;display:inline-block;font-size:10px!important;font-weight:700!important;letter-spacing:0!important;word-spacing:normal!important;line-height:11px!important;font-variant-numeric:normal!important;padding:0!important;border:0!important;background:transparent!important;animation:none!important}
+.lmu-card.ro-merged .lmu-pill[title="Login time"]::first-letter{font-size:0!important}
+.lmu-card.ro-merged .lmu-pill:not(.ro-merge-ord):not([title]){order:4;margin-left:auto!important}
+.lmu-card.ro-merged .lmu-pill[title="Logout time"]{display:none!important}
+.lmu-card.ro-merged .ro-merge-shift>.az-subline>*:not(.lmu-dot):not(.ro-merge-st):not(.lmu-pill){order:5;flex:0 0 100%;line-height:9.5px;font-size:9px}

@@ -1,4 +1,31 @@
 /* Rider Report â HTML demo parity (scoped to .rr-demo) */
+.ve-report-switch {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.ve-report-switch a {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #dbe5f1;
+  background: #fff;
+  color: #1e3a8a;
+  font-weight: 700;
+  text-decoration: none;
+}
+.ve-report-switch a.active,
+.ve-report-switch a.active:link,
+.ve-report-switch a.active:visited,
+.ve-report-switch a.active:hover,
+.ve-report-switch a.active:focus {
+  background: #1e3a8a;
+  border-color: #1e3a8a;
+  color: #fff !important;
+}
+
 .rr-demo {
   --indigo: #3b3fd8;
   --indigo-d: #2f32b8;
@@ -937,6 +964,49 @@ body:has(.rr-demo) #columnControlOverlay.show {
 
 .rr-demo[data-mode="wps"] #dataTableBuilder {
   table-layout: fixed;
+  width: 100%;
+  min-width: 1360px;
+}
+.rr-demo[data-mode="wps"] #dataTableBuilder thead th,
+.rr-demo[data-mode="wps"] #dataTableBuilder tbody td {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.rr-demo[data-mode="wps"] #dataTableBuilder thead th,
+.rr-demo[data-mode="wps"] #dataTableBuilder tbody td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 0;
+}
+.rr-demo[data-mode="wps"] #dataTableBuilder tbody td a.emp-name-link,
+.rr-demo[data-mode="wps"] #dataTableBuilder tbody td .rr-mon {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rr-demo[data-mode="wps"] #dataTableBuilder tbody td .badge {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+.rr-demo[data-mode="wps"] #dataTableBuilder [data-column-key="person_code"] { width: 12%; }
+.rr-demo[data-mode="wps"] #dataTableBuilder [data-column-key="id"] { width: 14%; }
+.rr-demo[data-mode="wps"] #dataTableBuilder [data-column-key="type"] { width: 8%; }
+.rr-demo[data-mode="wps"] #dataTableBuilder [data-column-key="name"] { width: 17%; }
+.rr-demo[data-mode="wps"] #dataTableBuilder [data-column-key="status"] { width: 10%; }
+.rr-demo[data-mode="wps"] #dataTableBuilder [data-column-key="wps"] { width: 10%; }
+.rr-demo[data-mode="wps"] #dataTableBuilder [data-column-key="project"] { width: 10%; }
+.rr-demo[data-mode="wps"] #dataTableBuilder [data-column-key="billing_month"] { width: 11%; }
+.rr-demo[data-mode="wps"] #dataTableBuilder [data-column-key="wps_payable"] { width: 8%; }
+.rr-demo[data-mode="wps"] #dataTableBuilder [data-column-key="wps_salary"] { width: 10%; }
+.rr-demo[data-mode="wps"] #dataTableBuilder [data-column-key="amount"] { width: 10%; }
+.rr-demo[data-mode="wps"] #dataTableBuilder tbody td[colspan] {
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
 }
 .rr-demo .rr-num { font-variant-numeric: tabular-nums; font-weight: 600; }
 .rr-demo .rr-num.pos { color: #16a34a; }

@@ -92,7 +92,7 @@ $activeActivitiesTab = $activeActivitiesTab
     @can('riders_activities_view')
     <li class="nav-item" role="presentation">
       <a class="nav-link {{ $activeActivitiesTab === 'summary' ? 'active' : '' }}" href="{{ route('riderActivities.index', ['tab' => 'all']) }}">
-        Rider Summary
+        Activities
       </a>
     </li>
     @endcan

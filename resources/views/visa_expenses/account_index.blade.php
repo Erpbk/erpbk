@@ -1,5 +1,6 @@
 @extends('layouts.app')
 @section('title','Visa Expenses')
+@php $hideModuleTopBarSlider = true; @endphp
 @php
   $selectedVisaStatusId = (int) request('visa_status_id', 0);
   $selectedPaymentStatus = (string) request('payment_status', '');
@@ -9,6 +10,14 @@
     if ($selectedPaymentStatus !== '') {
       $selectedChipName = trim($selectedChipName . ' · ' . ucfirst($selectedPaymentStatus));
     }
+  } elseif (request()->filled('wps')) {
+    $wpsKey = (string) request('wps');
+    $selectedChipName = (string) (($wpsOptions[$wpsKey] ?? null) ?: $wpsKey);
+  } elseif (request()->filled('renewal_category_id')) {
+    $selectedCat = collect($renewalCategories ?? [])->firstWhere('id', (int) request('renewal_category_id'));
+    $selectedChipName = $selectedCat ? (string) $selectedCat->name : 'Visa Category';
+  } elseif ($selectedPaymentStatus === 'unpaid') {
+    $selectedChipName = 'Next Unpaid';
   }
   $personTargets = $personTargets ?? \App\Support\CompanyModuleVisibility::simAssignTargets();
   $allowPersonTypeSelection = $allowPersonTypeSelection ?? (count($personTargets) >= 2);
@@ -32,13 +41,75 @@
 
 @push('third_party_stylesheets')
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}">
+<link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}?v={{ @filemtime(public_path('css/riders-styles.css')) ?: time() }}">
 <link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
-<link rel="stylesheet" href="{{ asset('css/report-stat-cards.css') }}?v={{ @filemtime(public_path('css/report-stat-cards.css')) ?: time() }}">
+<link rel="stylesheet" href="{{ asset('css/employees-demo.css') }}?v={{ @filemtime(public_path('css/employees-demo.css')) ?: time() }}">
 <style>
   .module-list .rl-box.on {
     outline: 2px solid currentColor;
     outline-offset: 1px;
+  }
+  .module-list .ve-page-tabs {
+    display: flex;
+    gap: 8px;
+    margin: 0 0 10px;
+  }
+  .module-list .ve-page-tabs a {
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 9px;
+    border: 1px solid #d5deec;
+    background: #fff;
+    color: #1e3a8a;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 1px 4px rgba(30, 58, 138, 0.08);
+  }
+  .module-list .ve-page-tabs a.active,
+  .module-list .ve-page-tabs a.active:link,
+  .module-list .ve-page-tabs a.active:visited,
+  .module-list .ve-page-tabs a.active:hover,
+  .module-list .ve-page-tabs a.active:focus {
+    background: #1e3a8a;
+    border-color: #1e3a8a;
+    color: #fff !important;
+  }
+  .module-list .ve-wave-banner {
+    margin: 0 0 10px;
+    border-radius: 16px;
+    align-items: center;
+  }
+  .module-list .ve-wave-banner .nb-wave-banner__stats {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    justify-content: stretch;
+    width: auto;
+    flex: 1 1 640px;
+  }
+  .module-list .ve-wave-banner .nb-wave-banner__stat {
+    cursor: pointer;
+    min-width: 0;
+    max-width: none;
+    flex: none;
+    width: 100%;
+  }
+  @media (max-width: 1180px) {
+    .module-list .ve-wave-banner {
+      align-items: flex-start;
+    }
+    .module-list .ve-wave-banner .nb-wave-banner__stats {
+      width: 100%;
+      flex: 1 1 100%;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 640px) {
+    .module-list .ve-wave-banner .nb-wave-banner__stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 </style>
 @endpush
@@ -65,6 +136,11 @@
 
   <div class="rl-wrap">
     @include('flash::message')
+
+    <div class="ve-page-tabs" role="tablist" aria-label="Visa expense views">
+      <a href="{{ route('VisaExpense.index') }}" class="active" role="tab" aria-selected="true">Accounts</a>
+      <a href="{{ route('VisaExpense.reports') }}" role="tab" aria-selected="false">Reports</a>
+    </div>
 
     @if(isset($visaHeadAccountConfigured) && ! $visaHeadAccountConfigured)
     <div class="alert alert-warning mb-0">
@@ -146,6 +222,64 @@
       </div>
     </div>
 
+    @php
+      $wpsOptions = $wpsOptions ?? [];
+      $accountStats = $accountStats ?? [
+        'next_unpaid' => 0,
+        'next_unpaid_amount' => 0,
+        'next_unpaid_documents' => 0,
+        'by_wps' => [],
+        'by_category' => [],
+        'by_category_unpaid_amount' => [],
+      ];
+      $statsNextUnpaidOn = request('payment_status') === 'unpaid' && !request()->filled('visa_status_id') && !request()->filled('renewal_category_id') && !request()->filled('wps');
+      $nextUnpaidAmount = (float) ($accountStats['next_unpaid_amount'] ?? 0);
+    @endphp
+    <div class="nb-wave-banner ve-wave-banner" id="visaStatBanner" aria-label="Visa account stats">
+      <div class="nb-wave-banner__brand">
+        <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-id"></i></div>
+        <div>
+          <h2 class="nb-wave-banner__title">Visa Expenses</h2>
+          <p class="nb-wave-banner__sub">Employee visa costs, status and payments</p>
+        </div>
+      </div>
+      <div class="nb-wave-banner__stats">
+        @foreach($wpsOptions as $wpsValue => $wpsLabel)
+        @php
+          $wpsStat = $accountStats['by_wps'][$wpsValue] ?? ['count' => 0, 'unpaid_amount' => 0, 'label' => $wpsLabel];
+          $wpsOn = (string) request('wps') === (string) $wpsValue
+            && !request()->filled('renewal_category_id')
+            && !request()->filled('payment_status')
+            && !request()->filled('visa_status_id');
+        @endphp
+        <div class="nb-wave-banner__stat is-info{{ $wpsOn ? ' is-on' : '' }}" data-filter="wps" data-value="{{ $wpsValue }}" title="Accounts for {{ $wpsLabel }}">
+          <div class="nb-wave-banner__stat-value">{{ number_format((int) ($wpsStat['count'] ?? 0)) }}</div>
+          <div class="nb-wave-banner__stat-label">{{ $wpsLabel }}</div>
+          <div class="nb-wave-banner__stat-active">Unpaid {{ number_format((float) ($wpsStat['unpaid_amount'] ?? 0), 0) }}</div>
+        </div>
+        @endforeach
+        <div class="nb-wave-banner__stat is-danger{{ $statsNextUnpaidOn ? ' is-on' : '' }}" data-filter="unpaid" title="Accounts with unpaid visa documents">
+          <div class="nb-wave-banner__stat-value">{{ number_format($nextUnpaidAmount, 2) }}</div>
+          <div class="nb-wave-banner__stat-label">Next Unpaid</div>
+          <div class="nb-wave-banner__stat-active">{{ number_format((int) ($accountStats['next_unpaid_documents'] ?? $accountStats['next_unpaid'] ?? 0)) }} docs</div>
+        </div>
+        @foreach(($renewalCategories ?? []) as $statCat)
+        @php
+          $catId = (int) $statCat->id;
+          $catOn = (string) request('renewal_category_id') === (string) $catId
+            && !request()->filled('wps')
+            && !request()->filled('payment_status')
+            && !request()->filled('visa_status_id');
+        @endphp
+        <div class="nb-wave-banner__stat{{ $catOn ? ' is-on' : '' }}" data-filter="category" data-value="{{ $catId }}" title="{{ $statCat->name }} accounts">
+          <div class="nb-wave-banner__stat-value">{{ number_format((int) ($accountStats['by_category'][$catId] ?? 0)) }}</div>
+          <div class="nb-wave-banner__stat-label">{{ $statCat->name }}</div>
+          <div class="nb-wave-banner__stat-active">Unpaid {{ number_format((float) ($accountStats['by_category_unpaid_amount'][$catId] ?? 0), 0) }}</div>
+        </div>
+        @endforeach
+      </div>
+    </div>
+
     {{-- Toolbar --}}
     <div class="rl-toolbar">
       <div class="rl-tb-left">
@@ -196,7 +330,7 @@
         </div>
         <a class="rl-btn" id="allBtn" href="{{ route('VisaExpense.index') }}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M22 20c0-3-2-5-5-5.4"/></svg>
-          All Accounts
+          All
         </a>
         <span class="rl-chip" id="chip" @if(!$selectedChipName) hidden @endif>
           <span id="chipTxt">{{ $selectedChipName }}</span>
@@ -210,79 +344,10 @@
         <input class="rl-search" id="q" type="search" placeholder="Quick Search..." aria-label="Quick search" value="{{ request('quick_search') }}">
         <button type="button" class="rl-btn" id="filterBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          Filter Accounts
+          Filter
         </button>
       </div>
     </div>
-
-    @php
-      $wpsOptions = $wpsOptions ?? [];
-      $accountStats = $accountStats ?? [
-        'next_unpaid' => 0,
-        'next_unpaid_amount' => 0,
-        'next_unpaid_documents' => 0,
-        'by_wps' => [],
-        'by_category' => [],
-        'by_category_unpaid_amount' => [],
-      ];
-      $statsBaseParams = request()->except(['renewal_category_id', 'wps', 'payment_status', 'visa_status_id', 'page']);
-      $statsNextUnpaidOn = request('payment_status') === 'unpaid' && !request()->filled('visa_status_id') && !request()->filled('renewal_category_id') && !request()->filled('wps');
-      $nextUnpaidAmount = (float) ($accountStats['next_unpaid_amount'] ?? 0);
-    @endphp
-    @php
-      $visaStatAccents = ['c-blue', 'c-purple', 'c-cyan', 'c-magenta', 'c-amber', 'c-slate', 'c-green'];
-      $visaStatAccentIdx = 0;
-    @endphp
-    <section class="rr-stat-panel" aria-label="Visa account stats">
-      <div class="rr-stat-panel__head">
-        <strong>Visa Expenses</strong>
-        <span>Employee visa costs, status and payments</span>
-      </div>
-      <div class="rr-cards">
-        @foreach($wpsOptions as $wpsValue => $wpsLabel)
-        @php
-          $wpsStat = $accountStats['by_wps'][$wpsValue] ?? ['count' => 0, 'unpaid_amount' => 0, 'label' => $wpsLabel];
-          $wpsOn = (string) request('wps') === (string) $wpsValue
-            && !request()->filled('renewal_category_id')
-            && !request()->filled('payment_status')
-            && !request()->filled('visa_status_id');
-          $wpsParams = $wpsOn ? $statsBaseParams : array_merge($statsBaseParams, ['wps' => $wpsValue]);
-          $wpsAccent = $visaStatAccents[$visaStatAccentIdx % count($visaStatAccents)];
-          $visaStatAccentIdx++;
-        @endphp
-        <a class="rr-card {{ $wpsAccent }}{{ $wpsOn ? ' is-on' : '' }}"
-           href="{{ route('VisaExpense.index', $wpsParams) }}"
-           title="Accounts for {{ $wpsLabel }}">
-          <div class="label">{{ $wpsLabel }}</div>
-          <div class="value">{{ number_format((int) ($wpsStat['count'] ?? 0)) }}</div>
-        </a>
-        @endforeach
-        <a class="rr-card c-red{{ $statsNextUnpaidOn ? ' is-on' : '' }}"
-           href="{{ route('VisaExpense.index', $statsNextUnpaidOn ? $statsBaseParams : array_merge($statsBaseParams, ['payment_status' => 'unpaid'])) }}"
-           title="Accounts with unpaid visa documents">
-          <div class="label">Next Unpaid</div>
-          <div class="value">{!! \App\Helpers\Currency::format($nextUnpaidAmount, 2) !!}</div>
-        </a>
-        @foreach(($renewalCategories ?? []) as $statCat)
-        @php
-          $catId = (int) $statCat->id;
-          $catOn = (string) request('renewal_category_id') === (string) $catId
-            && !request()->filled('wps')
-            && !request()->filled('payment_status')
-            && !request()->filled('visa_status_id');
-          $catParams = $catOn ? $statsBaseParams : array_merge($statsBaseParams, ['renewal_category_id' => $catId]);
-          $catAccent = $visaStatAccents[$visaStatAccentIdx % count($visaStatAccents)];
-          $visaStatAccentIdx++;
-        @endphp
-        <a class="rr-card {{ $catAccent }}{{ $catOn ? ' is-on' : '' }}"
-           href="{{ route('VisaExpense.index', $catParams) }}"
-           title="{{ $statCat->name }} accounts">
-          <div class="label">{{ $statCat->name }}</div>
-          <div class="value">{{ number_format((int) ($accountStats['by_category'][$catId] ?? 0)) }}</div>
-        </a>
-        @endforeach
-      </div>
-    </section>
 
     <div class="rl-tbox" id="tbox">
       @include('visa_expenses.account_table', [
@@ -311,11 +376,11 @@
 <div id="filterOverlay" class="filter-overlay"></div>
 <div id="filterSidebar" class="filter-sidebar riders-filter-sidebar">
   <div class="filter-header">
-    <h5>Filter Accounts</h5>
+    <div class="rider-htt"><b>Filter</b><span>Narrow the visa accounts list</span></div>
     <button type="button" class="btn-close" id="closeSidebar" aria-label="Close"></button>
   </div>
   <div class="filter-body" id="searchTopbody">
-    <form id="filterForm" action="{{ route('VisaExpense.index') }}" method="GET" data-rfp-skip-lock="1">
+    <form id="filterForm" class="rider-form-layout" action="{{ route('VisaExpense.index') }}" method="GET" data-rfp-skip-lock="1">
       @if(request()->filled('visa_status_id'))
       <input type="hidden" name="visa_status_id" value="{{ request('visa_status_id') }}">
       @endif
@@ -325,43 +390,53 @@
       @if(request()->filled('quick_search'))
       <input type="hidden" name="quick_search" id="filterQuickSearch" value="{{ request('quick_search') }}">
       @endif
-      <div class="row">
-        <div class="form-group col-md-12">
-          <label for="name">Account Name</label>
-          <input type="text" name="name" id="name" class="form-control" placeholder="Filter By Account Name" value="{{ request('name') }}">
+      <div class="rider-info-group">
+        <div class="card riders-filter-card">
+          <div class="card-header">
+            <div class="rider-htt"><b>Account</b></div>
+          </div>
+          <div class="card-body">
+            <div class="rider-info-fields">
+              <div class="rider-info-field">
+                <label for="name">Account Name</label>
+                <input type="text" name="name" id="name" class="form-control" placeholder="Filter by account name" value="{{ request('name') }}">
+              </div>
+              <div class="rider-info-field">
+                <label for="person_status_filter">Person Status</label>
+                <select class="form-control" name="person_status" id="person_status_filter">
+                  <option value="">All</option>
+                  <option value="active" {{ request('person_status') === 'active' ? 'selected' : '' }}>Active</option>
+                  <option value="inactive" {{ request('person_status') === 'inactive' ? 'selected' : '' }}>Inactive</option>
+                  <option value="employee" {{ request('person_status') === 'employee' ? 'selected' : '' }}>Employee</option>
+                </select>
+              </div>
+              <div class="rider-info-field">
+                <label for="renewal_category_id_filter">Visa Category</label>
+                <select class="form-control" name="renewal_category_id" id="renewal_category_id_filter">
+                  <option value="">All</option>
+                  @foreach(($renewalCategories ?? []) as $cat)
+                  <option value="{{ $cat->id }}" {{ (string) request('renewal_category_id') === (string) $cat->id ? 'selected' : '' }}>
+                    {{ $cat->name }}
+                  </option>
+                  @endforeach
+                </select>
+              </div>
+              <div class="rider-info-field">
+                <label for="wps_filter">WPS</label>
+                <select class="form-control" name="wps" id="wps_filter">
+                  <option value="">All</option>
+                  @foreach(($wpsOptions ?? []) as $wpsValue => $wpsLabel)
+                  <option value="{{ $wpsValue }}" {{ request('wps') === (string) $wpsValue ? 'selected' : '' }}>{{ $wpsLabel }}</option>
+                  @endforeach
+                </select>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="form-group col-md-12">
-          <label for="person_status_filter">Person Status</label>
-          <select class="form-control" name="person_status" id="person_status_filter">
-            <option value="">All</option>
-            <option value="active" {{ request('person_status') === 'active' ? 'selected' : '' }}>Active</option>
-            <option value="inactive" {{ request('person_status') === 'inactive' ? 'selected' : '' }}>Inactive</option>
-            <option value="employee" {{ request('person_status') === 'employee' ? 'selected' : '' }}>Employee</option>
-          </select>
-        </div>
-        <div class="form-group col-md-12">
-          <label for="renewal_category_id_filter">Visa Category</label>
-          <select class="form-control" name="renewal_category_id" id="renewal_category_id_filter">
-            <option value="">All</option>
-            @foreach(($renewalCategories ?? []) as $cat)
-            <option value="{{ $cat->id }}" {{ (string) request('renewal_category_id') === (string) $cat->id ? 'selected' : '' }}>
-              {{ $cat->name }}
-            </option>
-            @endforeach
-          </select>
-        </div>
-        <div class="form-group col-md-12">
-          <label for="wps_filter">WPS</label>
-          <select class="form-control" name="wps" id="wps_filter">
-            <option value="">All</option>
-            @foreach(($wpsOptions ?? []) as $wpsValue => $wpsLabel)
-            <option value="{{ $wpsValue }}" {{ request('wps') === (string) $wpsValue ? 'selected' : '' }}>{{ $wpsLabel }}</option>
-            @endforeach
-          </select>
-        </div>
-        <div class="col-md-12 form-group text-center">
-          <button type="submit" class="btn btn-primary pull-right mt-3"><i class="fa fa-filter mx-2"></i> Filter Data</button>
-        </div>
+      </div>
+      <div class="riders-filter-ft">
+        <a href="{{ route('VisaExpense.index') }}" class="rider-btn">Reset</a>
+        <button type="submit" class="rider-btn"><i class="ti ti-search"></i>Search</button>
       </div>
     </form>
   </div>
@@ -676,6 +751,22 @@
       window.location.href = url.toString();
     }, true);
   }
+
+  document.getElementById('visaStatBanner')?.addEventListener('click', function (e) {
+    const extraCard = e.target.closest('.nb-wave-banner__stat[data-filter]');
+    if (!extraCard) return;
+    const url = new URL(window.location.href);
+    const filter = extraCard.dataset.filter;
+    const value = extraCard.dataset.value || '';
+    const alreadyOn = extraCard.classList.contains('is-on');
+    ['wps', 'renewal_category_id', 'payment_status', 'visa_status_id', 'page'].forEach(k => url.searchParams.delete(k));
+    if (!alreadyOn) {
+      if (filter === 'wps' && value) url.searchParams.set('wps', value);
+      if (filter === 'category' && value) url.searchParams.set('renewal_category_id', value);
+      if (filter === 'unpaid') url.searchParams.set('payment_status', 'unpaid');
+    }
+    window.location.href = url.toString();
+  });
 
   let ajaxSeq = 0;
   function currentParams(extra) {

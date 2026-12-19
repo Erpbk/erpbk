@@ -14,6 +14,6 @@ $activeActivitiesTab = $onLive ? 'live' : ($onSummary ? 'summary' : 'activities'
     <rect x="3" y="4" width="18" height="16" rx="2" />
     <path d="M7 9h10M7 13h10M7 17h6" />
   </svg>
-  Rider Summary
+  Activities
 </a>
 @endcan

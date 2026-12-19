@@ -418,6 +418,8 @@ Route::prefix('app/{company_slug}')->middleware(['web', 'tenant', 'company.route
     require __DIR__ . '/employee_module.php';
 
     // Visa expense custom routes (register before resource to avoid {VisaExpense} shadowing)
+    Route::get('VisaExpense/reports', [VisaexpenseController::class, 'reports'])->name('VisaExpense.reports');
+    Route::post('VisaExpense/reports/data', [VisaexpenseController::class, 'reportsData'])->name('VisaExpense.reportsData');
     Route::get('VisaExpense/rider/{riderId}', [VisaexpenseController::class, 'showForRider'])->name('VisaExpense.showForRider');
     Route::get('VisaExpense/generatentries/{id}', [VisaexpenseController::class, 'generatentries'])->name('VisaExpense.generatentries');
     Route::get('VisaExpense/create/{id}', [VisaexpenseController::class, 'create'])->name('VisaExpense.create');

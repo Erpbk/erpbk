@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', request('tab') === 'all' ? 'Rider Summary' : 'Rider Activities')
+@section('title', request('tab') === 'all' ? 'Activities' : 'Rider Activities')
 
 @php
 $hideModuleTopBarSlider = true;
@@ -33,7 +33,7 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
 <div id="filterOverlay" class="filter-overlay"></div>
 <div id="filterSidebar" class="filter-sidebar riders-filter-sidebar" style="z-index: 1111;">
   <div class="filter-header">
-    <div class="rider-htt"><b>Filter</b><span>{{ $isAllTab ? 'Narrow the summary list' : 'Narrow the activities list' }}</span></div>
+    <div class="rider-htt"><b>Filter</b><span>Narrow the activities list</span></div>
     <button type="button" class="btn-close" id="closeSidebar" aria-label="Close"></button>
   </div>
   <div class="filter-body" id="searchTopbody">

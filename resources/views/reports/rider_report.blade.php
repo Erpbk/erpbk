@@ -1,5 +1,8 @@
 @extends('layouts.app')
-@section('title','Rider Report')
+@section('title', $reportPageTitle ?? 'Rider Report')
+@if(!empty($includePeople))
+@php $hideModuleTopBarSlider = true; @endphp
+@endif
 
 @push('third_party_stylesheets')
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}?v={{ @filemtime(public_path('css/riders-styles.css')) ?: time() }}">
@@ -87,10 +90,13 @@ $tableColumnsReport = [
     ['data' => 'paid_amount', 'title' => 'Paid'],
     ['data' => 'balance', 'title' => 'Balance'],
 ];
+$includePeople = (bool) ($includePeople ?? false);
+if ($includePeople) {
+    array_splice($tableColumnsReport, 1, 0, [['data' => 'type', 'title' => 'Type']]);
+}
 $tableColumnsWps = [
     ['data' => 'person_code', 'title' => 'Person Code'],
     ['data' => 'id', 'title' => 'ID'],
-    ['data' => 'type', 'title' => 'Type'],
     ['data' => 'name', 'title' => 'Name'],
     ['data' => 'status', 'title' => 'Status'],
     ['data' => 'wps', 'title' => 'WPS'],
@@ -100,10 +106,19 @@ $tableColumnsWps = [
     ['data' => 'wps_salary', 'title' => 'WPS Salary'],
     ['data' => 'amount', 'title' => 'Amount'],
 ];
+if ($includePeople) {
+    array_splice($tableColumnsWps, 2, 0, [['data' => 'type', 'title' => 'Type']]);
+}
 $tableColumns = $tableColumnsReport;
 @endphp
 
 <div class="rr-demo" data-mode="report" id="riderReportRoot">
+    @if(!empty($includePeople))
+    <div class="ve-report-switch" role="tablist" aria-label="Visa expense views">
+        <a href="{{ route('VisaExpense.index') }}">Accounts</a>
+        <a href="{{ route('VisaExpense.reports') }}" class="active">Reports</a>
+    </div>
+    @endif
     <div class="rr-tabs-row">
         <div class="rr-tabs" role="tablist" aria-label="Rider report views">
             <button type="button" class="rr-tab active" data-mode="report" role="tab" aria-selected="true">
@@ -132,14 +147,14 @@ $tableColumns = $tableColumnsReport;
             <div class="nb-wave-banner__brand">
                 <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-chart-bar"></i></div>
                 <div>
-                    <h2 class="nb-wave-banner__title" id="bannerTitle">Rider Report</h2>
+                    <h2 class="nb-wave-banner__title" id="bannerTitle">{{ !empty($includePeople) ? 'People Report' : 'Rider Report' }}</h2>
                     <p class="nb-wave-banner__sub" id="sum_project_label">All Projects</p>
                 </div>
             </div>
             <div class="nb-wave-banner__stats rr-stats-report" id="statsReport">
-                <div class="nb-wave-banner__stat is-info" title="Riders in report">
+                <div class="nb-wave-banner__stat is-info" title="{{ !empty($includePeople) ? 'People in report' : 'Riders in report' }}">
                     <div class="nb-wave-banner__stat-value" id="sum_riders_count">0</div>
-                    <div class="nb-wave-banner__stat-label">Riders</div>
+                    <div class="nb-wave-banner__stat-label">{{ !empty($includePeople) ? 'People' : 'Riders' }}</div>
                 </div>
                 <div class="nb-wave-banner__stat" title="Total amount">
                     <div class="nb-wave-banner__stat-value" id="sum_total_amount">0.00</div>
@@ -163,9 +178,9 @@ $tableColumns = $tableColumnsReport;
                 </div>
             </div>
             <div class="nb-wave-banner__stats rr-stats-wps" id="statsWps">
-                <div class="nb-wave-banner__stat is-info" title="WPS riders and employees">
+                <div class="nb-wave-banner__stat is-info" title="{{ $includePeople ? 'WPS riders and employees' : 'WPS riders' }}">
                     <div class="nb-wave-banner__stat-value" id="wps_riders_count">0</div>
-                    <div class="nb-wave-banner__stat-label">People</div>
+                    <div class="nb-wave-banner__stat-label">{{ $includePeople ? 'People' : 'Riders' }}</div>
                 </div>
                 <div class="nb-wave-banner__stat is-warning" title="This-month payable">
                     <div class="nb-wave-banner__stat-value" id="wps_total_payable">0.00</div>
@@ -281,7 +296,7 @@ $tableColumns = $tableColumnsReport;
     @include('components.column-control-panel', [
         'tableColumns' => $tableColumns,
         'exportRoute' => route('rider.exportCustomizableRiders'),
-        'tableIdentifier' => 'rider_report_table'
+        'tableIdentifier' => !empty($includePeople) ? 'visa_people_report_table' : 'rider_report_table'
     ])
 
     <div class="emp-hv" id="riderHv" role="tooltip" aria-hidden="true"></div>
@@ -327,11 +342,14 @@ $tableColumns = $tableColumnsReport;
                                 <label for="designation">Designation</label>
                                 <select class="form-control form-select select2" id="designation" name="designation">
                                     @php
-                                    $emiratedesignation = company_table('riders')->whereNotNull('designation')->where('designation', '!=', '')->select('designation')->distinct()->pluck('designation')
-                                        ->merge(company_table('employees')->whereNotNull('designation')->where('designation', '!=', '')->select('designation')->distinct()->pluck('designation'))
-                                        ->unique()
-                                        ->sort()
-                                        ->values();
+                                    $emiratedesignation = company_table('riders')->whereNotNull('designation')->where('designation', '!=', '')->select('designation')->distinct()->pluck('designation');
+                                    if (!empty($includePeople)) {
+                                        $emiratedesignation = $emiratedesignation
+                                            ->merge(company_table('employees')->whereNotNull('designation')->where('designation', '!=', '')->select('designation')->distinct()->pluck('designation'))
+                                            ->unique()
+                                            ->sort()
+                                            ->values();
+                                    }
                                     @endphp
                                     <option value="" selected>Select</option>
                                     @foreach($emiratedesignation as $des)
@@ -371,7 +389,7 @@ $tableColumns = $tableColumnsReport;
             </div>
 
             <div class="riders-filter-ft">
-                <a href="{{ route('reports.rider_report') }}" class="rider-btn" id="clearFilterBtn">Reset</a>
+                <a href="{{ !empty($includePeople) ? route('VisaExpense.reports') : route('reports.rider_report') }}" class="rider-btn" id="clearFilterBtn">Reset</a>
                 <button type="button" class="rider-btn" id="applyFiltersBtn">
                     <i class="ti ti-search"></i>Search
                 </button>
@@ -392,7 +410,10 @@ $tableColumns = $tableColumnsReport;
     };
     const WPS_SALARY = {{ json_encode($wpsSalary) }};
     const PRINT_COMPANY = @json($printCompanyName);
-    const REPORT_DATA_URL = @json(route('reports.rider_report_data'));
+    const REPORT_DATA_URL = @json($reportDataUrl ?? route('reports.rider_report_data'));
+    const INCLUDE_PEOPLE = {{ !empty($includePeople) ? 'true' : 'false' }};
+    const REPORT_TAB_TITLE = @json($includePeople ? 'People Report' : 'Rider Report');
+    const WPS_TAB_TITLE = @json($includePeople ? 'WPS People List' : 'WPS Employee List');
     const CSRF = $('meta[name="csrf-token"]').attr('content');
 
     let mode = 'report';
@@ -412,15 +433,15 @@ $tableColumns = $tableColumnsReport;
             t.classList.toggle('active', on);
             t.setAttribute('aria-selected', on ? 'true' : 'false');
         });
-        $('#bannerTitle').text(mode === 'wps' ? 'List of Employees' : 'Rider Report');
-        $('#sum_project_label').text(mode === 'wps' ? 'WPS Employee List' : (
+        $('#bannerTitle').text(mode === 'wps' ? WPS_TAB_TITLE : REPORT_TAB_TITLE);
+        $('#sum_project_label').text(mode === 'wps' ? WPS_TAB_TITLE : (
             ($('#customer_id').val() ? ($('#customer_id option:selected').text() || '').trim() : 'All Projects')
         ));
-        $('#actFt').text((mode === 'wps' ? 'WPS Employee List' : 'Rider Report') + ' · 2 actions');
+        $('#actFt').text((mode === 'wps' ? WPS_TAB_TITLE : REPORT_TAB_TITLE) + ' · 2 actions');
         rebuildThead();
         rebuildColumnList();
         if (window.ColumnController) {
-            window.ColumnController.tableIdentifier = mode === 'wps' ? 'rider_report_wps_table' : 'rider_report_table';
+            window.ColumnController.tableIdentifier = (INCLUDE_PEOPLE ? 'visa_people_report_' : 'rider_report_') + (mode === 'wps' ? 'wps_table' : 'table');
             if (typeof window.ColumnController.loadSettings === 'function') {
                 window.ColumnController.loadSettings();
             }
@@ -544,7 +565,7 @@ $tableColumns = $tableColumnsReport;
             const projectVal = $('#customer_id').val();
             $('#sum_project_label').text(projectVal ? projectName : 'All Projects');
         } else {
-            $('#sum_project_label').text('WPS Employee List');
+            $('#sum_project_label').text(WPS_TAB_TITLE);
         }
         if (data.billing_month_label) lastBillingLabel = data.billing_month_label;
         if (window.NbWaveBanner && typeof window.NbWaveBanner.sanitizeStats === 'function') {
@@ -723,8 +744,8 @@ $tableColumns = $tableColumnsReport;
 
     function buildPrintHtml() {
         const matrix = visibleTableMatrix();
-        const title = (mode === 'wps' ? 'WPS Employee List' : 'Rider Report');
-        const countLabel = mode === 'wps' ? 'People' : 'Riders';
+        const title = (mode === 'wps' ? WPS_TAB_TITLE : REPORT_TAB_TITLE);
+        const countLabel = mode === 'wps' ? (INCLUDE_PEOPLE ? 'People' : 'Employees') : (INCLUDE_PEOPLE ? 'People' : 'Riders');
         const month = lastBillingLabel || $('#billing_month_bar').val() || '';
         const printed = new Date().toLocaleDateString('en-GB');
         const fontSize = mode === 'wps' ? 10 : 8;
@@ -831,7 +852,7 @@ $tableColumns = $tableColumnsReport;
     }
 
     function openPrintPreview() {
-        const title = (mode === 'wps' ? 'WPS Employee List' : 'Rider Report');
+        const title = (mode === 'wps' ? WPS_TAB_TITLE : REPORT_TAB_TITLE);
         const html = buildPrintHtml();
         $('#pvTitle').text('Print Preview · ' + title + ' · A4 Landscape');
         writePreviewFrame(html);
@@ -1042,7 +1063,7 @@ $tableColumns = $tableColumnsReport;
 
         $('.exportToExcel').on('click', function() {
             $('#dataTableBuilder').table2excel({
-                filename: (mode === 'wps' ? 'WPS_Employee_List_' : 'Rider_Report_') + new Date().toISOString().replace(/[\-\:\.]/g, '') + '.xls',
+                filename: (mode === 'wps' ? 'WPS_People_List_' : (INCLUDE_PEOPLE ? 'People_Report_' : 'Rider_Report_')) + new Date().toISOString().replace(/[\-\:\.]/g, '') + '.xls',
                 fileext: '.xls',
                 exclude: '.noExl',
                 exclude_img: true,

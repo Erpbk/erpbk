@@ -7,6 +7,7 @@
   $projectId = request('project_id');
   $fleetSupervisor = request('fleet_supervisor');
   $statusFilter = trim((string) request('status', ''));
+  $insightCard = trim((string) ($insightCard ?? request('insight_card', '')));
   $viewMode = $viewMode ?? request('view_mode', 'month') ?: 'month';
   if (! in_array($viewMode, ['week', 'ten_days', 'month'], true)) {
     $viewMode = 'month';
@@ -43,7 +44,8 @@
       'billing_month' => $viewMode === 'month' ? $billingMonth : null,
       'from_date' => $filterFrom,
       'to_date' => $filterTo,
-      'status' => $statusFilter !== '' ? $statusFilter : null,
+      'status' => $refType !== 'rider' && $statusFilter !== '' ? $statusFilter : null,
+      'insight_card' => $refType === 'rider' && $insightCard !== '' ? $insightCard : null,
       'view_mode' => $viewMode,
   ], fn ($v) => $v !== null && $v !== '');
   $q = function (array $overrides = []) use ($baseQuery) {
@@ -88,9 +90,16 @@
     'accident' => collect($personSheets)->sum('accident'),
     'orders' => collect($personSheets)->sum('orders'),
     'total' => collect($personSheets)->sum('total'),
+    'hours' => collect($personSheets)->sum('hours'),
+    'rejected' => collect($personSheets)->sum('rejected'),
+    'delivered' => collect($personSheets)->sum('delivered'),
+    'valid' => collect($personSheets)->sum('valid'),
+    'invalid' => collect($personSheets)->sum('invalid'),
+    'off' => collect($personSheets)->sum('off'),
   ];
   $rptFc = collect([
-    $statusFilter !== '' ? $statusFilter : null,
+    $refType !== 'rider' && $statusFilter !== '' ? $statusFilter : null,
+    $refType === 'rider' && $insightCard !== '' ? $insightCard : null,
     $projectId ?: null,
     $fleetSupervisor ?: null,
     request('from_date') ?: null,
@@ -102,14 +111,42 @@
     $selectedProjectName = optional(($projects ?? collect())->firstWhere('id', (int) $projectId))->name
       ?: ('Project #' . $projectId);
   }
-  $bannerStats = [
-    ['key' => '', 'label' => 'Total records', 'n' => (int) ($reportKpis['total'] ?? 0), 'class' => 'is-warning'],
-    ['key' => 'present', 'label' => 'Present', 'n' => (int) ($reportKpis['present'] ?? 0), 'class' => 'is-success'],
-    ['key' => 'late', 'label' => 'Late', 'n' => (int) ($reportKpis['late'] ?? 0), 'class' => 'is-warning'],
-    ['key' => 'absent', 'label' => 'Absent', 'n' => (int) ($reportKpis['absent'] ?? 0), 'class' => 'is-danger'],
-    ['key' => 'on leave', 'label' => 'On leave', 'n' => (int) ($reportKpis['leave'] ?? 0), 'class' => 'is-info'],
-    ['key' => 'weekend', 'label' => 'Weekend', 'n' => (int) ($reportKpis['weekend'] ?? 0), 'class' => 'is-info'],
+  $summaryInsightCards = $summaryInsightCards ?? [];
+  $summaryStatLabels = [
+    'off2' => 'Off 2-3 Days',
+    'off4' => 'Off 4-5 Days',
+    'off6' => 'Off 6+ Days',
+    'low_hours' => 'Under 10 Hours',
+    'low_orders' => 'Under 15 Orders',
   ];
+  $summaryStatClass = [
+    'off2' => 'is-warning',
+    'off4' => 'is-warning',
+    'off6' => 'is-danger',
+    'low_hours' => 'is-warning',
+    'low_orders' => 'is-warning',
+  ];
+  if ($refType === 'rider') {
+    $bannerStats = [];
+    foreach ($summaryInsightCards as $card) {
+      $key = (string) ($card['key'] ?? '');
+      $bannerStats[] = [
+        'key' => $key,
+        'label' => $summaryStatLabels[$key] ?? ($card['title'] ?? 'Metric'),
+        'n' => (int) ($card['count'] ?? 0),
+        'class' => $summaryStatClass[$key] ?? '',
+      ];
+    }
+  } else {
+    $bannerStats = [
+      ['key' => '', 'label' => 'Total records', 'n' => (int) ($reportKpis['total'] ?? 0), 'class' => 'is-warning'],
+      ['key' => 'present', 'label' => 'Present', 'n' => (int) ($reportKpis['present'] ?? 0), 'class' => 'is-success'],
+      ['key' => 'late', 'label' => 'Late', 'n' => (int) ($reportKpis['late'] ?? 0), 'class' => 'is-warning'],
+      ['key' => 'absent', 'label' => 'Absent', 'n' => (int) ($reportKpis['absent'] ?? 0), 'class' => 'is-danger'],
+      ['key' => 'on leave', 'label' => 'On leave', 'n' => (int) ($reportKpis['leave'] ?? 0), 'class' => 'is-info'],
+      ['key' => 'weekend', 'label' => 'Weekend', 'n' => (int) ($reportKpis['weekend'] ?? 0), 'class' => 'is-info'],
+    ];
+  }
   $exportUrl = safe_route('attendance.export', $baseQuery, 'attendance/export');
   $favoriteIds = collect(auth()->user()->favorite_rider_ids ?? [])->map(fn ($id) => (int) $id)->all();
   $toggleFavoriteBase = $refType === 'rider'
@@ -262,10 +299,17 @@
         <div class="nb-wave-banner__stats">
           @foreach($bannerStats as $stat)
             @php
-              $isOn = ($stat['key'] === '' && $statusFilter === '') || ($stat['key'] !== '' && $statusFilter === $stat['key']);
-              $href = ($stat['key'] === '' || $isOn)
-                ? route('attendance.index') . '?' . $q(['status' => null])
-                : route('attendance.index') . '?' . $q(['status' => $stat['key']]);
+              if ($refType === 'rider') {
+                $isOn = $insightCard !== '' && $insightCard === $stat['key'];
+                $href = $isOn
+                  ? route('attendance.index') . '?' . $q(['insight_card' => null])
+                  : route('attendance.index') . '?' . $q(['insight_card' => $stat['key']]);
+              } else {
+                $isOn = ($stat['key'] === '' && $statusFilter === '') || ($stat['key'] !== '' && $statusFilter === $stat['key']);
+                $href = ($stat['key'] === '' || $isOn)
+                  ? route('attendance.index') . '?' . $q(['status' => null])
+                  : route('attendance.index') . '?' . $q(['status' => $stat['key']]);
+              }
             @endphp
             <a class="nb-wave-banner__stat {{ $stat['class'] }}{{ $isOn ? ' is-on' : '' }}" href="{{ $href }}" title="{{ $stat['label'] }}">
               <div class="nb-wave-banner__stat-value">{{ number_format($stat['n']) }}</div>
@@ -349,6 +393,18 @@
             <thead>
               <tr>
                 <th class="l stick sorting" data-k="name">{{ $personLabel }} <span class="ar">⇅</span></th>
+                @if($refType === 'rider')
+                <th class="sorting" data-k="date">Date <span class="ar">⇅</span></th>
+                <th>Project</th>
+                <th>Status</th>
+                <th class="sorting" data-k="ontime">Ontime% <span class="ar">⇅</span></th>
+                <th class="sorting" data-k="hours">HR <span class="ar">⇅</span></th>
+                <th class="sorting" data-k="rejected">Rejected <span class="ar">⇅</span></th>
+                <th class="sorting" data-k="delivered">Delivered <span class="ar">⇅</span></th>
+                <th class="sorting" data-k="valid">Valid <span class="ar">⇅</span></th>
+                <th class="sorting" data-k="invalid">Invalid <span class="ar">⇅</span></th>
+                <th class="sorting" data-k="off">Off <span class="ar">⇅</span></th>
+                @else
                 <th>Status</th>
                 <th class="sorting" data-k="orders">Orders <span class="ar">⇅</span></th>
                 <th class="sorting" data-k="present">Present <span class="ar">⇅</span></th>
@@ -360,6 +416,7 @@
                 <th class="sorting" data-k="accident">Accident <span class="ar">⇅</span></th>
                 <th class="sorting" data-k="total">Total Days <span class="ar">⇅</span></th>
                 <th class="sorting" data-k="pct">Attendance % <span class="ar">⇅</span></th>
+                @endif
               </tr>
             </thead>
             <tbody id="reportBody">
@@ -381,6 +438,9 @@
                   $supervisor = trim((string) ($row['fleet_supervisor'] ?? ''));
                   $designation = trim((string) ($row['designation'] ?? ''));
                   $orders = (int) ($row['orders'] ?? 0);
+                  $projectName = trim((string) ($row['project'] ?? ''));
+                  $ontime = (float) ($row['ontime'] ?? 0);
+                  $ontimeColor = $ontime >= 90 ? '#1E8E4E' : ($ontime >= 70 ? '#E59A1F' : '#D64535');
                   $isFav = $refType === 'rider' && in_array((int) $row['ref_id'], $favoriteIds, true);
                   $empStatus = $refType === 'employee'
                     ? ['label' => 'Active']
@@ -389,7 +449,7 @@
                   $empIsActive = str_contains(strtolower($empLabel), 'active')
                     && ! str_contains(strtolower($empLabel), 'inactive');
                 @endphp
-                <tr data-name="{{ strtolower($row['name'].' '.$row['code'].' '.$supervisor.' '.$designation) }}"
+                <tr data-name="{{ strtolower($row['name'].' '.$row['code'].' '.$supervisor.' '.$designation.' '.$projectName) }}"
                     data-orders="{{ $orders }}"
                     data-present="{{ $row['present'] }}"
                     data-late="{{ $row['late'] }}"
@@ -399,7 +459,15 @@
                     data-weekend="{{ $row['weekend'] }}"
                     data-accident="{{ $row['accident'] ?? 0 }}"
                     data-total="{{ $row['total'] }}"
-                    data-pct="{{ $pct }}">
+                    data-pct="{{ $pct }}"
+                    data-date="{{ $row['date_from'] ?? '' }}"
+                    data-ontime="{{ $ontime }}"
+                    data-hours="{{ $row['hours'] ?? 0 }}"
+                    data-rejected="{{ $row['rejected'] ?? 0 }}"
+                    data-delivered="{{ $row['delivered'] ?? 0 }}"
+                    data-valid="{{ $row['valid'] ?? 0 }}"
+                    data-invalid="{{ $row['invalid'] ?? 0 }}"
+                    data-off="{{ $row['off'] ?? 0 }}">
                   <td class="l stick">
                     <div class="emp az-who">
                       @if($refType === 'rider')
@@ -442,19 +510,46 @@
                       </div>
                     </div>
                   </td>
-                  <td class="stc">
-                    @if($refType === 'rider')
-                      @include('riders._status_badges', [
-                        'current' => $empStatus,
-                        'statusDays' => $row['employment_status_days'] ?? null,
-                        'statusChangedAt' => $row['last_employment_status_change_date'] ?? null,
-                        'wrapperClass' => 'rl-status-wrap',
-                      ])
+                  @if($refType === 'rider')
+                  <td>
+                    @if(!empty($row['date_from']) && !empty($row['date_to']))
+                      <div>{{ \Carbon\Carbon::parse($row['date_from'])->format('d M Y') }}</div>
+                      <small>to {{ \Carbon\Carbon::parse($row['date_to'])->format('d M Y') }}</small>
                     @else
+                      —
+                    @endif
+                  </td>
+                  <td>{{ $projectName !== '' ? $projectName : '—' }}</td>
+                  <td class="stc">
+                    @include('riders._status_badges', [
+                      'current' => $empStatus,
+                      'statusDays' => $row['employment_status_days'] ?? null,
+                      'statusChangedAt' => $row['last_employment_status_change_date'] ?? null,
+                      'wrapperClass' => 'rl-status-wrap',
+                    ])
+                  </td>
+                  <td>
+                    @if($ontime > 0)
+                      <span class="rpt-box rpt-box--pct" style="color:{{ $ontimeColor }}">{{ rtrim(rtrim(number_format($ontime, 2), '0'), '.') }}%</span>
+                    @else
+                      <span class="z">—</span>
+                    @endif
+                  </td>
+                  <td>{{ number_format((float) ($row['hours'] ?? 0), 2) }}</td>
+                  <td><span class="rpt-box rpt-box--absent">{!! $pill((int) ($row['rejected'] ?? 0), '#FDECEC', '#B42318') !!}</span></td>
+                  <td>
+                    <span class="rpt-box rpt-box--orders{{ ((int) ($row['delivered'] ?? 0)) < 1 ? ' is-empty' : '' }}">
+                      @if(((int) ($row['delivered'] ?? 0)) > 0){{ number_format((int) $row['delivered']) }}@else<span class="z">0</span>@endif
+                    </span>
+                  </td>
+                  <td><span class="rpt-box rpt-box--present">{!! $pill((int) ($row['valid'] ?? 0), '#E7F6EC', '#17663A') !!}</span></td>
+                  <td><span class="rpt-box rpt-box--absent">{!! $pill((int) ($row['invalid'] ?? 0), '#FDECEC', '#B42318') !!}</span></td>
+                  <td><span class="rpt-box rpt-box--weekend">{!! $pill((int) ($row['off'] ?? 0), '#F3F4F7', '#5B6478') !!}</span></td>
+                  @else
+                  <td class="stc">
                       <span class="stpill" style="background:{{ $empIsActive ? '#E7F6EC' : '#F3F4F7' }};color:{{ $empIsActive ? '#17663A' : '#5B6478' }}">
                         <i style="background:{{ $empIsActive ? '#2E9E5B' : '#8A93A6' }}"></i>{{ $empLabel }}
                       </span>
-                    @endif
                   </td>
                   <td>
                     <span class="rpt-box rpt-box--orders{{ $orders < 1 ? ' is-empty' : '' }}">
@@ -475,15 +570,28 @@
                       <span style="color:{{ $pctColor }}">{{ $pct }}%</span>
                     </button>
                   </td>
+                  @endif
                 </tr>
               @empty
-                <tr><td colspan="12" class="empty">No attendance records for these filters.</td></tr>
+                <tr><td colspan="{{ $refType === 'rider' ? 11 : 12 }}" class="empty">{{ $refType === 'rider' ? 'No rider summary records for these filters.' : 'No attendance records for these filters.' }}</td></tr>
               @endforelse
             </tbody>
             @if(count($personSheets))
             <tfoot>
               <tr>
                 <td class="l stick">Total ({{ count($personSheets) }} {{ \Illuminate\Support\Str::plural($refType === 'rider' ? 'rider' : 'employee', count($personSheets)) }})</td>
+                @if($refType === 'rider')
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td>{{ number_format((float) $foot['hours'], 2) }}</td>
+                <td>{{ $foot['rejected'] }}</td>
+                <td>{{ $foot['delivered'] }}</td>
+                <td>{{ $foot['valid'] }}</td>
+                <td>{{ $foot['invalid'] }}</td>
+                <td>{{ $foot['off'] }}</td>
+                @else
                 <td></td>
                 <td>{{ $foot['orders'] }}</td>
                 <td>{{ $foot['present'] }}</td>
@@ -495,6 +603,7 @@
                 <td>{{ $foot['accident'] }}</td>
                 <td>{{ $foot['total'] }}</td>
                 <td></td>
+                @endif
               </tr>
             </tfoot>
             @endif
@@ -585,6 +694,7 @@
                 </select>
               </div>
               @endif
+              @if($refType !== 'rider')
               <div class="rider-info-field">
                 <label for="rStatus">Status</label>
                 <select id="rStatus" name="status" class="form-control form-select att-filter-select" data-placeholder="All statuses">
@@ -594,6 +704,7 @@
                   @endforeach
                 </select>
               </div>
+              @endif
             </div>
           </div>
         </div>
@@ -752,7 +863,7 @@ window.__attPrintedAt = @json($attPrintedAt);
         rows.sort((a, b) => {
           let av = a.dataset[sortKey] ?? '';
           let bv = b.dataset[sortKey] ?? '';
-          if (sortKey === 'name') return String(av).localeCompare(String(bv)) * sortDir;
+          if (sortKey === 'name' || sortKey === 'date') return String(av).localeCompare(String(bv)) * sortDir;
           return ((parseFloat(av) || 0) - (parseFloat(bv) || 0)) * sortDir;
         });
         rows.forEach(r => tbody.appendChild(r));

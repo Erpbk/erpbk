@@ -272,7 +272,7 @@ $homeLink = $isAdminLogin
     <li class="menu-item {{ Route::is('attendance.roster*') || Route::is('attendance.roster_import*') || (Route::is('attendance.summary') && request('user_type') === 'rider') || (Route::is('attendance.index') && request('ref_type') === 'rider') ? 'active' : '' }}">
       <a href="{{ route('attendance.roster') }}" class="menu-link">
         @include('layouts.partials.module_menu_icon', ['key' => 'attendance_summary'])
-        {{ $menuLabels['rider_activities'] ?? 'Activity summary' }}
+        {{ $menuLabels['rider_activities'] ?? 'Activities' }}
       </a>
     </li>
     @endcan
@@ -300,14 +300,6 @@ $homeLink = $isAdminLogin
       <a href="{{ route('rider.payments') }}" class="menu-link">
         <i class="menu-icon tf-icons ti ti-wallet"></i>
         <div>{{ $menuLabels['payments_sent'] ?? 'Payments' }}</div>
-      </a>
-    </li>
-    @endcan
-    @can('riders_activities_view')
-    <li class="menu-item {{ Route::is('riderActivities*') || Route::is('rider.liveactivities*') ? 'active' : '' }}">
-      <a href="{{ route('riderActivities.index', ['tab' => 'all']) }}" class="menu-link ">
-        @include('layouts.partials.module_menu_icon', ['key' => 'activities'])
-        <div>{{ $menuLabels['activities'] ?? 'Activity summary' }}</div>
       </a>
     </li>
     @endcan

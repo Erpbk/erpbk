@@ -63,6 +63,26 @@ class VisaexpenseController extends AppBaseController
     /**
      * Display a listing of the resource.
      */
+    public function reports()
+    {
+        if (! VisaExpenseAccess::canManageAccounts('view')
+            && ! VisaExpenseAccess::canManageEntries('view')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        return app(ReportController::class)->people_report();
+    }
+
+    public function reportsData(Request $request)
+    {
+        if (! VisaExpenseAccess::canManageAccounts('view')
+            && ! VisaExpenseAccess::canManageEntries('view')) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        }
+
+        return app(ReportController::class)->people_report_data($request);
+    }
+
     public function index(Request $request)
     {
         if (!auth()->check()) {

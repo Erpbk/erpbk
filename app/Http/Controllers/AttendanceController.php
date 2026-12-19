@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Attendance;
+use App\Models\Customers;
 use App\Models\Employee;
 use App\Models\RiderActivities;
 use App\Models\Riders;
 use App\Services\Attendance\AttendanceImportMappingService;
 use App\Services\Attendance\RiderAttendanceActivitySync;
 use App\Services\Rider\RiderHistoricalIdResolver;
+use App\Services\RiderActivities\RiderActivityInsightCardsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
@@ -125,8 +127,36 @@ class AttendanceController extends Controller
                 ->pluck('orders_total', 'rider_id');
         }
 
+        $summaryInsightCards = [];
+        $insightCard = trim((string) $request->get('insight_card', ''));
         $personSheets = [];
-        foreach ($users as $user) {
+        if ($refType === 'rider') {
+            $insightRequest = Request::create('/', 'GET', array_filter([
+                'customer_id' => $projectId ?: null,
+                'fleet_supervisor' => $fleetSupervisor ?: null,
+                'insight_card' => $insightCard !== '' ? $insightCard : null,
+            ], fn ($value) => $value !== null && $value !== ''));
+            $insightService = app(RiderActivityInsightCardsService::class);
+            $summaryCardKeys = [
+                RiderActivityInsightCardsService::KEY_OFF_2,
+                RiderActivityInsightCardsService::KEY_OFF_4,
+                RiderActivityInsightCardsService::KEY_OFF_6,
+                RiderActivityInsightCardsService::KEY_LOW_HOURS,
+                RiderActivityInsightCardsService::KEY_LOW_ORDERS,
+            ];
+            $summaryInsightCards = collect($insightService->cards($insightRequest))
+                ->filter(fn ($card) => in_array($card['key'] ?? '', $summaryCardKeys, true))
+                ->values()
+                ->all();
+            $insightRiderIds = null;
+            if ($insightCard !== '' && in_array($insightCard, $summaryCardKeys, true)) {
+                $insightRiderIds = $insightService->riderIdsForCard($insightCard, $insightRequest);
+            } else {
+                $insightCard = '';
+            }
+            $personSheets = $this->riderSummaryReportRows($users, $monthStart, $monthEnd, $insightRiderIds);
+        }
+        foreach ($refType === 'rider' ? [] : $users as $user) {
             $group = collect($attendancesByUser->get($user->id, []));
             $byDate = [];
             foreach ($group as $row) {
@@ -225,8 +255,119 @@ class AttendanceController extends Controller
             'viewMode',
             'maxOffPerDay',
             'onlineCapacity',
-            'activeRiderCount'
+            'activeRiderCount',
+            'summaryInsightCards',
+            'insightCard'
         ));
+    }
+
+    /**
+     * One consolidated rider-summary row per rider for the report date window.
+     *
+     * @param  \Illuminate\Support\Collection<int, \App\Models\Riders>  $users
+     * @param  list<int>|null  $insightRiderIds
+     * @return list<array<string, mixed>>
+     */
+    private function riderSummaryReportRows($users, Carbon $from, Carbon $to, ?array $insightRiderIds): array
+    {
+        if ($insightRiderIds !== null) {
+            $allowed = array_fill_keys(array_map('intval', $insightRiderIds), true);
+            $users = $users->filter(fn ($user) => isset($allowed[(int) $user->id]))->values();
+        }
+
+        $userIds = $users->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if ($userIds === []) {
+            return [];
+        }
+
+        $customerNames = Customers::query()
+            ->whereIn('id', $users->pluck('customer_id')->filter()->unique()->all())
+            ->pluck('name', 'id');
+
+        $activities = RiderActivities::query()
+            ->with(['rider' => function ($query) {
+                $query->withTrashed()->with('customer');
+            }])
+            ->whereIn('rider_id', $userIds)
+            ->whereBetween('date', [$from->format('Y-m-d'), $to->format('Y-m-d')])
+            ->orderBy('date')
+            ->get()
+            ->groupBy('rider_id');
+
+        $rows = [];
+        foreach ($users as $user) {
+            $group = collect($activities->get($user->id, []));
+            if ($group->isEmpty()) {
+                continue;
+            }
+
+            $validDays = 0;
+            $invalidDays = 0;
+            $offDays = 0;
+            $validActivities = collect();
+            foreach ($group as $activity) {
+                $orders = (float) ($activity->delivered_orders ?? 0);
+                $hours = (float) ($activity->login_hr ?? 0);
+                $customer = $activity->rider->customer ?? null;
+                $dayStatus = Customers::validDayLabel($customer, $hours, $orders);
+                if ($dayStatus === 'Valid') {
+                    $validDays++;
+                    $validActivities->push($activity);
+                } elseif ($dayStatus === 'Invalid') {
+                    $invalidDays++;
+                } else {
+                    $offDays++;
+                }
+            }
+
+            $avgOntime = $validActivities->where('ontime_orders_percentage', '>', 0)->avg('ontime_orders_percentage');
+            $dateFrom = Carbon::parse($group->min('date'))->format('Y-m-d');
+            $dateTo = Carbon::parse($group->max('date'))->format('Y-m-d');
+            $imageName = trim((string) ($user->image_name ?? ''));
+            $photo = ($imageName !== '' && ! in_array(strtolower($imageName), ['default.png', 'default.jpg'], true))
+                ? (storage_url('profile/' . $imageName) ?: null)
+                : null;
+            $projectName = trim((string) ($customerNames[$user->customer_id] ?? ''));
+
+            $rows[] = [
+                'ref_type' => 'rider',
+                'ref_id' => $user->id,
+                'name' => $user->name,
+                'code' => $user->rider_id ?? '',
+                'fleet_supervisor' => trim((string) ($user->fleet_supervisor ?? '')),
+                'designation' => '',
+                'project' => $projectName,
+                'photo' => $photo,
+                'status' => $user->status ?? null,
+                'display_status' => $user->display_status ?? null,
+                'employment_status_days' => $user->employment_status_days ?? null,
+                'last_employment_status_change_date' => $user->last_employment_status_change_date ?? null,
+                'date_from' => $dateFrom,
+                'date_to' => $dateTo,
+                'ontime' => $avgOntime ? round((float) $avgOntime, 2) : 0,
+                'hours' => round((float) $validActivities->sum('login_hr'), 2),
+                'rejected' => (int) $validActivities->sum('rejected_orders'),
+                'delivered' => (int) $validActivities->sum('delivered_orders'),
+                'valid' => $validDays,
+                'invalid' => $invalidDays,
+                'off' => $offDays,
+                'orders' => (int) $validActivities->sum('delivered_orders'),
+                'present' => 0,
+                'late' => 0,
+                'absent' => 0,
+                'leave' => 0,
+                'half' => 0,
+                'weekend' => 0,
+                'accident' => 0,
+                'total' => $validDays + $invalidDays + $offDays,
+                'pct' => 0,
+                'by_date' => [],
+            ];
+        }
+
+        usort($rows, fn ($a, $b) => strcasecmp((string) $a['name'], (string) $b['name']));
+
+        return $rows;
     }
 
     /**

@@ -1,4 +1,31 @@
 /* Rider Report â HTML demo parity (scoped to .rr-demo) */
+.ve-report-switch {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.ve-report-switch a {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #dbe5f1;
+  background: #fff;
+  color: #1e3a8a;
+  font-weight: 700;
+  text-decoration: none;
+}
+.ve-report-switch a.active,
+.ve-report-switch a.active:link,
+.ve-report-switch a.active:visited,
+.ve-report-switch a.active:hover,
+.ve-report-switch a.active:focus {
+  background: #1e3a8a;
+  border-color: #1e3a8a;
+  color: #fff !important;
+}
+
 .rr-demo {
   --indigo: #3b3fd8;
   --indigo-d: #2f32b8;

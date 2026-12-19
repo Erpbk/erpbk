@@ -3,32 +3,6 @@
 .ro-page .rl-wrap { gap: 6px; padding-bottom: 4px; }
 .container-fluid:has(.ro-page) { padding-top: 3px; padding-bottom: 4px; }
 
-/* Toolbar: smaller buttons (scoped to roster so Attendance/Report stay unchanged) */
-.ro-page .rl-toolbar .rl-btn {
-  height: 30px;
-  min-height: 30px;
-  padding: 4px 10px;
-  font-size: 12px;
-  gap: 4px;
-  border-radius: 8px;
-}
-.ro-page .rl-toolbar .rl-btn svg {
-  width: 14px;
-  height: 14px;
-}
-.ro-page .rl-toolbar .rl-btn::after {
-  height: 8px;
-  border-bottom-width: 3px;
-  border-radius: 0 0 8px 8px;
-}
-.ro-page .rl-toolbar .rl-search {
-  height: 30px;
-  min-height: 30px;
-  font-size: 12px;
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
 /* WhatsApp alerts button (same look as Activities) */
 .ro-page .rl-toolbar .ra-wa-btn {
   border-color: #22c55e;

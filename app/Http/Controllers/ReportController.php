@@ -1397,16 +1397,22 @@ class ReportController extends Controller
   private function riderReportStatusCounts($query): array
   {
     $rows = $query->get(['id', 'status', 'display_status']);
+    // Group case-insensitively so "vacation" / "Vacation" count as one status.
     $counts = [];
+    $labels = [];
     foreach ($rows as $rider) {
       $label = Riders::currentStatusDisplay($rider)['label'] ?: 'Unknown';
-      $counts[$label] = ($counts[$label] ?? 0) + 1;
+      $key = strtolower($label);
+      $counts[$key] = ($counts[$key] ?? 0) + 1;
+      if (! isset($labels[$key])) {
+        $labels[$key] = $label;
+      }
     }
     arsort($counts);
 
     $out = [];
-    foreach ($counts as $label => $count) {
-      $out[] = ['label' => (string) $label, 'count' => (int) $count];
+    foreach ($counts as $key => $count) {
+      $out[] = ['label' => (string) ($labels[$key] ?? $key), 'count' => (int) $count];
     }
 
     return $out;

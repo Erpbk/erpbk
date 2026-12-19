@@ -466,6 +466,7 @@ class RiderEmploymentStatusService
     /**
      * Legacy rows stored "Employment · Option" (e.g. "Absconded · Absconded", "Inactive · Cancel").
      * Collapse duplicate / synonym parts so badges show a single clear status.
+     * Also canonicalizes casing (vacation / Vacation → Vacation) so filters don't double-count.
      */
     public static function normalizeDisplayStatusLabel(string $label): string
     {
@@ -480,18 +481,12 @@ class RiderEmploymentStatusService
         $seen = [];
 
         foreach ($parts as $part) {
-            $part = trim((string) $part);
+            $part = self::canonicalizeKnownStatusLabel(trim((string) $part));
             if ($part === '') {
                 continue;
             }
 
             $key = strtolower($part);
-            // Absconded / Absconder are the same employment status.
-            if (in_array($key, ['absconded', 'absconder'], true)) {
-                $part = self::DISPLAY_ABSCONDER;
-                $key = strtolower($part);
-            }
-
             if (isset($seen[$key])) {
                 continue;
             }
@@ -505,6 +500,33 @@ class RiderEmploymentStatusService
 
         // Single Absconder is enough; don't keep Absconder · Travel Ban style unless distinct.
         return implode(' · ', $normalized);
+    }
+
+    /**
+     * Map known status strings onto one Title-Case label (case-insensitive).
+     */
+    public static function canonicalizeKnownStatusLabel(string $label): string
+    {
+        $label = trim($label);
+        if ($label === '') {
+            return '';
+        }
+
+        $key = strtolower($label);
+
+        return match ($key) {
+            'active' => 'Active',
+            'inactive' => 'Inactive',
+            'vacation' => 'Vacation',
+            'accident' => 'Accident',
+            'absconder', 'absconded' => self::DISPLAY_ABSCONDER,
+            'visa canceled', 'visa cancelled' => self::DISPLAY_VISA_CANCELED,
+            'learner license', 'learner licence' => self::DISPLAY_LEARNER_LICENSE,
+            'travel ban' => self::DISPLAY_TRAVEL_BAN,
+            'return' => 'Return',
+            'cancel', 'cancelled', 'canceled' => 'Cancel',
+            default => $label,
+        };
     }
 
     public static function logStatusChange(

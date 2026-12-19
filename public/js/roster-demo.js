@@ -332,6 +332,57 @@
     if (!st) return 'Offline';
     return st.charAt(0).toUpperCase() + st.slice(1);
   }
+  var LATE_GRACE_MIN = 15;
+  function clockToMinutes(raw) {
+    if (raw == null || raw === '') return null;
+    var s = String(raw).trim();
+    if (!s || s === '—') return null;
+    var ampm = s.match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/i);
+    if (ampm) {
+      var h = parseInt(ampm[1], 10);
+      var mi = ampm[2] != null ? parseInt(ampm[2], 10) : 0;
+      var ap = ampm[3].toUpperCase();
+      if (ap === 'AM') { if (h === 12) h = 0; }
+      else if (h !== 12) h += 12;
+      return h * 60 + mi;
+    }
+    var hm = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?/);
+    if (!hm) return null;
+    return parseInt(hm[1], 10) * 60 + parseInt(hm[2], 10);
+  }
+  function firstShiftStartMin(r, i, liveShifts) {
+    if (liveShifts && liveShifts.length) {
+      var liveStart = liveShifts[0].start || liveShifts[0].start_time;
+      var liveMin = clockToMinutes(liveStart);
+      if (liveMin != null) return liveMin;
+    }
+    var multi = r ? shiftsOf(r, i) : null;
+    if (multi && multi.count > 0 && multi.shifts && multi.shifts[0]) {
+      return clockToMinutes(multi.shifts[0].start_time);
+    }
+    return null;
+  }
+  function isLateLogin(login, startMin) {
+    var loginMin = clockToMinutes(login);
+    if (loginMin == null || startMin == null) return false;
+    return loginMin > startMin + LATE_GRACE_MIN;
+  }
+  function mergedTodayLateStatus(st, resolved, r) {
+    st = String(st || '').toLowerCase();
+    if (resolved && resolved.status_manual) return st;
+    if (st === 'late') return 'late';
+    if (st !== 'present' && st !== 'online' && st !== 'idle' && st !== 'offline') return st;
+    var login = resolved && resolved.login_display;
+    if (isLateLogin(login, firstShiftStartMin(r, ti, resolved && resolved.shifts))) return 'late';
+    return st;
+  }
+  function mergedPastLateStatus(st, act, r, i) {
+    st = String(st || '').toLowerCase();
+    if (st !== 'present' && st !== 'invalid') return st;
+    if (isLateLogin(act && act.login, firstShiftStartMin(r, i, null))) return 'late';
+    return st;
+  }
+  global.rosterMergedTodayLateStatus = mergedTodayLateStatus;
   /** One az-blk-sized card: shift time (+ orders) then status/hours on line 2. */
   function rosterMergedCardHtml(r, i, meta) {
     meta = meta || {};
@@ -777,9 +828,10 @@
         st = ok ? 'present' : 'invalid';
       }
     }
-    var label = st === 'present' ? 'Present' : (st === 'invalid' ? 'Invalid' : (st === 'off' ? 'Off' : 'Absent'));
+    st = mergedPastLateStatus(st, act, r, i);
+    var label = st === 'present' ? 'Present' : (st === 'invalid' ? 'Invalid' : (st === 'late' ? 'Late' : (st === 'off' ? 'Off' : 'Absent')));
     var cls = st === 'present' ? 'lmu-blue'
-      : (st === 'invalid' ? 'lmu-orange'
+      : (st === 'invalid' || st === 'late' ? 'lmu-orange'
         : (st === 'off' ? 'lmu-grey' : 'lmu-red'));
     return rosterMergedCardHtml(r, i, {
       cls: cls + ' ro-act-card',
@@ -807,6 +859,7 @@
     if (st === 'unmarked' || (st === 'upcoming' && (!liveShifts || !liveShifts.length))) {
       return '';
     }
+    st = mergedTodayLateStatus(st, resolved, r);
     var editable = RO.can_edit_live_manual ? '1' : '0';
     var bootJson = JSON.stringify({
       rider_id: payload.rider_id,
@@ -815,7 +868,7 @@
       resolved: payload.resolved
     });
     var label = liveStatusLabel(st);
-    var cls = resolved.card_class || 'lmu-none';
+    var cls = st === 'late' ? 'lmu-orange' : (resolved.card_class || 'lmu-none');
     var card = rosterMergedCardHtml(r, ti, {
       cls: cls,
       label: label,
@@ -2898,11 +2951,16 @@
       else if (h >= mh) status = 'present';
       else status = 'invalid';
     }
+    if (act) {
+      var dayIdx = dayIndex(parseYmd(day));
+      status = mergedPastLateStatus(status, act, rider, dayIdx);
+    }
     var statusHtml = !act
       ? 'No activity imported'
       : (status === 'present' ? '<span class="ok">● Present</span>'
         : (status === 'invalid' ? '<span class="warn">● Invalid</span>'
-          : (status === 'off' ? '<span class="off">○ Off</span>' : '<span class="bad">● Absent</span>')));
+          : (status === 'late' ? '<span class="warn">● Late</span>'
+            : (status === 'off' ? '<span class="off">○ Off</span>' : '<span class="bad">● Absent</span>'))));
     var link = (RO.urls && RO.urls.riderActivities)
       ? String(RO.urls.riderActivities).split('__RIDER__').join(encodeURIComponent((rider && rider.rider_id) || rid))
       : '#';
@@ -2916,11 +2974,15 @@
     closeActPop();
     actPop = document.createElement('div');
     actPop.id = 'ro-act-pop';
+    var loginOut = (act && (act.login || act.logout))
+      ? (esc(act.login || '—') + ' → ' + esc(act.logout || '—'))
+      : '—';
     actPop.innerHTML =
       '<div class="hd"><div class="ic">🗓</div><div class="tx"><span>' + esc(dayLbl) + ' · ACTIVITIES</span><b>' + esc(name) +
       '</b></div>' + mailBtn + '<button type="button" class="x" data-ro-act-close="1">×</button></div>' +
       '<div class="bd">' +
       '<div class="sec"><div class="lbl">STATUS</div><div>' + statusHtml + '</div></div>' +
+      '<div class="sec"><div class="lbl">LOGIN · LOGOUT</div><div>' + loginOut + '</div></div>' +
       '<div class="sec"><div class="lbl">ONLINE · ORDERS</div><div>⏱ ' + esc(String(act ? act.hours : 0)) + ' h · 📦 ' + esc(String(act ? act.orders : 0)) + '</div></div>' +
       '<div class="sec"><div class="lbl">ON-TIME · REJECTED</div><div>' + esc(act ? act.ontime : '—') + ' · ✖ ' + esc(String(act ? act.rejected : 0)) + '</div></div>' +
       '<div class="sec"><div class="lbl">SHIFTS (ROSTER)</div>' + formatShiftBars(shiftList) + '</div>' +

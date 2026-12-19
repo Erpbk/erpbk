@@ -391,7 +391,7 @@
                             </td>
                             <td style="width: 90%; padding: 8px; border: none !important; text-align: left; font-size: 16px;">
                                 {{ $rtaFine->trip_date->format('d-M-y') }} 
-                                {{ $rtaFine->trip_time->format('h:i:s a')  }}
+                                {{ $rtaFine->trip_time ? \Carbon\Carbon::parse($rtaFine->trip_time)->format('h:i:s a') : '' }}
                             </td>
                         </tr>
                         

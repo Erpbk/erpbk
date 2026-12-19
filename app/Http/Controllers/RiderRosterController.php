@@ -466,6 +466,7 @@ class RiderRosterController extends Controller
                     ->whereIn('rider_id', $riderIds)
                     ->whereDate('date', '>=', $fromDate->toDateString())
                     ->whereDate('date', '<=', $pastEnd->toDateString())
+                    ->orderBy('id')
                     ->get();
                 foreach ($rows as $row) {
                     $rid = (string) ((int) $row->rider_id);
@@ -502,6 +503,57 @@ class RiderRosterController extends Controller
                         'duty_req_mode' => $duty['mode'],
                         'login' => $loginDisplay,
                         'logout' => $logoutDisplay,
+                    ];
+                }
+
+                // Hollow activity rows (0h / 0 orders) still render as Absent on the roster.
+                // Manual attendance Present + orders/hours must win so the sheet and roster agree.
+                $attRows = Attendance::query()
+                    ->where('ref_type', 'rider')
+                    ->whereIn('ref_id', $riderIds)
+                    ->whereDate('date', '>=', $fromDate->toDateString())
+                    ->whereDate('date', '<=', $pastEnd->toDateString())
+                    ->get(['ref_id', 'date', 'status', 'total_orders', 'working_hours', 'rejected_orders']);
+                foreach ($attRows as $att) {
+                    $rid = (string) ((int) $att->ref_id);
+                    $ymd = $att->date instanceof Carbon
+                        ? $att->date->toDateString()
+                        : Carbon::parse($att->date)->toDateString();
+                    if ($ymd >= $opsToday) {
+                        continue;
+                    }
+
+                    $attHours = round((float) ($att->working_hours ?? 0), 1);
+                    $attOrders = (int) ($att->total_orders ?? 0);
+                    if ($attHours <= 0 && $attOrders <= 0) {
+                        continue;
+                    }
+
+                    $existing = $activities[$rid][$ymd] ?? null;
+                    $existingHollow = $existing === null
+                        || (
+                            (float) ($existing['hours'] ?? 0) <= 0
+                            && (int) ($existing['orders'] ?? 0) <= 0
+                        );
+                    if (! $existingHollow) {
+                        continue;
+                    }
+
+                    $dayStatus = $customer
+                        ? $customer->resolveActivityDayStatus($attHours, (float) $attOrders, $minHours)
+                        : $this->resolveRiderActivityDayStatus($attHours, (float) $attOrders, $minHours);
+
+                    $activities[$rid][$ymd] = [
+                        'status' => $dayStatus,
+                        'hours' => $attHours,
+                        'orders' => $attOrders,
+                        'rejected' => (int) ($att->rejected_orders ?? ($existing['rejected'] ?? 0)),
+                        'ontime' => $existing['ontime'] ?? '0%',
+                        'min_hours' => $minHours,
+                        'min_orders' => $duty['min_orders'],
+                        'duty_req_mode' => $duty['mode'],
+                        'login' => $existing['login'] ?? null,
+                        'logout' => $existing['logout'] ?? null,
                     ];
                 }
             }

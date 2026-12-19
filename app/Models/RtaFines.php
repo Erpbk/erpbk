@@ -54,7 +54,6 @@ class RtaFines extends BaseModel
   protected $casts = [
     'trans_date' => 'date',
     'trip_date' => 'date',
-    'trip_time' => 'datetime',
     'billing_month' => 'date',
     'ticket_no' => 'string',
     'plate_no' => 'string',

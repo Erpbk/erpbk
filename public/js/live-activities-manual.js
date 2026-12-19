@@ -191,8 +191,11 @@
       var resolved = payload.resolved || {};
       if (inRoster && (timeTxt || keepShift)) {
         var st = resolved.status || 'absent';
+        if (typeof window.rosterMergedTodayLateStatus === 'function') {
+          st = window.rosterMergedTodayLateStatus(st, resolved, null);
+        }
         var label = liveStatusLabel(st);
-        var cls = resolved.card_class || 'lmu-none';
+        var cls = st === 'late' ? 'lmu-orange' : (resolved.card_class || 'lmu-none');
         var under = keepShift && keepShift.closest('.under-min');
         var hoursPill = '';
         var ordersPill = '';

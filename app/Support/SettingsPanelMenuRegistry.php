@@ -195,6 +195,15 @@ class SettingsPanelMenuRegistry
             'visa_expense' => ['*settings-panel/visa-statuses*', '*settings-panel/visa-renewal-categories*', '*settings-panel/module-settings/visa_expense*'],
             'rider_inventory_items' => ['*settings-panel/rider-inventory-items*'],
             'rider_invoice_templates' => ['*settings-panel/rider-invoice-templates*'],
+            'rider_invoices' => [
+                '*settings-panel/module-settings/rider_invoices*',
+                '*settings-panel/excel-import-mappings/rider_salary_payments*',
+            ],
+            'invoices' => [
+                '*settings-panel/module-settings/invoices*',
+                '*settings-panel/module-settings/rider_invoices*',
+                '*settings-panel/excel-import-mappings/rider_salary_payments*',
+            ],
             'activities' => ['*settings-panel/rider-activity-import-settings*', '*settings-panel/module-settings/activities*'],
             'live_activities' => ['*settings-panel/rider-activity-import-settings*', '*settings-panel/module-settings/live_activities*'],
             'roster_import_settings' => ['*settings-panel/roster-import-settings*'],

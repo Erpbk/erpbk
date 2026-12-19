@@ -1,5 +1,8 @@
 @php
   $showImportMappingsTab = request()->query('tab') === 'import-mappings';
+  $excelImportFormModuleKey = $excelImportMappingModuleKey
+    ?? $moduleKey
+    ?? 'sim_invoices';
 @endphp
 <div class="tab-pane fade {{ $showImportMappingsTab ? 'show active' : '' }}" id="tab-sim-invoice-import-mappings" role="tabpanel">
   @if(empty($excelImportMappingProfile))
@@ -7,7 +10,8 @@
   @else
     @include('settings.excel_import_mappings._form_panel', [
       'embedded' => true,
-      'moduleKey' => $moduleKey ?? 'sim_invoices',
+      'moduleKey' => $excelImportFormModuleKey,
+      'settingsModuleKey' => $moduleKey ?? $excelImportFormModuleKey,
       'profile' => $excelImportMappingProfile,
       'scopes' => $excelImportMappingScopes ?? collect(),
       'selectedScopeId' => $excelImportMappingSelectedScopeId ?? 0,
@@ -16,7 +20,7 @@
       'dynamicItems' => $excelImportMappingDynamicItems ?? [],
       'excelColumnChoices' => $excelImportMappingColumnChoices ?? [],
       'companySlug' => request()->route('company_slug') ?? session('company_slug'),
-      'formId' => 'simInvoiceExcelImportMappingForm',
+      'formId' => 'excelImportMappingForm_' . preg_replace('/[^A-Za-z0-9_]/', '_', (string) $excelImportFormModuleKey),
     ])
   @endif
 </div>

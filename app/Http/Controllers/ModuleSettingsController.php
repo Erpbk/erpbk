@@ -547,9 +547,20 @@ class ModuleSettingsController extends Controller
         $excelImportMappingConfiguredScopeIds = [];
         $excelImportMappingDynamicItems = [];
         $excelImportMappingColumnChoices = [];
+        $excelImportMappingModuleKey = null;
         if ($module === 'sim_invoices' && \App\Support\ExcelImport\ExcelImportMappingRegistry::has('sim_invoices')) {
+            $excelImportMappingModuleKey = 'sim_invoices';
+        } elseif (in_array($module, ['rider_invoices', 'invoices'], true)
+            && \App\Support\ExcelImport\ExcelImportMappingRegistry::has(
+                \App\Support\ExcelImport\ExcelImportMappingRegistry::MODULE_RIDER_SALARY_PAYMENTS
+            )
+        ) {
+            $excelImportMappingModuleKey = \App\Support\ExcelImport\ExcelImportMappingRegistry::MODULE_RIDER_SALARY_PAYMENTS;
+        }
+
+        if ($excelImportMappingModuleKey) {
             $mappingService = app(\App\Services\ExcelImport\ExcelImportMappingService::class);
-            $excelImportMappingProfile = $mappingService->profile('sim_invoices');
+            $excelImportMappingProfile = $mappingService->profile($excelImportMappingModuleKey);
             $excelImportMappingScopes = $mappingService->scopeOptions($excelImportMappingProfile);
             $excelImportMappingSelectedScopeId = (int) request()->get('scope_id', 0);
             if ($excelImportMappingScopes->isNotEmpty()) {
@@ -557,22 +568,16 @@ class ModuleSettingsController extends Controller
                     $excelImportMappingSelectedScopeId = (int) $excelImportMappingScopes->first()->id;
                 }
                 $excelImportMappingResolved = $mappingService->resolve(
-                    'sim_invoices',
+                    $excelImportMappingModuleKey,
                     $excelImportMappingSelectedScopeId
                 );
                 foreach ($excelImportMappingScopes as $scope) {
-                    if ($mappingService->resolve('sim_invoices', (int) $scope->id)['configured']) {
+                    if ($mappingService->resolve($excelImportMappingModuleKey, (int) $scope->id)['configured']) {
                         $excelImportMappingConfiguredScopeIds[] = (int) $scope->id;
                     }
                 }
             } else {
-                $excelImportMappingResolved = [
-                    'configured' => false,
-                    'header_rows_to_skip' => $excelImportMappingProfile->defaultHeaderRowsToSkip,
-                    'column_mappings' => [],
-                    'dynamic_mappings' => [],
-                    'options' => [],
-                ];
+                $excelImportMappingResolved = $mappingService->resolve($excelImportMappingModuleKey);
             }
             $excelImportMappingDynamicItems = $mappingService->dynamicItemOptions($excelImportMappingProfile);
             $excelImportMappingColumnChoices = $mappingService->excelColumnChoices(
@@ -651,6 +656,7 @@ class ModuleSettingsController extends Controller
             'attendanceRefType' => $attendanceRefType,
             'showAttendanceRiderOnlyHint' => $module === AttendanceFieldScope::MODULE_KEY,
             'excelImportMappingProfile' => $excelImportMappingProfile,
+            'excelImportMappingModuleKey' => $excelImportMappingModuleKey,
             'excelImportMappingScopes' => $excelImportMappingScopes,
             'excelImportMappingSelectedScopeId' => $excelImportMappingSelectedScopeId,
             'excelImportMappingResolved' => $excelImportMappingResolved,

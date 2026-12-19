@@ -24,6 +24,8 @@ class ImportPaidRiderInvoice implements ToCollection
 {
     protected array $columnMap;
 
+    protected int $headerRowsToSkip;
+
     /** @var string ExcelSlashDateFormat::ORDER_DMY|ORDER_MDY */
     protected string $slashDateOrder = ExcelSlashDateFormat::ORDER_DMY;
 
@@ -32,23 +34,26 @@ class ImportPaidRiderInvoice implements ToCollection
     /** @var array<int, string> */
     public array $skippedLog = [];
 
-    public function __construct(array $columnMap = [])
+    public function __construct(array $columnMap = [], int $headerRowsToSkip = 1)
     {
-        $this->columnMap = $columnMap ?: $this->defaultColumnMap();
+        $this->columnMap = $columnMap ?: self::defaultColumnMap();
+        $this->headerRowsToSkip = max(0, $headerRowsToSkip);
     }
 
     /**
      * Default 1-based columns used when mapping is omitted.
+     *
+     * @return array<string, int>
      */
-    private function defaultColumnMap(): array
+    public static function defaultColumnMap(): array
     {
+        // Matches public/sample/rider_salary_payment_sample.xlsx (required cols only).
+        // Optional fields (rider_id, billing_month) stay unmapped by default.
         return [
             'invoice_number' => 1,
-            'rider_id' => 2,
-            'billing_month' => 11,
-            'account_code' => 33,
-            'amount' => 4,
-            'payment_date' => 3,
+            'account_code' => 2,
+            'amount' => 3,
+            'payment_date' => 4,
             'description' => 5,
         ];
     }
@@ -85,8 +90,10 @@ class ImportPaidRiderInvoice implements ToCollection
 
         $this->slashDateOrder = $this->detectSheetSlashDateOrder($rows);
 
-        foreach ($rows->skip(1) as $rowIndex => $row) {
-            $excelRow = is_numeric($rowIndex) ? ((int) $rowIndex + 1) : ($this->importedCount + count($this->skippedLog) + 2);
+        foreach ($rows->skip($this->headerRowsToSkip) as $rowIndex => $row) {
+            $excelRow = is_numeric($rowIndex)
+                ? ((int) $rowIndex + 1)
+                : ($this->importedCount + count($this->skippedLog) + $this->headerRowsToSkip + 1);
 
             $invoiceNumberRaw = $this->cell($row, 'invoice_number');
             $riderIdRaw = $this->isMapped('rider_id') ? $this->cell($row, 'rider_id') : null;

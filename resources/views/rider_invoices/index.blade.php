@@ -52,7 +52,7 @@
           $canBookIncentive = isset($riderInvoiceActiveTypes['INC']);
           $invoiceActCount = 1; // Export always available
           if (user_can('riders_invoices_create')) {
-            $invoiceActCount += 3; // Create, Import, Salary Payments
+            $invoiceActCount += 2; // Create, Import
           }
           if ($canBookIncentive) {
             $invoiceActCount += 2; // Incentive + Import Incentives
@@ -84,12 +84,6 @@
                   <path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3" />
                 </svg>
                 <span><b>Import Invoices</b><small>Upload invoices from a file</small></span>
-              </a>
-              <a role="menuitem" class="mi" href="{{ route('riderInvoices.importPaid') }}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                </svg>
-                <span><b>Salary Payments</b><small>Import salary payments</small></span>
               </a>
               @endcan
               @if($canBookIncentive)

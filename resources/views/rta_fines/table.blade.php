@@ -28,7 +28,7 @@
       @forelse($data as $r)
       <tr class="text-center" data-id="{{ $r->id }}">
          @if($vf('trip_date'))<td>{{ App\Helpers\General::DateFormat($r->trip_date) }}</td>@endif
-         @if($vf('trip_time'))<td>{{$r->trip_time}}</td>@endif
+         @if($vf('trip_time'))<td>{{ $r->trip_time }}</td>@endif
          @if($vf('billing_month'))
          @php
             $billingMonthValue = (Route::is('rtaFines.paid') && $r->paidVoucher?->billing_month)

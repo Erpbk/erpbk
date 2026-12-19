@@ -24,7 +24,7 @@
                     <div class="border-bottom pb-2 mb-2">
                         <div class="d-flex justify-content-between">
                             <span class="text-secondary">Trip Time:</span>
-                            <strong>{{ $fine->trip_time->format('h:i:s a')  }}</strong>
+                            <strong>{{ $fine->trip_time ? \Carbon\Carbon::parse($fine->trip_time)->format('h:i:s a') : '' }}</strong>
                         </div>
                     </div>
                     <div class="border-bottom pb-2 mb-2">

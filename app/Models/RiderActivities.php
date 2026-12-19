@@ -12,6 +12,7 @@ class RiderActivities extends BaseModel
   public $table = 'rider_activities';
 
   public $fillable = [
+    'company_id',
     'rider_id',
     'd_rider_id',
     'payout_type',

@@ -150,13 +150,51 @@ class RiderAttendanceActivitySync
             );
         }
 
-        return RiderActivities::updateOrCreate(
+        // Match by whereDate (DATE/DATETIME quirks). Also reclaim orphan rows
+        // (null company_id) so we update the hollow shell the roster already shows
+        // instead of inserting a second row with orders that the grid never reads.
+        $matches = RiderActivities::query()
+            ->where('rider_id', $rider->id)
+            ->whereDate('date', $normalizedDate)
+            ->orderByDesc('id')
+            ->get();
+
+        if ($matches->isEmpty()) {
+            $matches = RiderActivities::withoutGlobalScopes()
+                ->where('rider_id', $rider->id)
+                ->whereDate('date', $normalizedDate)
+                ->orderByDesc('id')
+                ->get();
+        }
+
+        if ($matches->isNotEmpty()) {
+            /** @var RiderActivities $keep */
+            $keep = $matches->first();
+            $keep->fill($activityPayload);
+            $keep->date = $normalizedDate;
+            if (
+                ($keep->company_id === null || $keep->company_id === '')
+                && ! empty($rider->company_id)
+            ) {
+                $keep->company_id = $rider->company_id;
+            }
+            $keep->save();
+
+            // Collapse duplicates: leftover 0-order shells would still paint Absent.
+            $matches->slice(1)->each(function (RiderActivities $dup): void {
+                $dup->delete();
+            });
+
+            return $keep->fresh() ?? $keep;
+        }
+
+        return RiderActivities::query()->create(array_merge(
             [
                 'rider_id' => $rider->id,
                 'date' => $normalizedDate,
             ],
             $activityPayload
-        );
+        ));
     }
 
     /**

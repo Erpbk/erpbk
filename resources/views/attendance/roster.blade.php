@@ -1102,19 +1102,20 @@
             <div class="rider-info-fields">
               <div class="rider-info-field">
                 <label for="roFProject">Project</label>
-                <select id="roFProject" name="project_id" class="form-control form-select">
-                  <option value="" {{ empty($projectId) ? 'selected' : '' }}>All Projects</option>
+                <select id="roFProject" name="project_id[]" class="form-control form-select" multiple size="6">
                   @foreach(($projects ?? collect()) as $project)
-                    <option value="{{ $project->id }}" {{ (string) ($projectId ?? '') === (string) $project->id ? 'selected' : '' }}>{{ $project->name }}</option>
+                    <option value="{{ $project->id }}" {{ in_array((int) $project->id, array_map('intval', (array) ($boot['project_ids'] ?? [])), true) ? 'selected' : '' }}>{{ $project->name }}</option>
                   @endforeach
                 </select>
               </div>
               <div class="rider-info-field">
                 <label for="roFJob">Job</label>
-                <select id="roFJob" name="designation" class="form-control form-select">
-                  <option value="">All jobs</option>
+                <select id="roFJob" name="designation[]" class="form-control form-select" multiple size="6">
                   @foreach(($jobFilterOptions ?? []) as $jobOption)
-                    <option value="{{ $jobOption['value'] }}" {{ ($boot['filters']['designation'] ?? request('designation')) == $jobOption['value'] ? 'selected' : '' }}>
+                    @php
+                      $selectedJobs = array_filter(array_map('trim', explode(',', (string) ($boot['filters']['designation'] ?? request('designation', '')))));
+                    @endphp
+                    <option value="{{ $jobOption['value'] }}" {{ in_array($jobOption['value'], $selectedJobs, true) ? 'selected' : '' }}>
                       {{ $jobOption['label'] }}
                     </option>
                   @endforeach

@@ -81,6 +81,7 @@
         try { history.pushState({ attendanceRosterNav: 1 }, '', url); } catch (e) {}
       }
       mountRoster();
+      showRosterLoading(false);
     }).catch(function (err) {
       if (err && err.name === 'AbortError') return;
       window.location.href = url;
@@ -151,11 +152,12 @@
   var insightIdSet = null;
   var q = bootFilters.q || '';
   var projOpen = false;
+  var jobOpen = false;
   var busy = false;
   var popState = null;
 
   function placeProjMenu(pj) {
-    var btn = pj && pj.querySelector('.pjb');
+    var btn = pj && (pj.querySelector('.pjb') || pj.querySelector('.ro-job-btn'));
     var menu = pj && pj.querySelector('.pjm');
     if (!btn || !menu) return;
     var r = btn.getBoundingClientRect();
@@ -168,6 +170,81 @@
     menu.style.top = top + 'px';
     menu.style.left = left + 'px';
     menu.style.minWidth = w + 'px';
+  }
+  function syncProjectChecks(changed) {
+    var menu = panel.querySelector('.ro-pj .pjm');
+    if (!menu) return;
+    var all = menu.querySelector('.pjck[data-p=""]');
+    var items = Array.prototype.slice.call(menu.querySelectorAll('.pjck[data-p]:not([data-p=""])'));
+    if (changed && changed.getAttribute('data-p') === '') {
+      items.forEach(function (ck) { ck.checked = !!changed.checked; });
+    } else if (all) {
+      all.checked = items.length > 0 && items.every(function (ck) { return ck.checked; });
+    }
+    menu.querySelectorAll('.pjrow').forEach(function (row) {
+      var ck = row.querySelector('.pjck');
+      row.classList.toggle('on', !!(ck && ck.checked && ck.getAttribute('data-p') !== ''));
+    });
+    var allRow = all && all.closest('.pjrow');
+    if (allRow) allRow.classList.toggle('on', !!(all && all.checked));
+  }
+  function syncJobChecks(changed) {
+    var menu = panel.querySelector('.ro-job .pjm');
+    if (!menu) return;
+    var all = menu.querySelector('.jobck[data-job=""]');
+    var items = Array.prototype.slice.call(menu.querySelectorAll('.jobck[data-job]:not([data-job=""])'));
+    if (changed && changed.getAttribute('data-job') === '') {
+      items.forEach(function (ck) { ck.checked = !!changed.checked; });
+    } else if (all) {
+      all.checked = items.length > 0 && items.every(function (ck) { return ck.checked; });
+    }
+    menu.querySelectorAll('.pjrow').forEach(function (row) {
+      var ck = row.querySelector('.jobck');
+      row.classList.toggle('on', !!(ck && ck.checked));
+    });
+  }
+  function checkedProjectIds() {
+    var menu = panel.querySelector('.ro-pj .pjm');
+    if (!menu) return selectedProjectIds();
+    var all = menu.querySelector('.pjck[data-p=""]');
+    if (all && all.checked) return [];
+    return Array.prototype.map.call(menu.querySelectorAll('.pjck[data-p]:not([data-p=""])'), function (ck) {
+      return ck.checked ? String(ck.getAttribute('data-p') || '') : '';
+    }).filter(Boolean);
+  }
+  function checkedJobs() {
+    var menu = panel.querySelector('.ro-job .pjm');
+    if (!menu) return splitFilterList(filters.designation);
+    var all = menu.querySelector('.jobck[data-job=""]');
+    if (all && all.checked) return [];
+    return Array.prototype.map.call(menu.querySelectorAll('.jobck[data-job]:not([data-job=""])'), function (ck) {
+      return ck.checked ? String(ck.getAttribute('data-job') || '') : '';
+    }).filter(Boolean);
+  }
+  function applyProjectChecks() {
+    var ids = checkedProjectIds();
+    projOpen = false;
+    var url = rosterQueryUrl({ page: '1' });
+    if (ids.length) url.searchParams.set('project_id', ids.join(','));
+    else url.searchParams.delete('project_id');
+    softNavigate(url.toString(), true);
+  }
+  function applyJobChecks() {
+    var jobs = checkedJobs();
+    filters.designation = jobs.join(',');
+    jobOpen = false;
+    var jobSide = document.getElementById('roFJob');
+    if (jobSide) {
+      var selected = splitFilterList(filters.designation);
+      Array.prototype.forEach.call(jobSide.options, function (opt) {
+        opt.selected = selected.indexOf(opt.value) !== -1;
+      });
+    }
+    updateFilterBadge();
+    var jobUrl = rosterQueryUrl({ page: '1' });
+    if (filters.designation) jobUrl.searchParams.set('designation', filters.designation);
+    else jobUrl.searchParams.delete('designation');
+    softNavigate(jobUrl.toString(), true);
   }
   var filters = {
     fleet: bootFilters.fleet || '',
@@ -201,7 +278,8 @@
 
   function rosterQueryUrl(extra) {
     var url = new URL(RO.urls.page, window.location.origin);
-    if (RO.project_id) url.searchParams.set('project_id', String(RO.project_id));
+    var projectParam = rosterProjectParam();
+    if (projectParam) url.searchParams.set('project_id', projectParam);
     else url.searchParams.delete('project_id');
     if (RO.date) url.searchParams.set('date', RO.date);
     url.searchParams.set('view_mode', viewModeParam());
@@ -698,6 +776,32 @@
   function viewModeParam() {
     return view === '15' || view === '10' ? 'fifteen_days' : (view === 'm' ? 'month' : 'week');
   }
+  function splitFilterList(value) {
+    return String(value || '').split(',').map(function (part) { return part.trim(); }).filter(Boolean);
+  }
+  function rosterProjectParam() {
+    var ids = Array.isArray(RO.project_ids) ? RO.project_ids : [];
+    if (ids.length) return ids.map(function (id) { return String(id); }).join(',');
+    return RO.project_id ? String(RO.project_id) : '';
+  }
+  function selectedProjectIds() {
+    return splitFilterList(rosterProjectParam());
+  }
+  function projectButtonLabel() {
+    var ids = selectedProjectIds();
+    if (!ids.length) return 'All Projects';
+    if (ids.length === 1) {
+      var match = (RO.projects || []).filter(function (p) { return String(p.id) === ids[0]; })[0];
+      return (match && match.name) ? match.name : (RO.project_name || 'Project');
+    }
+    return ids.length + ' Projects';
+  }
+  function jobButtonLabel() {
+    var jobs = splitFilterList(filters.designation);
+    if (!jobs.length) return 'All jobs';
+    if (jobs.length === 1) return jobs[0];
+    return jobs.length + ' jobs';
+  }
   function riderProjectId(r) {
     if (r && r.customer_id) return +r.customer_id;
     return RO.project_id ? +RO.project_id : null;
@@ -940,11 +1044,11 @@
     var from = ymd(dateOf(days[0]));
     var to = ymd(dateOf(days[days.length - 1]));
     var pageIds = (RO.riders || []).map(function (r) { return String(r.id); }).sort().join(',');
-    var projKey = RO.project_id ? String(RO.project_id) : 'all';
+    var projKey = rosterProjectParam() || 'all';
     var key = projKey + '|' + from + '|' + to + '|' + pageIds;
     if (!force && actCache.key === key) return Promise.resolve(actCache);
     var url = RO.urls.activities + (RO.urls.activities.indexOf('?') >= 0 ? '&' : '?') +
-      'project_id=' + encodeURIComponent(RO.project_id || '0') +
+      'project_id=' + encodeURIComponent(rosterProjectParam() || '0') +
       '&from=' + encodeURIComponent(from) +
       '&to=' + encodeURIComponent(to);
     if (pageIds) url += '&rider_ids=' + encodeURIComponent(pageIds);
@@ -1205,7 +1309,8 @@
     if (q && !(norm(r.name).indexOf(norm(q)) > -1 || norm(r.rider_id).indexOf(norm(q)) > -1)) return false;
     if (filters.favourite && !r.favourite) return false;
     if (filters.fleet && String(r.fleet_supervisor || '') !== filters.fleet) return false;
-    if (filters.designation && String(r.designation || '') !== filters.designation) return false;
+    var jobFilters = splitFilterList(filters.designation);
+    if (jobFilters.length && jobFilters.indexOf(String(r.designation || '')) === -1) return false;
     if (filters.off_day === '__none__' && r.week_off_day) return false;
     if (filters.off_day && filters.off_day !== '__none__' && r.week_off_day !== filters.off_day) return false;
     if (filters.break_time === '__none__' && r.break_time) return false;
@@ -1273,7 +1378,12 @@
     var hour = document.getElementById('roFHour');
     var under = document.getElementById('roFUnderMin');
     if (fleet) fleet.value = filters.fleet || '';
-    if (job) job.value = filters.designation || '';
+    if (job) {
+      var selectedJobs = splitFilterList(filters.designation);
+      Array.prototype.forEach.call(job.options, function (opt) {
+        opt.selected = selectedJobs.indexOf(opt.value) !== -1;
+      });
+    }
     if (fav) fav.checked = !!filters.favourite;
     if (assign) assign.value = filters.assignment || pill || '';
     if (off) off.value = filters.off_day || '';
@@ -1299,7 +1409,11 @@
     var hour = document.getElementById('roFHour');
     var under = document.getElementById('roFUnderMin');
     filters.fleet = fleet ? (fleet.value || '') : '';
-    filters.designation = job ? (job.value || '') : '';
+    if (job && job.multiple) {
+      filters.designation = Array.prototype.map.call(job.selectedOptions, function (opt) { return opt.value; }).filter(Boolean).join(',');
+    } else {
+      filters.designation = job ? (job.value || '') : '';
+    }
     filters.favourite = !!(fav && fav.checked);
     filters.assignment = assign ? (assign.value || '') : '';
     filters.off_day = off ? (off.value || '') : '';
@@ -1443,34 +1557,49 @@
       '<div class="ro-tools ro-tools--one">' +
       '<div class="ro-pj' + (projOpen ? ' open' : '') + '">' +
       '<button type="button" class="pjb"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/></svg>' +
-      esc(projName) +
+      esc(projectButtonLabel()) +
       ' <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button>' +
       '<div class="pjm"><div class="pjh">Projects</div>' +
-      '<div class="pjrow' + (!RO.project_id ? ' on' : '') + '">' +
-      '<a class="pji" href="#" data-p="">All Projects <small>combined</small></a></div>' +
-      (RO.projects || []).map(function (p) {
-        var selected = +p.id === +RO.project_id;
-        var row = '<div class="pjrow' + (selected ? ' on' : '') + '">' +
-          '<a class="pji" href="#" data-p="' + p.id + '">' + esc(p.name) +
-          ' <small>' + (p.has_roster ? 'roster' : 'no roster') + '</small></a>';
-        if (RO.can_import && RO.urls && (RO.urls.unifiedImport || RO.urls.advancedImport || RO.urls.liveImport)) {
-          row += '<a class="mimp" href="#" data-import-p="' + p.id + '" title="Import for ' + esc(p.name) + '">' +
-            '<i class="ti ti-upload"></i> Import</a>';
-        }
-        return row + '</div>';
-      }).join('') +
+      (function () {
+        var selectedIds = selectedProjectIds();
+        var allOn = selectedIds.length === 0;
+        var htmlProjects = '<div class="pjrow' + (allOn ? ' on' : '') + '">' +
+          '<label class="pji"><input type="checkbox" class="pjck" data-p=""' + (allOn ? ' checked' : '') + '> All Projects <small>combined</small></label></div>';
+        htmlProjects += (RO.projects || []).map(function (p) {
+          var selected = allOn || selectedIds.indexOf(String(p.id)) !== -1;
+          var row = '<div class="pjrow' + (selected && !allOn ? ' on' : '') + '">' +
+            '<label class="pji"><input type="checkbox" class="pjck" data-p="' + p.id + '"' + (selected ? ' checked' : '') + '> ' + esc(p.name) +
+            ' <small>' + (p.has_roster ? 'roster' : 'no roster') + '</small></label>';
+          if (RO.can_import && RO.urls && (RO.urls.unifiedImport || RO.urls.advancedImport || RO.urls.liveImport)) {
+            row += '<a class="mimp" href="#" data-import-p="' + p.id + '" title="Import for ' + esc(p.name) + '">' +
+              '<i class="ti ti-upload"></i> Import</a>';
+          }
+          return row + '</div>';
+        }).join('');
+        htmlProjects += '<div class="pjft"><button type="button" class="pjapply" data-apply="projects">Apply</button></div>';
+        return htmlProjects;
+      })() +
       '</div></div>' +
-      '<label class="ro-job" title="Filter by job / designation">' +
-      '<span class="ro-job-lbl">Job</span>' +
-      '<select id="roJobQuick" class="ro-job-sel" aria-label="Job">' +
-      '<option value="">All jobs</option>' +
-      (RO.job_options || []).map(function (opt) {
-        var val = String(opt.value || opt.label || '');
-        var lab = String(opt.label || opt.value || '');
-        if (!val) return '';
-        return '<option value="' + esc(val) + '"' + (filters.designation === val ? ' selected' : '') + '>' + esc(lab) + '</option>';
-      }).join('') +
-      '</select></label>' +
+      '<div class="ro-job' + (jobOpen ? ' open' : '') + '" title="Filter by job / designation">' +
+      '<button type="button" class="ro-job-btn" aria-label="Job"><span class="ro-job-lbl">Job</span> ' + esc(jobButtonLabel()) +
+      ' <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button>' +
+      '<div class="pjm ro-job-menu"><div class="pjh">Jobs</div>' +
+      (function () {
+        var selectedJobs = splitFilterList(filters.designation);
+        var allJobs = selectedJobs.length === 0;
+        var htmlJobs = '<div class="pjrow' + (allJobs ? ' on' : '') + '">' +
+          '<label class="pji"><input type="checkbox" class="jobck" data-job=""' + (allJobs ? ' checked' : '') + '> All jobs</label></div>';
+        htmlJobs += (RO.job_options || []).map(function (opt) {
+          var val = String(opt.value || opt.label || '');
+          var lab = String(opt.label || opt.value || '');
+          if (!val) return '';
+          var on = allJobs || selectedJobs.indexOf(val) !== -1;
+          return '<div class="pjrow' + (on && !allJobs ? ' on' : '') + '"><label class="pji"><input type="checkbox" class="jobck" data-job="' + esc(val) + '"' + (on ? ' checked' : '') + '> ' + esc(lab) + '</label></div>';
+        }).join('');
+        htmlJobs += '<div class="pjft"><button type="button" class="pjapply" data-apply="jobs">Apply</button></div>';
+        return htmlJobs;
+      })() +
+      '</div></div>' +
       '<span class="ro-lim" title="Max riders off on any one day = active riders ÷ 7, rounded up">Max off/day: <b>' + MX + '</b> · Online: <b>' + online + '</b></span>' +
       '<div class="seg ro-seg" role="tablist" aria-label="Date window">' +
       [['w', '1 Week'], ['15', '15 Days'], ['m', 'Full Month']].map(function (x) {
@@ -2211,7 +2340,10 @@
       e.preventDefault();
       e.stopPropagation();
       projOpen = !projOpen;
+      jobOpen = false;
       var pj = panel.querySelector('.ro-pj');
+      var jobClose = panel.querySelector('.ro-job');
+      if (jobClose) jobClose.classList.remove('open');
       if (pj) {
         pj.classList.toggle('open', projOpen);
         if (projOpen) placeProjMenu(pj);
@@ -2262,16 +2394,38 @@
       location.href = impUrl;
       return;
     }
-    var pi = t.closest('.ro-pj .pji');
-    if (pi) {
+    if (t.closest('.ro-pj .pjck, .ro-pj .pji')) {
+      e.stopPropagation();
+      return;
+    }
+    if (t.closest('.pjapply[data-apply="projects"]')) {
       e.preventDefault();
       e.stopPropagation();
-      var nextPid = pi.getAttribute('data-p') || '';
-      // Keep Job / other list filters while changing project (same soft-nav path).
-      var url = rosterQueryUrl({ page: '1' });
-      if (nextPid) url.searchParams.set('project_id', nextPid);
-      else url.searchParams.delete('project_id');
-      softNavigate(url.toString(), true);
+      applyProjectChecks();
+      return;
+    }
+    if (t.closest('.ro-job-btn')) {
+      e.preventDefault();
+      e.stopPropagation();
+      jobOpen = !jobOpen;
+      projOpen = false;
+      var jobWrap = panel.querySelector('.ro-job');
+      var pjClose = panel.querySelector('.ro-pj');
+      if (pjClose) pjClose.classList.remove('open');
+      if (jobWrap) {
+        jobWrap.classList.toggle('open', jobOpen);
+        if (jobOpen) placeProjMenu(jobWrap);
+      }
+      return;
+    }
+    if (t.closest('.ro-job .jobck, .ro-job .pji')) {
+      e.stopPropagation();
+      return;
+    }
+    if (t.closest('.pjapply[data-apply="jobs"]')) {
+      e.preventDefault();
+      e.stopPropagation();
+      applyJobChecks();
       return;
     }
 
@@ -2484,18 +2638,14 @@
   ensureWoDlg();
 
   panel.addEventListener('change', function (e) {
-    var jobQuick = e.target.closest('#roJobQuick, .ro-job-sel');
-    if (jobQuick) {
-      filters.designation = String(jobQuick.value || '');
-      var jobSide = document.getElementById('roFJob');
-      if (jobSide) jobSide.value = filters.designation;
-      updateFilterBadge();
-      // Instant client filter (resolved job on loaded rows), then soft-nav like project.
-      render();
-      var jobUrl = rosterQueryUrl({ page: '1' });
-      if (filters.designation) jobUrl.searchParams.set('designation', filters.designation);
-      else jobUrl.searchParams.delete('designation');
-      softNavigate(jobUrl.toString(), true);
+    var projectCheck = e.target.closest('.ro-pj .pjck');
+    if (projectCheck) {
+      syncProjectChecks(projectCheck);
+      return;
+    }
+    var jobCheck = e.target.closest('.ro-job .jobck');
+    if (jobCheck) {
+      syncJobChecks(jobCheck);
       return;
     }
     var s = e.target.closest('.az-wo');
@@ -2652,6 +2802,11 @@
       var pj = panel.querySelector('.ro-pj');
       if (pj) pj.classList.remove('open');
     }
+    if (jobOpen && !e.target.closest('.ro-job')) {
+      jobOpen = false;
+      var jobMenu = panel.querySelector('.ro-job');
+      if (jobMenu) jobMenu.classList.remove('open');
+    }
   });
 
   // Click popover for roster day badges (hover removed — click = detail, dblclick = edit)
@@ -2769,7 +2924,12 @@
       q = '';
       if (search) search.value = '';
       var proj = document.getElementById('roFProject');
-      if (proj) proj.value = RO.project_id ? String(RO.project_id) : '';
+      if (proj) {
+        var selectedIds = selectedProjectIds();
+        Array.prototype.forEach.call(proj.options, function (opt) {
+          opt.selected = opt.value !== '' && selectedIds.indexOf(opt.value) !== -1;
+        });
+      }
       syncFilterForm();
       closeFilterSidebar();
       var url = rosterQueryUrl({
@@ -2782,11 +2942,18 @@
     onEl(form, 'submit', function (e) {
       e.preventDefault();
       var proj = document.getElementById('roFProject');
-      var nextProject = proj ? String(proj.value || '') : '';
+      var nextProjects = [];
+      if (proj) {
+        if (proj.multiple) {
+          nextProjects = Array.prototype.map.call(proj.selectedOptions, function (opt) { return opt.value; }).filter(Boolean);
+        } else if (proj.value) {
+          nextProjects = [String(proj.value)];
+        }
+      }
       readFilterForm();
       closeFilterSidebar();
       var url = rosterQueryUrl({ page: '1' });
-      if (nextProject) url.searchParams.set('project_id', nextProject);
+      if (nextProjects.length) url.searchParams.set('project_id', nextProjects.join(','));
       else url.searchParams.delete('project_id');
       softNavigate(url.toString(), true);
     });

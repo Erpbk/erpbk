@@ -237,6 +237,36 @@
   min-width: 0;
 }
 .ro-pj .pji small { color: #64748b; font-weight: 600; margin-left: 6px; }
+.ro-pj .pjck,
+.ro-job .jobck {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  flex: 0 0 auto;
+  accent-color: #1e4fc2;
+}
+.ro-pj .pjft,
+.ro-job .pjft {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px;
+  background: #fff;
+  border-top: 1px solid #e4e8f0;
+}
+.ro-pj .pjapply,
+.ro-job .pjapply {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: #1e4fc2;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
 .ro-pj .mimp {
   display: inline-flex;
   align-items: center;
@@ -467,15 +497,49 @@
   color: #64748b;
   white-space: nowrap;
 }
-.ro-job-sel {
+.ro-job { position: relative; z-index: 50; }
+.ro-job-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0;
   border: 0;
   background: transparent;
   font: 600 12.5px "Public Sans", sans-serif;
   color: #0f172a;
-  padding: 0 2px 0 0;
-  max-width: 130px;
   cursor: pointer;
-  outline: none;
+  max-width: 180px;
+}
+.ro-job .pjm {
+  display: none;
+  position: fixed;
+  z-index: 10050;
+  min-width: 220px;
+  max-width: min(320px, 90vw);
+  max-height: min(320px, 60vh);
+  overflow: auto;
+  background: #fff;
+  border: 1px solid #e4e8f0;
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(15,30,54,.18);
+}
+.ro-job.open .pjm { display: block; }
+.ro-job .pjh { padding: 8px 12px; font-size: 11px; font-weight: 700; color: #64748b; background: #f8fafc; position: sticky; top: 0; }
+.ro-job .pjrow { display: flex; align-items: center; }
+.ro-job .pjrow:hover,
+.ro-job .pjrow.on { background: #eef4ff; }
+.ro-job .pji {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  color: #1e4fc2;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
 }
 .ro-lim {
   font: 600 11.5px "Public Sans", sans-serif; color: #475569;

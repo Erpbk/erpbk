@@ -849,12 +849,46 @@ class RiderActivityInsightCardsService
      *
      * @return Collection<int, Riders>
      */
+    /**
+     * @return list<int>
+     */
+    private function projectIdsFromRequest(?Request $request): array
+    {
+        if (! $request) {
+            return [];
+        }
+
+        $raw = $request->input('customer_ids', $request->input('project_ids'));
+        if ($raw === null || $raw === '') {
+            $customer = $request->input('customer_id');
+            if (is_string($customer) && str_contains($customer, ',')) {
+                $raw = $customer;
+            } else {
+                return [];
+            }
+        }
+
+        $parts = is_array($raw) ? $raw : (preg_split('/[,\s]+/', (string) $raw) ?: []);
+        $ids = [];
+        foreach ($parts as $part) {
+            $id = (int) $part;
+            if ($id > 0) {
+                $ids[$id] = $id;
+            }
+        }
+
+        return array_values($ids);
+    }
+
     private function activeRidersScoped(?int $projectId, ?string $supervisor, ?Request $request = null): Collection
     {
         $request = $request ?? request();
         $query = Riders::query();
         Riders::applyCurrentStatusFilter($query, 'Active');
-        if ($projectId) {
+        $projectIds = $this->projectIdsFromRequest($request);
+        if ($projectIds !== []) {
+            $query->whereIn('customer_id', $projectIds);
+        } elseif ($projectId) {
             $query->where('customer_id', $projectId);
         }
         if ($supervisor) {

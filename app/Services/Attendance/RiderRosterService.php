@@ -1142,7 +1142,7 @@ class RiderRosterService
     /**
      * Base rider query for roster listing (no bikes by default — grid does not use them).
      */
-    public function projectRidersQuery(?int $projectId, bool $activeOnly = false, bool $withBikes = false): Builder
+    public function projectRidersQuery(?int $projectId, bool $activeOnly = false, bool $withBikes = false, array $projectIds = []): Builder
     {
         $query = Riders::query()->select([
             'id',
@@ -1163,6 +1163,8 @@ class RiderRosterService
 
         if ($projectId) {
             $query->where('customer_id', $projectId);
+        } elseif ($projectIds !== []) {
+            $query->whereIn('customer_id', array_values(array_unique(array_map('intval', $projectIds))));
         }
 
         if ($activeOnly) {
@@ -1193,9 +1195,9 @@ class RiderRosterService
     /**
      * Lightweight Active rider count (SQL status filter; no model hydrate).
      */
-    public function countActiveProjectRiders(?int $projectId): int
+    public function countActiveProjectRiders(?int $projectId, array $projectIds = []): int
     {
-        return (int) $this->projectRidersQuery($projectId, true, false)->count();
+        return (int) $this->projectRidersQuery($projectId, true, false, $projectIds)->count();
     }
 
     /**
@@ -1203,9 +1205,9 @@ class RiderRosterService
      *
      * @return list<array{id:int,name:string,rider_id:string}>
      */
-    public function projectRiderOptions(?int $projectId): array
+    public function projectRiderOptions(?int $projectId, array $projectIds = []): array
     {
-        return $this->projectRidersQuery($projectId, true, false)
+        return $this->projectRidersQuery($projectId, true, false, $projectIds)
             ->orderBy('name')
             ->get(['id', 'name', 'rider_id'])
             ->map(fn (Riders $r) => [
@@ -1222,10 +1224,10 @@ class RiderRosterService
      *
      * @return array<string, int> weekday => count
      */
-    public function weekOffCountsByDay(?int $projectId): array
+    public function weekOffCountsByDay(?int $projectId, array $projectIds = []): array
     {
         $counts = array_fill_keys(self::WEEKDAYS, 0);
-        $riderIds = $this->projectRidersQuery($projectId, true, false)
+        $riderIds = $this->projectRidersQuery($projectId, true, false, $projectIds)
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
             ->all();
@@ -1258,9 +1260,9 @@ class RiderRosterService
      *
      * @return list<string>
      */
-    public function fleetSupervisorsForProject(?int $projectId): array
+    public function fleetSupervisorsForProject(?int $projectId, array $projectIds = []): array
     {
-        return $this->projectRidersQuery($projectId, true, false)
+        return $this->projectRidersQuery($projectId, true, false, $projectIds)
             ->whereNotNull('fleet_supervisor')
             ->where('fleet_supervisor', '!=', '')
             ->distinct()

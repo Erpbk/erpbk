@@ -54,7 +54,9 @@ class RiderRosterController extends Controller
 
         ['projects' => $projects] = $this->riderFilterOptions();
 
-        $projectId = $this->resolveProjectId($request);
+        $projectIds = $this->resolveProjectIds($request);
+        $projectId = count($projectIds) === 1 ? $projectIds[0] : null;
+        $scopeProjectIds = $projectId ? [] : $projectIds;
 
         $rawDate = trim((string) $request->get('date', ''));
         if ($rawDate === '') {
@@ -82,10 +84,10 @@ class RiderRosterController extends Controller
         $monthEnd = $date->copy()->endOfMonth();
         [$rangeStart, $rangeEnd] = $this->visibleDataRange($date, $viewMode, $todayKey);
 
-        $activeCount = $this->roster->countActiveProjectRiders($projectId);
+        $activeCount = $this->roster->countActiveProjectRiders($projectId, $scopeProjectIds);
         $maxOff = max(0, (int) ceil($activeCount / 7));
         $online = max(0, $activeCount - $maxOff);
-        $weekOffCounts = $this->roster->weekOffCountsByDay($projectId);
+        $weekOffCounts = $this->roster->weekOffCountsByDay($projectId, $scopeProjectIds);
 
         $importSettings = $projectId
             ? (new \App\Services\Attendance\RosterImportMappingService)->resolve($projectId)
@@ -101,8 +103,8 @@ class RiderRosterController extends Controller
         }
 
         $paginationParams = $this->getPaginationParams($request, $this->getDefaultPerPage());
-        $listQuery = $this->roster->projectRidersQuery($projectId, true, false);
-        $this->applyRosterListFilters($listQuery, $request, $projectId, $rangeStart, $rangeEnd, $focusYmd, $minHours);
+        $listQuery = $this->roster->projectRidersQuery($projectId, true, false, $scopeProjectIds);
+        $this->applyRosterListFilters($listQuery, $request, $projectId, $rangeStart, $rangeEnd, $focusYmd, $minHours, $scopeProjectIds);
         $listQuery->orderBy('name');
 
         /** @var LengthAwarePaginator $ridersPaginator */
@@ -128,16 +130,25 @@ class RiderRosterController extends Controller
             ? $this->roster->ordersMap($riderIds, $ordersFrom, $rangeEnd)
             : [];
 
-        $favourites = ($projectId && Auth::id())
-            ? $this->roster->favouriteRiderIds((int) Auth::id(), $projectId)
-            : [];
+        $favouriteProjectIds = $projectId ? [$projectId] : $scopeProjectIds;
+        $favourites = [];
+        if ($favouriteProjectIds !== [] && Auth::id()) {
+            foreach ($favouriteProjectIds as $favProjectId) {
+                $favourites = array_merge($favourites, $this->roster->favouriteRiderIds((int) Auth::id(), (int) $favProjectId));
+            }
+            $favourites = array_values(array_unique($favourites));
+        }
 
         $allProjectIds = $projects->pluck('id')->map(fn ($id) => (int) $id)->all();
         $rosterCounts = $this->roster->rosterCountsByProject($allProjectIds);
 
-        $projectName = $projectId
-            ? (string) ($projects->firstWhere('id', $projectId)->name ?? 'Project')
-            : 'All Projects';
+        if ($projectId) {
+            $projectName = (string) ($projects->firstWhere('id', $projectId)->name ?? 'Project');
+        } elseif (count($projectIds) > 1) {
+            $projectName = count($projectIds).' Projects';
+        } else {
+            $projectName = 'All Projects';
+        }
 
         $payloadRiders = $pageRiders->map(function (Riders $r) use ($settings, $cells, $orders, $favourites, $shifts) {
             $status = Riders::currentStatusDisplay($r);
@@ -172,8 +183,8 @@ class RiderRosterController extends Controller
             ];
         })->values();
 
-        $fleetSupervisors = collect($this->roster->fleetSupervisorsForProject($projectId));
-        $riderOptions = $this->roster->projectRiderOptions($projectId);
+        $fleetSupervisors = collect($this->roster->fleetSupervisorsForProject($projectId, $scopeProjectIds));
+        $riderOptions = $this->roster->projectRiderOptions($projectId, $scopeProjectIds);
 
         $projectsPayload = $projects->map(function ($p) use ($rosterCounts, $activeCount, $projectId) {
             $countRiders = $projectId && (int) $p->id === (int) $projectId
@@ -219,6 +230,7 @@ class RiderRosterController extends Controller
         ];
         $insightQuery = array_filter([
             'customer_id' => $projectId,
+            'customer_ids' => count($projectIds) > 1 ? implode(',', $projectIds) : null,
         ], static fn ($v) => $v !== null && $v !== '');
         $insightRequest = Request::create($request->url(), 'GET', $insightQuery);
         $activeInsight = trim((string) $request->get('insight_card', ''));
@@ -243,7 +255,7 @@ class RiderRosterController extends Controller
 
         $bootFilters = [
             'fleet' => trim((string) $request->input('fleet', $request->input('fleet_supervisor', ''))),
-            'designation' => trim((string) $request->input('designation', '')),
+            'designation' => implode(',', $this->parseDesignationParam($request->input('designation', ''))),
             'favourite' => $request->boolean('favourite'),
             'assignment' => trim((string) $request->input('assignment', '')),
             'off_day' => trim((string) $request->input('off_day', '')),
@@ -258,6 +270,7 @@ class RiderRosterController extends Controller
 
         $boot = [
             'project_id' => $projectId,
+            'project_ids' => $projectIds,
             'project_name' => $projectName,
             'ops_timezone' => $opsTimezone,
             'projects' => $projectsPayload,
@@ -275,7 +288,7 @@ class RiderRosterController extends Controller
             'week_off_counts' => $weekOffCounts,
             'has_roster_data' => $projectId
                 ? $this->roster->projectHasRoster($projectId)
-                : $this->roster->anyProjectHasRoster($allProjectIds),
+                : $this->roster->anyProjectHasRoster($scopeProjectIds !== [] ? $scopeProjectIds : $allProjectIds),
             'station' => '',
             'values' => $this->roster->allowedValues(),
             'weekdays' => RiderRosterService::WEEKDAYS,
@@ -375,7 +388,8 @@ class RiderRosterController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $projectId = $this->resolveProjectId($request);
+        $projectIds = $this->resolveProjectIds($request);
+        $projectId = count($projectIds) === 1 ? $projectIds[0] : null;
 
         $companyId = (int) (CompanyContext::id() ?? 0) ?: null;
         $opsTimezone = AppTimezone::forCompany($companyId);
@@ -394,7 +408,7 @@ class RiderRosterController extends Controller
 
         $hasRiderIdsParam = $request->exists('rider_ids');
         $requestedIds = $this->parseRiderIdsParam($request->input('rider_ids'));
-        $allowedQuery = $this->roster->projectRidersQuery($projectId, true, false);
+        $allowedQuery = $this->roster->projectRidersQuery($projectId, true, false, $projectId ? [] : $projectIds);
         // When the grid sends rider_ids (even empty), stay scoped to that page.
         if ($hasRiderIdsParam) {
             $allowedQuery->whereIn('id', $requestedIds !== [] ? $requestedIds : [0]);
@@ -784,9 +798,11 @@ class RiderRosterController extends Controller
             return response()->json(['rider_ids' => []]);
         }
 
-        $projectId = $this->resolveProjectId($request);
+        $projectIds = $this->resolveProjectIds($request);
+        $projectId = count($projectIds) === 1 ? $projectIds[0] : null;
         $insightQuery = array_filter([
             'customer_id' => $projectId,
+            'customer_ids' => count($projectIds) > 1 ? implode(',', $projectIds) : null,
             'insight_card' => $key,
         ], static fn ($v) => $v !== null && $v !== '');
         $insightRequest = Request::create($request->url(), 'GET', $insightQuery);
@@ -797,13 +813,52 @@ class RiderRosterController extends Controller
 
     private function resolveProjectId(Request $request): ?int
     {
-        $rawProject = $request->get('project_id');
-        if ($rawProject === null || $rawProject === '' || in_array((string) $rawProject, ['0', 'all'], true)) {
-            return null;
-        }
-        $projectId = (int) $rawProject;
+        $ids = $this->resolveProjectIds($request);
 
-        return $projectId > 0 ? $projectId : null;
+        return count($ids) === 1 ? $ids[0] : null;
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function resolveProjectIds(Request $request): array
+    {
+        $raw = $request->input('project_id', $request->input('project_ids'));
+        if ($raw === null || $raw === '' || $raw === []) {
+            return [];
+        }
+
+        $parts = is_array($raw) ? $raw : (preg_split('/[,\s]+/', (string) $raw) ?: []);
+        $ids = [];
+        foreach ($parts as $part) {
+            if (in_array(strtolower(trim((string) $part)), ['', '0', 'all'], true)) {
+                continue;
+            }
+            $id = (int) $part;
+            if ($id > 0) {
+                $ids[$id] = $id;
+            }
+        }
+
+        return array_values($ids);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function parseDesignationParam(mixed $raw): array
+    {
+        $parts = is_array($raw) ? $raw : (preg_split('/\s*,\s*/', trim((string) $raw)) ?: []);
+        $jobs = [];
+        foreach ($parts as $part) {
+            $job = trim((string) $part);
+            if ($job === '' || strcasecmp($job, 'all') === 0) {
+                continue;
+            }
+            $jobs[strtolower($job)] = $job;
+        }
+
+        return array_values($jobs);
     }
 
     /**
@@ -903,20 +958,26 @@ class RiderRosterController extends Controller
         Carbon $rangeStart,
         Carbon $rangeEnd,
         string $focusYmd,
-        float $minHours
+        float $minHours,
+        array $projectIds = []
     ): void {
         $fleet = trim((string) $request->input('fleet', $request->input('fleet_supervisor', '')));
         if ($fleet !== '') {
             $query->where('fleet_supervisor', $fleet);
         }
 
-        $designation = trim((string) $request->input('designation', ''));
-        if ($designation !== '') {
-            $query->where('designation', $designation);
+        $designations = $this->parseDesignationParam($request->input('designation', ''));
+        if ($designations !== []) {
+            $query->whereIn('designation', $designations);
         }
 
-        if ($request->boolean('favourite') && $projectId && Auth::id()) {
-            $favIds = $this->roster->favouriteRiderIds((int) Auth::id(), $projectId);
+        $favouriteProjectIds = $projectId ? [$projectId] : $projectIds;
+        if ($request->boolean('favourite') && $favouriteProjectIds !== [] && Auth::id()) {
+            $favIds = [];
+            foreach ($favouriteProjectIds as $favProjectId) {
+                $favIds = array_merge($favIds, $this->roster->favouriteRiderIds((int) Auth::id(), (int) $favProjectId));
+            }
+            $favIds = array_values(array_unique($favIds));
             $query->whereIn('id', $favIds !== [] ? $favIds : [0]);
         }
 
@@ -989,6 +1050,7 @@ class RiderRosterController extends Controller
         if ($insightKey !== '' && $insightKey !== RiderActivityInsightCardsService::KEY_TOTAL) {
             $insightQuery = array_filter([
                 'customer_id' => $projectId,
+                'customer_ids' => count($projectIds) > 1 ? implode(',', $projectIds) : null,
                 'insight_card' => $insightKey,
             ], static fn ($v) => $v !== null && $v !== '');
             $insightRequest = Request::create($request->url(), 'GET', $insightQuery);

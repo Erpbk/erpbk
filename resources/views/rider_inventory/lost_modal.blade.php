@@ -2,16 +2,20 @@
     $openQty = max(1, (int) ($assignment->qty ?? 1));
     $unitAmount = (float) $assignment->amount;
 @endphp
-<form id="lostInventoryForm" action="{{ route('RiderInventory.markLost', $assignment->id) }}" method="POST">
+@include('rider_inventory._modal_chrome')
+<form id="lostInventoryForm" class="ri-inv-form" data-ri-modal-sub="{{ $assignment->inventoryItem->name ?? 'Inventory item' }}" action="{{ route('RiderInventory.markLost', $assignment->id) }}" method="POST">
     @csrf
-    <div class="alert alert-warning">
+    <div class="ri-inv-note">
         Marking items as <strong>Lost</strong> will debit
         <strong id="lost-charge-preview">{{ number_format($unitAmount * $openQty, 2) }}</strong>
         to rider <strong>{{ $assignment->rider->name ?? '-' }}</strong>
         and generate an Inventory Loss (IL) voucher.
     </div>
-    <div class="mb-2"><strong>Item:</strong> {{ $assignment->inventoryItem->name ?? '-' }}</div>
-    <div class="mb-2"><strong>Open Qty:</strong> {{ $openQty }} &middot; <strong>Unit Price:</strong> {{ number_format($unitAmount, 2) }}</div>
+    <div class="ri-inv-meta">
+        <div class="ri-inv-chip"><span>Item</span><b>{{ $assignment->inventoryItem->name ?? '-' }}</b></div>
+        <div class="ri-inv-chip"><span>Open Qty</span><b>{{ $openQty }}</b></div>
+        <div class="ri-inv-chip"><span>Unit Price</span><b>{{ number_format($unitAmount, 2) }}</b></div>
+    </div>
     <div class="form-group mb-3">
         <label for="lost_qty" class="required">Lost Qty</label>
         <input type="number" name="qty" id="lost_qty" class="form-control"
@@ -30,8 +34,8 @@
         <label for="remarks">Remarks</label>
         <textarea name="remarks" id="remarks" class="form-control" rows="3" placeholder="Reason for loss"></textarea>
     </div>
-    <div class="text-end">
-        <button type="submit" class="btn btn-danger">Mark as Lost &amp; Charge Rider</button>
+    <div class="ri-inv-actions">
+        <button type="submit" class="ri-inv-btn is-danger">Mark as Lost &amp; Charge Rider</button>
     </div>
 </form>
 

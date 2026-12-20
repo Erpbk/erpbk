@@ -42,13 +42,13 @@
             <td>{{ $row->assignedByUser->name ?? '-' }}</td>
             <td>
                 @if($row->status === 'assigned')
-                <span class="badge bg-primary">Assigned</span>
+                <span class="ri-pill a">Assigned</span>
                 @elseif($row->status === 'returned')
-                <span class="badge bg-success">Returned</span>
+                <span class="ri-pill g">Returned</span>
                 @elseif($row->status === 'returned_to_customer')
-                <span class="badge bg-info">Returned to Customer</span>
+                <span class="ri-pill c">Returned to Customer</span>
                 @else
-                <span class="badge bg-danger">Lost</span>
+                <span class="ri-pill r">Lost</span>
                 @endif
             </td>
             <td>
@@ -86,51 +86,47 @@
             <td class="small">{{ $row->remarks ?? '-' }}</td>
             @if($manageActions)
             <td>
-                @if($row->isAssigned())
-                <div class="btn-group">
-                    @can('riders_inventory_edit')
-                    <a href="javascript:void(0);" class="btn btn-sm btn-outline-primary show-modal"
-                        data-action="{{ route('RiderInventory.editForm', $row->id) }}"
-                        data-size="md" data-title="Edit Inventory Assignment">
-                        Edit
-                    </a>
-                    <a href="javascript:void(0);" class="btn btn-sm btn-warning show-modal"
-                        data-action="{{ route('RiderInventory.returnForm', $row->id) }}"
-                        data-size="md" data-title="Return Inventory Item">
-                        Return
-                    </a>
-                    <a href="javascript:void(0);" class="btn btn-sm btn-danger show-modal"
-                        data-action="{{ route('RiderInventory.lostForm', $row->id) }}"
-                        data-size="md" data-title="Mark as Lost">
-                        Lost
-                    </a>
-                    @endcan
-                    @can('riders_inventory_delete')
-                    <button type="button" class="btn btn-sm btn-outline-danger"
-                        onclick='confirmDelete(@json(route('RiderInventory.destroyAssignment', $row->id)))'>
-                        Delete
+                @php
+                    $returnContractId = null;
+                    if ($row->return_contract_number) {
+                        $returnContractId = \App\Models\RiderInventoryContract::where('contract_number', $row->return_contract_number)->value('id');
+                    }
+                    $showAssignedMenu = $row->isAssigned() && (auth()->user()->can('riders_inventory_edit') || auth()->user()->can('riders_inventory_delete'));
+                    $showClosedMenu = in_array($row->status, ['returned', 'lost', 'returned_to_customer'], true) && auth()->user()->can('riders_inventory_edit');
+                @endphp
+                @if($showAssignedMenu || $showClosedMenu)
+                <div class="dropdown ri-opt">
+                    <button type="button" class="ri-opt-btn" aria-haspopup="true" aria-expanded="false" aria-label="Actions">
+                        <span aria-hidden="true">⋯</span>
                     </button>
-                    @endcan
+                    <div class="ri-opt-menu" role="menu">
+                        @if($showAssignedMenu)
+                            @can('riders_inventory_edit')
+                            <a role="menuitem" href="javascript:void(0);" class="ri-opt-item show-modal"
+                                data-action="{{ route('RiderInventory.editForm', $row->id) }}"
+                                data-size="md" data-title="Edit Inventory Assignment">Edit</a>
+                            <a role="menuitem" href="javascript:void(0);" class="ri-opt-item is-warn show-modal"
+                                data-action="{{ route('RiderInventory.returnForm', $row->id) }}"
+                                data-size="md" data-title="Return Inventory Item">Return</a>
+                            <a role="menuitem" href="javascript:void(0);" class="ri-opt-item is-danger show-modal"
+                                data-action="{{ route('RiderInventory.lostForm', $row->id) }}"
+                                data-size="md" data-title="Mark as Lost">Lost</a>
+                            @endcan
+                            @can('riders_inventory_delete')
+                            <button type="button" role="menuitem" class="ri-opt-item is-danger"
+                                onclick='confirmDelete(@json(route('RiderInventory.destroyAssignment', $row->id)))'>Delete</button>
+                            @endcan
+                        @else
+                            <a role="menuitem" href="javascript:void(0);" class="ri-opt-item show-modal"
+                                data-action="{{ route('RiderInventory.changeStatusForm', $row->id) }}"
+                                data-size="md" data-title="Change Inventory Status">Change Status</a>
+                            @if($returnContractId)
+                            <a role="menuitem" href="{{ route('RiderInventory.returnContractDocument', $returnContractId) }}"
+                                class="ri-opt-item" target="_blank">Contract</a>
+                            @endif
+                        @endif
+                    </div>
                 </div>
-                @elseif(in_array($row->status, ['returned', 'lost', 'returned_to_customer'], true))
-                @can('riders_inventory_edit')
-                <div class="d-flex gap-1 flex-wrap justify-content-center">
-                    <a href="javascript:void(0);" class="btn btn-sm btn-outline-secondary show-modal"
-                        data-action="{{ route('RiderInventory.changeStatusForm', $row->id) }}"
-                        data-size="md" data-title="Change Inventory Status">
-                        Change Status
-                    </a>
-                    @if($row->return_contract_number)
-                    @php $returnContractId = \App\Models\RiderInventoryContract::where('contract_number', $row->return_contract_number)->value('id'); @endphp
-                    @if($returnContractId)
-                    <a href="{{ route('RiderInventory.returnContractDocument', $returnContractId) }}"
-                        class="btn btn-sm btn-outline-primary" target="_blank">
-                        Contract
-                    </a>
-                    @endif
-                    @endif
-                </div>
-                @endcan
                 @else
                 —
                 @endif

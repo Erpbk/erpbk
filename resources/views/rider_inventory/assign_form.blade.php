@@ -1,4 +1,5 @@
-<form id="formajax" class="form-ajax-submit rider-inventory-assign-form" action="{{ route('RiderInventory.assignStore') }}" method="POST" data-reload-table="0">
+@include('rider_inventory._modal_chrome')
+<form id="formajax" class="form-ajax-submit rider-inventory-assign-form ri-inv-form" data-ri-modal-sub="{{ $rider ? ($rider->name . ' · ' . $rider->rider_id) : 'Choose a rider and items' }}" action="{{ route('RiderInventory.assignStore') }}" method="POST" data-reload-table="0">
     @csrf
     <input type="hidden" name="reload_page" id="reload_page" value="1">
 
@@ -42,10 +43,8 @@
         </div>
     </div>
 
-    <div class="card-header bg-blue mt-2 px-2 py-2 rounded-top">
-        <b class="card-title mb-0">Item Details</b>
-    </div>
-    <div class="scrollbar p-2 border border-top-0 rounded-bottom">
+    <div class="ri-inv-section">Item Details</div>
+    <div class="ri-inv-items scrollbar">
         <div class="row">
             <div class="col-md-5 form-group">
                 <label>Item</label>
@@ -90,11 +89,11 @@
     </div>
 
     <div class="col-md-12 form-group mt-2">
-        <button type="button" id="ri-add-new-row" class="btn btn-success btn-sm">Add New</button>
+        <button type="button" id="ri-add-new-row" class="ri-inv-btn is-ghost">Add New</button>
     </div>
 
-    <div class="text-end mt-3">
-        <button type="submit" class="btn btn-primary save_rec">Assign Items</button>
+    <div class="ri-inv-actions">
+        <button type="submit" class="ri-inv-btn save_rec">Assign Items</button>
         <span class="loader" style="display:none;"><i class="fa fa-spinner fa-spin"></i></span>
     </div>
 </form>

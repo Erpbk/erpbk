@@ -1,10 +1,11 @@
 @php $openQty = max(1, (int) ($assignment->qty ?? 1)); @endphp
-<form id="returnInventoryForm" action="{{ route('RiderInventory.returnStore', $assignment->id) }}" method="POST">
+@include('rider_inventory._modal_chrome')
+<form id="returnInventoryForm" class="ri-inv-form" data-ri-modal-sub="{{ $assignment->inventoryItem->name ?? 'Inventory item' }}" action="{{ route('RiderInventory.returnStore', $assignment->id) }}" method="POST">
     @csrf
-    <div class="mb-3">
-        <strong>Item:</strong> {{ $assignment->inventoryItem->name ?? '-' }}<br>
-        <strong>Rider:</strong> {{ $assignment->rider->name ?? '-' }}<br>
-        <strong>Open Qty:</strong> {{ $openQty }}
+    <div class="ri-inv-meta">
+        <div class="ri-inv-chip"><span>Item</span><b>{{ $assignment->inventoryItem->name ?? '-' }}</b></div>
+        <div class="ri-inv-chip"><span>Rider</span><b>{{ $assignment->rider->name ?? '-' }}</b></div>
+        <div class="ri-inv-chip"><span>Open Qty</span><b>{{ $openQty }}</b></div>
     </div>
     <div class="form-group mb-3">
         <label for="return_qty" class="required">Return Qty</label>
@@ -23,8 +24,8 @@
         <label for="remarks">Remarks</label>
         <textarea name="remarks" id="remarks" class="form-control" rows="3"></textarea>
     </div>
-    <div class="text-end">
-        <button type="submit" class="btn btn-warning">Mark Returned</button>
+    <div class="ri-inv-actions">
+        <button type="submit" class="ri-inv-btn is-warn">Mark Returned</button>
     </div>
 </form>
 

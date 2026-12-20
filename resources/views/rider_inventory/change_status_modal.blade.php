@@ -1,14 +1,13 @@
-<form id="changeInventoryStatusForm" action="{{ route('RiderInventory.changeStatusStore', $assignment->id) }}" method="POST">
+@include('rider_inventory._modal_chrome')
+<form id="changeInventoryStatusForm" class="ri-inv-form" data-ri-modal-sub="{{ $assignment->inventoryItem->name ?? 'Inventory item' }}" action="{{ route('RiderInventory.changeStatusStore', $assignment->id) }}" method="POST">
     @csrf
-    <div class="mb-3">
-        <strong>Item:</strong> {{ $assignment->inventoryItem->name ?? '-' }}<br>
-        <strong>Rider:</strong> {{ $assignment->rider->name ?? '-' }}<br>
-        <strong>Current Status:</strong>
-        @if($assignment->status === 'returned')
-            <span class="badge bg-success">Returned</span>
-        @else
-            <span class="badge bg-danger">Lost</span>
-        @endif
+    <div class="ri-inv-meta">
+        <div class="ri-inv-chip"><span>Item</span><b>{{ $assignment->inventoryItem->name ?? '-' }}</b></div>
+        <div class="ri-inv-chip"><span>Rider</span><b>{{ $assignment->rider->name ?? '-' }}</b></div>
+        <div class="ri-inv-chip">
+            <span>Current Status</span>
+            <b>{{ $assignment->status === 'returned' ? 'Returned' : ($assignment->status === 'returned_to_customer' ? 'Returned to Customer' : 'Lost') }}</b>
+        </div>
     </div>
 
     <div class="form-group mb-3">
@@ -27,13 +26,13 @@
             value="{{ ($assignment->return_date ?? $assignment->loss_date)?->format('Y-m-d') ?? date('Y-m-d') }}">
     </div>
 
-    <div class="alert alert-warning d-none" id="lost_status_warning">
+    <div class="ri-inv-note d-none" id="lost_status_warning">
         Changing to <strong>Lost</strong> will debit
         <strong>{{ number_format($assignment->lineTotal(), 2) }}</strong>
         to the rider and create an Inventory Loss (IL) voucher.
     </div>
 
-    <div class="alert alert-info d-none" id="assigned_status_note">
+    <div class="ri-inv-note is-info d-none" id="assigned_status_note">
         The item will be reverted to <strong>Assigned</strong>. Any loss voucher or return contract linked only to this item will be removed.
     </div>
 
@@ -42,8 +41,8 @@
         <textarea name="remarks" id="remarks" class="form-control" rows="3">{{ $assignment->remarks }}</textarea>
     </div>
 
-    <div class="text-end">
-        <button type="submit" class="btn btn-primary">Update Status</button>
+    <div class="ri-inv-actions">
+        <button type="submit" class="ri-inv-btn">Update Status</button>
     </div>
 </form>
 

@@ -1,10 +1,9 @@
-<form id="editInventoryForm" action="{{ route('RiderInventory.editStore', $assignment->id) }}" method="POST">
+@include('rider_inventory._modal_chrome')
+<form id="editInventoryForm" class="ri-inv-form" data-ri-modal-sub="{{ $assignment->inventoryItem->name ?? 'Inventory item' }}" action="{{ route('RiderInventory.editStore', $assignment->id) }}" method="POST">
     @csrf
-    <div class="mb-3">
-        <strong>Rider:</strong> {{ $assignment->rider->name ?? '-' }}
-        @if($assignment->rider)
-        <span class="text-muted">({{ $assignment->rider->rider_id }})</span>
-        @endif
+    <div class="ri-inv-meta is-2">
+        <div class="ri-inv-chip"><span>Rider</span><b>{{ $assignment->rider->name ?? '-' }}</b></div>
+        <div class="ri-inv-chip"><span>Rider ID</span><b>{{ $assignment->rider->rider_id ?? '-' }}</b></div>
     </div>
 
     <div class="form-group mb-3">
@@ -56,8 +55,8 @@
         </div>
     </div>
 
-    <div class="text-end">
-        <button type="submit" class="btn btn-primary">Save Changes</button>
+    <div class="ri-inv-actions">
+        <button type="submit" class="ri-inv-btn">Save Changes</button>
     </div>
 </form>
 

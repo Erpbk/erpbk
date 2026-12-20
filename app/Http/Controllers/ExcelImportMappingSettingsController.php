@@ -66,6 +66,8 @@ class ExcelImportMappingSettingsController extends Controller
                 'options' => [],
             ];
 
+        $profile = $this->mappingService->profile($module, $selectedScopeId ?: null);
+
         $configuredScopeIds = [];
         if ($profile->hasScope()) {
             foreach ($scopes as $scope) {
@@ -97,6 +99,8 @@ class ExcelImportMappingSettingsController extends Controller
 
         $this->authorizeModule($module);
         $profile = $this->mappingService->profile($module);
+        $scopeId = $profile->hasScope() ? (int) $request->input('scope_id') : null;
+        $profile = $this->mappingService->profile($module, $scopeId ?: null);
 
         $rules = [
             'scope_id' => $profile->hasScope() ? 'required|integer' : 'nullable',

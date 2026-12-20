@@ -6,6 +6,7 @@ use App\Exports\RiderInvoiceExport;
 use App\Helpers\Account;
 use App\Http\Requests\CreateRiderInvoicesRequest;
 use App\Http\Requests\UpdateRiderInvoicesRequest;
+use App\Imports\ImportMappedRiderVoucher;
 use App\Imports\ImportPaidRiderInvoice;
 use App\Imports\ImportRiderInvoice;
 use App\Models\Accounts;
@@ -26,6 +27,7 @@ use App\Services\RiderInvoice\RiderInvoiceViewDataBuilder;
 use App\Services\TransactionService;
 use App\Support\CompanyQuery;
 use App\Support\ExcelImport\ExcelImportMappingRegistry;
+use App\Support\RiderPaymentImportCatalog;
 use App\Traits\GlobalPagination;
 use App\Traits\TracksCascadingDeletions;
 use App\Support\InvoicePdf;
@@ -952,21 +954,34 @@ class RiderInvoicesController extends AppBaseController
     public function importPaid(Request $request, ExcelImportMappingService $mappingService)
     {
         $moduleKey = ExcelImportMappingRegistry::MODULE_RIDER_SALARY_PAYMENTS;
-        $resolvedMapping = $this->resolveSalaryPaymentImportMapping($mappingService);
+        $importable = RiderPaymentImportCatalog::importableVouchers();
+        if ($importable->isEmpty()) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $selectedVoucher = $this->selectedImportVoucher($request, $importable);
+        if (! $selectedVoucher || ! RiderPaymentImportCatalog::canImport((string) $selectedVoucher->code)) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $resolvedMapping = $this->resolveSalaryPaymentImportMapping($mappingService, (int) $selectedVoucher->id);
+        $isSalaryPayment = RiderPaymentImportCatalog::isSalaryPayment((string) $selectedVoucher->code);
 
         if ($request->isMethod('post')) {
             $this->validate($request, [
                 'file' => 'required|max:50000|mimes:xlsx,csv,xls',
+                'voucher_type_id' => 'required|integer',
             ], [
                 'file.required' => 'Excel File Required',
+                'voucher_type_id.required' => 'Select a voucher to import.',
             ]);
 
             $columnMap = $resolvedMapping['column_mappings'];
             $headerRowsToSkip = $resolvedMapping['header_rows_to_skip'];
-            $requiredKeys = ['invoice_number', 'account_code', 'amount', 'payment_date', 'description'];
-            foreach ($requiredKeys as $key) {
+            $profile = $mappingService->profile($moduleKey, (int) $selectedVoucher->id);
+            foreach ($profile->requiredFieldKeys() as $key) {
                 if (empty($columnMap[$key])) {
-                    $message = 'Salary payment import mappings are incomplete. Configure required columns in Import Mappings settings.';
+                    $message = $selectedVoucher->name.' import mappings are incomplete. Configure required columns in Import Mappings settings.';
                     if ($request->ajax() || $request->wantsJson()) {
                         return response()->json(['success' => false, 'message' => $message], 422);
                     }
@@ -988,15 +1003,28 @@ class RiderInvoicesController extends AppBaseController
             }
 
             try {
-                $import = new ImportPaidRiderInvoice($columnMap, $headerRowsToSkip);
+                if ($isSalaryPayment) {
+                    $import = new ImportPaidRiderInvoice($columnMap, $headerRowsToSkip);
+                } else {
+                    $import = new ImportMappedRiderVoucher(
+                        $columnMap,
+                        $headerRowsToSkip,
+                        (string) $selectedVoucher->code,
+                        (string) $selectedVoucher->name
+                    );
+                }
                 Excel::import($import, $request->file('file'));
                 $importedCount = $import->importedCount;
                 $skippedLog = $import->skippedLog;
                 $skippedCount = count($skippedLog);
+                $otherVoucherCount = $isSalaryPayment ? 0 : (int) ($import->skippedOtherVoucherCount ?? 0);
 
                 $message = "Import finished. Successfully imported: {$importedCount}.";
                 if ($skippedCount > 0) {
                     $message .= " Failed: {$skippedCount}.";
+                }
+                if ($otherVoucherCount > 0) {
+                    $message .= " Skipped {$otherVoucherCount} row(s) for other vouchers.";
                 }
 
                 if ($request->ajax() || $request->wantsJson()) {
@@ -1018,16 +1046,16 @@ class RiderInvoicesController extends AppBaseController
                 if ($request->ajax() || $request->wantsJson()) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'Error importing paid invoices: '.$e->getMessage(),
+                        'message' => 'Error importing '.$selectedVoucher->name.': '.$e->getMessage(),
                     ], 500);
                 }
-                Flash::error('Error importing paid invoices: '.$e->getMessage());
+                Flash::error('Error importing '.$selectedVoucher->name.': '.$e->getMessage());
 
                 return redirect()->back();
             }
         }
 
-        $profile = $mappingService->profile($moduleKey);
+        $profile = $mappingService->profile($moduleKey, (int) $selectedVoucher->id);
         $fieldLabels = collect($profile->fields)->mapWithKeys(
             fn (array $field) => [$field['key'] => $field['label']]
         )->all();
@@ -1041,10 +1069,13 @@ class RiderInvoicesController extends AppBaseController
             $importSettingsUrl = route('settings-panel.excel-import-mappings.index', [
                 'company_slug' => $companySlug,
                 'module' => $moduleKey,
+                'scope_id' => (int) $selectedVoucher->id,
             ]);
         }
 
-        $sampleRel = 'sample/rider_salary_payment_sample.xlsx';
+        $sampleRel = $isSalaryPayment
+            ? 'sample/rider_salary_payment_sample.xlsx'
+            : 'sample/rider_voucher_sample.xlsx';
         $sampleFull = public_path($sampleRel);
         $sampleUrl = is_file($sampleFull)
             ? asset($sampleRel).'?v='.(@filemtime($sampleFull) ?: time())
@@ -1060,19 +1091,40 @@ class RiderInvoicesController extends AppBaseController
             'formAction' => route('riderInvoices.importPaid'),
             'backUrl' => route('rider.payments'),
             'sampleUrl' => $sampleUrl,
+            'sampleFileName' => basename($sampleRel),
+            'voucherOptions' => $importable,
+            'selectedVoucher' => $selectedVoucher,
+            'isSalaryPayment' => $isSalaryPayment,
         ]);
     }
 
     /**
-     * Resolve salary-payment import column map from settings, falling back to built-in defaults.
+     * @param  \Illuminate\Support\Collection<int, object>  $importable
+     */
+    private function selectedImportVoucher(Request $request, $importable): ?object
+    {
+        $requestedId = (int) $request->input('voucher_type_id', $request->query('voucher_type_id', 0));
+        if ($requestedId > 0) {
+            return $importable->first(fn ($voucher) => (int) $voucher->id === $requestedId);
+        }
+
+        return $importable->first();
+    }
+
+    /**
+     * Resolve import column map for the selected voucher, falling back to built-in defaults.
      *
      * @return array{configured:bool,header_rows_to_skip:int,column_mappings:array<string,int>}
      */
-    private function resolveSalaryPaymentImportMapping(ExcelImportMappingService $mappingService): array
+    private function resolveSalaryPaymentImportMapping(ExcelImportMappingService $mappingService, int $voucherTypeId): array
     {
         $moduleKey = ExcelImportMappingRegistry::MODULE_RIDER_SALARY_PAYMENTS;
-        $resolved = $mappingService->resolve($moduleKey);
-        $defaults = ImportPaidRiderInvoice::defaultColumnMap();
+        $resolved = $mappingService->resolve($moduleKey, $voucherTypeId);
+        $code = RiderPaymentImportCatalog::codeForId($voucherTypeId);
+        $defaults = RiderPaymentImportCatalog::isSalaryPayment($code)
+            ? ImportPaidRiderInvoice::defaultColumnMap()
+            : ImportMappedRiderVoucher::defaultColumnMap();
+        $profile = $mappingService->profile($moduleKey, $voucherTypeId);
         $columnMappings = $resolved['column_mappings'] ?? [];
 
         if (! $resolved['configured'] || empty($columnMappings)) {
@@ -1084,7 +1136,7 @@ class RiderInvoicesController extends AppBaseController
         }
 
         foreach ($defaults as $key => $defaultCol) {
-            if (empty($columnMappings[$key]) && in_array($key, ['invoice_number', 'account_code', 'amount', 'payment_date', 'description'], true)) {
+            if (empty($columnMappings[$key]) && in_array($key, $profile->requiredFieldKeys(), true)) {
                 $columnMappings[$key] = $defaultCol;
             }
         }

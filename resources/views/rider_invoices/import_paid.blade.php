@@ -1,6 +1,6 @@
 @extends('layouts.app', ['hideModuleTopBarSlider' => true])
 
-@section('title', 'Import Rider Salary Payments')
+@section('title', 'Import Rider Payments')
 
 @push('third_party_stylesheets')
 <link rel="stylesheet" href="{{ asset('css/nb-wave-banner.css') }}?v={{ @filemtime(public_path('css/nb-wave-banner.css')) ?: time() }}">
@@ -100,6 +100,16 @@
   .ira-step.is-done b::before { content: '✓'; font-size: 11px; }
 
   .ira-ctl-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .ira-field { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+  .ira-lbl {
+    font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    color: #334155; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  }
+  .ira-lbl i { color: var(--ira-blue-600); font-size: 15px; }
+  .ira-voucher-select {
+    height: var(--ira-ctl-h); min-width: 220px; border: 1px solid #cbd5e1; border-radius: var(--ira-radius);
+    background: #fff; color: #0f172a; font: 600 13px inherit; padding: 0 10px;
+  }
   .ira-info {
     flex: 1; min-width: 240px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
     background: #fff; border: 1px solid var(--ira-line); border-radius: var(--ira-radius);
@@ -232,6 +242,12 @@
   $formAction = $formAction ?? route('riderInvoices.importPaid');
   $backUrl = $backUrl ?? route('rider.payments');
   $sampleUrl = $sampleUrl ?? asset('sample/rider_salary_payment_sample.xlsx');
+  $sampleFileName = $sampleFileName ?? 'rider_salary_payment_sample.xlsx';
+  $voucherOptions = $voucherOptions ?? collect();
+  $selectedVoucher = $selectedVoucher ?? null;
+  $isSalaryPayment = $isSalaryPayment ?? true;
+  $selectedVoucherName = $selectedVoucher->name ?? 'Salary Payment';
+  $selectedVoucherId = (int) ($selectedVoucher->id ?? 0);
   $mappedRequired = 0;
   $totalRequired = 0;
   foreach ($requiredFields as $key => $required) {
@@ -251,8 +267,8 @@
       <div class="nb-wave-banner__brand">
         <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-file-import"></i></div>
         <div>
-          <h1 class="nb-wave-banner__title">Import Rider Salary Payments</h1>
-          <p class="nb-wave-banner__sub">Bulk import salary payments · Excel / CSV</p>
+          <h1 class="nb-wave-banner__title">Import Rider Payments</h1>
+          <p class="nb-wave-banner__sub">Select a voucher and import it from Excel / CSV</p>
         </div>
       </div>
 
@@ -312,14 +328,26 @@
         @csrf
 
         <div class="ira-ctl-row">
+          <div class="ira-field">
+            <label class="ira-lbl" for="salary-voucher-select"><i class="ti ti-receipt"></i>Voucher</label>
+            <select name="voucher_type_id" id="salary-voucher-select" class="ira-voucher-select" required>
+              @foreach($voucherOptions as $voucher)
+                <option value="{{ $voucher->id }}" @selected((int) $voucher->id === $selectedVoucherId)>{{ $voucher->name }}</option>
+              @endforeach
+            </select>
+          </div>
           <div class="ira-info">
             <i class="ti ti-info-circle"></i>
             <span class="ira-info-txt">
-              Each row creates a salary payment against the invoice number. Amount cannot exceed outstanding balance.
-              Columns come from settings (skip {{ $headerRowsToSkip }} header row{{ $headerRowsToSkip === 1 ? '' : 's' }}).
+              @if($isSalaryPayment)
+                Each row creates a salary payment against the invoice number. Amount cannot exceed outstanding balance.
+              @else
+                Each row creates a {{ $selectedVoucherName }} for the rider. Rows for other voucher types are skipped.
+              @endif
+              Columns come from the saved mapping for this voucher (skip {{ $headerRowsToSkip }} header row{{ $headerRowsToSkip === 1 ? '' : 's' }}).
             </span>
             <span class="ira-info-links">
-              <a href="{{ $sampleUrl }}" download="rider_salary_payment_sample.xlsx">
+              <a href="{{ $sampleUrl }}" download="{{ $sampleFileName }}">
                 <i class="ti ti-download"></i> Download sample file
               </a>
               <a href="javascript:void(0);" id="ira-mapping-help">
@@ -352,7 +380,7 @@
             <div class="ira-dz-ic"><i class="ti ti-cloud-upload"></i></div>
             <div class="ira-dz-t">Drag &amp; drop your file here, or click to browse</div>
             <div class="ira-dz-s">Column mappings load from Import Mappings settings · matches sample template</div>
-            <a href="{{ $sampleUrl }}" class="ira-sample-link" id="salary-sample-link" download="rider_salary_payment_sample.xlsx">
+            <a href="{{ $sampleUrl }}" class="ira-sample-link" id="salary-sample-link" download="{{ $sampleFileName }}">
               <i class="ti ti-download"></i> Download sample file
             </a>
             <div class="ira-chips"><span>.XLSX</span><span>.XLS</span><span>.CSV</span></div>
@@ -368,7 +396,7 @@
             <i class="ti ti-arrow-left"></i> Back to Payments
           </a>
           <button type="submit" class="ira-btn ira-btn-pri" id="importBtn" disabled>
-            <i class="ti ti-upload"></i> Import Salary Payments
+            <i class="ti ti-upload"></i> Import {{ $selectedVoucherName }}
           </button>
         </div>
 
@@ -398,6 +426,8 @@
   var requiredFields = @json($requiredFields);
   var columnMappings = @json($columnMappings);
   var headerRowsToSkip = @json($headerRowsToSkip);
+  var selectedVoucherName = @json($selectedVoucherName);
+  var importPageUrl = @json(route('riderInvoices.importPaid'));
   var backUrl = @json($backUrl);
   var PREVIEW_ROWS = 20;
   var MAX_COLS = 60;
@@ -476,12 +506,12 @@
   }
   function startProcessingAnimation() {
     var pct = 55;
-    setProgress(pct, 'Importing salary payments...');
+    setProgress(pct, 'Importing ' + selectedVoucherName + '...');
     clearInterval(processTimer);
     processTimer = setInterval(function () {
       if (pct >= 92) return;
       pct += Math.max(0.4, (92 - pct) * 0.04);
-      setProgress(pct, 'Importing salary payments...');
+      setProgress(pct, 'Importing ' + selectedVoucherName + '...');
     }, 400);
   }
   function stopProgress(success, detailMessage) {
@@ -596,6 +626,14 @@
       }
     };
     reader.readAsArrayBuffer(file);
+  }
+
+  var voucherSelect = document.getElementById('salary-voucher-select');
+  if (voucherSelect) {
+    voucherSelect.addEventListener('change', function () {
+      var next = importPageUrl + (importPageUrl.indexOf('?') >= 0 ? '&' : '?') + 'voucher_type_id=' + encodeURIComponent(voucherSelect.value);
+      window.location.href = next;
+    });
   }
 
   chooseBtn.addEventListener('click', function () { fileInput.click(); });

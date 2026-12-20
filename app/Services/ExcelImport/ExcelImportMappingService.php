@@ -9,14 +9,22 @@ use App\Models\SimCompany;
 use App\Support\CompanyContext;
 use App\Support\ExcelImport\ExcelImportMappingRegistry;
 use App\Support\ExcelImport\ExcelImportModuleProfile;
+use App\Support\RiderPaymentImportCatalog;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 class ExcelImportMappingService
 {
-    public function profile(string $moduleKey): ExcelImportModuleProfile
+    public function profile(string $moduleKey, ?int $scopeId = null): ExcelImportModuleProfile
     {
-        return ExcelImportMappingRegistry::get($moduleKey);
+        $profile = ExcelImportMappingRegistry::get($moduleKey);
+        if ($moduleKey !== ExcelImportMappingRegistry::MODULE_RIDER_SALARY_PAYMENTS) {
+            return $profile;
+        }
+
+        $code = RiderPaymentImportCatalog::codeForId($scopeId);
+
+        return $profile->withFields(ExcelImportMappingRegistry::fieldsForSalaryVoucher($code));
     }
 
     /**
@@ -24,8 +32,9 @@ class ExcelImportMappingService
      */
     public function resolve(string $moduleKey, ?int $scopeId = null, ?string $importType = null): array
     {
-        $profile = $this->profile($moduleKey);
+        $profile = $this->profile($moduleKey, $scopeId);
         $importType = $importType ?: $profile->importType;
+        $defaultMap = $this->defaultColumnMapFor($moduleKey, $scopeId);
 
         $defaults = [
             'configured' => false,
@@ -35,23 +44,22 @@ class ExcelImportMappingService
             'options' => [],
         ];
 
-        // Prefill salary-payment settings UI with the same built-in sample layout.
-        if ($moduleKey === ExcelImportMappingRegistry::MODULE_RIDER_SALARY_PAYMENTS) {
-            $defaults['column_mappings'] = $this->sanitizeColumnMappings(
-                $profile,
-                \App\Imports\ImportPaidRiderInvoice::defaultColumnMap()
-            );
+        if ($defaultMap !== []) {
+            $defaults['column_mappings'] = $this->sanitizeColumnMappings($profile, $defaultMap);
         }
 
         $stored = $this->findStored($moduleKey, $scopeId, $importType);
+        if (! $stored && $this->isSalaryPaymentScope($moduleKey, $scopeId)) {
+            $stored = $this->findLegacySalaryPaymentMapping($importType);
+        }
         if (! $stored) {
             return $defaults;
         }
 
         $columnMappings = $this->sanitizeColumnMappings($profile, (array) ($stored->column_mappings ?? []));
-        if ($moduleKey === ExcelImportMappingRegistry::MODULE_RIDER_SALARY_PAYMENTS) {
+        if ($defaultMap !== []) {
             $requiredKeys = $profile->requiredFieldKeys();
-            foreach (\App\Imports\ImportPaidRiderInvoice::defaultColumnMap() as $key => $defaultCol) {
+            foreach ($defaultMap as $key => $defaultCol) {
                 if (empty($columnMappings[$key]) && in_array($key, $requiredKeys, true)) {
                     $columnMappings[$key] = (int) $defaultCol;
                 }
@@ -126,7 +134,7 @@ class ExcelImportMappingService
      */
     public function save(string $moduleKey, array $input, ?int $scopeId = null, ?string $importType = null): ExcelImportMapping
     {
-        $profile = $this->profile($moduleKey);
+        $profile = $this->profile($moduleKey, $scopeId);
         $importType = $importType ?: $profile->importType;
 
         if ($profile->hasScope() && empty($scopeId)) {
@@ -225,6 +233,7 @@ class ExcelImportMappingService
             'customer' => Customers::query()
                 ->orderBy('name')
                 ->get(['id', 'name']),
+            'voucher_type' => RiderPaymentImportCatalog::mappingVouchers(),
             default => collect(),
         };
     }
@@ -336,6 +345,45 @@ class ExcelImportMappingService
         }
 
         return $clean;
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function defaultColumnMapFor(string $moduleKey, ?int $scopeId): array
+    {
+        if ($moduleKey !== ExcelImportMappingRegistry::MODULE_RIDER_SALARY_PAYMENTS) {
+            return [];
+        }
+
+        $code = RiderPaymentImportCatalog::codeForId($scopeId);
+        if ($code === null || RiderPaymentImportCatalog::isSalaryPayment($code)) {
+            return \App\Imports\ImportPaidRiderInvoice::defaultColumnMap();
+        }
+
+        return \App\Imports\ImportMappedRiderVoucher::defaultColumnMap();
+    }
+
+    private function isSalaryPaymentScope(string $moduleKey, ?int $scopeId): bool
+    {
+        if ($moduleKey !== ExcelImportMappingRegistry::MODULE_RIDER_SALARY_PAYMENTS) {
+            return false;
+        }
+
+        $code = RiderPaymentImportCatalog::codeForId($scopeId);
+
+        return $code === null || RiderPaymentImportCatalog::isSalaryPayment($code);
+    }
+
+    private function findLegacySalaryPaymentMapping(?string $importType): ?ExcelImportMapping
+    {
+        return ExcelImportMapping::query()
+            ->where('module_key', ExcelImportMappingRegistry::MODULE_RIDER_SALARY_PAYMENTS)
+            ->where('import_type', $importType ?: 'default')
+            ->where('is_active', true)
+            ->whereNull('scope_type')
+            ->whereNull('scope_id')
+            ->first();
     }
 
     private function fieldLabel(ExcelImportModuleProfile $profile, string $key): string

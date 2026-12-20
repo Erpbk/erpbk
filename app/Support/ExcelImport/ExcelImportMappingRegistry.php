@@ -104,17 +104,12 @@ class ExcelImportMappingRegistry
             ),
             self::MODULE_RIDER_SALARY_PAYMENTS => new ExcelImportModuleProfile(
                 key: self::MODULE_RIDER_SALARY_PAYMENTS,
-                label: 'Rider Salary Payment Import',
-                fields: [
-                    ['key' => 'invoice_number', 'label' => 'Invoice Number', 'required' => true],
-                    ['key' => 'account_code', 'label' => 'Paying Account Code', 'required' => true],
-                    ['key' => 'amount', 'label' => 'Amount', 'required' => true],
-                    ['key' => 'payment_date', 'label' => 'Payment Date', 'required' => true],
-                    ['key' => 'description', 'label' => 'Narration / Description', 'required' => true],
-                    ['key' => 'rider_id', 'label' => 'Rider ID (optional)', 'required' => false],
-                    ['key' => 'billing_month', 'label' => 'Billing Month (optional)', 'required' => false],
+                label: 'Rider Payment Import',
+                fields: self::salaryPaymentFields(),
+                scope: [
+                    'type' => 'voucher_type',
+                    'label' => 'Voucher',
                 ],
-                scope: null,
                 dynamic: null,
                 importType: 'default',
                 defaultHeaderRowsToSkip: 1,
@@ -124,5 +119,51 @@ class ExcelImportMappingRegistry
         ];
 
         return $profiles;
+    }
+
+    /**
+     * @return list<array{key:string,label:string,required:bool}>
+     */
+    public static function salaryPaymentFields(): array
+    {
+        return [
+            ['key' => 'invoice_number', 'label' => 'Invoice Number', 'required' => true],
+            ['key' => 'account_code', 'label' => 'Paying Account Code', 'required' => true],
+            ['key' => 'amount', 'label' => 'Amount', 'required' => true],
+            ['key' => 'payment_date', 'label' => 'Payment Date', 'required' => true],
+            ['key' => 'description', 'label' => 'Narration / Description', 'required' => true],
+            ['key' => 'rider_id', 'label' => 'Rider ID (optional)', 'required' => false],
+            ['key' => 'billing_month', 'label' => 'Billing Month (optional)', 'required' => false],
+        ];
+    }
+
+    /**
+     * Column fields for COD, penalty, and the other rider vouchers.
+     *
+     * @return list<array{key:string,label:string,required:bool}>
+     */
+    public static function riderVoucherFields(): array
+    {
+        return [
+            ['key' => 'rider_id', 'label' => 'Rider ID', 'required' => true],
+            ['key' => 'billing_month', 'label' => 'Billing Month', 'required' => false],
+            ['key' => 'trans_date', 'label' => 'Date', 'required' => true],
+            ['key' => 'amount', 'label' => 'Amount', 'required' => true],
+            ['key' => 'voucher_type', 'label' => 'Voucher Type', 'required' => false],
+            ['key' => 'description', 'label' => 'Narration / Description', 'required' => false],
+            ['key' => 'account_code', 'label' => 'Account Code', 'required' => true],
+        ];
+    }
+
+    /**
+     * @return list<array{key:string,label:string,required:bool}>
+     */
+    public static function fieldsForSalaryVoucher(?string $voucherCode): array
+    {
+        if ($voucherCode === null || \App\Support\RiderPaymentImportCatalog::isSalaryPayment($voucherCode)) {
+            return self::salaryPaymentFields();
+        }
+
+        return self::riderVoucherFields();
     }
 }

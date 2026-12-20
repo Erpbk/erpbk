@@ -579,6 +579,10 @@ class ModuleSettingsController extends Controller
             } else {
                 $excelImportMappingResolved = $mappingService->resolve($excelImportMappingModuleKey);
             }
+            $excelImportMappingProfile = $mappingService->profile(
+                $excelImportMappingModuleKey,
+                $excelImportMappingSelectedScopeId ?: null
+            );
             $excelImportMappingDynamicItems = $mappingService->dynamicItemOptions($excelImportMappingProfile);
             $excelImportMappingColumnChoices = $mappingService->excelColumnChoices(
                 $excelImportMappingProfile->maxColumnIndex

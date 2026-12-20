@@ -56,4 +56,22 @@ final class ExcelImportModuleProfile
     {
         return is_array($this->dynamic) && ! empty($this->dynamic['enabled']);
     }
+
+    /**
+     * @param  list<array{key:string,label:string,required?:bool}>  $fields
+     */
+    public function withFields(array $fields): self
+    {
+        return new self(
+            key: $this->key,
+            label: $this->label,
+            fields: $fields,
+            scope: $this->scope,
+            dynamic: $this->dynamic,
+            importType: $this->importType,
+            defaultHeaderRowsToSkip: $this->defaultHeaderRowsToSkip,
+            permission: $this->permission,
+            maxColumnIndex: $this->maxColumnIndex,
+        );
+    }
 }

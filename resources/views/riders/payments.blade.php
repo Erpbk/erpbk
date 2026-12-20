@@ -25,10 +25,8 @@ foreach ($payOutVoucherCodes as $code) {
     $payOutVisibleTypes[$code] = $payOutActiveTypes[$code];
   }
 }
-$canImport = \App\Support\RiderVoucherPermissions::can('IMPORT', 'create');
-$canImportSalaryPayments = \App\Support\RiderVoucherPermissions::can('PAY', 'create')
-  || user_can('riders_invoices_create');
-$payActCount = count($payOutVisibleTypes) + ($canImport ? 1 : 0) + ($canImportSalaryPayments ? 1 : 0);
+$canImportSalaryPayments = \App\Support\RiderPaymentImportCatalog::canOpenImport();
+$payActCount = count($payOutVisibleTypes) + ($canImportSalaryPayments ? 1 : 0);
 @endphp
 <div style="display: none;" class="loading-overlay" id="loading-overlay">
   <div class="spinner-border text-primary" role="status"></div>
@@ -94,19 +92,7 @@ $payActCount = count($payOutVisibleTypes) + ($canImport ? 1 : 0) + ($canImportSa
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
                 </svg>
-                <span><b>Import Salary Payments</b><small>Upload salary payments from Excel / CSV</small></span>
-              </a>
-              @endif
-              @if($canImport)
-              <a role="menuitem" class="mi show-modal" href="javascript:void(0);"
-                data-size="sm"
-                data-title="Import Rider Vouchers"
-                data-action="{{ route('riders.import_rider_vouchers', ['modal' => 1]) }}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
-                  <path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3" />
-                </svg>
-                <span><b>Import Vouchers</b><small>Import rider vouchers from Excel / CSV</small></span>
+                <span><b>Import Salary Payments</b><small>Choose a voucher and upload Excel / CSV</small></span>
               </a>
               @endif
             </div>

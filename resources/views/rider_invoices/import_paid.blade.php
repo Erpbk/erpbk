@@ -1,6 +1,6 @@
 @extends('layouts.app', ['hideModuleTopBarSlider' => true])
 
-@section('title', 'Import Rider Payments')
+@section('title', 'Import Vouchers')
 
 @push('third_party_stylesheets')
 <link rel="stylesheet" href="{{ asset('css/nb-wave-banner.css') }}?v={{ @filemtime(public_path('css/nb-wave-banner.css')) ?: time() }}">
@@ -78,13 +78,24 @@
   }
 
   .ira-steps {
-    height: var(--ira-ctl-h); display: flex; align-items: center; background: #fff;
+    min-height: var(--ira-ctl-h); display: flex; align-items: center; background: #fff;
     border: 1px solid var(--ira-line); border-radius: var(--ira-radius); padding: 3px; margin-bottom: 12px;
+    gap: 4px;
   }
   .ira-step {
     flex: 1; height: 28px; border-radius: 8px; display: flex; align-items: center;
     justify-content: center; gap: 8px; font-size: 12px; font-weight: 600;
     color: #64748b; position: relative;
+  }
+  .ira-step-voucher {
+    flex: 1.7; justify-content: flex-start; padding: 0 8px; gap: 6px; min-width: 0;
+  }
+  .ira-step-voucher label {
+    margin: 0; font: inherit; color: inherit; white-space: nowrap;
+  }
+  .ira-step-voucher .ira-voucher-select {
+    height: 24px; min-width: 0; width: 100%; max-width: 190px; flex: 1 1 120px;
+    border-radius: 7px; font-size: 12px; padding: 0 8px;
   }
   .ira-step b {
     width: 18px; height: 18px; border-radius: 50%; background: #e2e8f0; color: #475569;
@@ -222,12 +233,18 @@
   .ira-alert {
     border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 12.5px; font-weight: 600; background: #fff;
   }
+  .ira-alert a { white-space: nowrap; }
   .ira-alert.ok { border: 1px solid #bbf7d0; color: #166534; }
   .ira-alert.bad { border: 1px solid #fecaca; color: #991b1b; }
   .ira-alert.warn { border: 1px solid #fde68a; color: #92400e; }
   .ira-alert ul { margin: 6px 0 0; padding-left: 18px; font-weight: 500; max-height: 240px; overflow: auto; }
 
   @media (max-width: 1100px) { .ira-stats { display: none; } }
+  @media (max-width: 760px) {
+    .ira-steps { flex-wrap: wrap; }
+    .ira-step-voucher { flex: 1 1 100%; }
+    .ira-step-voucher::after { display: none; }
+  }
 </style>
 @endpush
 
@@ -267,7 +284,7 @@
       <div class="nb-wave-banner__brand">
         <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-file-import"></i></div>
         <div>
-          <h1 class="nb-wave-banner__title">Import Rider Payments</h1>
+          <h1 class="nb-wave-banner__title">Import Vouchers</h1>
           <p class="nb-wave-banner__sub">Select a voucher and import it from Excel / CSV</p>
         </div>
       </div>
@@ -305,10 +322,22 @@
     </div>
 
     <div class="ira-card">
+      <form action="{{ $formAction }}" method="POST" enctype="multipart/form-data" id="paidVoucherImportForm">
+        @csrf
+
       <div class="ira-steps" id="ira-steps">
-        <div class="ira-step is-on" data-s="1"><b>1</b>Upload file</div>
-        <div class="ira-step" data-s="2"><b>2</b>Preview</div>
-        <div class="ira-step" data-s="3"><b>3</b>Start import</div>
+        <div class="ira-step ira-step-voucher is-done" data-s="1">
+          <b>1</b>
+          <label for="salary-voucher-select">Voucher</label>
+          <select name="voucher_type_id" id="salary-voucher-select" class="ira-voucher-select" required aria-label="Voucher">
+            @foreach($voucherOptions as $voucher)
+              <option value="{{ $voucher->id }}" @selected((int) $voucher->id === $selectedVoucherId)>{{ $voucher->name }}</option>
+            @endforeach
+          </select>
+        </div>
+        <div class="ira-step is-on" data-s="2"><b>2</b>Upload file</div>
+        <div class="ira-step" data-s="3"><b>3</b>Preview</div>
+        <div class="ira-step" data-s="4"><b>4</b>Start import</div>
       </div>
 
       <div class="ira-alert {{ $mappingConfigured ? 'ok' : 'warn' }}" id="iraMappingBanner">
@@ -322,40 +351,8 @@
             <a href="{{ $importSettingsUrl }}" target="_blank" style="margin-left:8px;">Configure mappings</a>
           @endif
         @endcan
+        <a href="javascript:void(0);" id="ira-mapping-help" style="margin-left:8px;">How does column mapping work?</a>
       </div>
-
-      <form action="{{ $formAction }}" method="POST" enctype="multipart/form-data" id="paidVoucherImportForm">
-        @csrf
-
-        <div class="ira-ctl-row">
-          <div class="ira-field">
-            <label class="ira-lbl" for="salary-voucher-select"><i class="ti ti-receipt"></i>Voucher</label>
-            <select name="voucher_type_id" id="salary-voucher-select" class="ira-voucher-select" required>
-              @foreach($voucherOptions as $voucher)
-                <option value="{{ $voucher->id }}" @selected((int) $voucher->id === $selectedVoucherId)>{{ $voucher->name }}</option>
-              @endforeach
-            </select>
-          </div>
-          <div class="ira-info">
-            <i class="ti ti-info-circle"></i>
-            <span class="ira-info-txt">
-              @if($isSalaryPayment)
-                Each row creates a salary payment against the invoice number. Amount cannot exceed outstanding balance.
-              @else
-                Each row creates a {{ $selectedVoucherName }} for the rider. Rows for other voucher types are skipped.
-              @endif
-              Columns come from the saved mapping for this voucher (skip {{ $headerRowsToSkip }} header row{{ $headerRowsToSkip === 1 ? '' : 's' }}).
-            </span>
-            <span class="ira-info-links">
-              <a href="{{ $sampleUrl }}" download="{{ $sampleFileName }}">
-                <i class="ti ti-download"></i> Download sample file
-              </a>
-              <a href="javascript:void(0);" id="ira-mapping-help">
-                <i class="ti ti-help-circle"></i> How does column mapping work?
-              </a>
-            </span>
-          </div>
-        </div>
 
         <div class="ira-pv" id="salary-pv-card">
           <div class="ira-pv-hd">
@@ -577,7 +574,7 @@
       '<span class="p hint">skip ' + headerRowsToSkip + ' header</span>';
     var canImport = requiredMappedCount() === totalRequiredCount() && dataRowCount > 0;
     importBtn.disabled = !canImport;
-    setSteps(canImport ? 3 : 2);
+    setSteps(canImport ? 4 : 3);
   }
   function resetPreview() {
     previewActive = false;
@@ -588,7 +585,7 @@
     document.getElementById('ira-stat-file').textContent = 'No file';
     document.getElementById('ira-stat-rows').textContent = '0';
     vbar.innerHTML = '<span class="p hint">Select a file to preview</span>';
-    setSteps(1);
+    setSteps(2);
   }
   function readFile(file) {
     if (!file) {

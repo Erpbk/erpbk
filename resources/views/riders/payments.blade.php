@@ -92,7 +92,7 @@ $payActCount = count($payOutVisibleTypes) + ($canImportSalaryPayments ? 1 : 0);
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
                 </svg>
-                <span><b>Import Salary Payments</b><small>Choose a voucher and upload Excel / CSV</small></span>
+                <span><b>Import Vouchers</b><small>Choose a voucher and upload Excel / CSV</small></span>
               </a>
               @endif
             </div>

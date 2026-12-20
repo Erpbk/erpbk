@@ -59,6 +59,7 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
   .lmu-blue { color: #fff; border: 1px solid #5eead4; background: #2f5fd0 repeating-linear-gradient(135deg, rgba(255,255,255,.07) 0 6px, transparent 6px 12px); }
   .lmu-green { color: #14532d; border: 1px solid #86efac; background: #bbf7d0 repeating-linear-gradient(135deg, rgba(255,255,255,.35) 0 6px, transparent 6px 12px); }
   .lmu-green .lmu-pill { background: rgba(22, 163, 74, .18); color: #14532d; }
+  .lmu-card.lmu-late .lmu-pill.lmu-login { color: #dc2626; background: rgba(220, 38, 38, .12); }
   .lmu-green .lmu-dot { background: #16a34a; }
   .lmu-red { color: #7a1414; border: 1px solid #b42318; background: repeating-linear-gradient(135deg, #fca5a5 0 8px, #fecaca 8px 16px); }
   .lmu-red .lmu-pill { background: rgba(255,255,255,.55); color: #7a1414; }

@@ -195,13 +195,21 @@
           st = window.rosterMergedTodayLateStatus(st, resolved, null);
         }
         var label = liveStatusLabel(st);
-        var cls = st === 'late' ? 'lmu-orange' : (resolved.card_class || 'lmu-none');
+        var cls = (resolved.card_class || 'lmu-none');
+        if (String(st || '').toLowerCase() === 'late' && cls !== 'lmu-orange' && !resolved.under_min) {
+          cls = 'lmu-green';
+        }
+        if (String(st || '').toLowerCase() === 'late') cls += ' lmu-late';
         var under = keepShift && keepShift.closest('.under-min');
         var hoursPill = '';
         var ordersPill = '';
+        var loginPill = '';
         if (resolved.show_line2) {
           hoursPill = '<span class="lmu-pill">⏱ ' + esc(String(resolved.online_hours != null ? resolved.online_hours : 0)) + 'h</span>';
           ordersPill = '<span class="lmu-pill ro-merge-ord">📦 ' + esc(String(resolved.orders != null ? resolved.orders : 0)) + '</span>';
+          if (resolved.login_display) {
+            loginPill = '<span class="lmu-pill" title="Login time">🕒 ' + esc(String(resolved.login_display)) + '</span>';
+          }
         }
         att.innerHTML =
           '<div class="lmu-card ' + cls + ' ro-merged' + (under ? ' under-min' : '') + '" data-lmu-card="1">' +
@@ -210,7 +218,7 @@
           ((timeTxt || ordersPill)
             ? ('<div class="ro-merge-top">' + (timeTxt ? '<b>' + esc(timeTxt) + '</b>' : '') + ordersPill + '</div>')
             : '') +
-          '<span class="az-subline"><i class="lmu-dot"></i><b class="ro-merge-st">' + esc(label) + '</b>' + hoursPill + '</span>' +
+          '<span class="az-subline"><i class="lmu-dot"></i><b class="ro-merge-st">' + esc(label) + '</b>' + hoursPill + loginPill + '</span>' +
           '</div></div>';
       } else {
         att.innerHTML = payload.card_html;

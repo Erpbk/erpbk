@@ -1917,6 +1917,7 @@ td.c0 .az-desig.is-rider {
 
 .lmu-card.ro-merged .ro-merge-shift .lmu-pill:not(.ro-merge-ord){line-height:9.5px;font-size:8.5px;font-weight:700;padding:0;white-space:nowrap;font-variant-numeric:tabular-nums}
 .lmu-card.ro-merged .lmu-pill[title="Login time"]{order:3;display:inline-block;font-size:10px!important;font-weight:700!important;letter-spacing:0!important;word-spacing:normal!important;line-height:11px!important;font-variant-numeric:normal!important;padding:0!important;border:0!important;background:transparent!important;animation:none!important}
+.lmu-card.ro-merged.lmu-late .lmu-pill[title="Login time"]{color:#dc2626!important}
 .lmu-card.ro-merged .lmu-pill[title="Login time"]::first-letter{font-size:0!important}
 .lmu-card.ro-merged .lmu-pill:not(.ro-merge-ord):not([title]){order:4;margin-left:auto!important}
 .lmu-card.ro-merged .lmu-pill[title="Logout time"]{display:none!important}

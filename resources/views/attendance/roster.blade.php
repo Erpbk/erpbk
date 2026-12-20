@@ -290,6 +290,10 @@
     color: #14532d;
   }
 
+  .lmu-card.ro-merged.lmu-late .lmu-pill[title="Login time"] {
+    color: #dc2626;
+  }
+
   .lmu-green .lmu-dot {
     background: #16a34a;
   }

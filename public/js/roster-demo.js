@@ -410,6 +410,13 @@
     if (!st) return 'Offline';
     return st.charAt(0).toUpperCase() + st.slice(1);
   }
+  function liveLateCardClass(st, resolved) {
+    var cls = (resolved && resolved.card_class) || 'lmu-none';
+    if (String(st || '').toLowerCase() !== 'late') return cls;
+    // Duty warnings stay orange; otherwise late live cards match Online green.
+    if (cls === 'lmu-orange' || (resolved && resolved.under_min)) return 'lmu-orange';
+    return 'lmu-green';
+  }
   var LATE_GRACE_MIN = 15;
   function clockToMinutes(raw) {
     if (raw == null || raw === '') return null;
@@ -972,7 +979,8 @@
       resolved: payload.resolved
     });
     var label = liveStatusLabel(st);
-    var cls = st === 'late' ? 'lmu-orange' : (resolved.card_class || 'lmu-none');
+    var cls = liveLateCardClass(st, resolved);
+    if (String(st || '').toLowerCase() === 'late') cls += ' lmu-late';
     var card = rosterMergedCardHtml(r, ti, {
       cls: cls,
       label: label,

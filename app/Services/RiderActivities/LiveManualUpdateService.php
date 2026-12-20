@@ -53,7 +53,7 @@ class LiveManualUpdateService
         'accident' => 'lmu-red',
         'off' => 'lmu-grey',
         'suspended' => 'lmu-grey',
-        'late' => 'lmu-orange',
+        'late' => 'lmu-green',
         'restricted' => 'lmu-purple',
         'upcoming' => 'lmu-upcoming',
     ];
@@ -189,9 +189,11 @@ class LiveManualUpdateService
         $note = $row?->note;
 
         $loginAt = $row?->login_at;
-        $loginDisplay = $loginAt
-            ? Carbon::parse($loginAt)->timezone($tz)->format('g:i A')
-            : null;
+        $loginDisplay = null;
+        if ($loginAt) {
+            $formattedLogin = $this->attendanceResolver->formatLoginDisplay($loginAt);
+            $loginDisplay = $formattedLogin !== '—' ? $formattedLogin : null;
+        }
 
         // Prefer manual "went offline at"; fall back to imported Logout Time.
         $logoutDisplay = null;
@@ -310,6 +312,9 @@ class LiveManualUpdateService
     public function cardHtml(array $resolved): string
     {
         $cls = e($resolved['card_class']);
+        if (strtolower((string) ($resolved['status'] ?? '')) === 'late') {
+            $cls .= ' lmu-late';
+        }
         $status = e(self::statusLabel($resolved['status'] ?? null));
         $tag = e($resolved['tag'] ?? '');
         $html = '<div class="lmu-card '.$cls.'" data-lmu-card="1">'
@@ -326,7 +331,7 @@ class LiveManualUpdateService
             $html .= '<span class="lmu-pill">⏱ '.$oh.'/'.$sh.'h</span>'
                 .'<span class="lmu-pill">📦 '.$ord.'</span>';
             if (! empty($resolved['login_display'])) {
-                $html .= '<span class="lmu-pill">🕒 '.e($resolved['login_display']).'</span>';
+                $html .= '<span class="lmu-pill lmu-login" title="Login time">🕒 '.e($resolved['login_display']).'</span>';
             }
             if (! empty($resolved['logout_display'])) {
                 $html .= '<span class="lmu-pill">OUT '.e($resolved['logout_display']).'</span>';

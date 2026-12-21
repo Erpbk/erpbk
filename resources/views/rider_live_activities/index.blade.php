@@ -74,13 +74,21 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
     box-shadow: 0 16px 40px rgba(15,35,90,.3); max-height: calc(100vh - 16px); overflow: auto; font-family: inherit;
   }
   #lmu-hover { pointer-events: auto; width: 380px; max-width: calc(100vw - 16px); }
+  #lmu-hover .ro-hd-actions {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 6px;
+  }
   #lmu-hover .ro-mail-btn {
-    margin-left: auto; border: 0; background: rgba(255,255,255,.18); color: #fff;
+    margin-left: 0; border: 0; background: rgba(255,255,255,.18); color: #fff;
     width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center;
     justify-content: center; cursor: pointer; text-decoration: none; flex: 0 0 28px; line-height: 1;
   }
   #lmu-hover .ro-mail-btn:hover { background: rgba(255,255,255,.32); color: #fff; }
   #lmu-hover .ro-mail-btn i { font-size: 15px; }
+  #lmu-hover .x {
+    margin-left: 4px; border: 0; background: rgba(255,255,255,.18); color: #fff;
+    width: 28px; height: 28px; border-radius: 50%; font-size: 18px; cursor: pointer; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 28px; padding: 0;
+  }
   #lmu-hover .pill { margin-left: 0; }
   #lmu-hover .hd .tx { flex: 1; min-width: 0; }
   #lmu-hover .hd, #lmu-edit .hd {
@@ -377,15 +385,19 @@ $topBarStatDefinitions = $topBarStatDefinitions ?? app(\App\Services\Module\TopB
   $lmuResetUrl = route('rider.live_activities_manual_reset', ['rider' => '__RIDER__']);
   $lmuSendEmailUrl = safe_route('rider.sendemail', ['id' => '__RIDER__'], 'riders/sendemail/__RIDER__');
   $lmuCanEmail = (bool) auth()->user()?->can('email_create');
+  $lmuTimelineUrl = safe_route('rider.job_status', ['id' => '__RIDER__'], 'riders/job_status/__RIDER__');
+  $lmuCanTimeline = (bool) auth()->user()?->can('riders_timeline_create');
 @endphp
 <script type="text/javascript">
   window.LMU_BOOT = {
     canEdit: @json($lmuCanEdit),
     canEmail: @json($lmuCanEmail),
+    canTimeline: @json($lmuCanTimeline),
     todayUrl: @json($lmuTodayUrl),
     saveUrl: @json($lmuSaveUrl),
     resetUrl: @json($lmuResetUrl),
     sendEmailUrl: @json($lmuSendEmailUrl),
+    timelineUrl: @json($lmuTimelineUrl),
     timezone: @json(($dubaiNow ?? null)?->timezoneName ?? \App\Support\AppTimezone::forCompany((int) (\App\Support\CompanyContext::id() ?? 0) ?: null)),
   };
 </script>

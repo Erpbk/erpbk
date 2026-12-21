@@ -695,14 +695,28 @@ class LiveManualUpdateService
         $firstStart = $effective[0]['start'] ?? null;
         $firstStartMin = $firstStart ? $this->hmToMinutes($firstStart) : null;
 
+        // Orders or online time before the first shift starts must not mark
+        // the rider Offline. A rider who is online right now still shows Online.
+        if (
+            $rowIsToday
+            && $firstStartMin !== null
+            && $nowMin < $firstStartMin
+            && $live !== 'online'
+        ) {
+            return [
+                'upcoming',
+                'Starts '.$this->hmToDisplay((string) $firstStart),
+                self::CARD_CLASS['upcoming'],
+                false,
+                false,
+            ];
+        }
+
         if ($live === 'online') {
             return ['online', self::STATUS_TAGS['online'], self::CARD_CLASS['online'], true, false];
         }
 
-        if ($live === 'offline') {
-            if ($onlineMinutes <= 0) {
-                return ['absent', self::STATUS_TAGS['absent'], self::CARD_CLASS['absent'], false, true];
-            }
+        if ($live === 'offline' && $onlineMinutes > 0) {
             if ($scheduledMinutes > 0 && $onlineMinutes >= $scheduledMinutes) {
                 return ['present', self::STATUS_TAGS['present'], self::CARD_CLASS['present'], true, false];
             }
@@ -710,7 +724,8 @@ class LiveManualUpdateService
             return ['offline', self::STATUS_TAGS['offline'], self::CARD_CLASS['offline'], false, true];
         }
 
-        // live_status not set
+        // No online time yet. Keeta "Online Status = No" must not mark a rider
+        // Offline before the first shift starts, or when there is no shift.
         if ($onlineMinutes <= 0) {
             // Upcoming only when a real shift start exists and has not begun yet.
             if ($firstStartMin !== null) {

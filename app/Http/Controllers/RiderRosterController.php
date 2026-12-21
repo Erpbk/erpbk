@@ -334,6 +334,7 @@ class RiderRosterController extends Controller
                 'report' => route('attendance.index', ['ref_type' => 'rider']),
                 'riderActivities' => safe_route('rider.activities', ['id' => '__RIDER__'], 'riders/activities/__RIDER__'),
                 'sendEmail' => safe_route('rider.sendemail', ['id' => '__RIDER__'], 'riders/sendemail/__RIDER__'),
+                'timeline' => safe_route('rider.job_status', ['id' => '__RIDER__'], 'riders/job_status/__RIDER__'),
             ],
             'min_hours_per_day' => $minHours,
             'min_orders_per_day' => $duty['min_orders'],
@@ -344,6 +345,7 @@ class RiderRosterController extends Controller
                 && (auth()->user()->can('riders_attendance_create') || auth()->user()->can('riders_attendance_edit')),
             'can_edit_live_manual' => (bool) auth()->user()?->can('riders_live_activities_create'),
             'can_email' => (bool) auth()->user()?->can('email_create'),
+            'can_timeline' => (bool) auth()->user()?->can('riders_timeline_create'),
         ];
 
         $alertsCount = 0;

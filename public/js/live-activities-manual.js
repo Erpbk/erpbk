@@ -147,7 +147,8 @@
     var h = el.offsetHeight || 320;
     var top = rc.bottom + 6;
     if (top + h > window.innerHeight - 8) top = Math.max(8, rc.top - h - 6);
-    var left = Math.min(Math.max(8, rc.right - 300), window.innerWidth - 308);
+    var w = el.offsetWidth || 380;
+    var left = Math.min(Math.max(8, rc.right - w), window.innerWidth - w - 8);
     el.style.top = top + 'px';
     el.style.left = left + 'px';
   }
@@ -319,10 +320,6 @@
       if (s.attendance === 'no') alerts += '<div class="lmu-alert">Missed ' + esc(displayHm(s.start)) + ' – ' + esc(displayHm(s.end)) + '</div>';
     });
 
-    var canEditHint = !!(anchor && (
-      anchor.dataset.lmuEditable === '1' ||
-      (rowHost(anchor) && rowHost(anchor).dataset.lmuEditable === '1')
-    ) && canEditBoot);
     var host = rowHost(anchor);
     var rid = riderIdFromHost(host) || (payload.rider_id != null ? String(payload.rider_id) : '');
     var mailBtn = '';
@@ -332,11 +329,18 @@
       mailBtn = '<a href="javascript:void(0);" class="ro-mail-btn show-modal" data-action="' + esc(mailUrl) +
         '" data-size="md" data-title="' + esc(mailTitle) + '" title="Send email"><i class="ti ti-mail"></i></a>';
     }
+    var timelineBtn = '';
+    if (boot.canTimeline && boot.timelineUrl && rid) {
+      var timelineUrl = String(boot.timelineUrl).split('__RIDER__').join(encodeURIComponent(String(rid)));
+      timelineBtn = '<a href="javascript:void(0);" class="ro-mail-btn ro-timeline-btn show-modal" data-action="' + esc(timelineUrl) +
+        '" data-size="md" data-title="Add Timeline" title="Rider timeline"><i class="ti ti-timeline"></i></a>';
+    }
+    var actionBtns = (mailBtn || timelineBtn) ? '<span class="ro-hd-actions">' + mailBtn + timelineBtn + '</span>' : '';
     hoverPop = document.createElement('div');
     hoverPop.id = 'lmu-hover';
     hoverPop.innerHTML =
       '<div class="hd"><div class="ic">🗓</div><div class="tx"><span>SHIFT DETAILS</span><b>' + esc(payload.name || 'Rider')
-      + '</b></div>' + (canEditHint ? '<span class="pill">Double-click to edit</span>' : '') + mailBtn +
+      + '</b></div>' + actionBtns +
       '<button type="button" class="x" data-lmu-hover-close="1" aria-label="Close">×</button></div>'
       + '<div class="bd lmu-grid">'
       + (baseLbl ? '<div class="sec"><span class="lbl">DATE</span><div class="val">' + esc(baseLbl) + '</div></div>' : '')

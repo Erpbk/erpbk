@@ -401,9 +401,17 @@
     max-width: calc(100vw - 16px);
   }
 
+  #lmu-hover .ro-hd-actions,
+  #ro-act-pop .ro-hd-actions {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
   #lmu-hover .ro-mail-btn,
   #ro-act-pop .ro-mail-btn {
-    margin-left: auto;
+    margin-left: 0;
     border: 0;
     background: rgba(255, 255, 255, .18);
     color: #fff;
@@ -481,7 +489,7 @@
   #lmu-hover .x,
   #lmu-edit .x,
   #ro-act-pop .x {
-    margin-left: auto;
+    margin-left: 4px;
     border: 0;
     background: rgba(255, 255, 255, .18);
     color: #fff;
@@ -1278,15 +1286,19 @@
   $lmuResetUrl = route('rider.live_activities_manual_reset', ['rider' => '__RIDER__']);
   $lmuSendEmailUrl = safe_route('rider.sendemail', ['id' => '__RIDER__'], 'riders/sendemail/__RIDER__');
   $lmuCanEmail = (bool) auth()->user()?->can('email_create');
+  $lmuTimelineUrl = safe_route('rider.job_status', ['id' => '__RIDER__'], 'riders/job_status/__RIDER__');
+  $lmuCanTimeline = (bool) auth()->user()?->can('riders_timeline_create');
 @endphp
 <script type="text/javascript">
   window.LMU_BOOT = {
     canEdit: @json($lmuCanEdit),
     canEmail: @json($lmuCanEmail),
+    canTimeline: @json($lmuCanTimeline),
     todayUrl: @json($lmuTodayUrl),
     saveUrl: @json($lmuSaveUrl),
     resetUrl: @json($lmuResetUrl),
     sendEmailUrl: @json($lmuSendEmailUrl),
+    timelineUrl: @json($lmuTimelineUrl),
   };
 </script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>

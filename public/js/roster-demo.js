@@ -3146,6 +3146,13 @@
       mailBtn = '<a href="javascript:void(0);" class="ro-mail-btn show-modal" data-action="' + esc(mailUrl) +
         '" data-size="md" data-title="' + esc(mailTitle) + '" title="Send email"><i class="ti ti-mail"></i></a>';
     }
+    var timelineBtn = '';
+    if (RO.can_timeline && RO.urls && RO.urls.timeline) {
+      var timelineUrl = String(RO.urls.timeline).split('__RIDER__').join(encodeURIComponent(String(rid)));
+      timelineBtn = '<a href="javascript:void(0);" class="ro-mail-btn ro-timeline-btn show-modal" data-action="' + esc(timelineUrl) +
+        '" data-size="md" data-title="Add Timeline" title="Rider timeline"><i class="ti ti-timeline"></i></a>';
+    }
+    var actionBtns = (mailBtn || timelineBtn) ? '<span class="ro-hd-actions">' + mailBtn + timelineBtn + '</span>' : '';
     closeActPop();
     actPop = document.createElement('div');
     actPop.id = 'ro-act-pop';
@@ -3154,7 +3161,7 @@
       : '—';
     actPop.innerHTML =
       '<div class="hd"><div class="ic">🗓</div><div class="tx"><span>' + esc(dayLbl) + ' · ACTIVITIES</span><b>' + esc(name) +
-      '</b></div>' + mailBtn + '<button type="button" class="x" data-ro-act-close="1">×</button></div>' +
+      '</b></div>' + actionBtns + '<button type="button" class="x" data-ro-act-close="1">×</button></div>' +
       '<div class="bd">' +
       '<div class="sec"><div class="lbl">STATUS</div><div>' + statusHtml + '</div></div>' +
       '<div class="sec"><div class="lbl">LOGIN · LOGOUT</div><div>' + loginOut + '</div></div>' +

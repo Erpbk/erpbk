@@ -62,15 +62,13 @@ $isReferenceField = $fieldKeyLower === 'rider_reference'
   || $labelLower === 'reference rider'
   || $labelLower === 'rider reference';
 $plainLength = mb_strlen(trim(strip_tags((string) $displayValue)));
-$isMultiline = $isReferenceField
-  || in_array($fieldType, ['textarea', 'text_area', 'longtext'], true)
-  || $plainLength > 64;
+$isMultiline = ! $isReferenceField && (
+  in_array($fieldType, ['textarea', 'text_area', 'longtext'], true)
+  || $plainLength > 64
+);
 $fieldClasses = 'rider-info-field';
 if ($isMultiline) {
   $fieldClasses .= ' is-multiline';
-}
-if ($isReferenceField) {
-  $fieldClasses .= ' is-full-row';
 }
 @endphp
 @if (field_visible('rider', (string) $rfpField))

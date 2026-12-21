@@ -2470,16 +2470,18 @@ class RidersController extends AppBaseController
 
     $assignedItems = [
       'bike' => ($historyBike || $bikeHistory) ? [
+        'id' => $historyBike?->id ?? $bikeHistory?->bike_id,
         'label' => $historyBike ? $historyBike->emiratesPlateLabel() : 'Bike',
         'meta' => optional($historyBike?->LeasingCompany)->name,
         'url' => $historyBike ? route('bikes.show', $historyBike->id) : null,
         'assign_date' => $bikeHistory?->note_date?->format('Y-m-d'),
         'return_date' => $bikeHistory?->return_date?->format('Y-m-d'),
         'status' => $bikeStillAssigned
-          ? (($historyBike?->warehouse ?? '') ?: 'Assigned')
+          ? 'Assigned'
           : ($bikeReturned ? 'Returned' : ($historyBike?->warehouse ?? 'Returned')),
       ] : null,
       'fuel_card' => ($fuelCard || $fuelHistory) ? [
+        'id' => $fuelCard?->id,
         'label' => $fuelCard?->card_number ?? 'Fuel Card',
         'meta' => optional($fuelCard?->fuelCompany)->name,
         'url' => $fuelCard ? route('fuelCards.show', $fuelCard->id) : null,
@@ -2488,6 +2490,7 @@ class RidersController extends AppBaseController
         'status' => $fuelReturned ? 'Returned' : 'Assigned',
       ] : null,
       'sim_card' => ($sim || $simHistory) ? [
+        'id' => $sim?->id,
         'label' => $sim?->number ?? 'SIM Card',
         'meta' => optional($sim?->telecomCompany)->name,
         'url' => $sim ? route('sims.show', $sim->id) : null,
@@ -2549,6 +2552,8 @@ class RidersController extends AppBaseController
         'type' => $row->inventoryItem->name ?? 'Inventory Item',
         'prefix' => '',
         'item' => [
+          'id' => $row->id,
+          'assignment_id' => $row->id,
           'label' => 'Qty: ' . (int) ($row->qty ?? 1) . ' · Value: ' . number_format($row->lineTotal(), 2),
           'value' => (float) $row->lineTotal(),
           'meta' => $meta ?: null,

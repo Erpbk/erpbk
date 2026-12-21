@@ -242,4 +242,22 @@ $(document).ready(function() {
     });
 });
 </script>
+<style>
+    .content-header .btn,
+    .card .btn:not(.btn-close):not(.rounded-pill),
+    .modal .btn:not(.btn-close) {
+        box-sizing: border-box;
+        height: 36px;
+        min-height: 36px;
+        max-height: 36px;
+        padding: 0 12px;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1;
+        border-radius: 9px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+</style>
 @endsection

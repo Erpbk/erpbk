@@ -34,6 +34,24 @@
   .ri-demo #dataTableBuilder tbody td.l {
     text-align: left !important;
   }
+  .ri-demo #dataTableBuilder {
+    min-width: 920px;
+  }
+  .ri-demo #dataTableBuilder tbody td.ri-rider-id,
+  .ri-demo #dataTableBuilder thead th:first-child {
+    text-align: center !important;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .ri-demo #dataTableBuilder tbody td.name,
+  .ri-demo #dataTableBuilder thead th:nth-child(2) {
+    min-width: 220px;
+    white-space: normal;
+  }
+  .ri-demo .rl-nmw .emp-name-link {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .ri-demo .rl-nmw {
     display: flex;
     align-items: center;
@@ -97,9 +115,9 @@
   .ri-demo .ri-pill.r { background: #FEE2E2; color: #B91C1C; }
   .ri-demo .ri-manage {
     display: inline-flex; align-items: center; gap: 6px;
-    height: 32px; padding: 0 12px; border-radius: 8px;
+    height: 36px; padding: 0 12px; border-radius: 9px;
     background: #2F5FCF; border: 1px solid #2F5FCF; color: #fff !important;
-    font: 600 12.5px Inter, system-ui, sans-serif; text-decoration: none !important;
+    font: 700 13px/1 Inter, system-ui, sans-serif; text-decoration: none !important;
   }
   .ri-demo .ri-manage:hover { background: #274FBA; border-color: #274FBA; color: #fff !important; }
   .ri-demo .ri-pager { margin: 12px 0 0; }

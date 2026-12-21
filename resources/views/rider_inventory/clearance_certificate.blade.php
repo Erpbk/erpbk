@@ -42,10 +42,14 @@
 
         .print-toolbar .btn {
             border: none;
-            border-radius: 8px;
-            padding: 10px 16px;
-            font-size: 10pt;
-            font-weight: 600;
+            border-radius: 9px;
+            box-sizing: border-box;
+            height: 36px;
+            min-height: 36px;
+            padding: 0 12px;
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1;
             cursor: pointer;
             text-decoration: none;
             display: inline-flex;

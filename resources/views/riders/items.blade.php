@@ -33,8 +33,8 @@
                             <input type="number" class="form-control" id="new_price" step="any" placeholder="0.00">
                         </td>
                         <td>
-                            <button type="button" class="btn btn-sm btn-success" id="btn-add-row">Save</button>
-                            <button type="button" class="btn btn-sm btn-secondary" id="btn-clear-row">Clear</button>
+                            <button type="button" class="rider-btn" id="btn-add-row">Save</button>
+                            <button type="button" class="rider-btn" id="btn-clear-row">Clear</button>
                         </td>
                     </tr>
 
@@ -58,11 +58,11 @@
                         </td>
                         <td>
                             <div class="d-flex gap-2">
-                                <button type="button" class="btn btn-sm btn-primary btn-save-existing">Save</button>
+                                <button type="button" class="rider-btn btn-save-existing">Save</button>
                                 <form action="{{ route('riders.deleteitem', ['rider_id' => $rider->id, 'item_id' => $riderItem->id]) }}" method="POST" onsubmit="return confirm('Delete this item?');">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                    <button type="submit" class="rider-btn is-danger">Delete</button>
                                 </form>
                             </div>
                         </td>

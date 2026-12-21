@@ -20,7 +20,7 @@
 <body>
     <div class="print-toolbar">
         <button type="button" class="btn-print" onclick="window.print()">Print / Download</button>
-        <a href="{{ route('RiderInventory.show', $rider->id) }}" class="btn-print" style="text-decoration:none;display:inline-block;">Back to Inventory</a>
+        <a href="{{ route('rider.inventory', $rider->id) }}" class="btn-print" style="text-decoration:none;display:inline-block;">Back to Inventory</a>
     </div>
 
     <div class="document-sheet">

@@ -460,9 +460,9 @@
     margin-left: auto;
   }
   .rider-prof .rider-ledger-acts .rider-btn {
-    height: auto !important;
-    min-height: 0 !important;
-    padding: 7px 12px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 12px !important;
   }
   .rider-prof .rider-ledger-bar .rider-inv-search-wrap {
     position: relative;

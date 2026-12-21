@@ -779,12 +779,13 @@ body:has(.rr-demo) #columnControlOverlay.show {
 
 /* Actions = roster Copy/Export style (rl-btn with blue bottom lip) */
 .rr-demo .rr-under-bar .rr-act-host .rl-btn:not(.icon) {
-  height: 32px !important;
-  min-height: 32px !important;
-  padding: 4px 12px !important;
-  font-size: 12.5px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  max-height: 36px !important;
+  padding: 0 12px !important;
+  font-size: 13px !important;
   gap: 5px !important;
-  border-radius: 8px !important;
+  border-radius: 9px !important;
 }
 .rr-demo .rr-under-bar .rr-act-host .rl-btn:not(.icon) svg {
   width: 14px !important;
@@ -808,14 +809,14 @@ body:has(.rr-demo) #columnControlOverlay.show {
 /* Right-side icon actions � same rl-btn family, square */
 .rr-demo .rr-under-bar .rr-under-right .rl-btn.icon,
 .rr-demo .rr-under-bar .rr-ab {
-  height: 32px;
-  width: 32px;
-  min-height: 32px;
+  height: 36px;
+  width: 36px;
+  min-height: 36px;
   padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: 9px;
   border: 1px solid #93C5FD;
   background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
   color: #2563EB;
@@ -866,9 +867,9 @@ body:has(.rr-demo) #columnControlOverlay.show {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
   border: 1px solid #dbe5f3;
   background: #fff;
   font-weight: 600;

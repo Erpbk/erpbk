@@ -38,7 +38,7 @@ $garageActive = $defaultAssignType === 'garage';
     <input type="text" class="form-control" name="warehouse" value="Return" readonly>
     @else
     <select class="form-control warehouse form-select select2" name="warehouse" id="warehouse">
-        {!! App\Helpers\General::get_warehouse(1) !!}
+        {!! App\Helpers\General::get_warehouse(($presetWarehouse ?? '') === 'Total Loss' ? 'Total Loss' : 1) !!}
     </select>
     @endif
 </div>

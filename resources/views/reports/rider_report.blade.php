@@ -112,7 +112,7 @@ if ($includePeople) {
 $tableColumns = $tableColumnsReport;
 @endphp
 
-<div class="rr-demo" data-mode="report" id="riderReportRoot">
+<div class="rr-demo" data-mode="payable" id="riderReportRoot">
     @if(!empty($includePeople))
     <div class="ve-report-switch" role="tablist" aria-label="Visa expense views">
         <a href="{{ route('VisaExpense.index') }}">Accounts</a>
@@ -140,6 +140,16 @@ $tableColumns = $tableColumnsReport;
                 Filter
             </button>
         </div>
+    </div>
+    <div class="rr-salary-tabs" id="reportSalaryTabs" role="tablist" aria-label="Report salary views">
+        <button type="button" class="rr-salary-tab active" data-mode="payable" role="tab" aria-selected="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            Payable Salary
+        </button>
+        <button type="button" class="rr-salary-tab" data-mode="non_payable" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/></svg>
+            Non Payable Salary
+        </button>
     </div>
 
     <div class="nb-wave-stack">
@@ -323,7 +333,7 @@ $tableColumns = $tableColumnsReport;
     </div>
     <div class="filter-body" id="searchTopbody">
         <form id="filterForm" class="rider-form-layout" data-rfp-skip-lock="1">
-            <input type="hidden" name="report_mode" id="report_mode" value="report">
+            <input type="hidden" name="report_mode" id="report_mode" value="payable">
             <input type="hidden" name="bike_assignment_status" id="bike_assignment_status" value="{{ request('bike_assignment_status') }}">
             <input type="hidden" name="billing_month" id="billing_month" value="{{ $defaultBillingMonth }}">
 
@@ -404,8 +414,11 @@ $tableColumns = $tableColumnsReport;
 <script src="{{ URL::asset('export_excel/jquery.table2excel.js') }}?v={{ @filemtime(public_path('export_excel/jquery.table2excel.js')) ?: '1' }}"></script>
 <script>
 (function() {
+    const REPORT_COLS = @json($tableColumnsReport);
     const COLS = {
-        report: @json($tableColumnsReport),
+        report: REPORT_COLS,
+        payable: REPORT_COLS,
+        non_payable: REPORT_COLS,
         wps: @json($tableColumnsWps)
     };
     const WPS_SALARY = {{ json_encode($wpsSalary) }};
@@ -413,35 +426,65 @@ $tableColumns = $tableColumnsReport;
     const REPORT_DATA_URL = @json($reportDataUrl ?? route('reports.rider_report_data'));
     const INCLUDE_PEOPLE = {{ !empty($includePeople) ? 'true' : 'false' }};
     const REPORT_TAB_TITLE = @json($includePeople ? 'People Report' : 'Rider Report');
+    const PAYABLE_TAB_TITLE = 'Payable Salary';
+    const NON_PAYABLE_TAB_TITLE = 'Non Payable Salary';
     const WPS_TAB_TITLE = @json($includePeople ? 'WPS People List' : 'WPS Employee List');
     const CSRF = $('meta[name="csrf-token"]').attr('content');
 
-    let mode = 'report';
+    let mode = 'payable';
+    let lastSalaryMode = 'payable';
     let selectedStatuses = new Set();
     let statusCounts = [];
     let lastBillingLabel = '';
 
     function root() { return document.getElementById('riderReportRoot'); }
 
+    function normalizeMode(next) {
+        if (next === 'wps' || next === 'payable' || next === 'non_payable') return next;
+        return 'payable';
+    }
+
+    function isWpsMode() { return mode === 'wps'; }
+
+    function currentTabTitle() {
+        if (mode === 'wps') return WPS_TAB_TITLE;
+        if (mode === 'payable') return PAYABLE_TAB_TITLE;
+        if (mode === 'non_payable') return NON_PAYABLE_TAB_TITLE;
+        return REPORT_TAB_TITLE;
+    }
+
+    function currentTableSuffix() {
+        if (mode === 'wps') return 'wps_table';
+        if (mode === 'payable') return 'payable_table';
+        if (mode === 'non_payable') return 'non_payable_table';
+        return 'table';
+    }
+
     function setMode(next, opts) {
         opts = opts || {};
-        mode = next === 'wps' ? 'wps' : 'report';
+        mode = normalizeMode(next);
+        if (mode === 'payable' || mode === 'non_payable') lastSalaryMode = mode;
         root().dataset.mode = mode;
         $('#report_mode').val(mode);
         document.querySelectorAll('.rr-tab').forEach(function(t) {
+            const on = t.dataset.mode === 'wps' ? mode === 'wps' : mode !== 'wps';
+            t.classList.toggle('active', on);
+            t.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        document.querySelectorAll('.rr-salary-tab').forEach(function(t) {
             const on = t.dataset.mode === mode;
             t.classList.toggle('active', on);
             t.setAttribute('aria-selected', on ? 'true' : 'false');
         });
-        $('#bannerTitle').text(mode === 'wps' ? WPS_TAB_TITLE : REPORT_TAB_TITLE);
-        $('#sum_project_label').text(mode === 'wps' ? WPS_TAB_TITLE : (
+        $('#bannerTitle').text(currentTabTitle());
+        $('#sum_project_label').text(isWpsMode() ? WPS_TAB_TITLE : (
             ($('#customer_id').val() ? ($('#customer_id option:selected').text() || '').trim() : 'All Projects')
         ));
-        $('#actFt').text((mode === 'wps' ? WPS_TAB_TITLE : REPORT_TAB_TITLE) + ' · 2 actions');
+        $('#actFt').text(currentTabTitle() + ' · 2 actions');
         rebuildThead();
         rebuildColumnList();
         if (window.ColumnController) {
-            window.ColumnController.tableIdentifier = (INCLUDE_PEOPLE ? 'visa_people_report_' : 'rider_report_') + (mode === 'wps' ? 'wps_table' : 'table');
+            window.ColumnController.tableIdentifier = (INCLUDE_PEOPLE ? 'visa_people_report_' : 'rider_report_') + currentTableSuffix();
             if (typeof window.ColumnController.loadSettings === 'function') {
                 window.ColumnController.loadSettings();
             }
@@ -452,7 +495,7 @@ $tableColumns = $tableColumnsReport;
     }
 
     function applyWpsCellTitles() {
-        if (mode !== 'wps') return;
+        if (!isWpsMode()) return;
         document.querySelectorAll('#dataTableBuilder tbody td').forEach(function(td) {
             if (td.hasAttribute('colspan') || td.getAttribute('title')) return;
             const text = (td.textContent || '').replace(/\s+/g, ' ').trim();
@@ -461,7 +504,7 @@ $tableColumns = $tableColumnsReport;
     }
 
     function rebuildThead() {
-        const cols = COLS[mode];
+        const cols = COLS[mode] || COLS.report;
         const tr = document.querySelector('#dataTableBuilder thead tr');
         if (!tr) return;
         tr.innerHTML = cols.map(function(c) {
@@ -475,7 +518,7 @@ $tableColumns = $tableColumnsReport;
     function rebuildColumnList() {
         const list = document.getElementById('columnList');
         if (!list) return;
-        const cols = COLS[mode];
+        const cols = COLS[mode] || COLS.report;
         list.innerHTML = cols.map(function(c, index) {
             const checked = c.hide ? '' : ' checked';
             return '<div class="column-item mb-2" data-column-key="' + c.data + '" data-column-index="' + index + '">' +
@@ -560,7 +603,7 @@ $tableColumns = $tableColumnsReport;
         $('#wps_total_balance').text(formatMoney(balance));
         toneValue($('#wps_total_balance'), balance);
 
-        if (mode === 'report') {
+        if (!isWpsMode()) {
             const projectName = ($('#customer_id option:selected').text() || '').trim();
             const projectVal = $('#customer_id').val();
             $('#sum_project_label').text(projectVal ? projectName : 'All Projects');
@@ -621,7 +664,7 @@ $tableColumns = $tableColumnsReport;
                 if (textStatus === 'timeout') errorMessage = 'Request timed out. Try reducing the number of records.';
                 else if (xhr.status === 0) errorMessage = 'Network error. Please check your connection.';
                 else if (xhr.status === 500) errorMessage = 'Server error occurred. Please try again.';
-                const cols = COLS[mode].length;
+                const cols = (COLS[mode] || COLS.report).length;
                 $('#get_data').html('<tr><td colspan="' + cols + '"><div class="alert alert-danger mb-0"><i class="ti ti-alert-triangle"></i> ' + errorMessage + '</div></td></tr>');
             }
         });
@@ -663,7 +706,7 @@ $tableColumns = $tableColumnsReport;
             },
             error: function() {
                 $('#loading-overlay').removeClass('show');
-                $('#get_data').html('<tr><td colspan="' + COLS[mode].length + '"><div class="alert alert-danger mb-0">Failed to load report data.</div></td></tr>');
+                $('#get_data').html('<tr><td colspan="' + (COLS[mode] || COLS.report).length + '"><div class="alert alert-danger mb-0">Failed to load report data.</div></td></tr>');
             }
         });
     }
@@ -683,10 +726,10 @@ $tableColumns = $tableColumnsReport;
         if (designation) url.searchParams.set('designation', designation);
         if (customer_id) url.searchParams.set('customer_id', customer_id);
         if (bike_assignment_status) url.searchParams.set('bike_assignment_status', bike_assignment_status);
-        if (wps_status && mode !== 'wps') url.searchParams.set('wps_status', wps_status);
+        if (wps_status && !isWpsMode()) url.searchParams.set('wps_status', wps_status);
         if (billing_month) url.searchParams.set('billing_month', billing_month);
         if (quick_search) url.searchParams.set('quick_search', quick_search);
-        if (mode !== 'report') url.searchParams.set('report_mode', mode);
+        url.searchParams.set('report_mode', mode);
         window.history.pushState({}, '', url.toString());
     }
 
@@ -714,7 +757,7 @@ $tableColumns = $tableColumnsReport;
             selectedStatuses = new Set(bike_assignment_status.split(',').map(function(s) { return s.trim(); }).filter(Boolean));
             $('#bike_assignment_status').val(Array.from(selectedStatuses).join(','));
         }
-        if (report_mode === 'wps') mode = 'wps';
+        if (report_mode) mode = normalizeMode(report_mode);
     }
 
     function visibleTableMatrix() {
@@ -744,12 +787,12 @@ $tableColumns = $tableColumnsReport;
 
     function buildPrintHtml() {
         const matrix = visibleTableMatrix();
-        const title = (mode === 'wps' ? WPS_TAB_TITLE : REPORT_TAB_TITLE);
-        const countLabel = mode === 'wps' ? (INCLUDE_PEOPLE ? 'People' : 'Employees') : (INCLUDE_PEOPLE ? 'People' : 'Riders');
+        const title = currentTabTitle();
+        const countLabel = isWpsMode() ? (INCLUDE_PEOPLE ? 'People' : 'Employees') : (INCLUDE_PEOPLE ? 'People' : 'Riders');
         const month = lastBillingLabel || $('#billing_month_bar').val() || '';
         const printed = new Date().toLocaleDateString('en-GB');
-        const fontSize = mode === 'wps' ? 10 : 8;
-        const thSize = mode === 'wps' ? 9 : 7;
+        const fontSize = isWpsMode() ? 10 : 8;
+        const thSize = isWpsMode() ? 9 : 7;
         const num = function(v) { return parseFloat(String(v).replace(/,/g, '')) || 0; };
         const moneyHeads = {
             Invoice: 1, COD: 1, 'Vendor Charges': 1, 'RTA Fine': 1, Salik: 1, 'Salik FEE': 1,
@@ -760,7 +803,7 @@ $tableColumns = $tableColumnsReport;
         const nameHeads = { Name: 1, Project: 1 };
 
         let foot = '';
-        if (mode === 'wps' && matrix.body.length) {
+        if (isWpsMode() && matrix.body.length) {
             const sumCols = ['Payable', 'WPS Salary', 'Amount'];
             const firstSum = matrix.head.findIndex(function(h) { return sumCols.indexOf(h) !== -1; });
             const span = firstSum < 0 ? matrix.head.length + 1 : firstSum + 1;
@@ -786,7 +829,7 @@ $tableColumns = $tableColumnsReport;
                 if (nameHeads[h]) classes.push('n');
                 if (moneyHeads[h]) classes.push('m');
                 if (h === 'Amount' && n < 0) classes.push('neg');
-                if (h === 'Payable' && mode === 'wps' && n > 0) classes.push('pos');
+                if (h === 'Payable' && isWpsMode() && n > 0) classes.push('pos');
                 if (h === 'Balance' && n < 0) classes.push('neg');
                 const cl = classes.length ? ' class="' + classes.join(' ') + '"' : '';
                 return '<td' + cl + '>' + $('<div>').text(c).html() + '</td>';
@@ -827,7 +870,7 @@ $tableColumns = $tableColumnsReport;
                 return '<th>' + $('<div>').text(h).html() + '</th>';
             }).join('') + '</tr></thead>' +
             '<tbody>' + body + '</tbody>' + foot + '</table>' +
-            (mode === 'wps' ? '<div class="sg"><div>Prepared By</div><div>Checked By</div><div>Approved By</div></div>' : '') +
+            (isWpsMode() ? '<div class="sg"><div>Prepared By</div><div>Checked By</div><div>Approved By</div></div>' : '') +
             '</body></html>';
     }
 
@@ -852,7 +895,7 @@ $tableColumns = $tableColumnsReport;
     }
 
     function openPrintPreview() {
-        const title = (mode === 'wps' ? WPS_TAB_TITLE : REPORT_TAB_TITLE);
+        const title = currentTabTitle();
         const html = buildPrintHtml();
         $('#pvTitle').text('Print Preview · ' + title + ' · A4 Landscape');
         writePreviewFrame(html);
@@ -1063,7 +1106,7 @@ $tableColumns = $tableColumnsReport;
 
         $('.exportToExcel').on('click', function() {
             $('#dataTableBuilder').table2excel({
-                filename: (mode === 'wps' ? 'WPS_People_List_' : (INCLUDE_PEOPLE ? 'People_Report_' : 'Rider_Report_')) + new Date().toISOString().replace(/[\-\:\.]/g, '') + '.xls',
+                filename: (isWpsMode() ? 'WPS_People_List_' : (mode === 'payable' ? 'Payable_Salary_' : (mode === 'non_payable' ? 'Non_Payable_' : (INCLUDE_PEOPLE ? 'People_Report_' : 'Rider_Report_')))) + new Date().toISOString().replace(/[\-\:\.]/g, '') + '.xls',
                 fileext: '.xls',
                 exclude: '.noExl',
                 exclude_img: true,
@@ -1122,6 +1165,13 @@ $tableColumns = $tableColumnsReport;
         });
 
         document.querySelectorAll('.rr-tab').forEach(function(tab) {
+            tab.addEventListener('click', function() {
+                const next = tab.dataset.mode === 'wps' ? 'wps' : lastSalaryMode;
+                if (next === mode) return;
+                setMode(next);
+            });
+        });
+        document.querySelectorAll('.rr-salary-tab').forEach(function(tab) {
             tab.addEventListener('click', function() {
                 if (tab.dataset.mode === mode) return;
                 setMode(tab.dataset.mode);

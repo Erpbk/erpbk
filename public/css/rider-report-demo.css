@@ -653,6 +653,7 @@ body:has(.rr-demo) #columnControlOverlay.show {
 .rr-demo .rr-tabs {
   display: flex;
   gap: 10px;
+  flex-wrap: wrap;
 }
 .rr-demo .rr-tab {
   display: inline-flex;
@@ -678,6 +679,35 @@ body:has(.rr-demo) #columnControlOverlay.show {
   border-bottom-color: #172e6e;
 }
 .rr-demo .rr-tab svg { width: 16px; height: 16px; }
+
+.rr-demo .rr-salary-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+}
+.rr-demo[data-mode="wps"] .rr-salary-tabs { display: none; }
+.rr-demo .rr-salary-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 13px;
+  color: #1d4ed8;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  cursor: pointer;
+}
+.rr-demo .rr-salary-tab:hover { background: #eef3ff; }
+.rr-demo .rr-salary-tab.active {
+  color: #fff;
+  background: #1e3a8a;
+  border-color: #1e3a8a;
+}
+.rr-demo .rr-salary-tab svg { width: 15px; height: 15px; }
 
 .rr-demo .rr-search-filter {
   display: inline-flex;
@@ -1027,7 +1057,7 @@ body:has(.rr-demo) #columnControlOverlay.show {
 
 .rr-demo .rr-stats-report,
 .rr-demo .rr-stats-wps { display: flex; gap: inherit; flex: 1; }
-.rr-demo[data-mode="report"] .rr-stats-wps { display: none !important; }
+.rr-demo:not([data-mode="wps"]) .rr-stats-wps { display: none !important; }
 .rr-demo[data-mode="wps"] .rr-stats-report { display: none !important; }
 
 .rr-demo .rr-pv-ov {

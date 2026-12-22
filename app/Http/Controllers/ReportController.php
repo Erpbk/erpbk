@@ -107,7 +107,7 @@ class ReportController extends Controller
     }
     $salikMonthValues = array_values(array_unique($salikMonthValues));
 
-    $reportMode = strtolower((string) $request->input('report_mode', 'report')) === 'wps' ? 'wps' : 'report';
+    $reportMode = $this->normalizeRiderReportTabMode($request->input('report_mode', 'report'));
     $defaultWpsSalary = (float) config('rider_report.wps_salary', 2200);
     $wpsMohreValue = (string) config('rider_report.wps_mohre_value', 'WPS (Mohre)');
 
@@ -132,7 +132,8 @@ class ReportController extends Controller
       $fromCarbon,
       $toCarbon,
       $billingMonthLabel,
-      $salikMonthValues
+      $salikMonthValues,
+      $reportMode
     );
   }
   public function rider_monthly_report()
@@ -185,7 +186,7 @@ class ReportController extends Controller
     }
     $salikMonthValues = array_values(array_unique($salikMonthValues));
 
-    $reportMode = strtolower((string) $request->input('report_mode', 'report')) === 'wps' ? 'wps' : 'report';
+    $reportMode = $this->normalizeRiderReportTabMode($request->input('report_mode', 'report'));
     $defaultWpsSalary = (float) config('rider_report.wps_salary', 2200);
     $wpsSalary = $defaultWpsSalary;
     $wpsMohreValue = (string) config('rider_report.wps_mohre_value', 'WPS (Mohre)');
@@ -219,6 +220,8 @@ class ReportController extends Controller
           });
       });
     }
+
+    $this->applyPayableSalaryTabToRiderQuery($result, $reportMode, $fromMonth, $toMonth, $salikMonthValues);
 
     // Status counts for the multi-select (before status filter so counts stay stable).
     $statusCounts = $this->riderReportStatusCounts((clone $result)->setEagerLoads([]));
@@ -737,6 +740,205 @@ class ReportController extends Controller
       'total_paid' => $paid,
       'total_balance' => $components['payable'] - $paid,
     ];
+  }
+
+  /**
+   * Rider / people report tabs: report, payable, non_payable, wps.
+   */
+  private function normalizeRiderReportTabMode($value): string
+  {
+    $mode = strtolower(trim((string) $value));
+
+    return in_array($mode, ['wps', 'payable', 'non_payable'], true) ? $mode : 'report';
+  }
+
+  /**
+   * Payable Salary tab: calculated report Payable greater than zero.
+   */
+  private function riderHasPayableSalary(float $payable): bool
+  {
+    return $payable > 0.00001;
+  }
+
+  /**
+   * @param  \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder  $query
+   * @param  array<int, int>  $ids
+   */
+  private function restrictQueryToIds($query, array $ids, string $column = 'id'): void
+  {
+    if ($ids === []) {
+      $query->whereRaw('1 = 0');
+
+      return;
+    }
+
+    $query->whereIn($column, $ids);
+  }
+
+  /**
+   * Keep riders whose calculated Payable is above zero (payable) or not (non_payable).
+   *
+   * @param  \Illuminate\Database\Eloquent\Builder  $query
+   * @param  array<int, string>  $salikMonthValues
+   */
+  private function applyPayableSalaryTabToRiderQuery($query, string $reportMode, string $fromMonth, string $toMonth, array $salikMonthValues): void
+  {
+    if ($reportMode !== 'payable' && $reportMode !== 'non_payable') {
+      return;
+    }
+
+    $rows = (clone $query)->setEagerLoads([])->get(['id', 'account_id']);
+    $payables = $this->riderReportPayableAmountsByRider($rows, $fromMonth, $toMonth, $salikMonthValues);
+    $ids = [];
+    foreach ($rows as $row) {
+      $isPayable = $this->riderHasPayableSalary((float) ($payables[(int) $row->id] ?? 0));
+      if (($reportMode === 'payable' && $isPayable) || ($reportMode === 'non_payable' && ! $isPayable)) {
+        $ids[] = (int) $row->id;
+      }
+    }
+
+    $this->restrictQueryToIds($query, $ids);
+  }
+
+  /**
+   * Calculated report Payable (invoice + additions − deductions) keyed by rider id.
+   *
+   * @param  \Illuminate\Support\Collection<int, \App\Models\Riders>|iterable  $riders
+   * @param  array<int, string>  $salikMonthValues
+   * @return array<int, float>
+   */
+  private function riderReportPayableAmountsByRider($riders, string $fromMonth, string $toMonth, array $salikMonthValues): array
+  {
+    $out = [];
+    $riderIds = collect($riders)->pluck('id')->filter()->values()->all();
+    if ($riderIds === []) {
+      return $out;
+    }
+
+    $accountIds = collect($riders)->pluck('account_id')->filter()->unique()->values()->all();
+    $invoiceTotals = company_table('rider_invoices')
+      ->whereIn('rider_id', $riderIds)
+      ->whereDate('billing_month', '>=', $fromMonth)
+      ->whereDate('billing_month', '<=', $toMonth)
+      ->select('rider_id', DB::raw('SUM(total_amount) as total'))
+      ->groupBy('rider_id')
+      ->pluck('total', 'rider_id');
+
+    $voucherByRider = [];
+    $voucherRows = company_table('vouchers')
+      ->whereIn('ref_id', $riderIds)
+      ->whereIn('voucher_type', ['VC', 'COD', 'AL', 'PN', 'INC'])
+      ->whereDate('billing_month', '>=', $fromMonth)
+      ->whereDate('billing_month', '<=', $toMonth)
+      ->select('ref_id', 'voucher_type', DB::raw('SUM(amount) as total'))
+      ->groupBy('ref_id', 'voucher_type')
+      ->get();
+    foreach ($voucherRows as $row) {
+      $voucherByRider[$row->ref_id][$row->voucher_type] = (float) $row->total;
+    }
+
+    $rtaTotals = company_table('rta_fines')
+      ->whereIn('rider_id', $riderIds)
+      ->whereDate('billing_month', '>=', $fromMonth)
+      ->whereDate('billing_month', '<=', $toMonth)
+      ->select('rider_id', DB::raw('SUM(total_amount) as total'))
+      ->groupBy('rider_id')
+      ->pluck('total', 'rider_id');
+
+    $salikTotals = company_table('saliks')
+      ->whereIn('rider_id', $riderIds)
+      ->where(function ($q) use ($fromMonth, $toMonth, $salikMonthValues) {
+        $q->where(function ($dateQ) use ($fromMonth, $toMonth) {
+          $dateQ->whereDate('billing_month', '>=', $fromMonth)
+            ->whereDate('billing_month', '<=', $toMonth);
+        })->orWhereIn('billing_month', $salikMonthValues);
+      })
+      ->select('rider_id', DB::raw('SUM(total_amount) as total'))
+      ->groupBy('rider_id')
+      ->pluck('total', 'rider_id');
+
+    $fuelTotals = $this->fuelChargeTotalsByRider($riderIds, $fromMonth, $toMonth);
+    $maByAccount = ! empty($accountIds)
+      ? $this->maintenanceChargeTotalsByAccount($accountIds, $fromMonth, $toMonth)
+      : collect();
+    $visaTotals = $this->visaInstallmentTotalsByRider(
+      $riderIds,
+      $accountIds,
+      $fromMonth,
+      $toMonth,
+      $salikMonthValues
+    );
+
+    $previousBalances = collect();
+    $jvByAccount = collect();
+    if (! empty($accountIds)) {
+      $previousBalances = Transactions::whereIn('account_id', $accountIds)
+        ->whereDate('billing_month', '<', $fromMonth)
+        ->select('account_id', DB::raw('SUM(credit - debit) as balance'))
+        ->groupBy('account_id')
+        ->pluck('balance', 'account_id');
+
+      $jvByAccount = Transactions::whereIn('account_id', $accountIds)
+        ->whereDate('billing_month', '>=', $fromMonth)
+        ->whereDate('billing_month', '<=', $toMonth)
+        ->where(function ($q) {
+          $q->where('reference_type', 'JV')
+            ->orWhere(function ($inner) {
+              $inner->where('reference_type', 'Voucher')
+                ->whereIn('reference_id', company_table('vouchers')
+                  ->where('voucher_type', 'JV')
+                  ->select('id'));
+            });
+        })
+        ->select('account_id', DB::raw('SUM(credit - debit) as total'))
+        ->groupBy('account_id')
+        ->pluck('total', 'account_id');
+    }
+
+    foreach ($riders as $rider) {
+      $vouchers = $voucherByRider[$rider->id] ?? [];
+      $previousBalance = $rider->account_id ? (float) ($previousBalances[$rider->account_id] ?? 0) : 0.0;
+      $components = $this->riderReportPayableComponents(
+        (float) ($invoiceTotals[$rider->id] ?? 0),
+        (float) ($vouchers['VC'] ?? 0),
+        (float) ($vouchers['COD'] ?? 0),
+        (float) ($rtaTotals[$rider->id] ?? 0),
+        (float) ($salikTotals[$rider->id] ?? 0),
+        (float) ($fuelTotals[$rider->id] ?? 0),
+        $rider->account_id ? (float) ($maByAccount[$rider->account_id] ?? 0) : 0.0,
+        (float) ($vouchers['AL'] ?? 0),
+        (float) ($vouchers['PN'] ?? 0),
+        (float) ($visaTotals[$rider->id] ?? 0),
+        $rider->account_id ? (float) ($jvByAccount[$rider->account_id] ?? 0) : 0.0,
+        (float) ($vouchers['INC'] ?? 0),
+        $previousBalance
+      );
+      $out[(int) $rider->id] = (float) $components['payable'];
+    }
+
+    return $out;
+  }
+
+  /**
+   * Employee report Payable keyed by employee id (same figure as the people report Payable column).
+   *
+   * @param  \Illuminate\Support\Collection<int, \App\Models\Employee>  $employees
+   * @return array<int, float>
+   */
+  private function peopleReportEmployeePayableAmounts($employees, string $fromMonth, string $toMonth): array
+  {
+    $out = [];
+    if ($employees->isEmpty()) {
+      return $out;
+    }
+
+    $metrics = $this->wpsEmployeePageMetrics($employees, $fromMonth, $toMonth, 0.0, true);
+    foreach ($employees as $employee) {
+      $row = $metrics[(int) $employee->id] ?? ['paid' => 0.0, 'balance' => 0.0];
+      $out[(int) $employee->id] = (float) ($row['balance'] ?? 0) + (float) ($row['paid'] ?? 0);
+    }
+
+    return $out;
   }
 
   /**
@@ -1709,7 +1911,8 @@ class ReportController extends Controller
     Carbon $fromCarbon,
     Carbon $toCarbon,
     string $billingMonthLabel,
-    array $salikMonthValues
+    array $salikMonthValues,
+    string $reportMode = 'report'
   ): array {
     $riderQuery = Riders::with(['customer', 'bikes']);
     $includeEmployees = true;
@@ -1764,7 +1967,19 @@ class ReportController extends Controller
       });
     }
 
+    $this->applyPayableSalaryTabToRiderQuery($riderQuery, $reportMode, $fromMonth, $toMonth, $salikMonthValues);
+
     $employeesForCounts = $includeEmployees ? (clone $employeeQuery)->get() : collect();
+    if ($includeEmployees && ($reportMode === 'payable' || $reportMode === 'non_payable')) {
+      $employeePayables = $this->peopleReportEmployeePayableAmounts($employeesForCounts, $fromMonth, $toMonth);
+      $employeesForCounts = $employeesForCounts->filter(function ($employee) use ($employeePayables, $reportMode) {
+        $isPayable = $this->riderHasPayableSalary((float) ($employeePayables[(int) $employee->id] ?? 0));
+
+        return $reportMode === 'payable' ? $isPayable : ! $isPayable;
+      })->values();
+      $this->restrictQueryToIds($employeeQuery, $employeesForCounts->pluck('id')->map(fn ($id) => (int) $id)->all());
+    }
+
     $statusCounts = $this->wpsCombinedStatusCounts(
       (clone $riderQuery)->setEagerLoads([]),
       $employeesForCounts
@@ -1875,7 +2090,7 @@ class ReportController extends Controller
 
     return [
       'data' => $data,
-      'report_mode' => 'report',
+      'report_mode' => $reportMode,
       'billing_month_label' => $billingMonthLabel,
       'riders_count' => $totalCount,
       'total_amount' => $overallStats['total_amount'],

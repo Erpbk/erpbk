@@ -46,6 +46,7 @@
   function liveStatusLabel(st) {
     st = String(st || '').toLowerCase();
     if (st === 'present' || st === 'online') return 'Online';
+    if (st === 'break') return 'Break';
     if (st === 'absent' || st === 'offline') return 'Offline';
     if (!st) return 'Offline';
     return st.charAt(0).toUpperCase() + st.slice(1);
@@ -552,6 +553,7 @@
       ['present', 'Online', '#86efac'],
       ['online', 'Online', '#4ade80'],
       ['idle', 'Idle', '#0d9488'],
+      ['break', 'Break', '#86efac'],
       ['offline', 'Offline', '#dc2626'],
       ['late', 'Late', '#f59e0b'],
       ['absent', 'Offline', '#b91c1c'],

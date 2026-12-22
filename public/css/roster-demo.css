@@ -238,7 +238,8 @@
 }
 .ro-pj .pji small { color: #64748b; font-weight: 600; margin-left: 6px; }
 .ro-pj .pjck,
-.ro-job .jobck {
+.ro-job .jobck,
+.ro-status .statusck {
   width: 15px;
   height: 15px;
   margin: 0;
@@ -246,7 +247,8 @@
   accent-color: #1e4fc2;
 }
 .ro-pj .pjft,
-.ro-job .pjft {
+.ro-job .pjft,
+.ro-status .pjft {
   position: sticky;
   bottom: 0;
   display: flex;
@@ -256,7 +258,8 @@
   border-top: 1px solid #e4e8f0;
 }
 .ro-pj .pjapply,
-.ro-job .pjapply {
+.ro-job .pjapply,
+.ro-status .pjapply {
   height: 28px;
   padding: 0 12px;
   border: 0;
@@ -498,7 +501,8 @@
   white-space: nowrap;
 }
 .ro-job { position: relative; z-index: 50; }
-.ro-job-btn {
+.ro-job-btn,
+.ro-status-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -524,7 +528,8 @@
   border-radius: 10px;
   box-shadow: 0 12px 28px rgba(15,30,54,.18);
 }
-.ro-job.open .pjm { display: block; }
+.ro-job.open .pjm,
+.ro-status.open .pjm { display: block; }
 .ro-job .pjh { padding: 8px 12px; font-size: 11px; font-weight: 700; color: #64748b; background: #f8fafc; position: sticky; top: 0; }
 .ro-job .pjrow { display: flex; align-items: center; }
 .ro-job .pjrow:hover,

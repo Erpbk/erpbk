@@ -21,6 +21,23 @@
     width: 100% !important;
   }
 
+  #roFilterSidebar .select2-container--default .select2-selection--multiple {
+    min-height: 34px;
+    height: auto;
+    border: 1px solid #D5DEEC;
+    border-left: 3px solid #2F5FCF;
+    border-radius: 7px;
+    padding: 2px 6px;
+    background: #fff;
+  }
+
+  #roFilterSidebar .select2-container--default.select2-container--focus .select2-selection--multiple,
+  #roFilterSidebar .select2-container--default.select2-container--open .select2-selection--multiple {
+    border-color: #93C5FD;
+    border-left-color: #2F5FCF;
+    box-shadow: 0 0 0 3px rgba(47, 95, 207, 0.12);
+  }
+
   body>.select2-container {
     z-index: 12050 !important;
   }
@@ -1114,7 +1131,7 @@
             <div class="rider-info-fields">
               <div class="rider-info-field">
                 <label for="roFProject">Project</label>
-                <select id="roFProject" name="project_id[]" class="form-control form-select" multiple size="6">
+                <select id="roFProject" name="project_id[]" class="form-control form-select" multiple data-placeholder="All projects">
                   @foreach(($projects ?? collect()) as $project)
                     <option value="{{ $project->id }}" {{ in_array((int) $project->id, array_map('intval', (array) ($boot['project_ids'] ?? [])), true) ? 'selected' : '' }}>{{ $project->name }}</option>
                   @endforeach
@@ -1122,7 +1139,7 @@
               </div>
               <div class="rider-info-field">
                 <label for="roFJob">Job</label>
-                <select id="roFJob" name="designation[]" class="form-control form-select" multiple size="6">
+                <select id="roFJob" name="designation[]" class="form-control form-select" multiple data-placeholder="All jobs">
                   @foreach(($jobFilterOptions ?? []) as $jobOption)
                     @php
                       $selectedJobs = array_filter(array_map('trim', explode(',', (string) ($boot['filters']['designation'] ?? request('designation', '')))));
@@ -1162,7 +1179,7 @@
       <div class="rider-info-group">
         <div class="card riders-filter-card">
           <div class="card-header">
-            <div class="rider-htt"><b>Date &amp; hours</b></div>
+            <div class="rider-htt"><b>Date range</b></div>
           </div>
           <div class="card-body">
             <div class="rider-info-fields">
@@ -1175,73 +1192,10 @@
                 <input type="date" id="roFDateTo" name="date_to" class="form-control">
               </div>
               <div class="rider-info-field">
-                <label for="roFHour">Duty start hour</label>
-                <select id="roFHour" name="hour" class="form-control form-select">
-                  <option value="">All hours</option>
-                  @for($h = 0; $h < 24; $h++)
-                    @php
-                    $h12=$h % 12; if ($h12===0) $h12=12;
-                    $ampm=$h < 12 ? 'AM' : 'PM' ;
-                    $label=$h12 . ' ' . $ampm;
-                    @endphp
-                    <option value="{{ $h }}">{{ $label }}</option>
-                  @endfor
-                </select>
-              </div>
-              <div class="rider-info-field">
                 <label class="form-check-label" for="roFUnderMin" style="display:flex;align-items:center;gap:8px;cursor:pointer">
                   <input type="checkbox" id="roFUnderMin" name="under_min" value="1" class="form-check-input" style="width:16px;height:16px;margin:0">
                   Shift less than {{ (int) ($minHoursPerDay ?? 11) }}h
                 </label>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="rider-info-group">
-        <div class="card riders-filter-card">
-          <div class="card-header">
-            <div class="rider-htt"><b>Roster day</b></div>
-          </div>
-          <div class="card-body">
-            <div class="rider-info-fields">
-              <div class="rider-info-field">
-                <label for="roFAssign">Assignment (focus day)</label>
-                <select id="roFAssign" name="assignment" class="form-control form-select">
-                  <option value="">All</option>
-                  <option value="shift">On shift</option>
-                  <option value="3:00 PM">3 PM</option>
-                  <option value="2:00 PM">2 PM</option>
-                  <option value="10:00 AM">10 AM</option>
-                  <option value="6:00 PM">6 PM</option>
-                  <option value="off">Week off</option>
-                  <option value="other">Suspended / Other</option>
-                  <option value="Suspended">Suspended</option>
-                  <option value="Accident">Accident</option>
-                  <option value="Absent">Absent</option>
-                  <option value="Extra work">Extra work</option>
-                  <option value="blank">Not marked</option>
-                  <option value="under_min">Under minimum hours</option>
-                </select>
-              </div>
-              <div class="rider-info-field">
-                <label for="roFOffDay">Off day</label>
-                <select id="roFOffDay" name="week_off_day" class="form-control form-select">
-                  <option value="">All</option>
-                  <option value="__none__">Not set</option>
-                  @foreach(['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] as $day)
-                    <option value="{{ $day }}">{{ $day }}</option>
-                  @endforeach
-                </select>
-              </div>
-              <div class="rider-info-field">
-                <label for="roFBreak">Break time</label>
-                <select id="roFBreak" name="break_time" class="form-control form-select">
-                  <option value="">All</option>
-                  <option value="__none__">Not set</option>
-                  <option value="__any__">Has break</option>
-                </select>
               </div>
             </div>
           </div>

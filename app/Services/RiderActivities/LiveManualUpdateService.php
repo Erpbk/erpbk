@@ -19,6 +19,7 @@ class LiveManualUpdateService
         'present' => '✓ Shift completed',
         'online' => 'Shift in progress',
         'idle' => 'Online · no orders',
+        'break' => 'Between shifts',
         'offline' => 'Shift incomplete',
         'late' => 'Late login',
         'absent' => 'Not logged in',
@@ -34,6 +35,7 @@ class LiveManualUpdateService
         'present' => 'Online',
         'online' => 'Online',
         'idle' => 'Idle',
+        'break' => 'Break',
         'offline' => 'Offline',
         'absent' => 'Offline',
         'late' => 'Late',
@@ -48,6 +50,7 @@ class LiveManualUpdateService
         'present' => 'lmu-green',
         'online' => 'lmu-green',
         'idle' => 'lmu-teal',
+        'break' => 'lmu-green',
         'offline' => 'lmu-red',
         'absent' => 'lmu-red',
         'accident' => 'lmu-red',
@@ -236,7 +239,10 @@ class LiveManualUpdateService
         /** @var Customers|null $customer */
         $customer = $dutyRequirements['customer'] ?? null;
         $nowMin = ((int) $now->format('G')) * 60 + (int) $now->format('i');
-        $stillOnDuty = $rowIsToday && $this->runningShift($effective, $nowMin);
+        $runningNow = $this->runningShift($effective, $nowMin);
+        $laterNow = $rowIsToday ? $this->laterShift($effective, $nowMin) : null;
+        // Break between shifts is still an open duty day — do not apply end-of-day under-min yet.
+        $stillOnDuty = $rowIsToday && ($runningNow || $status === 'break' || $laterNow !== null);
         $dutyValid = true;
         $underMin = false;
         if (($onlineHours > 0 || $orders > 0) && ! $stillOnDuty) {
@@ -244,10 +250,20 @@ class LiveManualUpdateService
                 ? $customer->meetsDutyRequirements($onlineHours, (float) $orders, $minHours)
                 : ($onlineHours >= $minHours);
             $underMin = ! $dutyValid;
-            // Keep Online/Offline labels; warn with orange when customer requirements are not met.
-            if ($underMin && in_array($status, ['present', 'online', 'idle', 'late', 'offline'], true)) {
+            // Keep Online/Break labels; warn with orange when customer requirements are not met.
+            if ($underMin && in_array($status, ['present', 'online', 'idle', 'break', 'late', 'offline'], true)) {
                 $cardClass = 'lmu-orange';
             }
+        }
+        $scheduledMinutesNow = (int) round($scheduledHours * 60);
+        if (
+            ! $stillOnDuty
+            && $onlineMinutes > 0
+            && $scheduledMinutesNow > 0
+            && $onlineMinutes < $scheduledMinutesNow
+            && in_array($status, ['present', 'online', 'idle', 'late'], true)
+        ) {
+            $cardClass = 'lmu-orange';
         }
 
         $duty = $this->buildDutyPayload($status, $effective, $rosterLabel, $rosterValue, $changedFromRoster, $now);
@@ -367,7 +383,7 @@ class LiveManualUpdateService
             : null;
 
         $statusManual = $payload['status_manual'] ?? null;
-        $allowedManual = ['present', 'online', 'idle', 'offline', 'late', 'absent', 'off', 'accident', 'suspended', 'restricted'];
+        $allowedManual = ['present', 'online', 'idle', 'break', 'offline', 'late', 'absent', 'off', 'accident', 'suspended', 'restricted'];
         if ($statusManual !== null && $statusManual !== '' && ! in_array($statusManual, $allowedManual, true)) {
             throw ValidationException::withMessages(['status_manual' => 'Invalid status.']);
         }
@@ -676,7 +692,7 @@ class LiveManualUpdateService
         if ($manual) {
             $tag = self::STATUS_TAGS[$manual] ?? 'Marked';
             $cls = self::CARD_CLASS[$manual] ?? 'lmu-grey';
-            $present = in_array($manual, ['present', 'online', 'idle', 'late'], true);
+            $present = in_array($manual, ['present', 'online', 'idle', 'break', 'late'], true);
             $absent = in_array($manual, ['absent', 'accident'], true)
                 || ($manual === 'offline' && $onlineMinutes <= 0);
 
@@ -692,8 +708,10 @@ class LiveManualUpdateService
         $scheduledMinutes = (int) round($scheduledHours * 60);
         $nowMin = ((int) $now->format('G')) * 60 + (int) $now->format('i');
         $running = $this->runningShift($effective, $nowMin);
+        $later = $rowIsToday ? $this->laterShift($effective, $nowMin) : null;
         $firstStart = $effective[0]['start'] ?? null;
         $firstStartMin = $firstStart ? $this->hmToMinutes($firstStart) : null;
+        $worked = $onlineMinutes > 0;
 
         // Orders or online time before the first shift starts must not mark
         // the rider Offline. A rider who is online right now still shows Online.
@@ -716,17 +734,37 @@ class LiveManualUpdateService
             return ['online', self::STATUS_TAGS['online'], self::CARD_CLASS['online'], true, false];
         }
 
-        if ($live === 'offline' && $onlineMinutes > 0) {
-            if ($scheduledMinutes > 0 && $onlineMinutes >= $scheduledMinutes) {
-                return ['present', self::STATUS_TAGS['present'], self::CARD_CLASS['present'], true, false];
+        if ($worked && $scheduledMinutes > 0 && $onlineMinutes >= $scheduledMinutes) {
+            return ['present', self::STATUS_TAGS['present'], self::CARD_CLASS['present'], true, false];
+        }
+
+        // On shift and not working → Offline. Break is only for the gap after a worked shift.
+        if ($running) {
+            if (! $worked) {
+                return ['absent', self::STATUS_TAGS['absent'], self::CARD_CLASS['absent'], false, true];
+            }
+            if ($live === 'offline') {
+                return ['offline', self::STATUS_TAGS['offline'], self::CARD_CLASS['offline'], false, true];
             }
 
-            return ['offline', self::STATUS_TAGS['offline'], self::CARD_CLASS['offline'], false, true];
+            return ['online', self::STATUS_TAGS['online'], self::CARD_CLASS['online'], true, false];
+        }
+
+        if ($later && $worked) {
+            $nextStart = (string) ($later['start'] ?? '');
+
+            return [
+                'break',
+                $nextStart !== '' ? 'Next '.$this->hmToDisplay($nextStart) : self::STATUS_TAGS['break'],
+                self::CARD_CLASS['break'],
+                true,
+                false,
+            ];
         }
 
         // No online time yet. Keeta "Online Status = No" must not mark a rider
         // Offline before the first shift starts, or when there is no shift.
-        if ($onlineMinutes <= 0) {
+        if (! $worked) {
             // Upcoming only when a real shift start exists and has not begun yet.
             if ($firstStartMin !== null) {
                 if ($rowIsToday && $nowMin >= $firstStartMin) {
@@ -763,15 +801,9 @@ class LiveManualUpdateService
             return ['unmarked', '', 'lmu-none', false, false];
         }
 
-        if ($scheduledMinutes > 0 && $onlineMinutes >= $scheduledMinutes) {
-            return ['present', self::STATUS_TAGS['present'], self::CARD_CLASS['present'], true, false];
-        }
-
-        if ($running) {
-            return ['online', self::STATUS_TAGS['online'], self::CARD_CLASS['online'], true, false];
-        }
-
-        return ['offline', self::STATUS_TAGS['offline'], self::CARD_CLASS['offline'], false, true];
+        // Last shift is over and the rider did work. Short hours are an under-min /
+        // orange warning, not Offline — Offline is reserved for on-shift inactivity.
+        return ['present', self::STATUS_TAGS['present'], self::CARD_CLASS['present'], true, false];
     }
 
     /**
@@ -806,7 +838,7 @@ class LiveManualUpdateService
 
         $nowMin = ((int) $now->format('G')) * 60 + (int) $now->format('i');
         $current = $this->runningShift($effective, $nowMin);
-        $focus = $current ?? $this->nextShift($effective, $nowMin) ?? $effective[0];
+        $focus = $current ?? $this->laterShift($effective, $nowMin) ?? $effective[0];
         $line1 = $this->hmToDisplay($focus['start']).' – '.$this->hmToDisplay($focus['end']);
         $line2 = null;
         if (count($effective) > 1) {
@@ -852,15 +884,29 @@ class LiveManualUpdateService
     }
 
     /**
-     * @param  list<array{start:string,end:string}>  $shifts
+     * Next attended shift that has not started yet today.
+     * Overnight shifts that already ended this morning are not treated as later.
+     *
+     * @param  list<array{start:string,end:string,attendance?:string}>  $shifts
      */
-    private function nextShift(array $shifts, int $nowMin): ?array
+    private function laterShift(array $shifts, int $nowMin): ?array
     {
         $best = null;
         $bestMin = null;
         foreach ($shifts as $s) {
-            $a = $this->hmToMinutes($s['start']);
-            if ($a === null || $a <= $nowMin) {
+            if (($s['attendance'] ?? 'auto') === 'no') {
+                continue;
+            }
+            $a = $this->hmToMinutes((string) ($s['start'] ?? ''));
+            $b = $this->hmToMinutes((string) ($s['end'] ?? ''));
+            if ($a === null || $b === null) {
+                continue;
+            }
+            $overnight = $b <= $a;
+            if ($overnight && $nowMin >= $b && $nowMin < $a) {
+                continue;
+            }
+            if ($a <= $nowMin) {
                 continue;
             }
             if ($bestMin === null || $a < $bestMin) {

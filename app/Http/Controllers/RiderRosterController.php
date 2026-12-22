@@ -80,9 +80,17 @@ class RiderRosterController extends Controller
         $opsTimezone = AppTimezone::forCompany($companyId);
         $todayKey = AppTimezone::now($opsTimezone)->toDateString();
 
-        $monthStart = $date->copy()->startOfMonth();
-        $monthEnd = $date->copy()->endOfMonth();
-        [$rangeStart, $rangeEnd] = $this->visibleDataRange($date, $viewMode, $todayKey);
+        $customRange = $this->customRosterDateRange($request);
+        if ($customRange) {
+            [$rangeStart, $rangeEnd] = $customRange;
+            $date = $rangeStart->copy();
+            $monthStart = $rangeStart->copy()->startOfMonth();
+            $monthEnd = $rangeEnd->copy()->endOfMonth();
+        } else {
+            $monthStart = $date->copy()->startOfMonth();
+            $monthEnd = $date->copy()->endOfMonth();
+            [$rangeStart, $rangeEnd] = $this->visibleDataRange($date, $viewMode, $todayKey);
+        }
 
         $activeCount = $this->roster->countActiveProjectRiders($projectId, $scopeProjectIds);
         $maxOff = max(0, (int) ceil($activeCount / 7));
@@ -261,9 +269,9 @@ class RiderRosterController extends Controller
             'off_day' => trim((string) $request->input('off_day', '')),
             'break_time' => trim((string) $request->input('break_time', '')),
             'rider_id' => trim((string) $request->input('rider_id', '')),
-            'date_from' => trim((string) $request->input('date_from', '')),
-            'date_to' => trim((string) $request->input('date_to', '')),
-            'hour' => $request->filled('hour') ? (string) $request->input('hour') : '',
+            'date_from' => $customRange ? $rangeStart->format('Y-m-d') : trim((string) $request->input('date_from', '')),
+            'date_to' => $customRange ? $rangeEnd->format('Y-m-d') : trim((string) $request->input('date_to', '')),
+            'hour' => '',
             'under_min' => $request->boolean('under_min'),
             'q' => trim((string) $request->input('q', $request->input('quick_search', ''))),
         ];
@@ -278,6 +286,7 @@ class RiderRosterController extends Controller
             'today' => $todayKey,
             'view_mode' => $viewMode,
             'view_start' => $viewStart,
+            'custom_range' => (bool) $customRange,
             'range_start' => $rangeStart->format('Y-m-d'),
             'range_end' => $rangeEnd->format('Y-m-d'),
             'month_start' => $monthStart->format('Y-m-d'),
@@ -864,6 +873,33 @@ class RiderRosterController extends Controller
     }
 
     /**
+     * Explicit from/to dates take priority over week / 15-day / month windows.
+     *
+     * @return array{0: Carbon, 1: Carbon}|null
+     */
+    private function customRosterDateRange(Request $request): ?array
+    {
+        $fromRaw = trim((string) $request->input('date_from', ''));
+        $toRaw = trim((string) $request->input('date_to', ''));
+        if ($fromRaw === '' && $toRaw === '') {
+            return null;
+        }
+
+        try {
+            $from = Carbon::parse($fromRaw !== '' ? $fromRaw : $toRaw)->startOfDay();
+            $to = Carbon::parse($toRaw !== '' ? $toRaw : $fromRaw)->startOfDay();
+        } catch (\Throwable $e) {
+            return null;
+        }
+
+        if ($from->gt($to)) {
+            [$from, $to] = [$to, $from];
+        }
+
+        return [$from, $to];
+    }
+
+    /**
      * Visible roster data window (not the old −6 / +4 month buffer).
      *
      * @return array{0: Carbon, 1: Carbon}
@@ -1065,18 +1101,10 @@ class RiderRosterController extends Controller
             $this->applyAssignmentFilter($query, $assignment, $projectId, $focusYmd, $minHours);
         }
 
-        $dateFrom = trim((string) $request->input('date_from', ''));
-        $dateTo = trim((string) $request->input('date_to', ''));
-        $hour = $request->filled('hour') ? (int) $request->input('hour') : null;
         $underMin = $request->boolean('under_min');
 
-        if ($dateFrom !== '' || $dateTo !== '' || $hour !== null || $underMin) {
-            $scanFrom = $dateFrom !== '' ? Carbon::parse($dateFrom)->startOfDay() : $rangeStart->copy();
-            $scanTo = $dateTo !== '' ? Carbon::parse($dateTo)->startOfDay() : $rangeEnd->copy();
-            if ($scanFrom->gt($scanTo)) {
-                [$scanFrom, $scanTo] = [$scanTo, $scanFrom];
-            }
-            $this->applyRosterMarkFilters($query, $projectId, $scanFrom, $scanTo, $hour, $underMin, $minHours, $dateFrom !== '' || $dateTo !== '');
+        if ($underMin) {
+            $this->applyRosterMarkFilters($query, $projectId, $rangeStart->copy(), $rangeEnd->copy(), null, true, $minHours, false);
         }
     }
 

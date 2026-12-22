@@ -1319,11 +1319,15 @@
     padding: 0.85rem 1.25rem 1.2rem;
   }
 
-  /*
-   * Prefer up to 4 fields per row. Long values keep their content width
-   * (no shrink/ellipsis), so the next field wraps to the next row.
-   */
-  .rider-info-section .rider-info-fields,
+  .rider-info-section .rider-info-fields {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)) !important;
+    gap: 14px 16px !important;
+    align-items: stretch;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
   .rider-info-section .rider-info-group .card-body:not(.edit-form)>.row,
   .rider-info-section [data-rfp-entity="rider"]>.card>.card-body:not(.edit-form)>.row {
     --rider-info-gap-x: 0.75rem;
@@ -1335,7 +1339,23 @@
     margin-right: 0;
   }
 
-  .rider-info-section .rider-info-field,
+  .rider-info-section .rider-info-field {
+    display: flex;
+    flex-direction: column;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-sizing: border-box;
+  }
+
+  .rider-info-section .rider-info-field .rider-info-field-value {
+    flex: 1 1 auto;
+  }
+
   .rider-info-section .rider-info-group .card-body:not(.edit-form)>.row>.form-group,
   .rider-info-section [data-rfp-entity="rider"]>.card>.card-body:not(.edit-form)>.row>.form-group {
     flex: 1 1 calc((100% - (3 * var(--rider-info-gap-x))) / 4);
@@ -1349,7 +1369,10 @@
   }
 
   .rider-info-section .rider-info-field.is-multiline,
-  .rider-info-section .rider-info-field.is-full-row,
+  .rider-info-section .rider-info-field.is-full-row {
+    grid-column: 1 / -1;
+  }
+
   .rider-info-section .rider-info-group .card-body:not(.edit-form)>.row>.form-group.col-md-12,
   .rider-info-section [data-rfp-entity="rider"]>.card>.card-body:not(.edit-form)>.row>.form-group.col-md-12 {
     flex: 1 1 100%;
@@ -1358,12 +1381,12 @@
     min-width: 100%;
   }
 
-  @media (max-width: 991.98px) {
-
-    .rider-info-section .rider-info-field:not(.is-full-row):not(.is-multiline),
-    .rider-info-section .rider-info-group .card-body:not(.edit-form)>.row>.form-group:not(.col-md-12),
-    .rider-info-section [data-rfp-entity="rider"]>.card>.card-body:not(.edit-form)>.row>.form-group:not(.col-md-12) {
-      flex-basis: calc((100% - var(--rider-info-gap-x)) / 2);
+  @media (min-width: 1000px) and (max-width: 1500px) {
+    .rider-prof .rider-profile-tabs #mainNavigation .nav-link,
+    .rider-prof .rider-view-nav-scroll #mainNavigation .nav-link,
+    .rider-prof .rider-profile-tabs .nav-pills .nav-link {
+      padding: 5px !important;
+      font-size: 12.5px !important;
     }
   }
 
@@ -3196,5 +3219,26 @@ $riderPrintMeta = [
 
 @include('riders.action-buttons')
 @include('riders._document_replacement_script')
+<script>
+  (function () {
+    function fillRiderInfoLast() {
+      document.querySelectorAll('.rider-info-section .rider-info-fields').forEach(function (grid) {
+        var fields = Array.prototype.slice.call(grid.querySelectorAll(':scope > .rider-info-field'));
+        fields.forEach(function (field) { field.style.gridColumn = ''; });
+        if (!fields.length) return;
+        var cols = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length;
+        if (!cols) return;
+        var last = fields[fields.length - 1];
+        if (last.classList.contains('is-full-row') || last.classList.contains('is-multiline')) return;
+        var remainder = fields.filter(function (field) {
+          return !field.classList.contains('is-full-row') && !field.classList.contains('is-multiline');
+        }).length % cols;
+        if (remainder) last.style.gridColumn = 'span ' + (cols - remainder + 1);
+      });
+    }
+    fillRiderInfoLast();
+    window.addEventListener('resize', fillRiderInfoLast);
+  })();
+</script>
 
 @endsection

@@ -181,7 +181,7 @@
     ? preg_replace('#/0$#', '', route('riders.toggleFavorite', ['id' => 0]))
     : '';
 @endphp
-<div class="module-list att-demo"
+<div class="module-list att-demo{{ ($userType ?? '') === 'rider' ? ' rider-btn-eq' : '' }}"
      id="attDemo"
      data-upsert="{{ $attUpsertUrl }}"
      data-clear="{{ $attClearUrl }}"

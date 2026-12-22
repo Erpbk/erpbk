@@ -336,15 +336,17 @@ body:has(.module-list) .container-p-y {
 .module-list a.rl-btn:link,
 .module-list a.rl-btn:visited {
   position: relative;
-  height: auto;
+  box-sizing: border-box;
+  height: 36px;
   min-height: 36px;
+  max-height: 36px;
   border-radius: 9px;
   background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
   color: #2563EB !important;
   border: 1px solid #93C5FD;
   box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
-  padding: 7px 12px;
-  font: 700 13px var(--rl-font);
+  padding: 0 12px;
+  font: 700 13px/1 var(--rl-font);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -434,7 +436,9 @@ body:has(.module-list) .container-p-y {
 .module-list .rl-btn.icon {
   width: 36px;
   min-width: 36px;
-  padding: 7px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
   justify-content: center;
 }
 
@@ -1527,15 +1531,17 @@ body:has(.module-list) .export-btn[data-format="pdf"] {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: auto;
-  min-height: 0;
-  padding: 7px 12px;
+  box-sizing: border-box;
+  height: 36px;
+  min-height: 36px;
+  max-height: 36px;
+  padding: 0 12px;
   border: 1px solid #93C5FD;
   border-radius: 9px;
   background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
   color: #2563EB !important;
-  font: 700 13.5px Inter, system-ui, sans-serif;
-  line-height: 1.25;
+  font: 700 13px/1 Inter, system-ui, sans-serif;
+  line-height: 1;
   text-decoration: none !important;
   box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
   cursor: pointer;

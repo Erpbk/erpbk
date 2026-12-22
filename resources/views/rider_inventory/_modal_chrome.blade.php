@@ -1,25 +1,34 @@
 @once
 <style>
+  #modalTop.ri-inv-modal {
+    overflow: auto;
+  }
   #modalTop.ri-inv-modal .modal-dialog {
     max-width: 560px;
-    max-height: calc(100vh - 24px);
+    max-height: none;
     margin-top: 12px;
     margin-bottom: 12px;
+    overflow: visible;
   }
   #modalTop.ri-inv-modal .modal-dialog.modal-xl { max-width: 920px; }
   #modalTop.ri-inv-modal .modal-content {
     border: 0;
     border-radius: 16px;
-    overflow: hidden;
-    max-height: calc(100vh - 24px);
+    overflow: visible;
+    max-height: none;
     box-shadow: 0 18px 48px rgba(15, 40, 100, 0.28);
   }
-  #modalTop.ri-inv-modal .modal-body {
+  #modalTop.ri-inv-modal .modal-body,
+  #modalTop.ri-inv-modal #modalTopbody {
     padding: 18px 18px 16px;
     background: #F5F8FE;
     min-height: 0 !important;
-    overflow-y: auto;
-    max-height: calc(100vh - 110px);
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  #modalTop.ri-inv-modal .select2-container .select2-results__options,
+  #modalTop.ri-inv-modal .select2-dropdown .select2-results__options {
+    max-height: 340px;
   }
   #modalTop.ri-inv-modal .modal-footer { display: none !important; }
   #modalTop.ri-inv-modal .ri-inv-form { color: #1E293B; }

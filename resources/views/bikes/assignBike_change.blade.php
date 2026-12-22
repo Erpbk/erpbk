@@ -116,5 +116,8 @@ return false;
             allowClear: true,
             dropdownParent: $('#modalTopbody')
         });
+        @if(($presetWarehouse ?? '') === 'Total Loss')
+        $('#warehouse').val('Total Loss').trigger('change');
+        @endif
     });
 </script>

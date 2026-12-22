@@ -1101,8 +1101,9 @@ class BikesController extends AppBaseController
         }
 
         $assignFields = BikeCustomField::assignModalFields('change');
+        $presetWarehouse = $request->query('status') === 'Total Loss' ? 'Total Loss' : null;
 
-        return view('bikes.assignBike_change', compact('id', 'assignFields'));
+        return view('bikes.assignBike_change', compact('id', 'assignFields', 'presetWarehouse'));
     }
 
     private function updateBikeHistory($bike, $status, $rider_id, $notes, $return_date, ?string $historyStatus = null, ?string $conditionPath = null)

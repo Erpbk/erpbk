@@ -653,6 +653,7 @@ body:has(.rr-demo) #columnControlOverlay.show {
 .rr-demo .rr-tabs {
   display: flex;
   gap: 10px;
+  flex-wrap: wrap;
 }
 .rr-demo .rr-tab {
   display: inline-flex;
@@ -678,6 +679,41 @@ body:has(.rr-demo) #columnControlOverlay.show {
   border-bottom-color: #172e6e;
 }
 .rr-demo .rr-tab svg { width: 16px; height: 16px; }
+
+.rr-demo .rr-salary-dd { position: relative; z-index: 57; flex: 0 0 auto; }
+.rr-demo[data-mode="wps"] .rr-salary-dd { display: none; }
+.rr-demo .rr-salary-dd .rr-pj-btn { max-width: 280px; }
+.rr-demo #salaryMenu.rr-pj-menu {
+  min-width: 240px;
+  max-width: min(300px, calc(100vw - 16px));
+}
+.rr-demo #salaryMenu .rr-pj-row {
+  display: flex;
+  align-items: center;
+  padding: 0;
+}
+.rr-demo #salaryMenu .rr-pj-row:hover,
+.rr-demo #salaryMenu .rr-pj-row.on { background: #eef4ff; }
+.rr-demo #salaryMenu .rr-pj-item {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+}
+.rr-demo #salaryMenu .rr-pj-ft {
+  position: sticky;
+  bottom: 0;
+  top: auto;
+  border-bottom: 0;
+  border-top: 1px solid #e4e8f0;
+}
+.rr-demo #salaryMenu .rr-pj-apply {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: #1e4fc2;
+  font-size: 13px;
+}
 
 .rr-demo .rr-search-filter {
   display: inline-flex;
@@ -759,7 +795,7 @@ body:has(.rr-demo) #columnControlOverlay.show {
   border: 1px solid var(--line);
   border-top: 0;
   position: relative;
-  z-index: 20;
+  z-index: 40;
 }
 .rr-demo .rr-under-bar .rr-under-right {
   margin-left: auto;
@@ -779,12 +815,13 @@ body:has(.rr-demo) #columnControlOverlay.show {
 
 /* Actions = roster Copy/Export style (rl-btn with blue bottom lip) */
 .rr-demo .rr-under-bar .rr-act-host .rl-btn:not(.icon) {
-  height: 32px !important;
-  min-height: 32px !important;
-  padding: 4px 12px !important;
-  font-size: 12.5px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  max-height: 36px !important;
+  padding: 0 12px !important;
+  font-size: 13px !important;
   gap: 5px !important;
-  border-radius: 8px !important;
+  border-radius: 9px !important;
 }
 .rr-demo .rr-under-bar .rr-act-host .rl-btn:not(.icon) svg {
   width: 14px !important;
@@ -808,14 +845,14 @@ body:has(.rr-demo) #columnControlOverlay.show {
 /* Right-side icon actions � same rl-btn family, square */
 .rr-demo .rr-under-bar .rr-under-right .rl-btn.icon,
 .rr-demo .rr-under-bar .rr-ab {
-  height: 32px;
-  width: 32px;
-  min-height: 32px;
+  height: 36px;
+  width: 36px;
+  min-height: 36px;
   padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: 9px;
   border: 1px solid #93C5FD;
   background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
   color: #2563EB;
@@ -859,6 +896,292 @@ body:has(.rr-demo) #columnControlOverlay.show {
   font-weight: 600;
   font-size: 12.5px;
 }
+.rr-demo .rr-pj { position: relative; z-index: 56; flex: 0 0 auto; }
+.rr-demo .rr-pj.rr-salary-dd { z-index: 62; }
+.rr-demo .rr-salary-dd .rr-pj-btn,
+.rr-demo .rr-salary-dd .rr-pj-btn span,
+.rr-demo #salaryMenu .rr-pj-item {
+  font-weight: 400;
+}
+.rr-demo .nb-wave-banner__title {
+  font-weight: 400;
+}
+.rr-demo .rr-pj-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid #dbe5f3;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  color: #0f172a;
+  white-space: nowrap;
+  max-width: 240px;
+}
+.rr-demo .rr-pj-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rr-demo .rr-pj-btn:hover { background: #f8fafc; border-color: #c7d7ef; }
+.rr-demo .rr-pj-btn svg { width: 13px; height: 13px; flex: none; }
+.rr-demo .rr-pj-btn svg:last-child { width: 10px; height: 10px; color: #64748b; }
+.rr-demo .rr-pj-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 120;
+  min-width: 280px;
+  max-width: min(360px, calc(100vw - 16px));
+  max-height: min(340px, 60vh);
+  overflow: auto;
+  background: #fff;
+  border: 1px solid #e4e8f0;
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(15, 30, 54, .18);
+}
+.rr-demo #projectMenu.rr-pj-menu {
+  min-width: 290px;
+  max-width: min(380px, calc(100vw - 16px));
+  max-height: min(320px, 60vh);
+}
+.rr-demo .rr-month-dd { position: relative; z-index: 56; flex: 0 0 auto; }
+.rr-demo .rr-month-input {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 168px;
+  max-width: 240px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #dbe5f3;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rr-demo .rr-month-input span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rr-demo .rr-month-input svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: #64748b;
+}
+.rr-demo .rr-month-input:hover,
+.rr-demo .rr-month-input[aria-expanded="true"] {
+  border-color: #93c5fd;
+  background: #f8fbff;
+}
+.rr-demo .rr-month-dd .rr-pj-menu,
+.rr-demo #monthMenu.rr-pj-menu {
+  left: auto;
+  right: 0;
+  min-width: 280px;
+  max-width: min(300px, calc(100vw - 16px));
+  padding-bottom: 0;
+}
+.rr-demo .rr-month-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 6px;
+}
+.rr-demo .rr-month-top strong {
+  font-size: 14px;
+  color: #0f172a;
+}
+.rr-demo .rr-month-nav {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #dbe5f3;
+  border-radius: 8px;
+  background: #fff;
+  color: #1e4fc2;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.rr-demo .rr-month-nav:disabled {
+  opacity: .4;
+  cursor: default;
+}
+.rr-demo .rr-month-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 6px 12px 8px;
+}
+.rr-demo .rr-month-cell {
+  height: 34px;
+  border: 1px solid #e4e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #1e4fc2;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rr-demo .rr-month-cell:hover { background: #eef4ff; }
+.rr-demo .rr-month-cell.on {
+  background: #1e4fc2;
+  border-color: #1e4fc2;
+  color: #fff;
+}
+.rr-demo .rr-month-cell:disabled {
+  color: #94a3b8;
+  background: #f8fafc;
+  cursor: default;
+}
+.rr-demo .rr-month-picked {
+  padding: 0 12px 8px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.rr-demo .rr-month-ft {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px;
+  border-top: 1px solid #e4e8f0;
+  background: #fff;
+}
+.rr-demo .rr-month-ft .rr-pj-apply {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: #1e4fc2;
+  font-size: 13px;
+}
+.rr-demo .rr-pj-menu.is-placed {
+  position: fixed;
+  right: auto;
+  left: 0;
+  top: 0;
+}
+.rr-demo .rr-pj-hd {
+  padding: 8px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  background: #f8fafc;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.rr-demo #projectMenu .rr-pj-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px 0 0;
+}
+.rr-demo #projectMenu .rr-pj-row:hover,
+.rr-demo #projectMenu .rr-pj-row.on { background: #eef4ff; }
+.rr-demo #projectMenu .rr-pj-item {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+}
+.rr-demo #projectMenu .rr-pj-import {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  box-sizing: border-box;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #cfdaf3;
+  border-radius: 9px;
+  background: #fff;
+  color: #1e4fc2;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+.rr-demo #projectMenu .rr-pj-import:hover,
+.rr-demo #projectMenu .rr-pj-import:hover i {
+  background: #1e4fc2;
+  border-color: #1e4fc2;
+  color: #fff;
+}
+.rr-demo #projectMenu .rr-pj-ft {
+  position: sticky;
+  bottom: 0;
+  top: auto;
+  border-bottom: 0;
+  border-top: 1px solid #e4e8f0;
+}
+.rr-demo #projectMenu .rr-pj-apply {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: #1e4fc2;
+  font-size: 13px;
+}
+.rr-demo .rr-pj-search { padding: 8px 10px 4px; }
+.rr-demo .rr-pj-search input {
+  width: 100%;
+  height: 32px;
+  border: 1px solid #dbe5f3;
+  border-radius: 8px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+.rr-demo .rr-pj-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  color: #1e4fc2;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+.rr-demo .rr-pj-item:hover { background: #eef4ff; }
+.rr-demo .rr-pj-item small { color: #64748b; font-weight: 600; margin-left: 6px; }
+.rr-demo #projectMenu .rr-pj-item small { margin-left: 6px; }
+.rr-demo .rr-pj-item input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #1e4fc2;
+}
+.rr-demo .rr-pj-ft {
+  position: sticky;
+  top: 31px;
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px;
+  background: #fff;
+  border-bottom: 1px solid #e4e8f0;
+  z-index: 1;
+}
+.rr-demo .rr-pj-apply {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #1e3a8a;
+  color: #fff;
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+}
 
 /* Status = All Projects dropdown style (roster .pjb / .pjm) */
 .rr-demo .rr-status-dd { position: relative; z-index: 55; }
@@ -866,9 +1189,9 @@ body:has(.rr-demo) #columnControlOverlay.show {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
   border: 1px solid #dbe5f3;
   background: #fff;
   font-weight: 600;
@@ -1026,7 +1349,7 @@ body:has(.rr-demo) #columnControlOverlay.show {
 
 .rr-demo .rr-stats-report,
 .rr-demo .rr-stats-wps { display: flex; gap: inherit; flex: 1; }
-.rr-demo[data-mode="report"] .rr-stats-wps { display: none !important; }
+.rr-demo:not([data-mode="wps"]) .rr-stats-wps { display: none !important; }
 .rr-demo[data-mode="wps"] .rr-stats-report { display: none !important; }
 
 .rr-demo .rr-pv-ov {

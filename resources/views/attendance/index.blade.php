@@ -225,7 +225,7 @@
 
 @section('content')
 @canany(['employees_attendance_view', 'riders_attendance_view'])
-<div class="module-list att-demo"
+<div class="module-list att-demo{{ ($refType ?? '') === 'rider' ? ' rider-btn-eq' : '' }}"
      id="attReportDemo"
      data-csrf="{{ csrf_token() }}"
      data-toggle-favorite="{{ $toggleFavoriteBase }}">

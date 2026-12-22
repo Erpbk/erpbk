@@ -4,6 +4,7 @@
 <table class="table" id="dataTableBuilder">
   <thead>
     <tr>
+      <th title="Rider ID">Rider ID</th>
       <th class="l" title="Name">Name</th>
       <th title="Assigned">Assigned</th>
       <th title="Returned">Returned</th>
@@ -29,6 +30,7 @@
         $isFav = in_array((int) $rider->id, $favoriteIds, true);
       @endphp
       <tr>
+        <td class="ri-rider-id">{{ $personCode !== '' ? $personCode : '—' }}</td>
         <td class="l name">
           <div class="rl-nmw">
             <button type="button"
@@ -62,7 +64,7 @@
         </td>
         <td>
           @can('riders_inventory_view')
-          <a href="{{ route('RiderInventory.show', $rider->id) }}" class="ri-manage">
+          <a href="{{ route('rider.inventory', $rider->id) }}" class="ri-manage">
             <i class="ti ti-package"></i> Manage
           </a>
           @endcan
@@ -70,7 +72,7 @@
       </tr>
     @empty
       <tr>
-        <td colspan="6" class="text-center text-muted py-4">No riders with inventory assignments found.</td>
+        <td colspan="7" class="text-center text-muted py-4">No riders with inventory assignments found.</td>
       </tr>
     @endforelse
   </tbody>

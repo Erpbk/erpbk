@@ -1231,3 +1231,42 @@
   .att-demo .rpt-meta { grid-template-columns: 1fr 1fr; }
   .att-demo .rpt-stats { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* Rider attendance toolbars use the same 36px action-button size */
+.att-demo.rider-btn-eq .att-pj .pjb,
+.att-demo.rider-btn-eq .att-pj .mimp,
+.att-demo.rider-btn-eq .range .nav,
+.att-demo.rider-btn-eq .range .pill,
+.att-demo.rider-btn-eq .rfoot .p button {
+  box-sizing: border-box;
+  height: 36px;
+  min-height: 36px;
+  max-height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+.att-demo.rider-btn-eq .range .nav,
+.att-demo.rider-btn-eq .rfoot .p button {
+  min-width: 36px;
+  padding: 0 8px;
+}
+.att-demo.rider-btn-eq .seg {
+  height: auto;
+  padding: 0;
+  align-items: stretch;
+  box-sizing: border-box;
+}
+.att-demo.rider-btn-eq .seg a,
+.att-demo.rider-btn-eq .seg button {
+  box-sizing: border-box;
+  height: 36px;
+  min-height: 36px;
+  max-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}

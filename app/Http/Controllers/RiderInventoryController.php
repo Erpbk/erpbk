@@ -586,7 +586,7 @@ class RiderInventoryController extends AppBaseController
         if ($assignments->isEmpty()) {
             Flash::error('No assigned inventory items found for this rider.');
 
-            return redirect()->route('RiderInventory.show', $riderId);
+            return redirect()->route('rider.inventory', $riderId);
         }
 
         return view('rider_inventory.assignment_contract_form', [
@@ -686,7 +686,7 @@ class RiderInventoryController extends AppBaseController
         if ($assignments->isEmpty()) {
             Flash::error('No assigned inventory items found for return contract.');
 
-            return redirect()->route('RiderInventory.show', $riderId);
+            return redirect()->route('rider.inventory', $riderId);
         }
 
         return view('rider_inventory.return_contract_form', [

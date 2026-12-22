@@ -17,6 +17,9 @@ use Carbon\Carbon;
 
 class ReportController extends Controller
 {
+  /** @var array<int, string> Selected report months as Y-m-01, oldest first. */
+  private array $riderReportSelectedMonths = [];
+
   public function __construct()
   {
     $this->middleware('permission:riders_report_view')->only(
@@ -34,12 +37,16 @@ class ReportController extends Controller
     $riderStatusFilterOptions = $this->riderStatusFilterOptions();
     $wpsSalary = (float) config('rider_report.wps_salary', 2200);
     $wpsMohreValue = (string) config('rider_report.wps_mohre_value', 'WPS (Mohre)');
+    $reportProjects = $this->riderReportProjectOptions();
+    $reportMonthChoices = $this->riderReportMonthChoices();
 
     return view('reports.rider_report', compact(
       'riders',
       'riderStatusFilterOptions',
       'wpsSalary',
-      'wpsMohreValue'
+      'wpsMohreValue',
+      'reportProjects',
+      'reportMonthChoices'
     ));
   }
 
@@ -52,6 +59,8 @@ class ReportController extends Controller
     $includePeople = true;
     $reportPageTitle = 'Visa People Report';
     $reportDataUrl = route('VisaExpense.reportsData');
+    $reportProjects = $this->riderReportProjectOptions();
+    $reportMonthChoices = $this->riderReportMonthChoices();
 
     return view('reports.rider_report', compact(
       'riders',
@@ -60,7 +69,9 @@ class ReportController extends Controller
       'wpsMohreValue',
       'includePeople',
       'reportPageTitle',
-      'reportDataUrl'
+      'reportDataUrl',
+      'reportProjects',
+      'reportMonthChoices'
     ));
   }
 
@@ -68,44 +79,13 @@ class ReportController extends Controller
   {
     set_time_limit(300);
 
-    $normalizeMonth = static function ($value) {
-      $value = trim((string) $value);
-      if ($value === '') {
-        return \App\Support\AppTimezone::nowForCompany()->startOfMonth()->format('Y-m-01');
-      }
-      if (preg_match('/^\d{4}-\d{2}-01$/', $value)) {
-        return $value;
-      }
-      if (preg_match('/^\d{4}-\d{2}$/', $value)) {
-        return $value . '-01';
-      }
-
-      return Carbon::parse($value)->startOfMonth()->format('Y-m-01');
-    };
-
-    $fromMonth = $normalizeMonth($request->input('from_month', $request->input('billing_month')));
-    $toMonth = $normalizeMonth($request->input('to_month', $request->input('billing_month', $fromMonth)));
-    $fromCarbon = Carbon::parse($fromMonth)->startOfMonth();
-    $toCarbon = Carbon::parse($toMonth)->startOfMonth();
-    if ($fromCarbon->gt($toCarbon)) {
-      [$fromCarbon, $toCarbon] = [$toCarbon, $fromCarbon];
-      $fromMonth = $fromCarbon->format('Y-m-01');
-      $toMonth = $toCarbon->format('Y-m-01');
-    }
-
-    $billingMonthLabel = $fromCarbon->equalTo($toCarbon)
-      ? $fromCarbon->format('F Y')
-      : $fromCarbon->format('M-Y') . ' - ' . $toCarbon->format('M-Y');
-
-    $salikMonthValues = [];
-    $cursor = $fromCarbon->copy();
-    while ($cursor->lte($toCarbon)) {
-      $salikMonthValues[] = $cursor->format('Y-m-01');
-      $salikMonthValues[] = $cursor->format('Y-m');
-      $salikMonthValues[] = $cursor->format('M') . '-' . $cursor->format('y');
-      $cursor->addMonth();
-    }
-    $salikMonthValues = array_values(array_unique($salikMonthValues));
+    $monthFilter = $this->resolveRiderReportMonthFilter($request);
+    $fromMonth = $monthFilter['from'];
+    $toMonth = $monthFilter['to'];
+    $fromCarbon = $monthFilter['from_carbon'];
+    $toCarbon = $monthFilter['to_carbon'];
+    $billingMonthLabel = $monthFilter['label'];
+    $salikMonthValues = $monthFilter['salik'];
 
     $reportMode = $this->normalizeRiderReportTabMode($request->input('report_mode', 'report'));
     $defaultWpsSalary = (float) config('rider_report.wps_salary', 2200);
@@ -146,45 +126,13 @@ class ReportController extends Controller
   {
     set_time_limit(300);
 
-    $normalizeMonth = static function ($value) {
-      $value = trim((string) $value);
-      if ($value === '') {
-        return \App\Support\AppTimezone::nowForCompany()->startOfMonth()->format('Y-m-01');
-      }
-      if (preg_match('/^\d{4}-\d{2}-01$/', $value)) {
-        return $value;
-      }
-      if (preg_match('/^\d{4}-\d{2}$/', $value)) {
-        return $value . '-01';
-      }
-
-      return Carbon::parse($value)->startOfMonth()->format('Y-m-01');
-    };
-
-    $fromMonth = $normalizeMonth($request->input('from_month', $request->input('billing_month')));
-    $toMonth = $normalizeMonth($request->input('to_month', $request->input('billing_month', $fromMonth)));
-
-    $fromCarbon = Carbon::parse($fromMonth)->startOfMonth();
-    $toCarbon = Carbon::parse($toMonth)->startOfMonth();
-    if ($fromCarbon->gt($toCarbon)) {
-      [$fromCarbon, $toCarbon] = [$toCarbon, $fromCarbon];
-      $fromMonth = $fromCarbon->format('Y-m-01');
-      $toMonth = $toCarbon->format('Y-m-01');
-    }
-
-    $billingMonthLabel = $fromCarbon->equalTo($toCarbon)
-      ? $fromCarbon->format('F Y')
-      : $fromCarbon->format('M-Y') . ' - ' . $toCarbon->format('M-Y');
-
-    $salikMonthValues = [];
-    $cursor = $fromCarbon->copy();
-    while ($cursor->lte($toCarbon)) {
-      $salikMonthValues[] = $cursor->format('Y-m-01');
-      $salikMonthValues[] = $cursor->format('Y-m');
-      $salikMonthValues[] = $cursor->format('M') . '-' . $cursor->format('y');
-      $cursor->addMonth();
-    }
-    $salikMonthValues = array_values(array_unique($salikMonthValues));
+    $monthFilter = $this->resolveRiderReportMonthFilter($request);
+    $fromMonth = $monthFilter['from'];
+    $toMonth = $monthFilter['to'];
+    $fromCarbon = $monthFilter['from_carbon'];
+    $toCarbon = $monthFilter['to_carbon'];
+    $billingMonthLabel = $monthFilter['label'];
+    $salikMonthValues = $monthFilter['salik'];
 
     $reportMode = $this->normalizeRiderReportTabMode($request->input('report_mode', 'report'));
     $defaultWpsSalary = (float) config('rider_report.wps_salary', 2200);
@@ -196,9 +144,7 @@ class ReportController extends Controller
     if ($request->rider_id && $request->rider_id !== '') {
       $result = $result->where('id', $request->rider_id);
     }
-    if ($request->customer_id && $request->customer_id !== '') {
-      $result = $result->where('customer_id', $request->customer_id);
-    }
+    $this->applyRiderReportProjectFilter($result, $request);
     if ($request->designation && $request->designation !== '') {
       $result = $result->where('designation', $request->designation);
     }
@@ -284,8 +230,7 @@ class ReportController extends Controller
     if (!empty($riderIds)) {
       $invoiceTotals = company_table('rider_invoices')
         ->whereIn('rider_id', $riderIds)
-        ->whereDate('billing_month', '>=', $fromMonth)
-        ->whereDate('billing_month', '<=', $toMonth)
+        ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
         ->select('rider_id', DB::raw('SUM(total_amount) as total'))
         ->groupBy('rider_id')
         ->pluck('total', 'rider_id');
@@ -293,8 +238,7 @@ class ReportController extends Controller
       $voucherRows = company_table('vouchers')
         ->whereIn('ref_id', $riderIds)
         ->whereIn('voucher_type', ['VC', 'COD', 'AL', 'PN', 'INC'])
-        ->whereDate('billing_month', '>=', $fromMonth)
-        ->whereDate('billing_month', '<=', $toMonth)
+        ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
         ->select('ref_id', 'voucher_type', DB::raw('SUM(amount) as total'))
         ->groupBy('ref_id', 'voucher_type')
         ->get();
@@ -305,8 +249,7 @@ class ReportController extends Controller
 
       $rtaTotals = company_table('rta_fines')
         ->whereIn('rider_id', $riderIds)
-        ->whereDate('billing_month', '>=', $fromMonth)
-        ->whereDate('billing_month', '<=', $toMonth)
+        ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
         ->select('rider_id', DB::raw('SUM(total_amount) as total'))
         ->groupBy('rider_id')
         ->pluck('total', 'rider_id');
@@ -315,8 +258,7 @@ class ReportController extends Controller
         ->whereIn('rider_id', $riderIds)
         ->where(function ($q) use ($fromMonth, $toMonth, $salikMonthValues) {
           $q->where(function ($dateQ) use ($fromMonth, $toMonth) {
-            $dateQ->whereDate('billing_month', '>=', $fromMonth)
-              ->whereDate('billing_month', '<=', $toMonth);
+            $this->constrainReportBillingMonths($dateQ, $fromMonth, $toMonth);
           })->orWhereIn('billing_month', $salikMonthValues);
         })
         ->select('rider_id', DB::raw('SUM(total_amount) as total'))
@@ -348,16 +290,14 @@ class ReportController extends Controller
 
       // Paid Amount from Payments module (PV vouchers), keyed by rider account
       $paidByAccount = \App\Models\Payment::whereIn('payee_account_id', $accountIds)
-        ->whereDate('billing_month', '>=', $fromMonth)
-        ->whereDate('billing_month', '<=', $toMonth)
+        ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
         ->select('payee_account_id', DB::raw('SUM(amount) as total'))
         ->groupBy('payee_account_id')
         ->pluck('total', 'payee_account_id');
 
       // JV on liability rider accounts: credit increases payable (addition), debit reduces it (deduction).
       $jvByAccount = Transactions::whereIn('account_id', $accountIds)
-        ->whereDate('billing_month', '>=', $fromMonth)
-        ->whereDate('billing_month', '<=', $toMonth)
+        ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
         ->where(function ($q) {
           $q->where('reference_type', 'JV')
             ->orWhere(function ($inner) {
@@ -446,6 +386,7 @@ class ReportController extends Controller
         'rider' => $rider->id,
         'from_month' => $fromCarbon->format('Y-m'),
         'to_month' => $toCarbon->format('Y-m'),
+        'billing_months' => $this->riderReportSelectedMonthParam(),
       ]);
 
       $hvInitials = collect(explode(' ', (string) $rider->name))
@@ -637,15 +578,13 @@ class ReportController extends Controller
 
     $totalAmount = (float) company_table('rider_invoices')
       ->whereIn('rider_id', $riderIds)
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->sum('total_amount');
 
     $voucherSums = company_table('vouchers')
       ->whereIn('ref_id', $riderIds)
       ->whereIn('voucher_type', ['VC', 'COD', 'AL', 'PN', 'INC'])
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->select('voucher_type', DB::raw('SUM(amount) as total'))
       ->groupBy('voucher_type')
       ->pluck('total', 'voucher_type');
@@ -658,16 +597,14 @@ class ReportController extends Controller
 
     $rta = (float) company_table('rta_fines')
       ->whereIn('rider_id', $riderIds)
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->sum('total_amount');
 
     $salik = (float) company_table('saliks')
       ->whereIn('rider_id', $riderIds)
       ->where(function ($q) use ($fromMonth, $toMonth, $salikMonthValues) {
         $q->where(function ($dateQ) use ($fromMonth, $toMonth) {
-          $dateQ->whereDate('billing_month', '>=', $fromMonth)
-            ->whereDate('billing_month', '<=', $toMonth);
+          $this->constrainReportBillingMonths($dateQ, $fromMonth, $toMonth);
         })->orWhereIn('billing_month', $salikMonthValues);
       })
       ->sum('total_amount');
@@ -694,13 +631,11 @@ class ReportController extends Controller
         ->value('balance') ?? 0);
 
       $paid = (float) (\App\Models\Payment::whereIn('payee_account_id', $accountIds)
-        ->whereDate('billing_month', '>=', $fromMonth)
-        ->whereDate('billing_month', '<=', $toMonth)
+        ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
         ->sum('amount'));
 
       $jv = (float) (Transactions::whereIn('account_id', $accountIds)
-        ->whereDate('billing_month', '>=', $fromMonth)
-        ->whereDate('billing_month', '<=', $toMonth)
+        ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
         ->where(function ($q) {
           $q->where('reference_type', 'JV')
             ->orWhere(function ($inner) {
@@ -740,6 +675,240 @@ class ReportController extends Controller
       'total_paid' => $paid,
       'total_balance' => $components['payable'] - $paid,
     ];
+  }
+
+  /**
+   * @return \Illuminate\Support\Collection<int, \App\Models\Customers>
+   */
+  private function riderReportProjectOptions()
+  {
+    $projects = \App\Models\Customers::query()->orderBy('name')->get(['id', 'name']);
+    $counts = app(\App\Services\Attendance\RiderRosterService::class)
+      ->rosterCountsByProject($projects->pluck('id')->map(fn ($id) => (int) $id)->all());
+
+    return $projects->map(function ($project) use ($counts) {
+      $project->has_roster = ((int) ($counts[(int) $project->id] ?? 0)) > 0;
+
+      return $project;
+    });
+  }
+
+  /**
+   * @return array<int, array{value: string, label: string}>
+   */
+  private function riderReportMonthChoices(): array
+  {
+    $choices = [];
+    $cursor = \App\Support\AppTimezone::nowForCompany()->startOfMonth();
+    for ($i = 0; $i < 24; $i++) {
+      $choices[] = [
+        'value' => $cursor->format('Y-m'),
+        'label' => $cursor->format('F Y'),
+      ];
+      $cursor->subMonth();
+    }
+
+    return $choices;
+  }
+
+  /**
+   * Resolve one or more billing months from billing_months, from/to, or billing_month.
+   *
+   * @return array{months: array<int, string>, from: string, to: string, from_carbon: Carbon, to_carbon: Carbon, label: string, salik: array<int, string>}
+   */
+  private function resolveRiderReportMonthFilter(Request $request): array
+  {
+    $months = $this->parseRiderReportMonths($request->input('billing_months'));
+
+    if ($months === []) {
+      $fromRaw = $request->input('from_month', $request->input('billing_month'));
+      $toRaw = $request->input('to_month', $request->input('billing_month', $fromRaw));
+      $from = $this->normalizeRiderReportMonthValue($fromRaw);
+      $to = $this->normalizeRiderReportMonthValue($toRaw);
+      if ($from > $to) {
+        [$from, $to] = [$to, $from];
+      }
+      $cursor = Carbon::parse($from)->startOfMonth();
+      $end = Carbon::parse($to)->startOfMonth();
+      while ($cursor->lte($end) && count($months) < 36) {
+        $months[] = $cursor->format('Y-m-01');
+        $cursor->addMonth();
+      }
+    }
+
+    if ($months === []) {
+      $months[] = $this->normalizeRiderReportMonthValue(null);
+    }
+
+    sort($months);
+    $months = array_values(array_unique($months));
+    $this->riderReportSelectedMonths = $months;
+
+    $fromMonth = $months[0];
+    $toMonth = $months[count($months) - 1];
+    $fromCarbon = Carbon::parse($fromMonth)->startOfMonth();
+    $toCarbon = Carbon::parse($toMonth)->startOfMonth();
+
+    $salikMonthValues = [];
+    foreach ($months as $month) {
+      $carbon = Carbon::parse($month)->startOfMonth();
+      $salikMonthValues[] = $carbon->format('Y-m-01');
+      $salikMonthValues[] = $carbon->format('Y-m');
+      $salikMonthValues[] = $carbon->format('M') . '-' . $carbon->format('y');
+    }
+
+    return [
+      'months' => $months,
+      'from' => $fromMonth,
+      'to' => $toMonth,
+      'from_carbon' => $fromCarbon,
+      'to_carbon' => $toCarbon,
+      'label' => $this->riderReportMonthLabel($months),
+      'salik' => array_values(array_unique($salikMonthValues)),
+    ];
+  }
+
+  /**
+   * @param  mixed  $value
+   * @return array<int, string>
+   */
+  private function parseRiderReportMonths($value): array
+  {
+    if (is_array($value)) {
+      $parts = $value;
+    } else {
+      $parts = preg_split('/[,\s]+/', trim((string) $value)) ?: [];
+    }
+
+    $months = [];
+    foreach ($parts as $part) {
+      $part = trim((string) $part);
+      if ($part === '') {
+        continue;
+      }
+      $months[] = $this->normalizeRiderReportMonthValue($part);
+      if (count($months) >= 36) {
+        break;
+      }
+    }
+
+    return $months;
+  }
+
+  /**
+   * @param  mixed  $value
+   */
+  private function normalizeRiderReportMonthValue($value): string
+  {
+    $value = trim((string) $value);
+    if ($value === '') {
+      return \App\Support\AppTimezone::nowForCompany()->startOfMonth()->format('Y-m-01');
+    }
+    if (preg_match('/^\d{4}-\d{2}-01$/', $value)) {
+      return $value;
+    }
+    if (preg_match('/^\d{4}-\d{2}$/', $value)) {
+      return $value . '-01';
+    }
+
+    return Carbon::parse($value)->startOfMonth()->format('Y-m-01');
+  }
+
+  /**
+   * @param  array<int, string>  $months
+   */
+  private function riderReportMonthLabel(array $months): string
+  {
+    if ($months === []) {
+      return \App\Support\AppTimezone::nowForCompany()->format('F Y');
+    }
+
+    $carbons = array_map(static fn ($month) => Carbon::parse($month)->startOfMonth(), $months);
+    if (count($carbons) === 1) {
+      return $carbons[0]->format('F Y');
+    }
+
+    $contiguous = true;
+    for ($i = 1; $i < count($carbons); $i++) {
+      if (! $carbons[$i - 1]->copy()->addMonth()->equalTo($carbons[$i])) {
+        $contiguous = false;
+        break;
+      }
+    }
+
+    if ($contiguous) {
+      return $carbons[0]->format('M-Y') . ' - ' . $carbons[count($carbons) - 1]->format('M-Y');
+    }
+
+    return implode(', ', array_map(static fn (Carbon $month) => $month->format('M Y'), $carbons));
+  }
+
+  private function riderReportSelectedMonthParam(): string
+  {
+    return implode(',', array_map(static fn ($month) => substr($month, 0, 7), $this->riderReportSelectedMonths));
+  }
+
+  /**
+   * Limit a query to the selected report months. Falls back to the from/to range.
+   *
+   * @param  \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder  $query
+   */
+  private function constrainReportBillingMonths($query, string $fromMonth, string $toMonth, string $column = 'billing_month'): void
+  {
+    $months = $this->riderReportSelectedMonths;
+    if ($months === []) {
+      $query->whereDate($column, '>=', $fromMonth)->whereDate($column, '<=', $toMonth);
+
+      return;
+    }
+
+    $query->where(function ($outer) use ($months, $column) {
+      foreach ($months as $month) {
+        $start = Carbon::parse($month)->startOfMonth()->toDateString();
+        $end = Carbon::parse($month)->endOfMonth()->toDateString();
+        $outer->orWhere(function ($inner) use ($column, $start, $end) {
+          $inner->whereDate($column, '>=', $start)->whereDate($column, '<=', $end);
+        });
+      }
+    });
+  }
+
+  /**
+   * @return array<int, int>
+   */
+  private function riderReportCustomerIds(Request $request): array
+  {
+    $raw = $request->input('customer_id', $request->input('customer_ids'));
+    if (is_array($raw)) {
+      $parts = $raw;
+    } else {
+      $parts = preg_split('/[,\s]+/', trim((string) $raw)) ?: [];
+    }
+
+    $ids = [];
+    foreach ($parts as $part) {
+      $id = (int) $part;
+      if ($id > 0) {
+        $ids[] = $id;
+      }
+    }
+
+    return array_values(array_unique($ids));
+  }
+
+  /**
+   * @param  \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder  $query
+   */
+  private function applyRiderReportProjectFilter($query, Request $request): bool
+  {
+    $ids = $this->riderReportCustomerIds($request);
+    if ($ids === []) {
+      return false;
+    }
+
+    $query->whereIn('customer_id', $ids);
+
+    return true;
   }
 
   /**
@@ -818,8 +987,7 @@ class ReportController extends Controller
     $accountIds = collect($riders)->pluck('account_id')->filter()->unique()->values()->all();
     $invoiceTotals = company_table('rider_invoices')
       ->whereIn('rider_id', $riderIds)
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->select('rider_id', DB::raw('SUM(total_amount) as total'))
       ->groupBy('rider_id')
       ->pluck('total', 'rider_id');
@@ -828,8 +996,7 @@ class ReportController extends Controller
     $voucherRows = company_table('vouchers')
       ->whereIn('ref_id', $riderIds)
       ->whereIn('voucher_type', ['VC', 'COD', 'AL', 'PN', 'INC'])
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->select('ref_id', 'voucher_type', DB::raw('SUM(amount) as total'))
       ->groupBy('ref_id', 'voucher_type')
       ->get();
@@ -839,8 +1006,7 @@ class ReportController extends Controller
 
     $rtaTotals = company_table('rta_fines')
       ->whereIn('rider_id', $riderIds)
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->select('rider_id', DB::raw('SUM(total_amount) as total'))
       ->groupBy('rider_id')
       ->pluck('total', 'rider_id');
@@ -849,8 +1015,7 @@ class ReportController extends Controller
       ->whereIn('rider_id', $riderIds)
       ->where(function ($q) use ($fromMonth, $toMonth, $salikMonthValues) {
         $q->where(function ($dateQ) use ($fromMonth, $toMonth) {
-          $dateQ->whereDate('billing_month', '>=', $fromMonth)
-            ->whereDate('billing_month', '<=', $toMonth);
+          $this->constrainReportBillingMonths($dateQ, $fromMonth, $toMonth);
         })->orWhereIn('billing_month', $salikMonthValues);
       })
       ->select('rider_id', DB::raw('SUM(total_amount) as total'))
@@ -879,8 +1044,7 @@ class ReportController extends Controller
         ->pluck('balance', 'account_id');
 
       $jvByAccount = Transactions::whereIn('account_id', $accountIds)
-        ->whereDate('billing_month', '>=', $fromMonth)
-        ->whereDate('billing_month', '<=', $toMonth)
+        ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
         ->where(function ($q) {
           $q->where('reference_type', 'JV')
             ->orWhere(function ($inner) {
@@ -998,8 +1162,7 @@ class ReportController extends Controller
 
     return Transactions::whereIn('account_id', $accountIds)
       ->where('reference_type', 'Bike Maintenance')
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->select('account_id', DB::raw('SUM(debit) as total'))
       ->groupBy('account_id')
       ->pluck('total', 'account_id')
@@ -1022,16 +1185,14 @@ class ReportController extends Controller
 
     $lineTotals = company_table('fuel_data')
       ->whereIn('rider_id', $riderIds)
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->select('rider_id', DB::raw('SUM(total) as total'))
       ->groupBy('rider_id')
       ->pluck('total', 'rider_id');
 
     $anchors = company_table('fuel_data')
       ->whereIn('rider_id', $riderIds)
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->select(
         'rider_id',
         DB::raw('DATE_FORMAT(billing_month, "%Y-%m-01") as month_key'),
@@ -1160,8 +1321,7 @@ class ReportController extends Controller
       ->whereIn('rider_id', $keys)
       ->where(function ($q) use ($fromMonth, $toMonth, $monthValues) {
         $q->where(function ($dateQ) use ($fromMonth, $toMonth) {
-          $dateQ->whereDate('billing_month', '>=', $fromMonth)
-            ->whereDate('billing_month', '<=', $toMonth);
+          $this->constrainReportBillingMonths($dateQ, $fromMonth, $toMonth);
         })->orWhereIn('billing_month', $monthValues);
       })
       ->select('rider_id', DB::raw('SUM(amount) as total'))
@@ -1184,50 +1344,17 @@ class ReportController extends Controller
   {
     $riderModel = Riders::with(['customer', 'bikes', 'vendor', 'sim'])->findOrFail($rider);
 
-    $normalizeMonth = static function ($value) {
-      $value = trim((string) $value);
-      if ($value === '') {
-        return \App\Support\AppTimezone::nowForCompany()->startOfMonth()->format('Y-m-01');
-      }
-      if (preg_match('/^\d{4}-\d{2}-01$/', $value)) {
-        return $value;
-      }
-      if (preg_match('/^\d{4}-\d{2}$/', $value)) {
-        return $value . '-01';
-      }
-
-      return Carbon::parse($value)->startOfMonth()->format('Y-m-01');
-    };
-
-    $fromMonth = $normalizeMonth($request->input('from_month', $request->input('billing_month')));
-    $toMonth = $normalizeMonth($request->input('to_month', $request->input('billing_month', $fromMonth)));
-
-    $fromCarbon = Carbon::parse($fromMonth)->startOfMonth();
-    $toCarbon = Carbon::parse($toMonth)->startOfMonth();
-    if ($fromCarbon->gt($toCarbon)) {
-      [$fromCarbon, $toCarbon] = [$toCarbon, $fromCarbon];
-      $fromMonth = $fromCarbon->format('Y-m-01');
-      $toMonth = $toCarbon->format('Y-m-01');
-    }
-
-    $periodLabel = $fromCarbon->equalTo($toCarbon)
-      ? $fromCarbon->format('F Y')
-      : $fromCarbon->format('M-Y') . ' - ' . $toCarbon->format('M-Y');
-
-    $salikMonthValues = [];
-    $cursor = $fromCarbon->copy();
-    while ($cursor->lte($toCarbon)) {
-      $salikMonthValues[] = $cursor->format('Y-m-01');
-      $salikMonthValues[] = $cursor->format('Y-m');
-      $salikMonthValues[] = $cursor->format('M') . '-' . $cursor->format('y');
-      $cursor->addMonth();
-    }
-    $salikMonthValues = array_values(array_unique($salikMonthValues));
+    $monthFilter = $this->resolveRiderReportMonthFilter($request);
+    $fromMonth = $monthFilter['from'];
+    $toMonth = $monthFilter['to'];
+    $fromCarbon = $monthFilter['from_carbon'];
+    $toCarbon = $monthFilter['to_carbon'];
+    $periodLabel = $monthFilter['label'];
+    $salikMonthValues = $monthFilter['salik'];
 
     $invoices = company_table('rider_invoices')
       ->where('rider_id', $riderModel->id)
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->orderBy('billing_month')
       ->orderBy('id')
       ->get();
@@ -1238,8 +1365,7 @@ class ReportController extends Controller
       $vouchersByType[$type] = company_table('vouchers')
         ->where('ref_id', $riderModel->id)
         ->where('voucher_type', $type)
-        ->whereDate('billing_month', '>=', $fromMonth)
-        ->whereDate('billing_month', '<=', $toMonth)
+        ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
         ->orderBy('billing_month')
         ->orderBy('id')
         ->get();
@@ -1247,8 +1373,7 @@ class ReportController extends Controller
 
     $rtaFines = company_table('rta_fines')
       ->where('rider_id', $riderModel->id)
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->orderBy('billing_month')
       ->orderBy('id')
       ->get();
@@ -1257,8 +1382,7 @@ class ReportController extends Controller
       ->where('rider_id', $riderModel->id)
       ->where(function ($q) use ($fromMonth, $toMonth, $salikMonthValues) {
         $q->where(function ($dateQ) use ($fromMonth, $toMonth) {
-          $dateQ->whereDate('billing_month', '>=', $fromMonth)
-            ->whereDate('billing_month', '<=', $toMonth);
+          $this->constrainReportBillingMonths($dateQ, $fromMonth, $toMonth);
         })->orWhereIn('billing_month', $salikMonthValues);
       })
       ->orderBy('trip_date')
@@ -1267,8 +1391,7 @@ class ReportController extends Controller
 
     $fuelInvoices = company_table('fuel_data')
       ->where('rider_id', $riderModel->id)
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->select(
         'inv_id',
         'billing_month',
@@ -1319,8 +1442,7 @@ class ReportController extends Controller
       ->whereIn('rider_id', $visaInstallmentKeys)
       ->where(function ($q) use ($fromMonth, $toMonth, $salikMonthValues) {
         $q->where(function ($dateQ) use ($fromMonth, $toMonth) {
-          $dateQ->whereDate('billing_month', '>=', $fromMonth)
-            ->whereDate('billing_month', '<=', $toMonth);
+          $this->constrainReportBillingMonths($dateQ, $fromMonth, $toMonth);
         })->orWhereIn('billing_month', $salikMonthValues);
       })
       ->orderBy('billing_month')
@@ -1333,8 +1455,7 @@ class ReportController extends Controller
     $maTotal = 0.0;
     if ($riderModel->account_id) {
       $jvEntries = Transactions::where('account_id', $riderModel->account_id)
-        ->whereDate('billing_month', '>=', $fromMonth)
-        ->whereDate('billing_month', '<=', $toMonth)
+        ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
         ->where(function ($q) {
           $q->where('reference_type', 'JV')
             ->orWhere(function ($inner) {
@@ -1352,8 +1473,7 @@ class ReportController extends Controller
       $maEntries = Transactions::where('account_id', $riderModel->account_id)
         ->where('reference_type', 'Bike Maintenance')
         ->where('debit', '>', 0)
-        ->whereDate('billing_month', '>=', $fromMonth)
-        ->whereDate('billing_month', '<=', $toMonth)
+        ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
         ->orderBy('billing_month')
         ->orderBy('trans_date')
         ->orderBy('id')
@@ -1361,8 +1481,7 @@ class ReportController extends Controller
       $maTotal = (float) $maEntries->sum('debit');
 
       $payments = \App\Models\Payment::where('payee_account_id', $riderModel->account_id)
-        ->whereDate('billing_month', '>=', $fromMonth)
-        ->whereDate('billing_month', '<=', $toMonth)
+        ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
         ->orderBy('billing_month')
         ->orderBy('id')
         ->get();
@@ -1747,8 +1866,7 @@ class ReportController extends Controller
 
     $invoiceTotals = company_table('rider_invoices')
       ->whereIn('rider_id', $riderIds)
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->select('rider_id', DB::raw('SUM(total_amount) as total'))
       ->groupBy('rider_id')
       ->pluck('total', 'rider_id');
@@ -1757,8 +1875,7 @@ class ReportController extends Controller
     $voucherRows = company_table('vouchers')
       ->whereIn('ref_id', $riderIds)
       ->whereIn('voucher_type', ['VC', 'COD', 'AL', 'PN', 'INC'])
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->select('ref_id', 'voucher_type', DB::raw('SUM(amount) as total'))
       ->groupBy('ref_id', 'voucher_type')
       ->get();
@@ -1768,8 +1885,7 @@ class ReportController extends Controller
 
     $rtaTotals = company_table('rta_fines')
       ->whereIn('rider_id', $riderIds)
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->select('rider_id', DB::raw('SUM(total_amount) as total'))
       ->groupBy('rider_id')
       ->pluck('total', 'rider_id');
@@ -1778,8 +1894,7 @@ class ReportController extends Controller
       ->whereIn('rider_id', $riderIds)
       ->where(function ($q) use ($fromMonth, $toMonth, $salikMonthValues) {
         $q->where(function ($dateQ) use ($fromMonth, $toMonth) {
-          $dateQ->whereDate('billing_month', '>=', $fromMonth)
-            ->whereDate('billing_month', '<=', $toMonth);
+          $this->constrainReportBillingMonths($dateQ, $fromMonth, $toMonth);
         })->orWhereIn('billing_month', $salikMonthValues);
       })
       ->select('rider_id', DB::raw('SUM(total_amount) as total'))
@@ -1809,15 +1924,13 @@ class ReportController extends Controller
         ->pluck('balance', 'account_id');
 
       $paidByAccount = \App\Models\Payment::whereIn('payee_account_id', $accountIds)
-        ->whereDate('billing_month', '>=', $fromMonth)
-        ->whereDate('billing_month', '<=', $toMonth)
+        ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
         ->select('payee_account_id', DB::raw('SUM(amount) as total'))
         ->groupBy('payee_account_id')
         ->pluck('total', 'payee_account_id');
 
       $jvByAccount = Transactions::whereIn('account_id', $accountIds)
-        ->whereDate('billing_month', '>=', $fromMonth)
-        ->whereDate('billing_month', '<=', $toMonth)
+        ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
         ->where(function ($q) {
           $q->where('reference_type', 'JV')
             ->orWhere(function ($inner) {
@@ -1921,8 +2034,7 @@ class ReportController extends Controller
       $riderQuery->where('id', $request->rider_id);
       $includeEmployees = false;
     }
-    if ($request->customer_id && $request->customer_id !== '') {
-      $riderQuery->where('customer_id', $request->customer_id);
+    if ($this->applyRiderReportProjectFilter($riderQuery, $request)) {
       $includeEmployees = false;
     }
     if ($request->designation && $request->designation !== '') {
@@ -2127,8 +2239,7 @@ class ReportController extends Controller
     $metrics = $this->wpsEmployeePageMetrics($employees, $fromMonth, $toMonth, 0.0, true);
     $invoiceTotals = company_table('employee_invoices')
       ->whereIn('employee_id', $employees->pluck('id')->all())
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->select('employee_id', DB::raw('SUM(total_amount) as total'))
       ->groupBy('employee_id')
       ->pluck('total', 'employee_id');
@@ -2176,8 +2287,7 @@ class ReportController extends Controller
 
     $invoiceTotals = company_table('rider_invoices')
       ->whereIn('rider_id', $riderIds)
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->select('rider_id', DB::raw('SUM(total_amount) as total'))
       ->groupBy('rider_id')
       ->pluck('total', 'rider_id');
@@ -2186,8 +2296,7 @@ class ReportController extends Controller
     $voucherRows = company_table('vouchers')
       ->whereIn('ref_id', $riderIds)
       ->whereIn('voucher_type', ['VC', 'COD', 'AL', 'PN', 'INC'])
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->select('ref_id', 'voucher_type', DB::raw('SUM(amount) as total'))
       ->groupBy('ref_id', 'voucher_type')
       ->get();
@@ -2197,8 +2306,7 @@ class ReportController extends Controller
 
     $rtaTotals = company_table('rta_fines')
       ->whereIn('rider_id', $riderIds)
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->select('rider_id', DB::raw('SUM(total_amount) as total'))
       ->groupBy('rider_id')
       ->pluck('total', 'rider_id');
@@ -2206,8 +2314,7 @@ class ReportController extends Controller
       ->whereIn('rider_id', $riderIds)
       ->where(function ($q) use ($fromMonth, $toMonth, $salikMonthValues) {
         $q->where(function ($dateQ) use ($fromMonth, $toMonth) {
-          $dateQ->whereDate('billing_month', '>=', $fromMonth)
-            ->whereDate('billing_month', '<=', $toMonth);
+          $this->constrainReportBillingMonths($dateQ, $fromMonth, $toMonth);
         })->orWhereIn('billing_month', $salikMonthValues);
       })
       ->select('rider_id', DB::raw('SUM(total_amount) as total'))
@@ -2227,14 +2334,12 @@ class ReportController extends Controller
         ->groupBy('account_id')
         ->pluck('balance', 'account_id');
       $paidByAccount = \App\Models\Payment::whereIn('payee_account_id', $accountIds)
-        ->whereDate('billing_month', '>=', $fromMonth)
-        ->whereDate('billing_month', '<=', $toMonth)
+        ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
         ->select('payee_account_id', DB::raw('SUM(amount) as total'))
         ->groupBy('payee_account_id')
         ->pluck('total', 'payee_account_id');
       $jvByAccount = Transactions::whereIn('account_id', $accountIds)
-        ->whereDate('billing_month', '>=', $fromMonth)
-        ->whereDate('billing_month', '<=', $toMonth)
+        ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
         ->where(function ($q) {
           $q->where('reference_type', 'JV')
             ->orWhere(function ($inner) {
@@ -2272,6 +2377,7 @@ class ReportController extends Controller
         'rider' => $rider->id,
         'from_month' => $fromCarbon->format('Y-m'),
         'to_month' => $toCarbon->format('Y-m'),
+        'billing_months' => $this->riderReportSelectedMonthParam(),
       ]);
       $hvInitials = collect(explode(' ', (string) $rider->name))->map(fn ($p) => mb_substr($p, 0, 1))->take(2)->implode('');
       $hvPhoto = '';
@@ -2326,8 +2432,7 @@ class ReportController extends Controller
     $metrics = $this->wpsEmployeePageMetrics($employees, $fromMonth, $toMonth, 0.0, true);
     $invoiceTotals = company_table('employee_invoices')
       ->whereIn('employee_id', $employees->pluck('id')->all())
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->select('employee_id', DB::raw('SUM(total_amount) as total'))
       ->groupBy('employee_id')
       ->pluck('total', 'employee_id');
@@ -2403,8 +2508,7 @@ class ReportController extends Controller
       $riderQuery->where('id', $request->rider_id);
       $includeEmployees = false;
     }
-    if ($request->customer_id && $request->customer_id !== '') {
-      $riderQuery->where('customer_id', $request->customer_id);
+    if ($this->applyRiderReportProjectFilter($riderQuery, $request)) {
       $includeEmployees = false;
     }
     if ($request->designation && $request->designation !== '') {
@@ -2734,8 +2838,7 @@ class ReportController extends Controller
     $accountIds = $riders->pluck('account_id')->filter()->unique()->values()->all();
     $invoiceTotals = company_table('rider_invoices')
       ->whereIn('rider_id', $riderIds)
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->select('rider_id', DB::raw('SUM(total_amount) as total'))
       ->groupBy('rider_id')
       ->pluck('total', 'rider_id');
@@ -2744,8 +2847,7 @@ class ReportController extends Controller
     $voucherRows = company_table('vouchers')
       ->whereIn('ref_id', $riderIds)
       ->whereIn('voucher_type', ['VC', 'COD', 'AL', 'PN', 'INC'])
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->select('ref_id', 'voucher_type', DB::raw('SUM(amount) as total'))
       ->groupBy('ref_id', 'voucher_type')
       ->get();
@@ -2755,8 +2857,7 @@ class ReportController extends Controller
 
     $rtaTotals = company_table('rta_fines')
       ->whereIn('rider_id', $riderIds)
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->select('rider_id', DB::raw('SUM(total_amount) as total'))
       ->groupBy('rider_id')
       ->pluck('total', 'rider_id');
@@ -2765,8 +2866,7 @@ class ReportController extends Controller
       ->whereIn('rider_id', $riderIds)
       ->where(function ($q) use ($fromMonth, $toMonth, $salikMonthValues) {
         $q->where(function ($dateQ) use ($fromMonth, $toMonth) {
-          $dateQ->whereDate('billing_month', '>=', $fromMonth)
-            ->whereDate('billing_month', '<=', $toMonth);
+          $this->constrainReportBillingMonths($dateQ, $fromMonth, $toMonth);
         })->orWhereIn('billing_month', $salikMonthValues);
       })
       ->select('rider_id', DB::raw('SUM(total_amount) as total'))
@@ -2795,8 +2895,7 @@ class ReportController extends Controller
         ->pluck('balance', 'account_id');
 
       $jvByAccount = Transactions::whereIn('account_id', $accountIds)
-        ->whereDate('billing_month', '>=', $fromMonth)
-        ->whereDate('billing_month', '<=', $toMonth)
+        ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
         ->where(function ($q) {
           $q->where('reference_type', 'JV')
             ->orWhere(function ($inner) {
@@ -2901,8 +3000,7 @@ class ReportController extends Controller
 
     $invoiceTotals = company_table('employee_invoices')
       ->whereIn('employee_id', $employeeIds)
-      ->whereDate('billing_month', '>=', $fromMonth)
-      ->whereDate('billing_month', '<=', $toMonth)
+      ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
       ->select('employee_id', DB::raw('SUM(total_amount) as total'))
       ->groupBy('employee_id')
       ->pluck('total', 'employee_id');
@@ -2915,8 +3013,7 @@ class ReportController extends Controller
 
     if (! empty($accountIds)) {
       $monthNetByAccount = Transactions::whereIn('account_id', $accountIds)
-        ->whereDate('billing_month', '>=', $fromMonth)
-        ->whereDate('billing_month', '<=', $toMonth)
+        ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
         ->where(function ($q) use ($excludedTypes) {
           $q->whereNull('reference_type')
             ->orWhereNotIn('reference_type', $excludedTypes);
@@ -2933,8 +3030,7 @@ class ReportController extends Controller
           ->pluck('balance', 'account_id');
 
         $paidByAccount = \App\Models\Payment::whereIn('payee_account_id', $accountIds)
-          ->whereDate('billing_month', '>=', $fromMonth)
-          ->whereDate('billing_month', '<=', $toMonth)
+          ->when(true, fn ($monthQuery) => $this->constrainReportBillingMonths($monthQuery, $fromMonth, $toMonth))
           ->select('payee_account_id', DB::raw('SUM(amount) as total'))
           ->groupBy('payee_account_id')
           ->pluck('total', 'payee_account_id');
@@ -2980,6 +3076,7 @@ class ReportController extends Controller
       'rider' => $rider->id,
       'from_month' => $fromCarbon->format('Y-m'),
       'to_month' => $toCarbon->format('Y-m'),
+      'billing_months' => $this->riderReportSelectedMonthParam(),
     ]);
     $hvInitials = collect(explode(' ', (string) $rider->name))
       ->map(fn ($p) => mb_substr($p, 0, 1))

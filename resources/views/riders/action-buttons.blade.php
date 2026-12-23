@@ -6,7 +6,7 @@ $riderModel = $rider ?? $riders ?? null;
 $riderPendingDeletion = record_is_pending_deletion($riderModel);
 @endphp
 @if(!$isRiderEditPage && isset($result))
-<div class="card-footer border-top fixed-footer mt-3 rider-profile-actions">
+<div class="card-footer border-top fixed-footer mt-3 rider-profile-actions rider-profile-page-actions">
     <div class="rider-profile-actions-grid">
         @if($riderPendingDeletion)
         @include('delete_requests._pending_badge', ['model' => $riderModel])
@@ -61,20 +61,20 @@ $riderPendingDeletion = record_is_pending_deletion($riderModel);
         align-items: center;
         justify-content: center;
         gap: 5px;
-        height: 36px !important;
-        min-height: 36px !important;
-        max-height: 36px !important;
-        padding: 0 12px !important;
+        zoom: 0.8;
+        height: 31px !important;
+        min-height: 31px !important;
+        max-height: 31px !important;
+        padding: 6px 7px !important;
         border: 1px solid #93C5FD !important;
-        border-radius: 9px !important;
+        border-radius: 10px !important;
         background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
         color: #2563EB !important;
         font-weight: 700 !important;
-        font-size: 13px !important;
-        line-height: 1 !important;
+        font-size: 13.25px !important;
+        line-height: 1.2 !important;
         white-space: nowrap;
         text-decoration: none;
-        line-height: 1.25;
         cursor: pointer;
         box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
         transition:
@@ -134,6 +134,8 @@ $riderPendingDeletion = record_is_pending_deletion($riderModel);
     .rider-prof .rider-profile-actions-grid .rider-btn i::before,
     .rider-profile-actions-grid .rider-btn i::before {
         font-size: 15px;
+        width: 15px;
+        height: 15px;
         margin: 0;
         line-height: 1;
         color: #2563EB !important;

@@ -375,16 +375,20 @@
     align-items: center !important;
     justify-content: center !important;
     gap: 5px !important;
-    padding: 7px 12px !important;
-    font-size: 13px !important;
+    padding: 6px 4px !important;
+    height: 31px !important;
+    min-height: 31px !important;
+    max-height: 31px !important;
+    box-sizing: border-box !important;
+    font-size: 13.25px !important;
     font-weight: 600 !important;
-    line-height: 1.25 !important;
+    line-height: 1.2 !important;
     white-space: nowrap !important;
     overflow: visible !important;
     color: #2563EB !important;
     background: none !important;
     border: 1px solid transparent !important;
-    border-radius: 9px !important;
+    border-radius: 10px !important;
     box-shadow: none !important;
     text-decoration: none !important;
   }
@@ -415,6 +419,7 @@
     font-weight: 700 !important;
     background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
     border: 1px solid #C9DAFB !important;
+    border-radius: 10px !important;
     box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
   }
 
@@ -456,9 +461,9 @@
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    width: 1.1rem;
-    height: 1.1rem;
-    font-size: 1.05rem !important;
+    width: 15px;
+    height: 15px;
+    font-size: 15px !important;
     line-height: 1 !important;
     margin-right: 0 !important;
   }
@@ -616,12 +621,16 @@
 
     .rider-profile-tabs .nav-pills .nav-link,
     .rider-profile-tabs #mainNavigation .nav-link {
-      padding: 0.32rem 0.5rem !important;
-      font-size: 0.8rem !important;
+      padding: 6px 4px !important;
+      height: 31px !important;
+      font-size: 13.25px !important;
+      line-height: 1.2 !important;
     }
 
     .rider-profile-tabs #mainNavigation .nav-link i {
-      font-size: 1.05rem !important;
+      font-size: 15px !important;
+      width: 15px;
+      height: 15px;
     }
   }
 
@@ -1385,8 +1394,10 @@
     .rider-prof .rider-profile-tabs #mainNavigation .nav-link,
     .rider-prof .rider-view-nav-scroll #mainNavigation .nav-link,
     .rider-prof .rider-profile-tabs .nav-pills .nav-link {
-      padding: 5px !important;
-      font-size: 12.5px !important;
+      padding: 6px 4px !important;
+      height: 31px !important;
+      font-size: 13.25px !important;
+      line-height: 1.2 !important;
     }
   }
 
@@ -1570,7 +1581,7 @@ $riderPrintMeta = [
 <script type="application/json" id="rider-print-meta">
   @json($riderPrintMeta)
 </script>
-<div class="row mb-5 rider-view-layout rider-prof">
+<div class="row mb-5 rider-view-layout rider-prof rider-profile-page">
   <div class="col-xl-3 col-md-5 col-lg-5 order-1">
     @isset($result)
     @php

@@ -3506,3 +3506,114 @@
   min-width: 36px !important;
   min-height: 36px !important;
 }
+
+/* ---------- Rider Profile button size spec (History / profile only) ---------- */
+.rider-prof.rider-profile-page .rider-profile-tabs .nav-pills .nav-link,
+.rider-prof.rider-profile-page .rider-view-nav-scroll #mainNavigation .nav-link {
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  height: 31px !important;
+  min-height: 31px !important;
+  max-height: 31px !important;
+  padding: 6px 4px !important;
+  font-size: 13.25px !important;
+  line-height: 1.2 !important;
+  border-radius: 10px !important;
+}
+
+.rider-prof.rider-profile-page .rider-profile-tabs .nav-pills .nav-link i,
+.rider-prof.rider-profile-page .rider-view-nav-scroll #mainNavigation .nav-link i,
+.rider-prof.rider-profile-page .rider-profile-tabs .nav-pills .nav-link i::before,
+.rider-prof.rider-profile-page .rider-view-nav-scroll #mainNavigation .nav-link i::before {
+  width: 15px !important;
+  height: 15px !important;
+  font-size: 15px !important;
+  line-height: 1 !important;
+}
+
+.rider-prof.rider-profile-page .rider-btn,
+.rider-prof.rider-profile-page button.rider-btn,
+.rider-prof.rider-profile-page a.rider-btn,
+.rider-prof.rider-profile-page .rider-subtabs .rider-subtabs-acts .rider-btn,
+.rider-prof.rider-profile-page .rider-subtabs .nav-link,
+.rider-prof.rider-profile-page .rider-subtabs button:not(.rider-btn),
+.rider-prof.rider-profile-page .rider-subtabs .btn:not(.rider-btn),
+.rider-prof.rider-profile-page .card.card-action > .nav-tabs.rider-subtabs .nav-link,
+.rider-prof.rider-profile-page .card.card-action > .nav-tabs.rider-subtabs .nav-link.active,
+.rider-prof.rider-profile-page .rider-subtabs .nav-link.active,
+.rider-prof.rider-profile-page .rider-subtabs button:not(.rider-btn).active {
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  height: 31px !important;
+  min-height: 31px !important;
+  max-height: 31px !important;
+  padding: 6px 7px !important;
+  font-size: 13.25px !important;
+  line-height: 1.2 !important;
+  border-radius: 10px !important;
+}
+
+.rider-prof.rider-profile-page .rider-btn > i,
+.rider-prof.rider-profile-page .rider-btn > .ti,
+.rider-prof.rider-profile-page .rider-btn > .fa,
+.rider-prof.rider-profile-page .rider-btn > .fas,
+.rider-prof.rider-profile-page .rider-subtabs .nav-link > i,
+.rider-prof.rider-profile-page .rider-subtabs .rider-subtabs-acts .rider-btn > i,
+.rider-prof.rider-profile-page .rider-subtabs .nav-link > i::before,
+.rider-prof.rider-profile-page .rider-btn > i::before,
+.rider-prof.rider-profile-page .rider-btn > .ti::before,
+.rider-prof.rider-profile-page .rider-btn > .fa::before,
+.rider-prof.rider-profile-page .rider-btn > .fas::before {
+  width: 15px !important;
+  height: 15px !important;
+  font-size: 15px !important;
+  line-height: 1 !important;
+}
+
+.rider-prof.rider-profile-page .rl-per-page,
+.rider-prof.rider-profile-page .gp-per-page {
+  box-sizing: border-box !important;
+  height: 31px !important;
+  min-height: 31px !important;
+  max-height: 31px !important;
+  width: 77px !important;
+  min-width: 77px !important;
+  max-width: 77px !important;
+  font-size: 13.25px !important;
+  line-height: 1.2 !important;
+  border-radius: 10px !important;
+}
+
+/*
+ * Bottom bar sits outside .rider-prof, so apply zoom: 0.8 on the controls.
+ * Do not zoom the fixed footer itself (that breaks left/width vs the sidebar).
+ */
+.fixed-footer.rider-profile-page-actions .rider-profile-actions-grid .rider-btn {
+  box-sizing: border-box !important;
+  zoom: 0.8;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  height: 31px !important;
+  min-height: 31px !important;
+  max-height: 31px !important;
+  padding: 6px 7px !important;
+  font-size: 13.25px !important;
+  line-height: 1.2 !important;
+  border-radius: 10px !important;
+}
+
+.fixed-footer.rider-profile-page-actions .rider-profile-actions-grid .rider-btn i,
+.fixed-footer.rider-profile-page-actions .rider-profile-actions-grid .rider-btn i::before {
+  font-size: 15px !important;
+  width: 15px !important;
+  height: 15px !important;
+  line-height: 1 !important;
+}

@@ -184,18 +184,18 @@ $historyPrintMeta = [
         <p class="text-muted mb-0">No status history yet. Project moves, bike assignments, fleet supervisor changes, and employment status updates will appear here.</p>
         @else
         <div class="rider-tw table-responsive">
-          <table class="table table-striped align-middle mb-0">
-            <thead class="table-light">
+          <table class="table table-striped align-middle mb-0 rider-history-table">
+            <thead>
               <tr>
-                <th style="width: 50px;">#</th>
-                <th>Date</th>
-                <th>Project</th>
-                <th>Branch</th>
-                <th>Bike number</th>
-                <th>Fleet supervisor</th>
-                <th>User</th>
-                <th>Details</th>
-                <th>Status</th>
+                <th class="nosort" style="width: 50px;">#</th>
+                <th class="sorting" data-sort="date" tabindex="0">Date<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Project<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Branch<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Bike number<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Fleet supervisor<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">User<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Details<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Status<span class="ar">⇅</span></th>
               </tr>
             </thead>
             <tbody>
@@ -346,18 +346,18 @@ $historyPrintMeta = [
         <p class="text-muted mb-0">No SIM assignment history for this rider yet.</p>
         @else
         <div class="rider-tw table-responsive">
-          <table class="table table-striped align-middle mb-0">
-            <thead class="table-light">
+          <table class="table table-striped align-middle mb-0 rider-history-table">
+            <thead>
               <tr>
-                <th style="width: 50px;">#</th>
-                <th>SIM number</th>
-                <th>Company</th>
-                <th>Assign date</th>
-                <th>Assigned by</th>
-                <th>Return date</th>
-                <th>Returned by</th>
-                <th>Notes</th>
-                <th>Status</th>
+                <th class="nosort" style="width: 50px;">#</th>
+                <th class="sorting" tabindex="0">SIM number<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Company<span class="ar">⇅</span></th>
+                <th class="sorting" data-sort="date" tabindex="0">Assign date<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Assigned by<span class="ar">⇅</span></th>
+                <th class="sorting" data-sort="date" tabindex="0">Return date<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Returned by<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Notes<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Status<span class="ar">⇅</span></th>
               </tr>
             </thead>
             <tbody>
@@ -411,18 +411,18 @@ $historyPrintMeta = [
         <p class="text-muted mb-0">No bike assignment history for this rider yet.</p>
         @else
         <div class="rider-tw table-responsive">
-          <table class="table table-striped align-middle mb-0">
-            <thead class="table-light">
+          <table class="table table-striped align-middle mb-0 rider-history-table">
+            <thead>
               <tr>
-                <th style="width: 50px;">#</th>
-                <th>Bike</th>
-                <th>Company</th>
-                <th>Assign date</th>
-                <th>Assigned by</th>
-                <th>Return date</th>
-                <th>Returned by</th>
-                <th>Status</th>
-                <th>Notes</th>
+                <th class="nosort" style="width: 50px;">#</th>
+                <th class="sorting" tabindex="0">Bike<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Company<span class="ar">⇅</span></th>
+                <th class="sorting" data-sort="date" tabindex="0">Assign date<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Assigned by<span class="ar">⇅</span></th>
+                <th class="sorting" data-sort="date" tabindex="0">Return date<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Returned by<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Status<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Notes<span class="ar">⇅</span></th>
               </tr>
             </thead>
             <tbody>
@@ -477,18 +477,18 @@ $historyPrintMeta = [
         <p class="text-muted mb-0">No fuel card assignment history for this rider yet.</p>
         @else
         <div class="rider-tw table-responsive">
-          <table class="table table-striped align-middle mb-0">
-            <thead class="table-light">
+          <table class="table table-striped align-middle mb-0 rider-history-table">
+            <thead>
               <tr>
-                <th style="width: 50px;">#</th>
-                <th>Card number</th>
-                <th>Company</th>
-                <th>Assign date</th>
-                <th>Assigned by</th>
-                <th>Return date</th>
-                <th>Returned by</th>
-                <th>Notes</th>
-                <th>Status</th>
+                <th class="nosort" style="width: 50px;">#</th>
+                <th class="sorting" tabindex="0">Card number<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Company<span class="ar">⇅</span></th>
+                <th class="sorting" data-sort="date" tabindex="0">Assign date<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Assigned by<span class="ar">⇅</span></th>
+                <th class="sorting" data-sort="date" tabindex="0">Return date<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Returned by<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Notes<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Status<span class="ar">⇅</span></th>
               </tr>
             </thead>
             <tbody>
@@ -540,20 +540,20 @@ $historyPrintMeta = [
         <p class="text-muted mb-0">No inventory assignment history for this rider yet.</p>
         @else
         <div class="rider-tw table-responsive">
-          <table class="table table-striped align-middle mb-0">
-            <thead class="table-light">
+          <table class="table table-striped align-middle mb-0 rider-history-table">
+            <thead>
               <tr>
-                <th style="width: 50px;">#</th>
-                <th>Item</th>
-                <th>Customer</th>
-                <th>Qty</th>
-                <th>Total</th>
-                <th>Assigned</th>
-                <th>Assigned by</th>
-                <th>Status</th>
-                <th>Return / Loss</th>
-                <th>Handled by</th>
-                <th>Remarks</th>
+                <th class="nosort" style="width: 50px;">#</th>
+                <th class="sorting" tabindex="0">Item<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Customer<span class="ar">⇅</span></th>
+                <th class="sorting" data-sort="number" tabindex="0">Qty<span class="ar">⇅</span></th>
+                <th class="sorting" data-sort="number" tabindex="0">Total<span class="ar">⇅</span></th>
+                <th class="sorting" data-sort="date" tabindex="0">Assigned<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Assigned by<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Status<span class="ar">⇅</span></th>
+                <th class="sorting" data-sort="date" tabindex="0">Return / Loss<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Handled by<span class="ar">⇅</span></th>
+                <th class="sorting" tabindex="0">Remarks<span class="ar">⇅</span></th>
               </tr>
             </thead>
             <tbody>
@@ -668,6 +668,61 @@ $historyPrintMeta = [
       });
     });
 
+    function historySortValue(text, type) {
+      const raw = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+      if (!raw || raw === '—' || raw === '-') {
+        return { empty: true, value: '' };
+      }
+      if (type === 'date') {
+        const m = raw.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
+        if (m) {
+          return { empty: false, value: Date.UTC(+m[3], +m[2] - 1, +m[1]) };
+        }
+        const ts = Date.parse(raw);
+        return { empty: false, value: isNaN(ts) ? raw.toLowerCase() : ts };
+      }
+      const numeric = raw.replace(/,/g, '');
+      if (type === 'number' || (numeric !== '' && !isNaN(numeric))) {
+        return { empty: false, value: parseFloat(numeric) };
+      }
+      return { empty: false, value: raw.toLowerCase() };
+    }
+
+    document.querySelectorAll('.rider-history-table').forEach(function(table) {
+      const head = table.querySelector('thead');
+      const body = table.querySelector('tbody');
+      if (!head || !body) return;
+      head.querySelectorAll('th.sorting').forEach(function(th) {
+        th.addEventListener('click', function() {
+          const colIndex = Array.from(th.parentNode.children).indexOf(th);
+          const isAsc = th.classList.contains('sorted-asc');
+          const sortType = th.getAttribute('data-sort') || '';
+          head.querySelectorAll('th').forEach(function(h) {
+            h.classList.remove('sorted-asc', 'sorted-desc', 'on');
+            const ar = h.querySelector('.ar');
+            if (ar) ar.textContent = '⇅';
+          });
+          th.classList.add(isAsc ? 'sorted-desc' : 'sorted-asc', 'on');
+          const ar = th.querySelector('.ar');
+          if (ar) ar.textContent = isAsc ? '↓' : '↑';
+          const rows = Array.from(body.querySelectorAll('tr'));
+          rows.sort(function(a, b) {
+            const aParsed = historySortValue(a.children[colIndex] ? a.children[colIndex].textContent : '', sortType);
+            const bParsed = historySortValue(b.children[colIndex] ? b.children[colIndex].textContent : '', sortType);
+            if (aParsed.empty && bParsed.empty) return 0;
+            if (aParsed.empty) return 1;
+            if (bParsed.empty) return -1;
+            if (aParsed.value < bParsed.value) return isAsc ? 1 : -1;
+            if (aParsed.value > bParsed.value) return isAsc ? -1 : 1;
+            return 0;
+          });
+          rows.forEach(function(row) {
+            body.appendChild(row);
+          });
+        });
+      });
+    });
+
     document.querySelectorAll('[data-history-tab]').forEach(function(stat) {
       stat.addEventListener('click', function() {
         const tabId = stat.getAttribute('data-history-tab');
@@ -737,7 +792,7 @@ $historyPrintMeta = [
         a.replaceWith(span);
       });
       const thead = Array.from(clone.querySelectorAll('thead th')).map(function(th) {
-        return '<th>' + escHtml(th.textContent.trim()) + '</th>';
+        return '<th>' + escHtml(th.textContent.replace(/[⇅↑↓]/g, '').trim()) + '</th>';
       }).join('');
       const bodyRows = Array.from(clone.querySelectorAll('tbody tr')).map(function(tr) {
         const cells = Array.from(tr.querySelectorAll('td')).map(function(td, i) {

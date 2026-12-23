@@ -3617,3 +3617,52 @@
   height: 15px !important;
   line-height: 1 !important;
 }
+
+/* History tables: match Riders List header, borders, and sort markers */
+.rider-prof.rider-profile-page .rider-tw:has(.rider-history-table) {
+  border: 1px solid #C5D0E6 !important;
+}
+
+.rider-prof.rider-profile-page .rider-tw .rider-history-table thead th {
+  background: #dbeafe !important;
+  background-color: #dbeafe !important;
+  color: #1e3a8a !important;
+  border-right: 1px solid #D5DEEC !important;
+  border-bottom: 1px solid #D5DEEC !important;
+  cursor: pointer;
+  user-select: none;
+}
+
+.rider-prof.rider-profile-page .rider-tw .rider-history-table thead th.nosort {
+  cursor: default;
+}
+
+.rider-prof.rider-profile-page .rider-tw .rider-history-table thead th:last-child {
+  border-right: 0 !important;
+}
+
+.rider-prof.rider-profile-page .rider-tw .rider-history-table tbody td {
+  border-right: 1px solid #D5DEEC !important;
+  border-bottom: 1px solid #D5DEEC !important;
+}
+
+.rider-prof.rider-profile-page .rider-tw .rider-history-table tbody td:last-child {
+  border-right: 0 !important;
+}
+
+.rider-prof.rider-profile-page .rider-history-table thead th.sorting::after,
+.rider-prof.rider-profile-page .rider-history-table thead th.sorting.sorted-asc::after,
+.rider-prof.rider-profile-page .rider-history-table thead th.sorting.sorted-desc::after {
+  content: none !important;
+  display: none !important;
+}
+
+.rider-prof.rider-profile-page .rider-history-table thead th .ar {
+  opacity: 0.45;
+  margin-left: 4px;
+  font-size: 10px;
+}
+
+.rider-prof.rider-profile-page .rider-history-table thead th.on .ar {
+  opacity: 1;
+}

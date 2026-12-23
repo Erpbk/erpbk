@@ -1267,6 +1267,7 @@ class VouchersController extends Controller
         if (($voucherToDelete->voucher_type ?? '') === 'SV') {
           \App\Services\SalikPaymentReversalService::unpayLinkedSaliks((int) $voucherToDelete->id);
         }
+        \App\Services\ExpensePaymentReversalService::unpayLinkedExpense($voucherToDelete);
       }
 
       // ✅ FIX: Recalculate ledger for all affected accounts

@@ -3,6 +3,25 @@
     'confirmText' => 'This will submit a delete request or move the visa expense to the Recycle Bin.',
     'method' => 'GET',
 ])
+@include('delete_requests._confirm_delete_script', [
+    'entityName' => 'Voucher',
+    'confirmText' => 'Submit a delete request for this voucher? It will stay in the list as Pending Deletion until an administrator approves.',
+    'askReason' => true,
+    'reasonField' => 'delete_reason',
+    'functionName' => 'confirmVoucherDelete',
+])
+<script>
+  (function () {
+    var confirmVisaExpenseDelete = window.confirmDelete;
+    window.confirmDelete = function (url) {
+      if (url && /\/vouchers\/\d+/.test(String(url)) && typeof window.confirmVoucherDelete === 'function') {
+        return window.confirmVoucherDelete(url);
+      }
+      return confirmVisaExpenseDelete(url);
+    };
+    window.confirmDelete.__erpbkDeleteConfirm = true;
+  })();
+</script>
 <script type="text/javascript">
   function applyNbWaveModalHeader($modal) {
     var header = $modal.find('.modal-header').get(0);

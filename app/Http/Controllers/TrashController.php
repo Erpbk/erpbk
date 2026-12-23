@@ -42,6 +42,7 @@ use App\Services\PaymentDeletionService;
 use App\Services\ActivityLogger;
 use App\Services\DeleteRequestService;
 use App\Services\FuelMonthlyLedgerService;
+use App\Services\ExpensePaymentReversalService;
 use App\Services\SalikPaymentReversalService;
 use App\Models\SupplierInvoices;
 use App\Models\SimInvoice;
@@ -568,6 +569,10 @@ class TrashController extends Controller
                 SalikPaymentReversalService::assertCanRestore($record);
             }
 
+            if ($module === 'vouchers' && $record instanceof Vouchers) {
+                ExpensePaymentReversalService::assertCanRestore($record);
+            }
+
             // Restore the primary record using Eloquent
             $record->restore();
 
@@ -632,6 +637,10 @@ class TrashController extends Controller
             if ($module === 'vouchers' && $record instanceof Vouchers && ($record->voucher_type ?? '') === 'SV') {
                 $relinked = SalikPaymentReversalService::completeRestore($record->fresh() ?? $record);
                 $restoredItems[] = $relinked . ' salik record(s) re-linked';
+            }
+
+            if ($module === 'vouchers' && $record instanceof Vouchers) {
+                ExpensePaymentReversalService::completeRestore($record->fresh() ?? $record);
             }
 
             if ($module === 'vouchers' && $record instanceof Vouchers) {
@@ -948,6 +957,10 @@ class TrashController extends Controller
                     $transaction->forceDelete();
                     $deletedItems[] = 'Transaction #' . $transaction->id;
                 }
+            }
+
+            if ($module === 'vouchers' && $record instanceof Vouchers) {
+                ExpensePaymentReversalService::unpayLinkedExpense($record);
             }
 
             if ($module === 'sim_invoices' && $record instanceof SimInvoice) {

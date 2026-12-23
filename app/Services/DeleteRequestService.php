@@ -2481,13 +2481,23 @@ class DeleteRequestService
         }
 
         foreach ($allVouchers as $sibling) {
-            if (($sibling->voucher_type ?? '') !== 'SV') {
-                continue;
+            if (($sibling->voucher_type ?? '') === 'SV') {
+                try {
+                    SalikPaymentReversalService::unpayLinkedSaliks((int) $sibling->id);
+                } catch (\Throwable $e) {
+                    Log::warning('Failed to unpay saliks on approved SV voucher delete', [
+                        'delete_request_id' => $deleteRequest->id,
+                        'voucher_id' => $sibling->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                    throw $e;
+                }
             }
+
             try {
-                SalikPaymentReversalService::unpayLinkedSaliks((int) $sibling->id);
+                ExpensePaymentReversalService::unpayLinkedExpense($sibling);
             } catch (\Throwable $e) {
-                Log::warning('Failed to unpay saliks on approved SV voucher delete', [
+                Log::warning('Failed to unpay expense on approved LV/LE voucher delete', [
                     'delete_request_id' => $deleteRequest->id,
                     'voucher_id' => $sibling->id,
                     'error' => $e->getMessage(),

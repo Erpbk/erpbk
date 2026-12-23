@@ -166,7 +166,7 @@ $voucherEditDeleteFlags = \App\Models\VoucherType::getEditDeleteFlagsByModule('v
                      @if($canDeleteVoucher)
                      <a href="javascript:void(0);"
                         class="text-danger"
-                        onclick='confirmDelete(@json($moduleActions['delete_url']))'
+                        onclick='confirmVoucherDelete(@json($moduleActions['delete_url']))'
                         title="Delete {{ $voucherNumber }}">
                         <i class="fa fa-trash"></i>
                      </a>

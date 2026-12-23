@@ -1434,9 +1434,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 0 12px;
+  padding: 12px 0 20px;
+  margin-left: 0;
+  margin-right: 0;
   flex-wrap: wrap;
   flex-shrink: 0;
+  background: transparent;
+  background-color: transparent;
 }
 
 /* Left: Quick Search (+ filters). Right: action buttons. */
@@ -2267,7 +2271,7 @@
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
-  padding: 0 0 14px !important;
+  padding: 12px 0 20px !important;
   margin-bottom: 0 !important;
 }
 .rider-prof .exp-tab-nav > .nav {

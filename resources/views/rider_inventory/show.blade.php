@@ -14,7 +14,7 @@
     box-sizing: border-box;
   }
   .ri-side-panel .ri-module-toolbar { margin-bottom: 0; }
-  .ri-side-panel .ri-module-toolbar + .nb-wave-stack { margin-top: 14px !important; }
+  .ri-side-panel .ri-module-toolbar + .nb-wave-stack { margin-top: 20px !important; }
   .ri-side-panel .nb-wave-stack > .nb-wave-banner {
     margin: 0;
     border-radius: 16px 16px 0 0;

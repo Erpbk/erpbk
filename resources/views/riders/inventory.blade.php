@@ -48,7 +48,7 @@
     flex-wrap: nowrap;
     padding-left: 0;
     padding-right: 0;
-    margin: 0 14px;
+    margin: 0;
   }
   #rider-inventory-card .rider-acts {
     flex-wrap: nowrap;

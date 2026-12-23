@@ -1997,3 +1997,64 @@
   border-bottom-left-radius: 12px !important;
   border-bottom-right-radius: 12px !important;
 }
+
+/* Rider module toolbars: clear row, flush sides, equal space above buttons and below the underline */
+#ridersListDemo .rl-toolbar,
+#riderPaymentsDemo .rl-toolbar,
+#riderInvoicesListDemo .rl-toolbar,
+.ri-demo .rl-toolbar,
+#riderInventoryReportsDemo .rl-toolbar,
+#riderActivitiesDemo .rl-toolbar,
+#riderLiveActivitiesDemo .rl-toolbar {
+  background: transparent !important;
+  background-color: transparent !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+#ridersListDemo .rl-toolbar {
+  padding-top: 0 !important;
+  padding-bottom: 8px !important;
+}
+
+#riderPaymentsDemo .rl-toolbar {
+  padding-top: 12px !important;
+  padding-bottom: 6px !important;
+}
+
+#riderInvoicesListDemo .rl-toolbar,
+.ri-demo .rl-toolbar,
+#riderInventoryReportsDemo .rl-toolbar {
+  padding-top: 12px !important;
+  padding-bottom: 0 !important;
+}
+
+#riderInvoicesListDemo .rl-toolbar + .nb-wave-banner {
+  margin-top: 6px !important;
+}
+
+.ri-demo .ri-module-toolbar + .nb-wave-stack {
+  margin-top: 8px !important;
+}
+
+#riderInventoryReportsDemo .rr-tabs-row {
+  margin-top: 20px !important;
+  margin-bottom: 12px !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  background: transparent !important;
+}
+
+#riderActivitiesDemo .ra-module-toolbar .rl-toolbar,
+#riderLiveActivitiesDemo .ra-module-toolbar .rl-toolbar {
+  margin-top: 12px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+#riderActivitiesDemo .ra-module-toolbar + #raInsightBannerWrap,
+#riderLiveActivitiesDemo .ra-module-toolbar + #raInsightBannerWrap {
+  margin-top: 20px !important;
+}

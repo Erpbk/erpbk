@@ -650,6 +650,12 @@ body:has(.rr-demo) #columnControlOverlay.show {
   flex-wrap: wrap;
   margin: 3px 0 6px;
 }
+#riderReportRoot .rr-tabs-row {
+  margin: 0 0 12px;
+  padding: 12px 0 0;
+  background: transparent;
+  background-color: transparent;
+}
 .rr-demo .rr-tabs {
   display: flex;
   gap: 10px;
@@ -796,6 +802,11 @@ body:has(.rr-demo) #columnControlOverlay.show {
   border-top: 0;
   position: relative;
   z-index: 40;
+}
+#riderReportRoot .rr-under-bar {
+  padding: 12px 0 20px;
+  background: transparent;
+  background-color: transparent;
 }
 .rr-demo .rr-under-bar .rr-under-right {
   margin-left: auto;

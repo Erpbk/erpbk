@@ -575,7 +575,7 @@
     display: flex !important;
     width: 100%;
     flex: 0 0 auto !important;
-    margin-top: 8px !important;
+    margin-top: 0 !important;
     margin-bottom: 0 !important;
   }
   .rider-prof #rider-ledger-pager .rl-pg {

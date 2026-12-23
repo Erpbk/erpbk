@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Items;
 use App\Models\RiderInventoryAssignment;
-use App\Models\RiderInventoryItem;
 use App\Models\Riders;
 use App\Models\Vouchers;
 use App\Support\CompanyAuthRedirect;
@@ -26,6 +26,12 @@ class RiderInventoryReportController extends AppBaseController
 
         return view('rider_inventory_reports.index', [
             'reportType' => $request->input('type', 'assigned'),
+            'riders' => Riders::orderBy('name')->get(['id', 'name', 'rider_id']),
+            'inventoryItems' => Items::availableForAssignment(),
+            'assignedCount' => RiderInventoryAssignment::where('status', RiderInventoryAssignment::STATUS_ASSIGNED)->count(),
+            'returnedCount' => RiderInventoryAssignment::where('status', RiderInventoryAssignment::STATUS_RETURNED)->count(),
+            'lostCount' => RiderInventoryAssignment::where('status', RiderInventoryAssignment::STATUS_LOST)->count(),
+            'lossVoucherCount' => Vouchers::where('voucher_type', 'IL')->count(),
         ]);
     }
 
@@ -100,6 +106,15 @@ class RiderInventoryReportController extends AppBaseController
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
+        }
+        if ($request->filled('inventory_item_id')) {
+            $query->where('inventory_item_id', (int) $request->inventory_item_id);
+        }
+        if ($request->filled('date_from')) {
+            $query->whereDate('assigned_date', '>=', $request->date_from);
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('assigned_date', '<=', $request->date_to);
         }
 
         $data = $this->applyPagination($query, $paginationParams);

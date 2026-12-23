@@ -1944,8 +1944,9 @@
 .rider-prof .rider-mbody .table thead th,
 .rider-prof .rl-tbox thead th,
 .rider-prof .module-list .rl-tbox thead th {
-  background: #F7F8FA !important;
-  color: #1F2937 !important;
+  background: #dbeafe !important;
+  background-color: #dbeafe !important;
+  color: #1e3a8a !important;
   font-size: 12px !important;
   font-weight: 700 !important;
   letter-spacing: 0.04em;
@@ -3665,4 +3666,109 @@
 
 .rider-prof.rider-profile-page .rider-history-table thead th.on .ar {
   opacity: 1;
+}
+
+/* Attach History table to its pagination bar */
+.rider-prof.rider-profile-page .rider-tw:has(.rider-history-table) {
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  border-bottom: 0 !important;
+}
+
+.rider-prof.rider-profile-page .rider-history-pager {
+  margin-top: 0 !important;
+}
+
+.rider-prof.rider-profile-page .rider-history-pager .rl-pager,
+.rider-prof.rider-profile-page .rider-history-pager .global-pagination-container {
+  margin-top: 0 !important;
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+}
+
+/* Rider profile tables: same header as History */
+.rider-prof.rider-profile-page .rider-mcard .table thead th,
+.rider-prof.rider-profile-page .rider-tw .table thead th,
+.rider-prof.rider-profile-page .rider-mbody .table thead th,
+.rider-prof.rider-profile-page .rider-docs-table thead th,
+.rider-prof.rider-profile-page .rl-tbox thead th,
+.rider-prof.rider-profile-page table.dataTable thead th,
+.rider-prof.rider-profile-page table thead th,
+.rider-prof.rider-profile-page #dataTableBuilder thead th {
+  background: #dbeafe !important;
+  background-color: #dbeafe !important;
+  color: #1e3a8a !important;
+  border-bottom-color: #D5DEEC !important;
+  border-right-color: #D5DEEC !important;
+}
+
+/* Wave banners: gold accent only, no extra frame */
+.rider-prof.rider-profile-page .rider-mhdr,
+.rider-prof.rider-profile-page .card > .card-header,
+.rider-prof.rider-profile-page .nb-wave-banner,
+.rider-prof.rider-profile-page .section-header,
+.rider-prof.rider-profile-page .rider-docs-header,
+.rider-prof.rider-profile-page .rt-head,
+.rt-wrap .rt-head,
+.rider-prof.rider-profile-page .entity-view-card-section-title {
+  border-top: 0 !important;
+  border-right: 0 !important;
+  border-bottom: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Attach profile tables to their pagination bars */
+.rider-prof.rider-profile-page .rider-info-section > .card.rider-mcard:has(+ .rl-pager-host),
+.rider-prof.rider-profile-page .rider-info-section > .card.rider-mcard:has(+ #rider-ledger-pager),
+.rider-prof.rider-profile-page .rider-mcard:has(+ .rl-pager-host),
+.rider-prof.rider-profile-page .rider-mcard:has(+ #rider-ledger-pager),
+.rider-prof.rider-profile-page .rider-mcard:has(+ .rl-pager) {
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.rider-prof.rider-profile-page .rider-mcard:has(+ .rl-pager-host) .rider-mbody .rider-tw,
+.rider-prof.rider-profile-page .rider-mcard:has(+ .rl-pager-host) .rider-mbody .table-responsive,
+.rider-prof.rider-profile-page .rider-mcard:has(+ #rider-ledger-pager) .rider-tw,
+.rider-prof.rider-profile-page .rider-mcard:has(+ #rider-ledger-pager) .table-responsive,
+.rider-prof.rider-profile-page .rider-tw:has(+ .rl-pager-host),
+.rider-prof.rider-profile-page .table-responsive:has(+ .rl-pager) {
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  border-bottom: 0 !important;
+}
+
+.rider-prof.rider-profile-page .card.card-action:has(+ .rl-pager-host) > .card-body.rider-mbody,
+.rider-prof.rider-profile-page .rider-mcard:has(+ .rl-pager-host) > .card-body.rider-mbody,
+.rider-prof.rider-profile-page .rider-mcard:has(+ .rl-pager-host) > .rider-mbody,
+.rider-prof.rider-profile-page .rider-mcard:has(+ #rider-ledger-pager) > .card-body.rider-mbody,
+.rider-prof.rider-profile-page .rider-mcard:has(+ #rider-ledger-pager) > .rider-mbody,
+.rider-prof.rider-profile-page .card.card-action:has(+ #rider-ledger-pager) > .card-body.rider-mbody {
+  padding-bottom: 0 !important;
+}
+
+.rider-prof.rider-profile-page .rl-pager-host,
+.rider-prof.rider-profile-page #rider-inv-pager-host {
+  margin-top: 0 !important;
+}
+
+.rider-prof.rider-profile-page .rl-pager,
+.rider-prof.rider-profile-page .global-pagination-container,
+.rider-prof.rider-profile-page .rider-inv-pager,
+.rider-prof.rider-profile-page .rider-inv-pager.mt-3,
+.rider-prof.rider-profile-page #rider-ledger-pager.rl-pager {
+  margin-top: 0 !important;
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+}
+
+/* Visa Expense tab sets a gray header inline; match History */
+.rider-prof.rider-profile-page .rider-visa-card .module-list .table thead th,
+.rider-prof.rider-profile-page .rider-visa-card .module-list .rl-tbox thead th {
+  background: #dbeafe !important;
+  background-color: #dbeafe !important;
+  color: #1e3a8a !important;
+  border-bottom-color: #D5DEEC !important;
 }

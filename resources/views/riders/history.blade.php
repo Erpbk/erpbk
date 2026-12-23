@@ -331,7 +331,7 @@ $historyPrintMeta = [
             </tbody>
           </table>
         </div>
-        <div class="rl-pager-host">
+        <div class="rl-pager-host rider-history-pager">
           <x-global-pagination :paginator="$statusHistories->appends(['tab' => 'status'])->withQueryString()" item-label="entries" />
         </div>
         @endif
@@ -396,7 +396,7 @@ $historyPrintMeta = [
             </tbody>
           </table>
         </div>
-        <div class="rl-pager-host">
+        <div class="rl-pager-host rider-history-pager">
           <x-global-pagination :paginator="$simHistories->appends(['tab' => 'sim'])->withQueryString()" item-label="entries" />
         </div>
         @endif
@@ -462,7 +462,7 @@ $historyPrintMeta = [
             </tbody>
           </table>
         </div>
-        <div class="rl-pager-host">
+        <div class="rl-pager-host rider-history-pager">
           <x-global-pagination :paginator="$bikeHistories->appends(['tab' => 'bike'])->withQueryString()" item-label="entries" />
         </div>
         @endif
@@ -525,7 +525,7 @@ $historyPrintMeta = [
             </tbody>
           </table>
         </div>
-        <div class="rl-pager-host">
+        <div class="rl-pager-host rider-history-pager">
           <x-global-pagination :paginator="$fuelHistories->appends(['tab' => 'fuel'])->withQueryString()" item-label="entries" />
         </div>
         @endif
@@ -615,7 +615,7 @@ $historyPrintMeta = [
             </tbody>
           </table>
         </div>
-        <div class="rl-pager-host">
+        <div class="rl-pager-host rider-history-pager">
           <x-global-pagination :paginator="$inventoryHistories->appends(['tab' => 'inventory'])->withQueryString()" item-label="entries" />
         </div>
         @endif
@@ -716,8 +716,11 @@ $historyPrintMeta = [
             if (aParsed.value > bParsed.value) return isAsc ? -1 : 1;
             return 0;
           });
-          rows.forEach(function(row) {
+          rows.forEach(function(row, index) {
             body.appendChild(row);
+            if (row.children[0]) {
+              row.children[0].textContent = String(index + 1);
+            }
           });
         });
       });

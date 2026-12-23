@@ -1894,3 +1894,106 @@
   color: #0f172a;
   word-break: break-word;
 }
+
+/* Rider module list chrome: History header, attached pagination, flush wave banners */
+#ridersListDemo .rl-tbox thead th,
+#riderInvoicesListDemo .rl-tbox thead th,
+#riderPaymentsDemo .rl-tbox thead th,
+.ri-demo #dataTableBuilder thead th,
+#riderInventoryReportsDemo thead th,
+#riderReportRoot #dataTableBuilder thead th,
+#rosterDemo thead th,
+#riderActivitiesDemo thead th,
+.ra-demo thead th {
+  background: #dbeafe !important;
+  background-color: #dbeafe !important;
+  color: #1e3a8a !important;
+}
+
+#ridersListDemo .nb-wave-banner,
+#riderInvoicesListDemo .nb-wave-banner,
+#riderPaymentsDemo .nb-wave-banner,
+.ri-demo .nb-wave-banner,
+#riderInventoryReportsDemo .nb-wave-banner,
+#riderReportRoot .nb-wave-banner,
+#rosterDemo .nb-wave-banner,
+#riderActivitiesDemo .nb-wave-banner,
+.ra-demo .nb-wave-banner {
+  border-top: 0 !important;
+  border-right: 0 !important;
+  border-bottom: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+#ridersListDemo .rl-tbox,
+#riderInvoicesListDemo .rl-tbox,
+#riderPaymentsDemo .rl-tbox,
+.ri-demo .nb-wave-stack,
+.ri-demo .rr-wrap,
+#riderInventoryReportsDemo .nb-wave-stack,
+#riderInventoryReportsDemo .rr-wrap,
+#riderReportRoot .nb-wave-stack,
+#riderReportRoot .rr-wrap,
+#rosterDemo .rl-tbox,
+#rosterDemo .nb-wave-stack,
+#riderActivitiesDemo .rl-tbox,
+#riderActivitiesDemo .nb-wave-stack,
+#riderActivitiesDemo .ra-tbox {
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+#ridersListDemo .rl-tbox:has(+ #rlPagerWrap),
+#riderInvoicesListDemo .rl-tbox:has(+ #rlPagerWrap),
+#riderPaymentsDemo .rl-tbox:has(+ #rlPagerWrap),
+.ri-demo .nb-wave-stack:has(+ .ri-pager) .rr-wrap,
+#riderInventoryReportsDemo .nb-wave-stack:has(+ .ri-pager:not(:empty)) .rr-wrap,
+#riderReportRoot .nb-wave-stack:has(+ #paginationLinks) .rr-wrap {
+  border-bottom: 0 !important;
+}
+
+/* .rl-wrap uses a 14px flex gap; pull the pager up so it joins the table */
+#ridersListDemo .rl-wrap > #rlPagerWrap,
+#riderInvoicesListDemo .rl-wrap > #rlPagerWrap,
+#riderPaymentsDemo .rl-wrap > #rlPagerWrap,
+#rosterDemo .rl-wrap > #rlPagerWrap,
+.ri-demo .ri-pager,
+#riderInventoryReportsDemo .ri-pager,
+#riderReportRoot #paginationLinks,
+#riderActivitiesDemo .ra-tbox .global-pagination-container,
+#riderActivitiesDemo .ra-tbox .rl-pager {
+  margin-top: -14px !important;
+}
+
+.ri-demo .ri-pager,
+#riderInventoryReportsDemo .ri-pager,
+#riderReportRoot #paginationLinks,
+#riderActivitiesDemo .ra-tbox .global-pagination-container,
+#riderActivitiesDemo .ra-tbox .rl-pager {
+  margin-top: 0 !important;
+}
+
+#ridersListDemo .rl-pager,
+#riderInvoicesListDemo .rl-pager,
+#riderPaymentsDemo .rl-pager,
+.ri-demo .ri-pager .rl-pager,
+.ri-demo .rl-pager,
+.ri-demo .global-pagination-container,
+#riderInventoryReportsDemo .rl-pager,
+#riderInventoryReportsDemo .global-pagination-container,
+#riderReportRoot .rl-pager,
+#riderReportRoot .global-pagination-container,
+#rosterDemo .rl-pager,
+#riderActivitiesDemo .rl-pager,
+#riderActivitiesDemo .global-pagination-container {
+  margin-top: 0 !important;
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+}
+
+#riderInventoryReportsDemo .nb-wave-stack:has(+ .ri-pager:empty),
+#riderInventoryReportsDemo .nb-wave-stack:has(+ .ri-pager:empty) .rr-wrap {
+  border-bottom-left-radius: 12px !important;
+  border-bottom-right-radius: 12px !important;
+}

@@ -1497,12 +1497,14 @@
 .rider-prof .card.card-action > .nav-tabs.rider-subtabs {
   display: flex !important;
   gap: 8px !important;
-  padding: 12px 16px 10px 16px !important;
+  padding: 12px 0 20px 0 !important;
   margin: 0 !important;
   align-items: center;
   flex-wrap: wrap;
   border-bottom: 0 !important;
   width: 100%;
+  background: transparent !important;
+  background-color: transparent !important;
 }
 
 .rider-prof .rider-subtabs .rider-subtabs-acts {
@@ -3771,4 +3773,65 @@
   background-color: #dbeafe !important;
   color: #1e3a8a !important;
   border-bottom-color: #D5DEEC !important;
+}
+
+/* Gold accent follows the banner corner, with no crescent gap */
+.rider-prof .rider-mhdr,
+.rider-prof .card > .card-header,
+.rider-prof .rider-info-section .rider-info-group > .card > .card-header,
+.rider-prof .rider-info-section [data-rfp-entity="rider"] > .card > .card-header,
+.rider-prof .rider-docs-header,
+.rider-prof .section-header,
+.rider-prof .exp-card .section-header,
+.rider-prof .rt-head,
+.rt-wrap .rt-head,
+.rider-prof .nb-wave-banner,
+.rider-prof .rider-activities-page .card-header {
+  border-left: 0 !important;
+  border-radius: 12px 12px 0 0 !important;
+  background-color: #1E4B8E !important;
+  background-image:
+    linear-gradient(#F2A900, #F2A900),
+    linear-gradient(90deg, var(--nb-navy, #1E4B8E) 0%, var(--nb-blue, #2F5FCF) 55%, var(--nb-blue2, #4A84E8) 100%) !important;
+  background-size: 5px 100%, 100% 100% !important;
+  background-position: left top, left top !important;
+  background-repeat: no-repeat !important;
+}
+
+/* Attach information card bodies to the wave banner */
+.rider-prof #cardBody .rider-info-section .rider-info-group > .card > .card-header,
+.rider-prof #cardBody .rider-info-section [data-rfp-entity="rider"] > .card > .card-header,
+.rider-prof .rider-info-section .rider-info-group > .card > .card-header,
+.rider-prof .rider-info-section [data-rfp-entity="rider"] > .card > .card-header {
+  margin-bottom: 0 !important;
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+.rider-prof #cardBody .rider-info-section .rider-info-group > .card > .card-body,
+.rider-prof #cardBody .rider-info-section [data-rfp-entity="rider"] > .card > .card-body,
+.rider-prof .rider-info-section .rider-info-group > .card > .card-body,
+.rider-prof .rider-info-section [data-rfp-entity="rider"] > .card > .card-body {
+  margin-top: 0 !important;
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+}
+
+/* Curve both top corners of the information card and wave banner, and keep the body attached.
+   #cardBody is the .rider-info-section itself, so the section class is on the id. */
+.rider-prof #cardBody.rider-info-section .rider-info-group > .card,
+.rider-prof #cardBody.rider-info-section [data-rfp-entity="rider"] > .card,
+.rider-prof #cardBody.rider-info-section [data-rfp-entity="garage"] > .card,
+.rider-prof #cardBody.rider-info-section [data-rfp-entity="supplier"] > .card,
+.rider-prof #cardBody .rider-info-group > .card {
+  border-top-left-radius: 10px !important;
+  border-top-right-radius: 10px !important;
+  border-bottom-left-radius: 10px !important;
+  border-bottom-right-radius: 10px !important;
+}
+.rider-prof #cardBody.rider-info-section .rider-info-group > .card > .card-header,
+.rider-prof #cardBody.rider-info-section [data-rfp-entity="rider"] > .card > .card-header,
+.rider-prof #cardBody.rider-info-section [data-rfp-entity="garage"] > .card > .card-header,
+.rider-prof #cardBody.rider-info-section [data-rfp-entity="supplier"] > .card > .card-header,
+.rider-prof #cardBody .rider-info-group > .card > .card-header {
+  border-radius: 10px 10px 0 0 !important;
 }

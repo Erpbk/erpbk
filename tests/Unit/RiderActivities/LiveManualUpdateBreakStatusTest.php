@@ -80,6 +80,46 @@ class LiveManualUpdateBreakStatusTest extends TestCase
         $this->assertFalse($resolved['counts_absent']);
     }
 
+    public function test_shift_with_no_live_row_is_upcoming_before_start(): void
+    {
+        $resolved = $this->resolveAt('07:00', null);
+
+        $this->assertSame('upcoming', $resolved['status']);
+        $this->assertSame('lmu-upcoming', $resolved['card_class']);
+        $this->assertFalse($resolved['counts_absent']);
+        $this->assertSame('Upcoming', LiveManualUpdateService::statusLabel($resolved['status']));
+    }
+
+    public function test_shift_with_no_live_row_is_offline_after_start(): void
+    {
+        $resolved = $this->resolveAt('10:00', null);
+
+        $this->assertSame('absent', $resolved['status']);
+        $this->assertSame('lmu-red', $resolved['card_class']);
+        $this->assertTrue($resolved['counts_absent']);
+        $this->assertSame('Offline', LiveManualUpdateService::statusLabel($resolved['status']));
+    }
+
+    public function test_legacy_duty_shift_with_no_live_row_is_offline_after_start(): void
+    {
+        $now = Carbon::parse('2026-12-22 10:00:00', 'Asia/Dubai');
+        $resolved = $this->manual->resolve(
+            null,
+            ['value' => '8:00 AM', 'has_roster' => true, 'label' => '8 AM'],
+            [],
+            $now,
+            true,
+            'Asia/Dubai',
+            ['min_hours' => 11]
+        );
+
+        $this->assertSame('absent', $resolved['status']);
+        $this->assertSame('lmu-red', $resolved['card_class']);
+        $this->assertTrue($resolved['counts_absent']);
+        $this->assertNotEmpty($resolved['shifts']);
+        $this->assertSame('Offline', LiveManualUpdateService::statusLabel($resolved['status']));
+    }
+
     /**
      * @param  array{login_hr?:float,live_status?:?string,online_minutes?:?int}  $attrs
      */
@@ -96,7 +136,7 @@ class LiveManualUpdateBreakStatusTest extends TestCase
     /**
      * @return array<string, mixed>
      */
-    private function resolveAt(string $hm, liveactivities $row): array
+    private function resolveAt(string $hm, ?liveactivities $row): array
     {
         $now = Carbon::parse('2026-12-22 '.$hm.':00', 'Asia/Dubai');
 

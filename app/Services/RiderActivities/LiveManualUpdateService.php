@@ -156,6 +156,11 @@ class LiveManualUpdateService
 
         $manualShifts = is_array($row?->shifts) ? $row->shifts : null;
         $shiftAttendance = is_array($row?->shift_attendance) ? array_values($row->shift_attendance) : [];
+        // Cell-only roster rows can have a timed duty without RosterShift records.
+        // Treat that duty as a real shift so missing live rows still resolve Upcoming/Offline.
+        if ($rosterShifts === [] && $manualShifts === null) {
+            $rosterShifts = $this->shiftsFromDutyValue($rosterValue);
+        }
         $rosterNormalized = $this->normalizeShifts($rosterShifts);
         $changedFromRoster = $manualShifts !== null && ! $this->shiftsEqualRoster($manualShifts, $rosterNormalized);
 
@@ -916,6 +921,34 @@ class LiveManualUpdateService
         }
 
         return $best;
+    }
+
+    /**
+     * Legacy roster cells store a start label ("10:00 AM") without RosterShift rows.
+     * Use a 12-hour duty window so live status can still resolve.
+     *
+     * @return list<array{start:string,end:string,hours:float,end_next_day:bool}>
+     */
+    private function shiftsFromDutyValue(?string $rosterValue): array
+    {
+        if (! $this->rosterService->isShift($rosterValue)) {
+            return [];
+        }
+
+        $startMin = $this->rosterService->dutyStartMinutes($rosterValue);
+        if ($startMin === null) {
+            return [];
+        }
+
+        $hours = 12.0;
+        $endMin = ($startMin + (int) round($hours * 60)) % (24 * 60);
+
+        return [[
+            'start' => sprintf('%02d:%02d', intdiv($startMin, 60), $startMin % 60),
+            'end' => sprintf('%02d:%02d', intdiv($endMin, 60), $endMin % 60),
+            'hours' => $hours,
+            'end_next_day' => $endMin <= $startMin,
+        ]];
     }
 
     private function endsNextDay(string $start, string $end): bool

@@ -254,7 +254,7 @@
   }
   function riderLiveDisplayStatus(r) {
     var payload = actCache.live && actCache.live[String(r && r.id)];
-    if (!payload || payload.has_live_row === false) return 'unmarked';
+    if (!payload) return 'unmarked';
     var resolved = payload.resolved || {};
     var st = String(resolved.status || '').toLowerCase();
     var liveShifts = resolved.shifts || [];
@@ -660,17 +660,21 @@
     var dayKey = ymd(dateOf(i));
     if (i === ti) {
       var livePayload = actCache.live && actCache.live[String(r.id)];
-      if (livePayload && livePayload.has_live_row !== false && livePayload.resolved) {
+      if (livePayload && livePayload.resolved) {
         var resolved = livePayload.resolved || {};
-        var liveParts = [];
-        var liveTime = shiftTimeLabel(r, i);
-        if (liveTime) liveParts.push(liveTime);
-        liveParts.push(liveStatusLabel(resolved.status));
-        if (resolved.show_line2) {
-          if (resolved.online_hours != null) liveParts.push(String(resolved.online_hours) + 'h');
-          if (resolved.orders != null) liveParts.push(String(resolved.orders) + ' ord');
+        var liveSt = String(resolved.status || '').toLowerCase();
+        var liveShifts = resolved.shifts || [];
+        if (liveSt && liveSt !== 'unmarked' && !(liveSt === 'upcoming' && (!liveShifts || !liveShifts.length))) {
+          var liveParts = [];
+          var liveTime = shiftTimeLabel(r, i);
+          if (liveTime) liveParts.push(liveTime);
+          liveParts.push(liveStatusLabel(resolved.status));
+          if (resolved.show_line2) {
+            if (resolved.online_hours != null) liveParts.push(String(resolved.online_hours) + 'h');
+            if (resolved.orders != null) liveParts.push(String(resolved.orders) + ' ord');
+          }
+          return liveParts.join(' · ');
         }
-        return liveParts.join(' · ');
       }
     }
     var pastAct = actCache.activities && actCache.activities[String(r.id)] && actCache.activities[String(r.id)][dayKey];
@@ -1064,8 +1068,8 @@
   function todayLiveCardHtml(r) {
     var riderId = r && r.id;
     var payload = actCache.live && actCache.live[String(riderId)];
-    if (!payload || payload.has_live_row === false) {
-      // Fall back to roster block only until live data exists.
+    if (!payload) {
+      // Activities have not loaded yet — keep the planned roster cell.
       return '';
     }
     var resolved = payload.resolved || {};

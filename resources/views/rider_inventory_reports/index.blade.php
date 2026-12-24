@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="{{ asset('css/rider-report-demo.css') }}?v={{ @filemtime(public_path('css/rider-report-demo.css')) ?: time() }}">
 <style>
   #riderInventoryReportsDemo .ri-module-toolbar { margin-bottom: 0; }
-  #riderInventoryReportsDemo .rr-tabs-row { margin: 20px 0 12px; padding: 0; background: transparent; }
+  #riderInventoryReportsDemo .rr-tabs-row { margin: 0; padding: 0 0 20px; background: transparent; }
   #riderInventoryReportsDemo .nb-wave-stack > .nb-wave-banner {
     margin: 0;
     border-radius: 16px 16px 0 0;

@@ -231,7 +231,7 @@ $initialShow = 6;
     gap: 8px;
     flex-wrap: wrap;
     align-items: center;
-    margin: 12px 0 20px;
+    margin: 20px 0;
     padding: 0;
     background: transparent;
   }

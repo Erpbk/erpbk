@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="{{ asset('css/rider-report-demo.css') }}?v={{ @filemtime(public_path('css/rider-report-demo.css')) ?: time() }}">
 <style>
   .ri-demo .ri-module-toolbar { margin-bottom: 0; }
-  .ri-demo .ri-module-toolbar + .nb-wave-stack { margin-top: 20px !important; }
+  .ri-demo .ri-module-toolbar + .nb-wave-stack { margin-top: 0 !important; }
   .ri-demo .nb-wave-stack > #riStatsBanner {
     margin: 0;
     border-radius: 16px 16px 0 0;

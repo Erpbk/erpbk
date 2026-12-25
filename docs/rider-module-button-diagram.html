@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Rider Module Button Size Diagram</title>
+  <style>
+    @page { size: A4; margin: 12mm 11mm 14mm; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #0F1E36;
+      background: #fff;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+    h1 { font-size: 22px; margin: 0 0 4px; color: #1E4B8E; }
+    h2 {
+      font-size: 14.5px;
+      margin: 14px 0 8px;
+      color: #1E4B8E;
+      border-bottom: 2px solid #93C5FD;
+      padding-bottom: 3px;
+      page-break-after: avoid;
+    }
+    p { margin: 0 0 8px; }
+    .sub { color: #51627F; margin-bottom: 10px; }
+    .note {
+      background: #F2F7FF;
+      border: 1px solid #C9DAFB;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin: 0 0 12px;
+    }
+    .page { page-break-after: always; }
+    .page:last-child { page-break-after: auto; }
+    .anat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .anat {
+      border: 1px solid #D5DEEC;
+      border-radius: 10px;
+      padding: 10px 10px 8px;
+      page-break-inside: avoid;
+      background: #FBFDFF;
+    }
+    .anat h3 { margin: 0 0 8px; font-size: 12.5px; color: #1E4B8E; }
+    .draw {
+      display: grid;
+      grid-template-columns: 42px 1fr;
+      grid-template-rows: 1fr 22px;
+      align-items: center;
+      justify-items: center;
+      min-height: 150px;
+      background: #F4F7FC;
+      border-radius: 8px;
+      padding: 8px 6px 4px;
+    }
+    .vdim {
+      grid-row: 1;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #1E4B8E;
+      font-weight: 700;
+      font-size: 12px;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      border-right: 2px solid #2563EB;
+      padding-right: 6px;
+      margin-right: 4px;
+    }
+    .shot {
+      grid-column: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 110px;
+    }
+    .shot img { image-rendering: auto; display: block; }
+    .shot.big img { height: 92px; width: auto; }
+    .shot.mid img { height: 72px; width: auto; }
+    .hdim {
+      grid-column: 2;
+      width: 100%;
+      text-align: center;
+      color: #1E4B8E;
+      font-weight: 700;
+      border-top: 2px solid #2563EB;
+      padding-top: 3px;
+      margin-top: 4px;
+    }
+    .specs { margin: 8px 0 0; padding: 0; list-style: none; }
+    .specs li { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid #E6EEF8; padding: 3px 0; }
+    .specs span { color: #51627F; }
+    .rowpic {
+      width: 100%;
+      border: 1px solid #D5DEEC;
+      border-radius: 8px;
+      background: #EEF3FB;
+      padding: 6px;
+      margin: 0 0 8px;
+      page-break-inside: avoid;
+    }
+    .rowpic img { width: 100%; height: auto; display: block; }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .card {
+      border: 1px solid #D5DEEC;
+      border-radius: 9px;
+      padding: 8px 8px 7px;
+      page-break-inside: avoid;
+      background: #fff;
+    }
+    .card .pic {
+      min-height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #F4F7FC;
+      border-radius: 7px;
+      margin-bottom: 6px;
+      padding: 6px;
+    }
+    .card .pic img { max-width: 100%; height: 46px; width: auto; }
+    .card strong { display: block; font-size: 11.5px; }
+    .size { color: #1E4B8E; font-weight: 800; font-size: 13px; margin-top: 1px; }
+    .meta { color: #51627F; font-size: 10px; margin-top: 2px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; page-break-inside: avoid; }
+    th, td { border: 1px solid #D5DEEC; padding: 4px 6px; text-align: left; }
+    th { background: #1E4B8E; color: #fff; }
+    tr:nth-child(even) td { background: #F8FBFF; }
+    .footer { margin-top: 10px; color: #51627F; font-size: 10px; }
+    .keep { page-break-inside: avoid; }
+  </style>
+</head>
+<body>
+  <section class="page">
+    <h1>Rider Module Button Size Diagram</h1>
+    <p class="sub">FleetValue ERP · Express Fast Delivery Service L.L.C · photos and sizes measured 25 Dec 2026</p>
+    <div class="note">
+      Each picture is a live screenshot of the button. The size written under the picture is the button’s CSS size: width follows the label, height is fixed.
+      Rider profile pages use zoom <strong>0.8</strong>, so a 31px profile button appears about <strong>24.8px</strong> tall on screen. List and rider report buttons are not zoomed, so 36px is also the on-screen height.
+    </div>
+
+    <h2>1. Profile action button</h2>
+    <div class="anat-grid">
+      <div class="anat">
+        <h3>Print · Visa Expense</h3>
+        <div class="draw">
+          <div class="vdim">31px high</div>
+          <div class="shot big"><img src="btn-diagram-assets/anat-print.png" alt="Print button"></div>
+          <div class="hdim">66.9px wide</div>
+        </div>
+        <ul class="specs">
+          <li><span>Height</span><b>31px</b></li>
+          <li><span>Width</span><b>66.9px</b></li>
+          <li><span>Padding</span><b>6px 7px</b></li>
+          <li><span>Corner radius</span><b>10px</b></li>
+          <li><span>Font</span><b>700 / 13.25px</b></li>
+          <li><span>Icon</span><b>15px</b></li>
+          <li><span>Border</span><b>1px #93C5FD</b></li>
+          <li><span>Underline</span><b>4px #2563EB</b></li>
+        </ul>
+      </div>
+      <div class="anat">
+        <h3>Delete Selected · danger</h3>
+        <div class="draw">
+          <div class="vdim">31px high</div>
+          <div class="shot big"><img src="btn-diagram-assets/anat-delete.png" alt="Delete Selected button"></div>
+          <div class="hdim">136.9px wide</div>
+        </div>
+        <ul class="specs">
+          <li><span>Height</span><b>31px</b></li>
+          <li><span>Width</span><b>136.9px</b></li>
+          <li><span>Padding</span><b>6px 7px</b></li>
+          <li><span>Corner radius</span><b>10px</b></li>
+          <li><span>Font</span><b>700 / 13.25px</b></li>
+          <li><span>Text</span><b>#DC2626</b></li>
+          <li><span>Border</span><b>1px #FCA5A5</b></li>
+          <li><span>Underline</span><b>4px #DC2626</b></li>
+        </ul>
+      </div>
+    </div>
+
+    <h2>2. List action button</h2>
+    <div class="anat-grid">
+      <div class="anat">
+        <h3>Actions · Riders list</h3>
+        <div class="draw">
+          <div class="vdim">36px high</div>
+          <div class="shot big"><img src="btn-diagram-assets/anat-actions.png" alt="Actions button"></div>
+          <div class="hdim">95.3px wide</div>
+        </div>
+        <ul class="specs">
+          <li><span>Height</span><b>36px</b></li>
+          <li><span>Width</span><b>95.3px</b></li>
+          <li><span>Padding</span><b>0 12px</b></li>
+          <li><span>Corner radius</span><b>9px</b></li>
+          <li><span>Font</span><b>700 / 13px</b></li>
+          <li><span>Icon</span><b>16px</b></li>
+          <li><span>Border</span><b>1px #93C5FD</b></li>
+          <li><span>Underline</span><b>4px #2563EB</b></li>
+        </ul>
+      </div>
+      <div class="anat">
+        <h3>Copy · icon button</h3>
+        <div class="draw">
+          <div class="vdim">36px high</div>
+          <div class="shot big"><img src="btn-diagram-assets/list-icon.png" alt="Copy icon button"></div>
+          <div class="hdim">36px wide</div>
+        </div>
+        <ul class="specs">
+          <li><span>Height</span><b>36px</b></li>
+          <li><span>Width</span><b>36px</b></li>
+          <li><span>Padding</span><b>0</b></li>
+          <li><span>Corner radius</span><b>9px</b></li>
+          <li><span>Icon</span><b>15–16px</b></li>
+          <li><span>Shape</span><b>square icon button</b></li>
+          <li><span>Border</span><b>1px #93C5FD</b></li>
+          <li><span>Underline</span><b>4px #2563EB</b></li>
+        </ul>
+      </div>
+    </div>
+    <p class="footer">Width is measured from the live button. A longer label makes a wider button. Height stays fixed.</p>
+  </section>
+
+  <section class="page">
+    <h2>3. Visa Expense toolbar</h2>
+    <p>Profile buttons, height 31px. Gap between buttons 10px. Space above and below the row about 20px.</p>
+    <div class="rowpic"><img src="btn-diagram-assets/visa-toolbar-row.png" alt="Visa Expense button row"></div>
+    <div class="cards">
+      <div class="card">
+        <div class="pic"><img src="btn-diagram-assets/visa-delete.png" alt="Delete Selected"></div>
+        <strong>Delete Selected</strong>
+        <div class="size">136.9 × 31 px</div>
+        <div class="meta">Danger · padding 6px 7px · radius 10px</div>
+      </div>
+      <div class="card">
+        <div class="pic"><img src="btn-diagram-assets/visa-labour.png" alt="Labour Contract"></div>
+        <strong>Labour Contract</strong>
+        <div class="size">138.8 × 31 px</div>
+        <div class="meta">Blue action · padding 6px 7px · radius 10px</div>
+      </div>
+      <div class="card">
+        <div class="pic"><img src="btn-diagram-assets/visa-print.png" alt="Print"></div>
+        <strong>Print</strong>
+        <div class="size">66.9 × 31 px</div>
+        <div class="meta">Blue action · padding 6px 7px · radius 10px</div>
+      </div>
+      <div class="card">
+        <div class="pic"><img src="btn-diagram-assets/visa-pdf.png" alt="PDF"></div>
+        <strong>PDF</strong>
+        <div class="size">62.4 × 31 px</div>
+        <div class="meta">Blue action · padding 6px 7px · radius 10px</div>
+      </div>
+      <div class="card">
+        <div class="pic"><img src="btn-diagram-assets/visa-expense.png" alt="Expense"></div>
+        <strong>Expense</strong>
+        <div class="size">90.3 × 31 px</div>
+        <div class="meta">Blue action · padding 6px 7px · radius 10px</div>
+      </div>
+      <div class="card">
+        <div class="pic"><img src="btn-diagram-assets/email-send.png" alt="Send"></div>
+        <strong>Send · Emails</strong>
+        <div class="size">68.7 × 31 px</div>
+        <div class="meta">Green #16A34A · no underline · radius 10px</div>
+      </div>
+    </div>
+
+    <h2>4. Profile tabs and history subtabs</h2>
+    <div class="rowpic"><img src="btn-diagram-assets/history-toolbar-row.png" alt="History subtabs"></div>
+    <div class="cards">
+      <div class="card">
+        <div class="pic"><img src="btn-diagram-assets/tab-idle-history.png" alt="History tab idle"></div>
+        <strong>History tab · idle</strong>
+        <div class="size">75.9 × 31 px</div>
+        <div class="meta">Padding 6px 4px · font 600 / 13.25px</div>
+      </div>
+      <div class="card">
+        <div class="pic"><img src="btn-diagram-assets/tab-active-visa.png" alt="Visa Expense tab active"></div>
+        <strong>Visa Expense tab · active</strong>
+        <div class="size">114.7 × 31 px</div>
+        <div class="meta">Padding 6px 4px · navy underline</div>
+      </div>
+      <div class="card">
+        <div class="pic"><img src="btn-diagram-assets/hist-status.png" alt="Status subtab"></div>
+        <strong>Status subtab · active</strong>
+        <div class="size">82.3 × 31 px</div>
+        <div class="meta">Padding 6px 7px · radius 10px</div>
+      </div>
+      <div class="card">
+        <div class="pic"><img src="btn-diagram-assets/hist-sim.png" alt="SIM subtab"></div>
+        <strong>SIM subtab · idle</strong>
+        <div class="size">65.2 × 31 px</div>
+        <div class="meta">Live gap between subtabs about 10px</div>
+      </div>
+      <div class="card">
+        <div class="pic"><img src="btn-diagram-assets/email-allusers.png" alt="All users"></div>
+        <strong>All users · selected</strong>
+        <div class="size">72.2 × 31 px</div>
+        <div class="meta">Fill #3B3FD8 · white text</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page">
+    <h2>5. Riders list toolbar</h2>
+    <p>List buttons, height 36px. Gap between Actions and All is 8px. Quick Search is 220 × 38px.</p>
+    <div class="rowpic"><img src="btn-diagram-assets/list-toolbar-row.png" alt="Riders list button row"></div>
+    <div class="cards">
+      <div class="card">
+        <div class="pic"><img src="btn-diagram-assets/list-actions.png" alt="Actions"></div>
+        <strong>Actions</strong>
+        <div class="size">95.3 × 36 px</div>
+        <div class="meta">Padding 0 12px · radius 9px · font 13px</div>
+      </div>
+      <div class="card">
+        <div class="pic"><img src="btn-diagram-assets/list-all.png" alt="All"></div>
+        <strong>All</strong>
+        <div class="size">63.4 × 36 px</div>
+        <div class="meta">Padding 0 12px · radius 9px</div>
+      </div>
+      <div class="card">
+        <div class="pic"><img src="btn-diagram-assets/list-icon.png" alt="Copy"></div>
+        <strong>Copy icon</strong>
+        <div class="size">36 × 36 px</div>
+        <div class="meta">Square icon button</div>
+      </div>
+      <div class="card">
+        <div class="pic"><img src="btn-diagram-assets/list-filter.png" alt="Filter"></div>
+        <strong>Filter</strong>
+        <div class="size">79.2 × 36 px</div>
+        <div class="meta">Padding 0 12px · radius 9px</div>
+      </div>
+    </div>
+
+    <h2>6. Timeline filters</h2>
+    <p>Timeline chips are 32.9px high, padding 7px 12px, radius 9px, font 700 / 13.5px. Gap between chips 8px. Print and PDF on this row stay 31px profile buttons.</p>
+    <div class="rowpic"><img src="btn-diagram-assets/timeline-toolbar-row.png" alt="Timeline filter row"></div>
+    <div class="cards">
+      <div class="card">
+        <div class="pic"><img src="btn-diagram-assets/time-all.png" alt="All selected"></div>
+        <strong>All · selected</strong>
+        <div class="size">44.6 × 32.9 px</div>
+        <div class="meta">Fill #2563EB · white text</div>
+      </div>
+      <div class="card">
+        <div class="pic"><img src="btn-diagram-assets/time-onduty.png" alt="On duty"></div>
+        <strong>On duty · idle</strong>
+        <div class="size">76.6 × 32.9 px</div>
+        <div class="meta">Border #C9DAFB · blue underline</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page">
+    <h2>7. Rider report buttons</h2>
+    <p>Report tabs and the under-bar controls are 36px high. Gap between Report and WPS is 10px.</p>
+    <div class="rowpic"><img src="btn-diagram-assets/report-tabs-row.png" alt="Rider report tabs"></div>
+    <div class="rowpic"><img src="btn-diagram-assets/report-under-row.png" alt="Rider report under bar"></div>
+    <div class="cards">
+      <div class="card">
+        <div class="pic"><img src="btn-diagram-assets/rr-report.png" alt="Report tab"></div>
+        <strong>Report tab · active</strong>
+        <div class="size">99.7 × 36 px</div>
+        <div class="meta">Padding 0 15px · radius 9px · font 14px</div>
+      </div>
+      <div class="card">
+        <div class="pic"><img src="btn-diagram-assets/rr-wps.png" alt="WPS tab"></div>
+        <strong>WPS tab · idle</strong>
+        <div class="size">85.2 × 36 px</div>
+        <div class="meta">White fill · bottom border 3px</div>
+      </div>
+      <div class="card">
+        <div class="pic"><img src="btn-diagram-assets/rr-actions.png" alt="Report Actions"></div>
+        <strong>Actions</strong>
+        <div class="size">90.3 × 36 px</div>
+        <div class="meta">Same 36px list button height</div>
+      </div>
+      <div class="card">
+        <div class="pic"><img src="btn-diagram-assets/rr-print.png" alt="Report print icon"></div>
+        <strong>Print icon</strong>
+        <div class="size">36 × 36 px</div>
+        <div class="meta">Copy, Print, and PDF icons</div>
+      </div>
+    </div>
+
+    <h2>8. Size summary</h2>
+    <table>
+      <thead>
+        <tr><th>Button</th><th>Picture size</th><th>Height</th><th>Padding</th><th>Radius</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Profile action, Print</td><td>66.9 × 31 px</td><td>31px</td><td>6px 7px</td><td>10px</td></tr>
+        <tr><td>Profile action, PDF</td><td>62.4 × 31 px</td><td>31px</td><td>6px 7px</td><td>10px</td></tr>
+        <tr><td>Profile action, Expense</td><td>90.3 × 31 px</td><td>31px</td><td>6px 7px</td><td>10px</td></tr>
+        <tr><td>Profile action, Labour Contract</td><td>138.8 × 31 px</td><td>31px</td><td>6px 7px</td><td>10px</td></tr>
+        <tr><td>Danger, Delete Selected</td><td>136.9 × 31 px</td><td>31px</td><td>6px 7px</td><td>10px</td></tr>
+        <tr><td>Green, Send</td><td>68.7 × 31 px</td><td>31px</td><td>6px 7px</td><td>10px</td></tr>
+        <tr><td>Profile tab, History</td><td>75.9 × 31 px</td><td>31px</td><td>6px 4px</td><td>10px</td></tr>
+        <tr><td>History subtab, Status</td><td>82.3 × 31 px</td><td>31px</td><td>6px 7px</td><td>10px</td></tr>
+        <tr><td>Timeline chip, On duty</td><td>76.6 × 32.9 px</td><td>32.9px</td><td>7px 12px</td><td>9px</td></tr>
+        <tr><td>List button, Actions</td><td>95.3 × 36 px</td><td>36px</td><td>0 12px</td><td>9px</td></tr>
+        <tr><td>List icon, Copy</td><td>36 × 36 px</td><td>36px</td><td>0</td><td>9px</td></tr>
+        <tr><td>Report tab, Report</td><td>99.7 × 36 px</td><td>36px</td><td>0 15px</td><td>9px</td></tr>
+        <tr><td>Report tab, WPS</td><td>85.2 × 36 px</td><td>36px</td><td>0 15px</td><td>9px</td></tr>
+      </tbody>
+    </table>
+    <p class="footer">Photos taken from Visa Expense, Riders list, Timeline, History, Emails, and Rider Report on 25 Dec 2026. Profile on-screen height = 31 × 0.8 = 24.8px.</p>
+  </section>
+</body>
+</html>

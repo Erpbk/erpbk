@@ -6,7 +6,7 @@
 @forelse ($typesInData as $typeValue)
     @php $rootsOfType = $accounts->where('account_type', $typeValue)->values(); @endphp
     @if ($rootsOfType->count() > 0)
-    <tr class="table-light type-header-row" data-account-type="{{ $typeValue }}">
+    <tr class="type-header-row" data-account-type="{{ $typeValue }}">
         <td class="fw-bold py-2">{{ $typeValue }}</td>
         <td></td>
         <td></td>

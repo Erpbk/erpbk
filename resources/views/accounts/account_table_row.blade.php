@@ -22,7 +22,7 @@ $isExpanded = $hasChildren && ($includeChildren || ($forceVisible && $childrenLo
     data-children-loaded="{{ $childrenLoaded ? '1' : '0' }}"
     data-search="{{ $searchText }}"
     @if($depth > 0 && !$forceVisible) style="display:none;" @elseif($forceVisible && $depth > 0) style="display:table-row;" @endif>
-  <td class="align-middle" data-col="account-name">
+  <td class="align-middle name" data-col="account-name">
     <div class="tree-cell" style="padding-left: {{ $depth * 16 }}px;">
       @if($hasChildren)
       <button type="button" class="tree-toggle" aria-label="Toggle account children" aria-expanded="{{ $isExpanded ? 'true' : 'false' }}">
@@ -39,7 +39,7 @@ $isExpanded = $hasChildren && ($includeChildren || ($forceVisible && $childrenLo
       @if($hasChildren)
       <span class="fw-semibold account-name-label">{{ $account->name }}</span>
       @else
-      <a href="javascript:void(0);" class="view-ledger text-primary text-decoration-none fw-medium" data-id="{{ $account->id }}" title="View ledger">{{ $account->name }}</a>
+      <a href="javascript:void(0);" class="view-ledger" data-id="{{ $account->id }}" title="View ledger">{{ $account->name }}</a>
       @endif
       @if($isGlobalLinked || $account->is_fixed)
       <span class="badge bg-label-primary">Fixed</span>
@@ -53,7 +53,7 @@ $isExpanded = $hasChildren && ($includeChildren || ($forceVisible && $childrenLo
   <td class="align-middle" data-col="status">{!! App\Helpers\Common::status($account->status) !!}</td>
   <td class="align-middle text-end" data-col="actions">
     <div class="dropdown table-actions-dropdown">
-      <button type="button" class="btn btn-sm btn-icon btn-outline-secondary" data-bs-toggle="dropdown" title="Actions"><i class="fa fa-cog"></i></button>
+      <button type="button" class="rl-dots" data-bs-toggle="dropdown" title="Actions" aria-label="Row actions">⋯</button>
       <ul class="dropdown-menu dropdown-menu-end">
         @can('accounts_coa_edit')
         @if(!$isGlobalLinked)

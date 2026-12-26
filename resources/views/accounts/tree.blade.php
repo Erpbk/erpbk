@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}?v={{ @filemtime(public_path('css/riders-styles.css')) ?: time() }}">
 <link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
+<link rel="stylesheet" href="{{ asset('css/accounts-module.css') }}?v={{ @filemtime(public_path('css/accounts-module.css')) ?: time() }}">
 @endpush
 
 @push('page-styles')
@@ -24,7 +25,7 @@
     min-height: calc(100vh - 110px);
   }
   .coa-demo.module-list .rl-wrap {
-    gap: 12px;
+    gap: 0;
     flex: 1 1 auto;
     min-height: 0;
     padding-bottom: 12px;
@@ -96,14 +97,14 @@
     z-index: 1;
   }
   #ledgerSlidePanel .ledger-panel-close {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     padding: 0;
     border: 1px solid rgba(255, 255, 255, 0.35);
     background: rgba(255, 255, 255, 0.12);
     color: #fff;
     cursor: pointer;
-    border-radius: 9px;
+    border-radius: 50%;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -232,8 +233,8 @@
     color: #fff;
   }
   #ledgerSlidePanel .coa-ico-btn {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
     padding: 0;
     display: inline-flex;
     align-items: center;
@@ -355,10 +356,15 @@
     color: #1d4ed8;
     text-decoration: underline;
   }
-  /* Separate pager card under ledger table (rider-list style) */
+  /* Pager joined under the ledger table */
   #ledgerSlidePanel .coa-ledger__pager.rl-pager {
-    margin: 10px 0 0 !important;
+    margin: 0 !important;
     flex: 0 0 auto;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-bottom: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
   }
   #ledgerSlidePanel .coa-ledger__pager .rl-pages {
     gap: 4px !important;
@@ -388,18 +394,19 @@
 
   #chartAccountsTable { table-layout: fixed; width: 100%; margin: 0; }
   #chartAccountsTable thead th {
-    font-weight: 600;
+    font-weight: 700;
     white-space: nowrap;
-    background: #f8f9fa;
-    border-bottom: 1px solid #dee2e6;
+    background: #dbeafe;
+    color: #1e3a8a;
+    border-bottom: 1px solid #d5deec;
     position: sticky;
     top: 0;
     z-index: 2;
   }
   #chartAccountsTable .chart-account-row.child-row { display: none; }
   #chartAccountsTable .chart-account-row.child-row.expanded { display: table-row !important; }
-  #chartAccountsTable .chart-account-row:hover { background-color: #f8f9fa; }
-  #chartAccountsTable .chart-account-row.selected { background-color: rgba(105, 108, 255, 0.1) !important; }
+  #chartAccountsTable .chart-account-row:hover td { background-color: #eef4ff; }
+  #chartAccountsTable .chart-account-row.selected td { background-color: #eef4ff !important; }
   #chartAccountsTable .chart-account-row.is-parent .view-ledger { color: #495057; font-weight: 600; }
 
   #chartAccountsTable th.coa-cc-pad,
@@ -422,9 +429,10 @@
   #chartAccountsTable .tree-toggle {
     width: 22px;
     height: 22px;
-    border: 1px solid #d0d7de;
-    border-radius: 4px;
-    background: #fff;
+    border: 1px solid #93C5FD;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
+    color: #2563EB;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -563,8 +571,8 @@
       </div>
 
       <div class="coa-panel">
-        <div class="coa-table-wrap table-responsive">
-          <table class="table table-hover table-striped mb-0" id="chartAccountsTable">
+        <div class="coa-table-wrap rl-tbox table-responsive">
+          <table class="table mb-0" id="chartAccountsTable">
             <thead>
               <tr>
                 <th data-col="account-name" style="width: 32%;">Account Name</th>

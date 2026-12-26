@@ -23,12 +23,13 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}?v={{ @filemtime(public_path('css/riders-styles.css')) ?: time() }}">
 <link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
+<link rel="stylesheet" href="{{ asset('css/accounts-module.css') }}?v={{ @filemtime(public_path('css/accounts-module.css')) ?: time() }}">
 @include('layouts.datatables_css')
 @endpush
 
 @push('page-styles')
 <style>
-  .ldg-demo.module-list .rl-wrap { gap: 12px; }
+  .ldg-demo.module-list .rl-wrap { gap: 0; }
   .ldg-demo .nb-wave-stack > .ldg-panel {
     margin: 0 !important;
     border-radius: 0 0 16px 16px;
@@ -146,7 +147,7 @@
   }
   .ldg-demo #rlPagerWrap {
     margin-top: 0;
-    padding: 0 4px 4px;
+    padding: 0;
   }
 
   @media (max-width: 992px) {
@@ -289,7 +290,7 @@
           </div>
         </form>
 
-        <div class="ldg-table-wrap table-responsive">
+        <div class="ldg-table-wrap rl-tbox table-responsive">
           @if(isset($data) && $data === false)
             <div class="alert alert-warning ldg-empty">
               Please select an account to view the ledger.
@@ -297,31 +298,30 @@
           @else
             {!! $dataTable->table([
               'width' => '100%',
-              'class' => 'table table-striped datatable',
+              'class' => 'table datatable',
               'id' => 'accounts-ledger-table',
             ]) !!}
           @endif
         </div>
-      </div>
-    </div>
-
-    @if(!(isset($data) && $data === false))
-    <div id="rlPagerWrap" class="no-print">
-      <div class="rl-pager" id="rlPager" aria-live="polite">
-        <div class="d-flex align-items-center gap-2 flex-wrap rl-pager-left">
-          <span class="info" id="rlPagerInfo">Showing 0 entries</span>
-          <select class="rl-per-page" id="rlPerPage" aria-label="Rows per page">
-            <option value="50" selected>50</option>
-            <option value="100">100</option>
-            <option value="150">150</option>
-            <option value="200">200</option>
-            <option value="1000">All</option>
-          </select>
+        @if(!(isset($data) && $data === false))
+        <div id="rlPagerWrap" class="no-print">
+          <div class="rl-pager" id="rlPager" aria-live="polite">
+            <div class="d-flex align-items-center gap-2 flex-wrap rl-pager-left">
+              <span class="info" id="rlPagerInfo">Showing 0 entries</span>
+              <select class="rl-per-page" id="rlPerPage" aria-label="Rows per page">
+                <option value="50" selected>50</option>
+                <option value="100">100</option>
+                <option value="150">150</option>
+                <option value="200">200</option>
+                <option value="1000">All</option>
+              </select>
+            </div>
+            <div class="rl-pages" id="rlPages"></div>
+          </div>
         </div>
-        <div class="rl-pages" id="rlPages"></div>
+        @endif
       </div>
     </div>
-    @endif
   </div>
 </div>
 @endsection

@@ -9,8 +9,8 @@
     width: 60%;
     max-width: 95vw;
     height: 100%;
-    background: #fff;
-    box-shadow: -2px 0 16px rgba(0, 0, 0, 0.12);
+    background: #dde4f4;
+    box-shadow: -8px 0 28px rgba(15, 30, 54, 0.16);
     z-index: 10500;
     transform: translateX(100%);
     transition: transform 0.3s ease;
@@ -19,44 +19,56 @@
     flex-direction: column;
   }
   #ledgerSlidePanel.open { transform: translateX(0); }
-  #ledgerSlidePanel .ledger-panel-header {
+  #ledgerSlidePanel .ledger-panel-header.nb-wave-banner {
     flex-shrink: 0;
-    padding: 1rem 1.25rem;
-    border-bottom: 1px solid #dee2e6;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: #f8f9fa;
+    margin: 0;
+    border-radius: 0;
+    min-height: 64px;
+    width: 100%;
   }
-  #ledgerSlidePanel .ledger-panel-header h6 { margin: 0; font-weight: 600; }
+  #ledgerSlidePanel .ledger-panel-header h6 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    position: relative;
+    z-index: 1;
+  }
   #ledgerSlidePanel .ledger-panel-close {
     width: 32px;
     height: 32px;
     padding: 0;
-    border: none;
-    background: transparent;
-    color: #6c757d;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
     cursor: pointer;
-    border-radius: 4px;
+    border-radius: 50%;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    position: relative;
+    z-index: 1;
   }
-  #ledgerSlidePanel .ledger-panel-close:hover { background: #e9ecef; color: #212529; }
-  #ledgerSlidePanel .ledger-panel-body { flex: 1; overflow: auto; padding: 1rem; }
-  #ledgerSlidePanel .ledger-placeholder { color: #6c757d; text-align: center; padding: 2rem 1rem; }
+  #ledgerSlidePanel .ledger-panel-close:hover { background: rgba(255, 255, 255, 0.22); color: #fff; }
+  #ledgerSlidePanel .ledger-panel-body { flex: 1; overflow: auto; padding: 14px; background: #dde4f4; }
+  #ledgerSlidePanel .ledger-placeholder { color: #64748b; text-align: center; padding: 2rem 1rem; background: #fff; border: 1px dashed #c7d7f5; border-radius: 12px; }
   #ledgerSlidePanel .ledger-table-scroll { max-height: 50vh; overflow: auto; }
   #ledgerSlidePanel .ledger-table thead th {
     position: sticky;
     top: 0;
-    background: #f8f9fa;
+    background: #dbeafe;
+    color: #1e3a8a;
     z-index: 1;
+    padding: 11px 10px;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
   }
 </style>
 @endpush
 
 <div id="ledgerSlidePanel" class="no-print">
-  <div class="ledger-panel-header">
+  <div class="ledger-panel-header nb-wave-banner">
     <h6>Ledger</h6>
     <button type="button" class="ledger-panel-close" id="ledgerPanelClose" title="Close" aria-label="Close">
       <i class="fa fa-times"></i>

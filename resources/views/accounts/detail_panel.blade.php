@@ -148,7 +148,6 @@
         </tbody>
       </table>
     </div>
-  </div>
 
   @if($ledgerPaginator && $ledgerPaginator->total() > 0)
   @php
@@ -198,6 +197,7 @@
     </div>
   </div>
   @endif
+  </div>
 
   <div class="coa-detail__footer">
     <a href="{{ $ledgerUrl }}" class="coa-detail__full-link" target="_blank">

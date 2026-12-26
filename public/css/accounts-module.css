@@ -1,0 +1,543 @@
+/* Accounts module — rider list look, scoped to CoA / Ledger / TB / P&L / trash */
+
+.module-list.coa-demo .rl-wrap,
+.module-list.ldg-demo .rl-wrap,
+.module-list.tb-demo .rl-wrap,
+.module-list.pl-demo .rl-wrap,
+.module-list.acc-trash .rl-wrap {
+  gap: 0 !important;
+}
+
+.module-list.coa-demo .rl-toolbar,
+.module-list.ldg-demo .rl-toolbar,
+.module-list.tb-demo .rl-toolbar,
+.module-list.pl-demo .rl-toolbar,
+.module-list.acc-trash .rl-toolbar {
+  background: transparent !important;
+  background-color: transparent !important;
+  padding: 7px 0 20px !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+.module-list.acc-trash .rl-toolbar {
+  padding-bottom: 20px !important;
+}
+
+/* Shared table chrome */
+.module-list.coa-demo .rl-tbox,
+.module-list.ldg-demo .rl-tbox,
+.module-list.tb-demo .rl-tbox,
+.module-list.pl-demo .rl-tbox,
+.module-list.acc-trash .rl-tbox {
+  border: 1px solid #C5D0E6 !important;
+  border-top: 0 !important;
+  border-radius: 0 0 12px 12px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(30, 64, 175, 0.08);
+}
+
+.module-list.coa-demo .rl-tbox table,
+.module-list.ldg-demo .rl-tbox table,
+.module-list.tb-demo .rl-tbox table,
+.module-list.pl-demo .rl-tbox table,
+.module-list.acc-trash .rl-tbox table {
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  width: 100%;
+  margin: 0;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.module-list.coa-demo .rl-tbox thead th,
+.module-list.ldg-demo .rl-tbox thead th,
+.module-list.ldg-demo #accounts-ledger-table thead th,
+.module-list.tb-demo .rl-tbox thead th,
+.module-list.pl-demo .rl-tbox thead th,
+.module-list.acc-trash .rl-tbox thead th {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #DBEAFE !important;
+  background-color: #DBEAFE !important;
+  color: #1E3A8A !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 11px 10px !important;
+  border-top: 0 !important;
+  border-left: 0 !important;
+  border-right: 1px solid #D5DEEC !important;
+  border-bottom: 1px solid #D5DEEC !important;
+  box-shadow: 0 3px 6px -2px rgba(96, 165, 250, 0.25) !important;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.module-list.coa-demo .rl-tbox thead th:last-child,
+.module-list.ldg-demo .rl-tbox thead th:last-child,
+.module-list.tb-demo .rl-tbox thead th:last-child,
+.module-list.pl-demo .rl-tbox thead th:last-child,
+.module-list.acc-trash .rl-tbox thead th:last-child {
+  border-right: 0 !important;
+}
+
+.module-list.coa-demo .rl-tbox td,
+.module-list.ldg-demo .rl-tbox td,
+.module-list.ldg-demo #accounts-ledger-table td,
+.module-list.tb-demo .rl-tbox td,
+.module-list.pl-demo .rl-tbox td,
+.module-list.acc-trash .rl-tbox td {
+  padding: 9px 10px !important;
+  border-top: 0 !important;
+  border-left: 0 !important;
+  border-bottom: 1px solid #D5DEEC !important;
+  border-right: 1px solid #D5DEEC !important;
+  vertical-align: middle;
+  font-size: 13px;
+  color: #1E293B;
+  background: #fff;
+  box-shadow: none !important;
+}
+
+.module-list.coa-demo .rl-tbox td:last-child,
+.module-list.ldg-demo .rl-tbox td:last-child,
+.module-list.tb-demo .rl-tbox td:last-child,
+.module-list.pl-demo .rl-tbox td:last-child,
+.module-list.acc-trash .rl-tbox td:last-child {
+  border-right: 0 !important;
+}
+
+.module-list.coa-demo .rl-tbox tbody tr:nth-child(even) td,
+.module-list.ldg-demo .rl-tbox tbody tr:nth-child(even) td,
+.module-list.tb-demo .rl-tbox tbody tr:nth-child(even) td,
+.module-list.pl-demo .rl-tbox tbody tr:nth-child(even) td,
+.module-list.acc-trash .rl-tbox tbody tr:nth-child(even) td {
+  background: #F8FBFF;
+}
+
+.module-list.coa-demo .rl-tbox tbody tr:hover td,
+.module-list.ldg-demo .rl-tbox tbody tr:hover td,
+.module-list.tb-demo .rl-tbox tbody tr:hover td,
+.module-list.pl-demo .rl-tbox tbody tr:hover td,
+.module-list.acc-trash .rl-tbox tbody tr:hover td {
+  background: #EEF4FF;
+}
+
+.module-list.coa-demo .view-ledger,
+.module-list.tb-demo .view-ledger,
+.module-list.pl-demo .view-ledger,
+.module-list.ldg-demo #accounts-ledger-table a {
+  color: #1F3BFF !important;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.module-list.coa-demo .view-ledger:hover,
+.module-list.tb-demo .view-ledger:hover,
+.module-list.pl-demo .view-ledger:hover,
+.module-list.ldg-demo #accounts-ledger-table a:hover {
+  text-decoration: underline;
+}
+
+/* Chart of Accounts */
+.module-list.coa-demo .coa-table-wrap.rl-tbox {
+  max-height: none;
+  overflow: auto;
+}
+
+.module-list.coa-demo #chartAccountsTable thead th {
+  text-align: center;
+  cursor: default;
+}
+
+.module-list.coa-demo #chartAccountsTable td[data-col="account-name"],
+.module-list.coa-demo #chartAccountsTable td.name {
+  text-align: left !important;
+  white-space: normal !important;
+}
+
+.module-list.coa-demo #chartAccountsTable td[data-col="account-code"],
+.module-list.coa-demo #chartAccountsTable td[data-col="branch"],
+.module-list.coa-demo #chartAccountsTable td[data-col="account-type"],
+.module-list.coa-demo #chartAccountsTable td[data-col="parent-account"],
+.module-list.coa-demo #chartAccountsTable td[data-col="status"],
+.module-list.coa-demo #chartAccountsTable td[data-col="actions"] {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.module-list.coa-demo #chartAccountsTable .type-header-row td {
+  background: #EEF4FF !important;
+  color: #1E3A8A !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: left !important;
+  padding: 8px 10px !important;
+}
+
+.module-list.coa-demo #chartAccountsTable .chart-account-row.selected td {
+  background: #EEF4FF !important;
+}
+
+.module-list.coa-demo #chartAccountsTable .tree-toggle {
+  width: 22px;
+  height: 22px;
+  border: 1px solid #93C5FD;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
+  color: #2563EB;
+}
+
+.module-list.coa-demo #chartAccountsTable .badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.2;
+  padding: 2px 9px !important;
+  border-radius: 5px !important;
+  border: 0 !important;
+}
+
+.module-list.coa-demo #chartAccountsTable .badge.bg-label-success,
+.module-list.coa-demo #chartAccountsTable .badge.bg-success {
+  background: #DCFCE7 !important;
+  color: #15803D !important;
+}
+
+.module-list.coa-demo #chartAccountsTable .badge.bg-label-danger,
+.module-list.coa-demo #chartAccountsTable .badge.bg-danger,
+.module-list.coa-demo #chartAccountsTable .badge.bg-label-secondary,
+.module-list.coa-demo #chartAccountsTable .badge.bg-secondary {
+  background: #F1F5F9 !important;
+  color: #64748B !important;
+}
+
+.module-list.coa-demo #chartAccountsTable .badge.bg-label-primary {
+  background: #DBEAFE !important;
+  color: #1E3A8A !important;
+}
+
+.module-list.coa-demo .rl-dots {
+  width: 28px;
+  height: 28px;
+}
+
+/* Ledger DataTable */
+.module-list.ldg-demo .ldg-table-wrap.rl-tbox {
+  max-height: calc(100vh - 360px);
+  overflow: auto;
+  padding: 0;
+}
+
+.module-list.ldg-demo #accounts-ledger-table td.rider-ledger-narration,
+.module-list.ldg-demo #accounts-ledger-table td.text-start {
+  white-space: normal !important;
+  text-align: left !important;
+}
+
+.module-list.ldg-demo .nb-wave-stack > .ldg-panel {
+  border-radius: 0 0 16px 16px;
+  border-color: #C5D0E6;
+}
+
+/* Trial Balance / P&L */
+.module-list.tb-demo .report-scroll.rl-tbox,
+.module-list.pl-demo .report-scroll.rl-tbox {
+  max-height: calc(100vh - 360px);
+  overflow: auto;
+}
+
+.module-list.tb-demo .tb-table .type-header td,
+.module-list.pl-demo .pl-table .section-header td {
+  background: #EEF4FF !important;
+  color: #1E3A8A !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.module-list.tb-demo .tb-table .subtotal-row td,
+.module-list.pl-demo .pl-table .subtotal-row td {
+  background: #F8FBFF !important;
+  font-weight: 700;
+  color: #1E293B;
+}
+
+.module-list.tb-demo .tb-table td:nth-child(2),
+.module-list.pl-demo .pl-table td:nth-child(2) {
+  text-align: left !important;
+  white-space: normal !important;
+}
+
+.module-list.tb-demo .tree-toggle,
+.module-list.pl-demo .tree-toggle {
+  border-color: #93C5FD;
+  border-radius: 6px;
+  color: #2563EB;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
+}
+
+/* Trash */
+.module-list.acc-trash .acc-trash-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 20px;
+}
+
+.module-list.acc-trash .acc-trash-note {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border: 1px solid #C9DAFB;
+  border-radius: 10px;
+  background: #F2F7FF;
+  color: #1E3A8A;
+  font-size: 12.5px;
+}
+
+.module-list.acc-trash .acc-trash-empty {
+  padding: 36px 16px;
+  text-align: center;
+  color: #64748B;
+  background: #fff;
+  border: 1px solid #C5D0E6;
+  border-radius: 0 0 12px 12px;
+}
+
+.module-list.acc-trash .rl-btn.danger {
+  color: #DC2626 !important;
+  border-color: #FCA5A5;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFF5F5 100%);
+}
+
+.module-list.acc-trash .rl-btn.danger::after {
+  border-bottom-color: #DC2626;
+  border-left-color: #DC2626;
+  border-right-color: #DC2626;
+}
+
+.module-list.acc-trash .rl-btn.danger:hover {
+  background: #DC2626 !important;
+  border-color: #DC2626 !important;
+  color: #fff !important;
+}
+
+.module-list.acc-trash .pagination {
+  margin: 0;
+  justify-content: flex-end;
+}
+
+.module-list.acc-trash .page-link {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px !important;
+  border: 1px solid #93C5FD;
+  color: #2563EB;
+  font: 600 12px Inter, system-ui, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.module-list.acc-trash .page-item.active .page-link {
+  background: #2563EB;
+  border-color: #2563EB;
+  color: #fff;
+}
+
+/* Report / CoA ledger slide panel */
+#ledgerSlidePanel {
+  background: #dde4f4;
+  font-family: Inter, system-ui, sans-serif;
+}
+#ledgerSlidePanel .ledger-panel-header.nb-wave-banner {
+  flex-shrink: 0;
+  margin: 0;
+  border-radius: 0;
+  min-height: 64px;
+  width: 100%;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#ledgerSlidePanel .ledger-panel-header h6,
+#ledgerSlidePanel .ledger-panel-header .nb-wave-banner__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  position: relative;
+  z-index: 1;
+}
+#ledgerSlidePanel .ledger-panel-close {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 1;
+}
+#ledgerSlidePanel .ledger-panel-close:hover {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+#ledgerSlidePanel .ledger-panel-body {
+  background: #dde4f4;
+  padding: 14px;
+}
+#ledgerSlidePanel .coa-ico-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #93C5FD;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
+  color: #2563EB;
+  box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
+  text-decoration: none;
+  cursor: pointer;
+}
+#ledgerSlidePanel .coa-ico-btn:hover {
+  background: #EFF6FF;
+  color: #1D4ED8;
+}
+#ledgerSlidePanel .coa-ledger__table,
+#ledgerSlidePanel .ledger-table {
+  width: 100%;
+  margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+#ledgerSlidePanel .ledger-table thead th,
+#ledgerSlidePanel .coa-ledger__table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #DBEAFE !important;
+  color: #1E3A8A !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding: 11px 10px !important;
+  border-bottom: 1px solid #D5DEEC;
+  box-shadow: 0 3px 6px -2px rgba(96, 165, 250, 0.25);
+}
+#ledgerSlidePanel .coa-ledger__table td,
+#ledgerSlidePanel .ledger-table td {
+  padding: 9px 10px !important;
+  font-size: 13px;
+  color: #1E293B;
+  border-bottom: 1px solid #D5DEEC;
+  vertical-align: middle;
+}
+#ledgerSlidePanel .coa-ledger__table tbody tr:nth-child(even) td,
+#ledgerSlidePanel .ledger-table tbody tr:nth-child(even) td {
+  background: #F8FBFF;
+}
+#ledgerSlidePanel .coa-ledger__table tbody tr:hover td,
+#ledgerSlidePanel .ledger-table tbody tr:hover td {
+  background: #EEF4FF;
+}
+.filter-sidebar.riders-filter-sidebar .filter-header .btn-close {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background-color: #fff !important;
+  background-size: 12px 12px !important;
+  opacity: 1 !important;
+  filter: none !important;
+  box-shadow: none !important;
+}
+#ledgerSlidePanel .coa-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#ledgerSlidePanel .coa-detail__top,
+#ledgerSlidePanel .coa-balance,
+#ledgerSlidePanel .coa-ledger {
+  background: #fff;
+  border: 1px solid #E0ECFF;
+  border-radius: 12px;
+}
+#ledgerSlidePanel .coa-detail__top,
+#ledgerSlidePanel .coa-balance {
+  padding: 14px 16px;
+}
+#ledgerSlidePanel .coa-detail__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f1e36;
+}
+#ledgerSlidePanel .coa-detail__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+#ledgerSlidePanel .coa-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1e3a8a;
+  background: #dbeafe;
+  border: 1px solid #bfdbfe;
+}
+
+/* Pagination joined under the table, matching the rider list pager */
+.module-list.ldg-demo .ldg-table-wrap.rl-tbox,
+.module-list.acc-trash .rl-tbox {
+  border-radius: 0 !important;
+  border-bottom: 0 !important;
+}
+.module-list.ldg-demo #rlPagerWrap {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.module-list.ldg-demo #rlPagerWrap .rl-pager,
+.module-list.acc-trash .acc-trash-table .rl-pager,
+.module-list.acc-trash .acc-trash-table .global-pagination-container {
+  margin: 0 !important;
+  border-top: 1px solid #C5D0E6 !important;
+  border-left: 1px solid #C5D0E6 !important;
+  border-right: 1px solid #C5D0E6 !important;
+  border-bottom: 1px solid #C5D0E6 !important;
+  border-radius: 0 0 12px 12px !important;
+  box-shadow: none !important;
+}
+.module-list.acc-trash .pagination {
+  margin: 0;
+}
+#ledgerSlidePanel .coa-ledger__pager.rl-pager {
+  margin: 0 !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-bottom: 0 !important;
+  border-top: 1px solid #D5DEEC !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}

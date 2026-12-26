@@ -15,11 +15,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}?v={{ @filemtime(public_path('css/riders-styles.css')) ?: time() }}">
 <link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
+<link rel="stylesheet" href="{{ asset('css/accounts-module.css') }}?v={{ @filemtime(public_path('css/accounts-module.css')) ?: time() }}">
 @endpush
 
 @push('page-styles')
 <style>
-  .tb-demo.module-list .rl-wrap { gap: 12px; }
+  .tb-demo.module-list .rl-wrap { gap: 0; }
   .tb-demo .rl-btn .cnt {
     display: inline-flex;
     align-items: center;
@@ -83,9 +84,10 @@
   .tree-toggle {
     width: 22px;
     height: 22px;
-    border: 1px solid #d0d7de;
-    border-radius: 4px;
-    background: #fff;
+    border: 1px solid #93C5FD;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
+    color: #2563EB;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -114,8 +116,9 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    background-color: #fff;
-    box-shadow: inset 0 -1px 0 #dee2e6;
+    background-color: #dbeafe;
+    color: #1e3a8a;
+    box-shadow: inset 0 -1px 0 #d5deec;
   }
   .report-scroll tfoot td {
     position: sticky;
@@ -234,8 +237,8 @@
           <h4 class="mb-0">Trial Balance</h4>
           <div>as of {{ $period['label'] }}</div>
         </div>
-        <div class="table-responsive report-scroll">
-          <table id="reportTable" class="table table-bordered table-sm tb-table mb-0">
+        <div class="table-responsive report-scroll rl-tbox">
+          <table id="reportTable" class="table tb-table mb-0">
             <thead>
               <tr>
                 <th style="width:120px;">Account Code</th>

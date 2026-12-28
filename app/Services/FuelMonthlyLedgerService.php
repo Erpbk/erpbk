@@ -18,41 +18,163 @@ use Illuminate\Support\Facades\Log;
  */
 class FuelMonthlyLedgerService
 {
+    public const SERVICE_CHARGE_NARRATION = 'Monthly service charges for fuel transactions';
+
+    public const MANUAL_SERVICE_CHARGE_NARRATION = 'Monthly service charges for fuel transactions.';
+
     /**
      * Resolve monthly service charge from a fuel card's service_charges field.
      */
     public static function resolveFromCard(?FuelCards $card): float
     {
-        if (! $card || $card->service_charges === null || $card->service_charges === '') {
+        if (! $card) {
             return 0.0;
         }
 
-        return max(0.0, (float) $card->service_charges);
+        $raw = $card->getAttributes()['service_charges'] ?? null;
+        if ($raw === null || $raw === '') {
+            return 0.0;
+        }
+
+        return max(0.0, (float) $raw);
     }
 
     /**
-     * Resolve monthly service charge from fuel rows (first related card with a value).
+     * Resolve monthly service charge from fuel rows.
+     * Each distinct card used in the month is considered once; the highest card charge wins.
      *
      * @param  Collection<int, FuelData>|iterable<int, FuelData>  $rows
      */
     public static function resolveFromRows($rows): float
     {
+        $highest = 0.0;
+        $seenCards = [];
+        $cardCache = [];
+
         foreach ($rows as $row) {
+            $cardNo = trim((string) ($row->card_no ?? ''));
+            if ($cardNo !== '' && isset($seenCards[$cardNo])) {
+                continue;
+            }
+
             $card = $row->card ?? null;
-            if (! $card && ! empty($row->card_no)) {
-                $card = FuelCards::where('card_number', $row->card_no)->first();
+            if (! $card && $cardNo !== '') {
+                if (! array_key_exists($cardNo, $cardCache)) {
+                    $cardCache[$cardNo] = FuelCards::where('card_number', $cardNo)->first();
+                }
+                $card = $cardCache[$cardNo];
             }
-            if ($card && $card->service_charges !== null && $card->service_charges !== '') {
-                return self::resolveFromCard($card);
+
+            if ($cardNo !== '') {
+                $seenCards[$cardNo] = true;
             }
+
+            $highest = max($highest, self::resolveFromCard($card));
         }
 
-        return 0.0;
+        return $highest;
+    }
+
+    /**
+     * Highest used-card service charge for one rider billing month.
+     */
+    public static function resolveForRiderMonth(int $riderId, $billingMonth): float
+    {
+        $billingMonthDate = Carbon::parse($billingMonth)->startOfMonth()->toDateString();
+
+        return self::resolveFromRows(
+            FuelData::with('card')
+                ->where('rider_id', $riderId)
+                ->whereDate('billing_month', $billingMonthDate)
+                ->get()
+        );
+    }
+
+    /**
+     * Keep a posted amount only when it was entered manually.
+     * Otherwise use the highest service charge among cards used that month.
+     *
+     * @param  Collection<int, FuelData>|iterable<int, FuelData>  $rows
+     */
+    public static function resolvePostedOrHighest(?float $postedAmount, $rows, bool $manual = false): float
+    {
+        if ($postedAmount !== null && $manual) {
+            return round(max(0.0, $postedAmount), 2);
+        }
+
+        return self::resolveFromRows($rows);
+    }
+
+    public static function isManualServiceChargeNarration(?string $narration): bool
+    {
+        return rtrim((string) $narration) === self::MANUAL_SERVICE_CHARGE_NARRATION;
+    }
+
+    /**
+     * Posted monthly service charge for a rider-month, or null when none is on the ledger.
+     */
+    public static function postedServiceCharge(int $riderId, $billingMonth): ?float
+    {
+        $entry = self::postedServiceChargeEntry($riderId, $billingMonth);
+
+        return $entry['amount'] ?? null;
+    }
+
+    /**
+     * Latest posted service-charge ledger row for a rider-month.
+     *
+     * @return array{amount: float, narration: string, manual: bool}|null
+     */
+    public static function postedServiceChargeEntry(int $riderId, $billingMonth): ?array
+    {
+        $billingMonthDate = Carbon::parse($billingMonth)->startOfMonth()->toDateString();
+        $fuelIds = FuelData::withTrashed()
+            ->where('rider_id', $riderId)
+            ->whereDate('billing_month', $billingMonthDate)
+            ->pluck('id');
+
+        if ($fuelIds->isEmpty()) {
+            return null;
+        }
+
+        $posted = Transactions::where('reference_type', 'fuel')
+            ->whereIn('reference_id', $fuelIds->all())
+            ->where('narration', 'like', '%service charges%')
+            ->orderByDesc('id')
+            ->first(['credit', 'narration']);
+
+        if (! $posted) {
+            return null;
+        }
+
+        $narration = (string) $posted->narration;
+
+        return [
+            'amount' => round((float) $posted->credit, 2),
+            'narration' => $narration,
+            'manual' => self::isManualServiceChargeNarration($narration),
+        ];
+    }
+
+    /**
+     * First fuel_data row for the rider-month. Monthly ledger postings attach here.
+     */
+    public static function firstFuelTransactionId(int $riderId, $billingMonth): ?int
+    {
+        $billingMonthDate = Carbon::parse($billingMonth)->startOfMonth()->toDateString();
+        $id = FuelData::where('rider_id', $riderId)
+            ->whereDate('billing_month', $billingMonthDate)
+            ->orderBy('id')
+            ->value('id');
+
+        return $id !== null ? (int) $id : null;
     }
 
     /**
      * Delete any existing fuel ledger for the rider/month, then post totals for current rows.
-     * When $serviceChargeAmount is null, charge is taken from the related fuel card(s).
+     * A manually posted amount is kept when its narration is marked as a manual edit.
+     * Otherwise the highest service_charges value among cards used that month is posted.
+     * Pass $serviceChargeAmount to post a user-entered override.
      */
     public function sync(int $riderId, $billingMonth, ?float $serviceChargeAmount = null): void
     {
@@ -69,6 +191,11 @@ class FuelMonthlyLedgerService
             ->whereDate('billing_month', $billingMonthDate)
             ->orderBy('id')
             ->get();
+
+        $postedEntry = self::postedServiceChargeEntry($riderId, $billingMonthDate);
+        $postedServiceCharge = $postedEntry['amount'] ?? null;
+        $postedIsManual = (bool) ($postedEntry['manual'] ?? false);
+        $forceManualPosting = $serviceChargeAmount !== null;
 
         $trashedIds = FuelData::onlyTrashed()
             ->where('rider_id', $riderId)
@@ -101,19 +228,28 @@ class FuelMonthlyLedgerService
         }
 
         if ($serviceChargeAmount === null) {
-            $serviceChargeAmount = self::resolveFromRows($activeRows);
+            $serviceChargeAmount = self::resolvePostedOrHighest($postedServiceCharge, $activeRows, $postedIsManual);
+            $forceManualPosting = $postedIsManual;
+        } else {
+            $serviceChargeAmount = round(max(0.0, $serviceChargeAmount), 2);
         }
 
-        $this->postMonthlyTotals($rider, $activeRows, $billingMonthDate, $serviceChargeAmount);
+        $this->postMonthlyTotals(
+            $rider,
+            $activeRows,
+            $billingMonthDate,
+            $serviceChargeAmount,
+            $forceManualPosting
+        );
     }
 
     /**
      * @param  \Illuminate\Support\Collection<int, FuelData>  $activeRows
      */
-    private function postMonthlyTotals(Riders $rider, $activeRows, string $billingMonthDate, ?float $serviceChargeAmount): void
+    private function postMonthlyTotals(Riders $rider, $activeRows, string $billingMonthDate, ?float $serviceChargeAmount, bool $forceManualPosting = false): void
     {
-        $anchor = $activeRows->first();
-        $referenceId = (int) $anchor->id;
+        $referenceId = self::firstFuelTransactionId((int) $rider->id, $billingMonthDate)
+            ?? (int) $activeRows->first()->id;
         $transCode = Account::trans_code();
         $transDate = Carbon::parse($activeRows->max('trans_date'))->format('Y-m-d');
         $branchId = $rider->branch_id;
@@ -171,14 +307,17 @@ class FuelMonthlyLedgerService
         }
 
         // Credit service-charge income account separately.
-        if ($serviceCharge > 0) {
+        // Manual zero overrides are still posted so later rebuilds can keep them.
+        if ($serviceCharge > 0 || $forceManualPosting) {
             Transactions::create([
                 'account_id' => GlobalAccounts::id('FUEL_ADMIN_CHARGES'),
                 'reference_id' => $referenceId,
                 'reference_type' => 'fuel',
                 'trans_code' => $transCode,
                 'trans_date' => $transDate,
-                'narration' => 'Monthly service charges for fuel transactions',
+                'narration' => $forceManualPosting
+                    ? self::MANUAL_SERVICE_CHARGE_NARRATION
+                    : self::SERVICE_CHARGE_NARRATION,
                 'debit' => 0,
                 'credit' => $serviceCharge,
                 'billing_month' => $billingMonthDate,

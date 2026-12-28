@@ -173,20 +173,12 @@ class FuelData extends BaseModel
 
     public function getServiceChargesAttribute()
     {
-        // Service charge is credited to FUEL_ADMIN_CHARGES, not the rider account.
-        $fuelIds = self::where('rider_id', $this->rider_id)
-            ->whereDate('billing_month', $this->billing_month)
-            ->pluck('id');
+        $posted = \App\Services\FuelMonthlyLedgerService::postedServiceCharge(
+            (int) $this->rider_id,
+            $this->billing_month
+        );
 
-        if ($fuelIds->isEmpty()) {
-            return 0;
-        }
-
-        return (float) (Transactions::where('reference_type', 'fuel')
-            ->whereIn('reference_id', $fuelIds)
-            ->where('narration', 'like', '%service charges%')
-            ->where('credit', '>', 0)
-            ->value('credit') ?? 0);
+        return $posted ?? 0.0;
     }
 
     /**

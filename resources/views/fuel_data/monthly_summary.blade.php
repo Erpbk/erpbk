@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title','Monthly Fuel Summary')
+@section('title','Monthly Invoices')
 @push('third_party_stylesheets')
 <style>
     .table-responsive {
@@ -56,6 +56,27 @@
 </div>
 <div id="filterOverlay" class="filter-overlay"></div>
 
+<div class="modal fade" id="serviceChargeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Update Service Charges</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <label for="service_charge_amount" class="form-label">Srv. Charges ({{ \App\Helpers\Currency::code() }})</label>
+                <input type="number" min="0" step="0.01" class="form-control" id="service_charge_amount">
+                <input type="hidden" id="service_charge_rider_id">
+                <input type="hidden" id="service_charge_billing_month">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveServiceChargeBtn">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="content">
     @include('flash::message')
     <div class="clearfix"></div>
@@ -75,6 +96,7 @@
                         <th>Total Quantity (L)</th>
                         <th>Subtotal ({{ \App\Helpers\Currency::code() }})</th>
                         <th>VAT ({{ \App\Helpers\Currency::code() }})</th>
+                        <th>Srv. Charges ({{ \App\Helpers\Currency::code() }})</th>
                         <th>Total Amount ({{ \App\Helpers\Currency::code() }})</th>
                     </tr>
                 </thead>
@@ -97,12 +119,25 @@
                         <td class="num">{{ number_format($invoice->total_subtotal, 2) }}</td>
                         <td class="num">{{ number_format($invoice->total_vat, 2) }}</td>
                         <td class="num">
+                            <span class="service-charge-amount">{{ number_format($invoice->service_charges ?? 0, 2) }}</span>
+                            @if(user_can('fuel_cards_transactions_edit') || user_can('fuel_create'))
+                            <a href="javascript:void(0);"
+                               class="edit-service-charge ms-1"
+                               title="Edit service charges"
+                               data-rider-id="{{ $invoice->rider_id }}"
+                               data-billing-month="{{ $invoice->billing_month }}"
+                               data-amount="{{ number_format((float) ($invoice->service_charges ?? 0), 2, '.', '') }}">
+                                <i class="fa fa-edit"></i>
+                            </a>
+                            @endif
+                        </td>
+                        <td class="num">
                             <strong>{{ number_format($invoice->total_amount, 2) }}</strong>
                         </td>
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="8" class="text-center py-5">
+                        <td colspan="10" class="text-center py-5">
                             <h3>No invoice records found</h3>
                             <p class="text-muted">Try adjusting your filters</p>
                         </td>
@@ -116,6 +151,7 @@
                         <th class="num">{{ number_format($summaries->sum('total_qty'), 2) }}</th>
                         <th class="num">{{ number_format($summaries->sum('total_subtotal'), 2) }}</th>
                         <th class="num">{{ number_format($summaries->sum('total_vat'), 2) }}</th>
+                        <th class="num">{{ number_format($summaries->sum('service_charges'), 2) }}</th>
                         <th class="num">{{ number_format($summaries->sum('total_amount'), 2) }}</th>
                     </tr>
                 </tfoot>
@@ -149,6 +185,50 @@
             info: true,
             dom: '<"row"<"col-sm-12"tr>>' +
                 '<"row mt-2"<"col-sm-12 col-md-6"i><"col-sm-12 col-md-6 d-flex justify-content-end"p>>',
+        });
+
+        const serviceChargeModalEl = document.getElementById('serviceChargeModal');
+        const serviceChargeModal = serviceChargeModalEl ? new bootstrap.Modal(serviceChargeModalEl) : null;
+
+        $(document).on('click', '.edit-service-charge', function(e) {
+            e.preventDefault();
+            $('#service_charge_rider_id').val($(this).data('rider-id'));
+            $('#service_charge_billing_month').val($(this).data('billing-month'));
+            $('#service_charge_amount').val($(this).data('amount'));
+            serviceChargeModal?.show();
+        });
+
+        $('#saveServiceChargeBtn').on('click', function() {
+            const amount = $('#service_charge_amount').val();
+            if (amount === '' || Number(amount) < 0) {
+                alert('Enter a valid service charge amount.');
+                return;
+            }
+
+            $('#loading-overlay').show();
+            $.ajax({
+                url: '{{ route('fuel_data.summary.service_charges') }}',
+                method: 'POST',
+                data: {
+                    _token: '{{ csrf_token() }}',
+                    rider_id: $('#service_charge_rider_id').val(),
+                    billing_month: $('#service_charge_billing_month').val(),
+                    service_charges: amount
+                },
+                success: function(response) {
+                    if (response.success) {
+                        window.location.reload();
+                        return;
+                    }
+                    alert(response.message || 'Failed to update service charges.');
+                },
+                error: function(xhr) {
+                    alert(xhr.responseJSON?.message || 'Failed to update service charges.');
+                },
+                complete: function() {
+                    $('#loading-overlay').hide();
+                }
+            });
         });
     });
 </script>

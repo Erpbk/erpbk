@@ -331,12 +331,10 @@
                     <td><strong>VAT Amount:</strong></td>
                     <td class="num">{{ \App\Helpers\Currency::format($summary->total_vat, 2) }}</td>
                 </tr>
-                @if(($summary->service_charges ?? 0) > 0)
                 <tr>
                     <td><strong>Service Charges:</strong></td>
-                    <td class="num">{{ \App\Helpers\Currency::format($summary->service_charges, 2) }}</td>
+                    <td class="num">{{ \App\Helpers\Currency::format($summary->service_charges ?? 0, 2) }}</td>
                 </tr>
-                @endif
             </tbody>
         </table>
         @else

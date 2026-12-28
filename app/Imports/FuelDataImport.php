@@ -195,8 +195,8 @@ class FuelDataImport implements ToCollection
                 }
             }
 
-            // Post/rebuild one monthly ledger set per rider + billing month
-            // (service charge resolved from each related fuel card).
+            // Post/rebuild one monthly ledger set per rider + billing month.
+            // Service charge is the highest charge among cards used that month.
             if (! empty($riderMonthsToSync)) {
                 $ledger = app(FuelMonthlyLedgerService::class);
                 foreach ($riderMonthsToSync as $monthKey) {

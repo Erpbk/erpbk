@@ -18,7 +18,7 @@
     </a>
     <a href="{{ route('fuel_data.summary') }}"
        class="btn btn-pill {{ request()->routeIs('fuel_data.summary') ? 'btn-primary' : 'btn-outline-secondary' }}">
-        Monthly Summary
+        Monthly Invoices
     </a>
     @endcan
 </div>

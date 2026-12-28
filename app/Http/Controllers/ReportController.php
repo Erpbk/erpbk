@@ -5,8 +5,6 @@ namespace App\Http\Controllers;
 use App\Helpers\General;
 use App\Models\BikeMaintenance;
 use App\Models\Employee;
-use App\Models\FuelCards;
-use App\Models\FuelData;
 use App\Models\Riders;
 use App\Models\Transactions;
 use App\Services\FuelMonthlyLedgerService;
@@ -1172,7 +1170,8 @@ class ReportController extends Controller
   /**
    * Fuel charged to the rider = fuel_data line totals + monthly service charge.
    * Service charge is posted once per rider-month by FuelMonthlyLedgerService
-   * from the related fuel card's service_charges; use the posted ledger amount when present.
+   * as the highest service_charges value among cards used that month;
+   * use the posted ledger amount when present.
    *
    * @param  array<int, int|string>  $riderIds
    * @return Collection<int|string, float>
@@ -1201,24 +1200,33 @@ class ReportController extends Controller
       ->groupBy('rider_id', DB::raw('DATE_FORMAT(billing_month, "%Y-%m-01")'))
       ->get();
 
+    $firstIds = [];
+    foreach ($anchors as $anchor) {
+      $firstIds[] = FuelMonthlyLedgerService::firstFuelTransactionId(
+        (int) $anchor->rider_id,
+        $anchor->month_key
+      ) ?? (int) $anchor->anchor_id;
+    }
+
     $postedByAnchor = collect();
-    if ($anchors->isNotEmpty()) {
+    if ($firstIds !== []) {
       $postedByAnchor = Transactions::where('reference_type', 'fuel')
-        ->whereIn('reference_id', $anchors->pluck('anchor_id')->all())
+        ->whereIn('reference_id', $firstIds)
         ->where('narration', 'like', '%service charges%')
-        ->where('credit', '>', 0)
         ->pluck('credit', 'reference_id');
     }
 
     $serviceByRider = [];
-    foreach ($anchors as $anchor) {
+    foreach ($anchors as $index => $anchor) {
+      $firstId = $firstIds[$index];
       $fallback = 0.0;
-      if (! isset($postedByAnchor[$anchor->anchor_id])) {
-        $cardNo = company_table('fuel_data')->where('id', $anchor->anchor_id)->value('card_no');
-        $card = $cardNo ? FuelCards::where('card_number', $cardNo)->first() : null;
-        $fallback = FuelMonthlyLedgerService::resolveFromCard($card);
+      if (! isset($postedByAnchor[$firstId])) {
+        $fallback = FuelMonthlyLedgerService::resolveForRiderMonth(
+          (int) $anchor->rider_id,
+          $anchor->month_key
+        );
       }
-      $charge = (float) ($postedByAnchor[$anchor->anchor_id] ?? $fallback);
+      $charge = (float) ($postedByAnchor[$firstId] ?? $fallback);
       $serviceByRider[$anchor->rider_id] = ($serviceByRider[$anchor->rider_id] ?? 0.0) + $charge;
     }
 
@@ -1237,31 +1245,17 @@ class ReportController extends Controller
   {
     $billingMonthDate = Carbon::parse($billingMonth)->startOfMonth()->toDateString();
 
-    $anchorId = company_table('fuel_data')
-      ->where('rider_id', $riderId)
-      ->whereDate('billing_month', $billingMonthDate)
-      ->min('id');
+    $anchorId = FuelMonthlyLedgerService::firstFuelTransactionId($riderId, $billingMonthDate);
 
     if (! $anchorId) {
       return 0.0;
     }
 
-    $posted = Transactions::where('reference_type', 'fuel')
-      ->where('reference_id', $anchorId)
-      ->where('narration', 'like', '%service charges%')
-      ->where('credit', '>', 0)
-      ->value('credit');
+    $posted = FuelMonthlyLedgerService::postedServiceCharge($riderId, $billingMonthDate);
 
     return $posted !== null
       ? (float) $posted
-      : FuelMonthlyLedgerService::resolveFromRows(
-          FuelData::with('card')
-            ->where('rider_id', $riderId)
-            ->whereDate('billing_month', $billingMonthDate)
-            ->orderBy('id')
-            ->limit(1)
-            ->get()
-        );
+      : FuelMonthlyLedgerService::resolveForRiderMonth($riderId, $billingMonthDate);
   }
 
   /**

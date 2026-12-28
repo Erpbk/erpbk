@@ -115,7 +115,6 @@ class FuelDataController extends Controller
             'vat_amount' => 'required|numeric|min:0',
             'subtotal' => 'nullable|numeric',
             'total' => 'nullable|numeric',
-            'service_charges' => 'nullable|numeric|min:0'
         ], [
             'trans_no.unique' => 'This transaction number already exists.',
             'bike_no.exists' => 'Selected bike number does not exist.',
@@ -143,9 +142,6 @@ class FuelDataController extends Controller
             // Calculate values if not provided
             $subtotal = $request->subtotal ?? ($request->qty * $request->price);
             $total = $request->total ?? ($subtotal + $request->vat_amount);
-            $serviceCharges = $request->filled('service_charges')
-                ? (float) $request->service_charges
-                : FuelMonthlyLedgerService::resolveFromCard($card);
             $billingMonth = $request->billing_month . '-01';
 
             // Store individual fuel line (shown on monthly invoice)
@@ -166,11 +162,11 @@ class FuelDataController extends Controller
                 'total' => $total,
             ]);
 
-            // Ledger: one monthly set of totals for this rider+invoice month
+            // Ledger: one monthly set of totals for this rider+invoice month.
+            // Service charge is the highest charge among cards used that month.
             app(FuelMonthlyLedgerService::class)->sync(
                 (int) $rider->id,
-                $billingMonth,
-                $serviceCharges
+                $billingMonth
             );
 
             DB::commit();
@@ -206,8 +202,18 @@ class FuelDataController extends Controller
      */
     public function show2($company_slug, $rider_id, $billing_month)
     {
-        $data = FuelData::where('rider_id', $rider_id)->where('billing_month', $billing_month)->first();
+        $billingMonthDate = Carbon::parse($billing_month)->startOfMonth()->toDateString();
+        $data = FuelData::where('rider_id', $rider_id)
+            ->whereDate('billing_month', $billingMonthDate)
+            ->orderBy('id')
+            ->first();
+
+        if (! $data) {
+            abort(404, 'Fuel invoice not found.');
+        }
+
         $summary = $data->getMonthlySummary();
+
         return view('fuel_data.show', compact('summary'));
     }
 
@@ -240,8 +246,71 @@ class FuelDataController extends Controller
             $query->where('rider_id', $request->rider_id);
         }
         $summaries = $query->get();
+        foreach ($summaries as $summary) {
+            $posted = FuelMonthlyLedgerService::postedServiceCharge(
+                (int) $summary->rider_id,
+                $summary->billing_month . '-01'
+            );
+            $summary->service_charges = $posted ?? 0.0;
+            $summary->total_amount = (float) $summary->total_amount + (float) $summary->service_charges;
+        }
 
         return view('fuel_data.monthly_summary', compact('summaries'));
+    }
+
+    /**
+     * Manually update the posted monthly service charge for a rider invoice.
+     */
+    public function updateServiceCharges(Request $request)
+    {
+        if (! user_can('fuel_cards_transactions_edit') && ! user_can('fuel_create')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to update fuel service charges.',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'rider_id' => 'required|integer|exists:riders,id',
+            'billing_month' => 'required|date_format:Y-m',
+            'service_charges' => 'required|numeric|min:0',
+        ]);
+
+        $billingMonth = $validated['billing_month'] . '-01';
+        $riderId = (int) $validated['rider_id'];
+        $hasFuelRows = FuelData::where('rider_id', $riderId)
+            ->whereDate('billing_month', $billingMonth)
+            ->exists();
+
+        if (! $hasFuelRows) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No fuel transactions found for this rider and billing month.',
+            ], 404);
+        }
+
+        try {
+            DB::beginTransaction();
+            app(FuelMonthlyLedgerService::class)->sync(
+                $riderId,
+                $billingMonth,
+                (float) $validated['service_charges']
+            );
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Service charges updated successfully.',
+                'reload' => true,
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to update service charges. ' . $e->getMessage(),
+            ], 500);
+        }
     }
 
     /**
@@ -276,7 +345,6 @@ class FuelDataController extends Controller
             'vat_amount' => 'required|numeric|min:0',
             'subtotal' => 'nullable|numeric',
             'total' => 'nullable|numeric',
-            'service_charges' => 'nullable|numeric|min:0'
         ], [
             'trans_no.unique' => 'This transaction number already exists.',
             'bike_no.exists' => 'Selected bike number does not exist.',
@@ -315,9 +383,6 @@ class FuelDataController extends Controller
             $request['rider_id'] = $rider->id;
             $request['subtotal'] = $subtotal;
             $request['total'] = $total;
-            $serviceCharges = $request->filled('service_charges')
-                ? (float) $request->service_charges
-                : FuelMonthlyLedgerService::resolveFromCard($card);
             $previousRiderId = (int) $fuelData->rider_id;
             $previousBillingMonth = Carbon::parse($fuelData->billing_month)->startOfMonth()->toDateString();
 
@@ -340,7 +405,7 @@ class FuelDataController extends Controller
             if ($previousRiderId !== $newRiderId || $previousBillingMonth !== $newBillingMonth) {
                 $ledger->sync($previousRiderId, $previousBillingMonth);
             }
-            $ledger->sync($newRiderId, $newBillingMonth, $serviceCharges);
+            $ledger->sync($newRiderId, $newBillingMonth);
 
             DB::commit();
 

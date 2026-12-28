@@ -3,6 +3,7 @@
   $entityType = $editing ? ($files->type ?? request('type')) : request('type');
   $entityTypeId = $editing ? ($files->type_id ?? request('type_id')) : request('type_id');
   $useDocCreateUi = in_array((string) $entityType, ['rider', 'bank', 'supplier', 'garage'], true);
+  $useBikeDocUi = (string) $entityType === 'bike';
   $suggest = request('suggested_name') ?? false;
   $nameValue = old('suggested_name', $editing ? ($files->name ?? '') : ($suggest ?: request('suggested_name', '')));
   $selectedCompanyDocTypeId = old(
@@ -219,6 +220,105 @@
     syncName();
   })();
 </script>
+@elseif($useBikeDocUi)
+@php
+  $bikeCardTitle = $suggest ?: ($nameValue !== '' ? $nameValue : 'Document');
+@endphp
+<div class="rider-doc-upload rider-dz-ui" data-existing-any="{{ $existingUrl ? '1' : '0' }}">
+  <div class="rider-dz-grid rider-dz-grid-single">
+    <div class="rider-dz-card {{ $existingUrl ? 'has-file' : '' }}">
+      <h4>
+        <span id="bikeUploadCardTitle">{{ $bikeCardTitle }}</span>
+        @if($existingUrl)
+          <em>Uploaded</em>
+        @else
+          <em class="miss">Required</em>
+        @endif
+      </h4>
+      <div class="rider-dz-in">
+        @include('partials.universal_document_upload', [
+          'name' => 'file_name',
+          'id' => 'bike_doc_file_input',
+          'label' => strtoupper($bikeCardTitle) . ' FILE',
+          'required' => !$editing,
+          'accept' => $accept,
+          'showHint' => !$existingUrl,
+          'compact' => false,
+          'variant' => 'dropzone',
+          'uploadLabel' => 'Upload',
+          'existingUrl' => $existingUrl,
+          'existingName' => $existingName,
+          'existingIsPdf' => $existingIsPdf,
+        ])
+        @if($existingUrl)
+          <span class="rider-dz-chip">✓ Current file</span>
+          <a class="rider-dz-view" href="{{ $existingUrl }}" target="_blank" rel="noopener">View file</a>
+          <span class="rider-dz-note">Upload only if you want to replace it</span>
+        @endif
+      </div>
+    </div>
+  </div>
+
+  <div class="rider-dz-card rider-dz-details">
+    <h4><span>Document details</span></h4>
+    <div class="rider-dz-in rider-dz-details-body">
+      <div class="row g-3 text-start">
+        @if($suggest)
+          <input type="hidden" name="suggested_name" id="suggested_name_input" value="{{ $suggest }}" />
+        @else
+          <div class="col-12">
+            <label class="form-label" for="suggested_name_input">Document name</label>
+            <input type="text"
+              name="suggested_name"
+              id="suggested_name_input"
+              class="form-control"
+              value="{{ $nameValue }}"
+              placeholder="Leave blank to use the uploaded file name" />
+          </div>
+        @endif
+        <div class="col-12">
+          <label class="form-label" for="bike_expiry_date">Expiry date</label>
+          <input type="date" name="expiry_date" id="bike_expiry_date" class="form-control" value="{{ $expiryValue }}" />
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="rider-dz-footer">
+  <button type="submit" class="rider-btn">
+    <i class="ti ti-device-floppy"></i>{{ $editing ? 'Update Document' : 'Save Document' }}
+  </button>
+</div>
+
+@include('files.partials.documents_upload_modal_styles')
+<style>
+  .modal:has(#bike_doc_file_input) .modal-dialog,
+  .modal:has(#bike_doc_file_input) .modal-content {
+    max-height: calc(100vh - 1.5rem);
+  }
+  .modal:has(#bike_doc_file_input) .modal-content {
+    display: flex;
+    flex-direction: column;
+  }
+  .modal:has(#bike_doc_file_input) .modal-body {
+    overflow-y: auto !important;
+    max-height: calc(100vh - 6.5rem);
+  }
+</style>
+
+@if(!$suggest)
+<script>
+  (function () {
+    var nameInput = document.getElementById('suggested_name_input');
+    var titleEl = document.getElementById('bikeUploadCardTitle');
+    if (!nameInput || !titleEl) return;
+    nameInput.addEventListener('input', function () {
+      titleEl.textContent = (nameInput.value || '').trim() || 'Document';
+    });
+  })();
+</script>
+@endif
 @else
 @if($suggest)
 <div class="col-12">

@@ -99,7 +99,7 @@
   }
 
   function isChromeSkip() {
-    if (document.querySelector('.rider-prof, .rt-wrap, .br-expenses-page')) return true;
+    if (document.querySelector('.rider-prof, .rt-wrap, .br-expenses-page, .bike-view-layout')) return true;
     if (document.body.classList.contains('blank-layout')) return true;
     return false;
   }
@@ -118,7 +118,7 @@
 
   function moveNode(node, dest) {
     if (!node || !dest || dest.contains(node)) return;
-    if (node.closest('.filter-sidebar, .modal, .offcanvas, .column-control-sidebar, table')) return;
+    if (node.closest('.filter-sidebar, .modal, .offcanvas, .column-control-sidebar, table, .bike-view-layout, .rider-prof')) return;
     dest.appendChild(node);
   }
 
@@ -144,7 +144,7 @@
   }
 
   function isListingControl(el) {
-    return !!(el && !el.closest('.filter-sidebar, .modal, .offcanvas, .column-control-sidebar, table, .layout-navbar, .layout-menu, .fleet-supervisor-section'));
+    return !!(el && !el.closest('.filter-sidebar, .modal, .offcanvas, .column-control-sidebar, table, .layout-navbar, .layout-menu, .fleet-supervisor-section, .bike-view-layout, .rider-prof'));
   }
 
   function isFilterControl(el) {

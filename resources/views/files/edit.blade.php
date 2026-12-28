@@ -2,6 +2,7 @@
   $entityType = trim((string) ($files->type ?? request('type', '')));
   $useDocCreateUi = in_array($entityType, ['rider', 'bank', 'supplier', 'garage'], true);
   $isGeneralDocumentsForm = $entityType === '';
+  $useBikeDocUi = $entityType === 'bike';
 @endphp
 
 {!! Form::model($files, [
@@ -11,7 +12,7 @@
   'enctype' => 'multipart/form-data',
   'class' => $useDocCreateUi
     ? 'rider-doc-create-form'
-    : ($isGeneralDocumentsForm ? 'rider-doc-upload-form' : ''),
+    : (($isGeneralDocumentsForm || $useBikeDocUi) ? 'rider-doc-upload-form' : ''),
 ]) !!}
 
 @if($useDocCreateUi)
@@ -23,7 +24,7 @@
       <i class="ti ti-device-floppy"></i>Save
     </button>
   </div>
-@elseif($isGeneralDocumentsForm)
+@elseif($isGeneralDocumentsForm || $useBikeDocUi)
   @include('files.fields')
 @else
   <div class="row">

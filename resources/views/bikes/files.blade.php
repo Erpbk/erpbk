@@ -13,7 +13,7 @@
             <a class="btn btn-light bike-header-btn show-modal"
                 href="javascript:void(0);"
                 data-action="{{ route('files.create',['type_id'=>$bikes->id,'type'=>'bike']) }}"
-                data-size="sm"
+                data-size="md"
                 data-title="Upload File">
                 <i class="ti ti-upload"></i><span>Upload File</span>
             </a>

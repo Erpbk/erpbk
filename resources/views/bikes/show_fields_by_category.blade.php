@@ -13,20 +13,9 @@
             <b>{{ $group->category->label }}</b>
             @if($showMulkiyaActions)
             <div class="bike-category-header-actions">
-                @php
-                $mulkiyaAuthorized = auth()->user()->can('bikes_documents_create');
-                @endphp
                 @if($mulkiyaFile)
                 <a href="{{ storage_url($mulkiyaFile->type . '/' . $mulkiyaFile->type_id . '/' . $mulkiyaFile->file_name) }}" target="_blank" class="btn btn-light bike-header-btn">
                     <i class="ti ti-download"></i><span>Mulkiya</span>
-                </a>
-                @elseif($mulkiyaAuthorized)
-                <a class="btn btn-light bike-header-btn show-modal"
-                    href="javascript:void(0);"
-                    data-action="{{ route('files.create', ['type_id' => $bikes->id, 'type' => 'bike', 'suggested_name' => 'Mulkiya']) }}"
-                    data-size="sm"
-                    data-title="Upload File">
-                    <i class="ti ti-upload"></i><span>Upload</span>
                 </a>
                 @else
                 <span class="bike-header-muted">No Mulkiya</span>

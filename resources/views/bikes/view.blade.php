@@ -729,6 +729,37 @@
     max-height: none !important;
     overflow: visible !important;
     background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  .bike-view-layout #cardBody > .card,
+  .bike-view-layout #cardBody .card-action > .card,
+  .bike-view-layout #cardBody .bike-info-group > .card {
+    border: 1px solid #C5D0E6 !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+    background: #fff !important;
+    margin-bottom: 0 !important;
+  }
+
+  .bike-view-layout #cardBody .card > .card-body.table-responsive,
+  .bike-view-layout #cardBody .card > .table-responsive,
+  .bike-view-layout #cardBody .table-responsive {
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .bike-view-layout #cardBody table,
+  .bike-view-layout #cardBody table thead,
+  .bike-view-layout #cardBody table thead th,
+  .bike-view-layout #cardBody table thead th:first-child,
+  .bike-view-layout #cardBody table thead th:last-child {
+    border-radius: 0 !important;
   }
 
   .bike-view-layout #cardBody .card > .card-header,
@@ -779,6 +810,13 @@
   .bike-view-layout #cardBody .card > .card-header i,
   .bike-view-layout #cardBody .bike-category-header b {
     color: #fff !important;
+  }
+
+  .bike-view-layout #cardBody .card > .card-header .bike-header-btn,
+  .bike-view-layout #cardBody .card > .card-header .bike-header-btn i,
+  .bike-view-layout #cardBody .bike-category-header .bike-header-btn,
+  .bike-view-layout #cardBody .bike-category-header .bike-header-btn i {
+    color: #2563EB !important;
   }
 
   .bike-view-layout #cardBody .card > .card-header h5,

@@ -12,16 +12,10 @@
 <div style="display: none;" class="loading-overlay" id="loading-overlay">
     <div class="spinner-border text-primary" role="status"></div>
 </div>
+<div data-list-filter-ajax data-index-url="{{ route('fuel_data.index') }}">
 <section class="content-header">
-    <div>
-        <div class="row mb-2">
-            <div class="col-sm-12 col-lg-12">
-                @include('fuel_cards.partials.actions_dropdown')
-            </div>
-        </div>
-    </div>
+    @include('fuel_cards.partials.list_toolbar')
 </section>
-@include('fuel_cards.partials.nav_tabs')
 <!-- Filter Sidebar -->
 <div id="filterSidebar" class="filter-sidebar" style="z-index: 1100">
     <div class="filter-header">
@@ -100,6 +94,7 @@
         </div>
     </div>
 </div>
+</div>
 @endsection
 
 @section('page-script')
@@ -109,7 +104,7 @@
     'confirmText' => 'This will submit a delete request or move the transaction to the Recycle Bin.',
     'fallbackMessage' => 'Fuel transaction moved to Recycle Bin.',
 ])
-<script type="text/javascript">
+<script type="text/javascript" data-fuel-page-script>
 $(document).ready(function () {
 
     $('#rider_id').select2({
@@ -124,4 +119,6 @@ $(document).ready(function () {
     });
 });
 </script>
+<script src="{{ asset('js/fuel-list-ajax.js') }}?v={{ @filemtime(public_path('js/fuel-list-ajax.js')) ?: time() }}" data-fuel-page-script></script>
+<script src="{{ asset('js/fuel-content-nav.js') }}?v={{ @filemtime(public_path('js/fuel-content-nav.js')) ?: time() }}"></script>
 @endsection

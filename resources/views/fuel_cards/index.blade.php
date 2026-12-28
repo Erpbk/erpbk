@@ -3,6 +3,10 @@
 @section('title','Fuel Cards')
 
 @section('content')
+    <div style="display: none;" class="loading-overlay" id="loading-overlay">
+        <div class="spinner-border text-primary" role="status"></div>
+    </div>
+    <div data-list-filter-ajax data-index-url="{{ route('fuelCards.index') }}">
     <style>
         a.total-card {
             display: block;
@@ -34,16 +38,8 @@
     </style>
     <section class="content-header ">
         @include('flash::message')
-        <div>
-            <div class="row mb-2">
-                <div class="col-sm-12 col-lg-12">
-                    @include('fuel_cards.partials.actions_dropdown')
-                </div>
-            </div>
-        </div>
+        @include('fuel_cards.partials.list_toolbar')
     </section>
-
-    @include('fuel_cards.partials.nav_tabs')
 
     <div id="filterSidebar" class="filter-sidebar" style="z-index: 1111;">
         <div class="filter-header">
@@ -160,15 +156,15 @@
                 <div class="label"><i class="fa fa-exclamation-triangle"></i>Lost</div>
                 <div class="value" id="total_lost">{{ $stats['lost'] ?? 0 }}</div>
             </div>
-            <a href="{{ $fuelStatUrl(['other' => $abscondedActive ? null : 'absconded']) }}" class="total-card total-user-absconded{{ $abscondedActive ? ' is-active' : '' }}" title="{{ $abscondedActive ? 'Clear Absconded filter' : 'Show cards assigned to absconded riders' }}">
+            <a href="{{ $fuelStatUrl(['other' => $abscondedActive ? null : 'absconded']) }}" class="total-card total-user-absconded{{ $abscondedActive ? ' is-active' : '' }}" data-other="absconded" data-filter-title="Show cards assigned to absconded riders" data-clear-title="Clear Absconded filter" title="{{ $abscondedActive ? 'Clear Absconded filter' : 'Show cards assigned to absconded riders' }}">
                 <div class="label"><i class="fa fa-user-secret"></i>Absconded</div>
                 <div class="value" id="total_absconded">{{ $stats['absconded'] ?? 0 }}</div>
             </a>
-            <a href="{{ $fuelStatUrl(['other' => $noVehicleActive ? null : 'no_vehicle']) }}" class="total-card total-no-vehicle{{ $noVehicleActive ? ' is-active' : '' }}" title="{{ $noVehicleActive ? 'Clear No Vehicle filter' : 'Show cards whose rider has no vehicle' }}">
+            <a href="{{ $fuelStatUrl(['other' => $noVehicleActive ? null : 'no_vehicle']) }}" class="total-card total-no-vehicle{{ $noVehicleActive ? ' is-active' : '' }}" data-other="no_vehicle" data-filter-title="Show cards whose rider has no vehicle" data-clear-title="Clear No Vehicle filter" title="{{ $noVehicleActive ? 'Clear No Vehicle filter' : 'Show cards whose rider has no vehicle' }}">
                 <div class="label"><i class="fa fa-motorcycle"></i>No Vehicle</div>
                 <div class="value" id="total_no_vehicle">{{ $stats['no_vehicle'] ?? 0 }}</div>
             </a>
-            <a href="{{ $fuelStatUrl(['other' => $vehicleChangedActive ? null : 'vehicle_changed']) }}" class="total-card total-vehicle-changed{{ $vehicleChangedActive ? ' is-active' : '' }}" title="{{ $vehicleChangedActive ? 'Clear Vehicle Changed filter' : 'Show cards whose rider vehicle changed' }}">
+            <a href="{{ $fuelStatUrl(['other' => $vehicleChangedActive ? null : 'vehicle_changed']) }}" class="total-card total-vehicle-changed{{ $vehicleChangedActive ? ' is-active' : '' }}" data-other="vehicle_changed" data-filter-title="Show cards whose rider vehicle changed" data-clear-title="Clear Vehicle Changed filter" title="{{ $vehicleChangedActive ? 'Clear Vehicle Changed filter' : 'Show cards whose rider vehicle changed' }}">
                 <div class="label"><i class="fa fa-exchange"></i>Vehicle Changed</div>
                 <div class="value" id="total_vehicle_changed">{{ $stats['vehicle_changed'] ?? 0 }}</div>
             </a>
@@ -178,11 +174,12 @@
         </div>
         </div>
     </div>
+    </div>
 
 @endsection
 
 @section('page-script')
-<script type="text/javascript">
+<script type="text/javascript" data-fuel-page-script>
 
 $(document).ready(function () {
     $('#user').select2({
@@ -210,38 +207,10 @@ $(document).ready(function () {
         placeholder: "Filter By monthly limit",
         allowClear: true
     });
-
-    $('#quickSearch').on('keyup', function(e) {
-        if (e.keyCode === 13 || $(this).val().length === 0) {
-            const url = new URL(window.location);
-            const searchValue = $(this).val().trim();
-            if (searchValue) {
-                url.searchParams.set('quick_search', searchValue);
-            } else {
-                url.searchParams.delete('quick_search');
-            }
-            url.searchParams.delete('page');
-            window.location.href = url.toString();
-        }
-    });
 });
 </script>
-
-<script type="text/javascript">
-
-$(document).ready(function () {
-
-
-    $('#filterForm').on('submit', function(e) {
-        // Let the form submit naturally - no need to prevent default
-        $('#filterSidebar').removeClass('open');
-        $('#filterOverlay').removeClass('show');
-
-        
-    });
-});
-
-</script>
+<script src="{{ asset('js/fuel-list-ajax.js') }}?v={{ @filemtime(public_path('js/fuel-list-ajax.js')) ?: time() }}" data-fuel-page-script></script>
+<script src="{{ asset('js/fuel-content-nav.js') }}?v={{ @filemtime(public_path('js/fuel-content-nav.js')) ?: time() }}"></script>
 
 @include('delete_requests._confirm_delete_script', [
     'entityName' => 'Fuel Card',

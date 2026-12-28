@@ -175,6 +175,7 @@
 
   function bindToolbarQuickSearch(input) {
     if (!input || input.dataset.erpQuickSearchBound === '1') return;
+    if (document.querySelector('[data-list-filter-ajax]')) return;
     input.dataset.erpQuickSearchBound = '1';
     input.addEventListener('keyup', function (e) {
       if (e.key !== 'Enter' && String(input.value || '').length !== 0) return;

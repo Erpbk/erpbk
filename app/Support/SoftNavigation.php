@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
  *    - Returns JSON fragments for table/filter refresh (e.g. banks.payments tableData)
  *
  * 2) Soft-nav (full HTML, client keeps a region)
- *    - Headers: X-Banks-Profile-Nav / X-Loans-Content-Nav / X-Attendance-Roster-Nav
+ *    - Headers: X-Banks-Profile-Nav / X-Loans-Content-Nav / X-Attendance-Roster-Nav / X-Fuel-Content-Nav
  *    - Returns a normal full Blade page; JS swaps #cardBody / .lp-main / #bodyloader
  *    - Must NOT be treated as list-filter AJAX
  *
@@ -33,6 +33,8 @@ final class SoftNavigation
 
     public const HEADER_ATTENDANCE_ROSTER = 'X-Attendance-Roster-Nav';
 
+    public const HEADER_FUEL_CONTENT = 'X-Fuel-Content-Nav';
+
     public static function wantsBanksProfileNav(Request $request): bool
     {
         return $request->headers->has(self::HEADER_BANKS_PROFILE);
@@ -48,6 +50,11 @@ final class SoftNavigation
         return $request->headers->has(self::HEADER_ATTENDANCE_ROSTER);
     }
 
+    public static function wantsFuelContentNav(Request $request): bool
+    {
+        return $request->headers->has(self::HEADER_FUEL_CONTENT);
+    }
+
     /**
      * True when the client wants a table/filter JSON payload, not soft-nav HTML.
      */
@@ -59,7 +66,8 @@ final class SoftNavigation
 
         return ! self::wantsBanksProfileNav($request)
             && ! self::wantsLoansContentNav($request)
-            && ! self::wantsAttendanceRosterNav($request);
+            && ! self::wantsAttendanceRosterNav($request)
+            && ! self::wantsFuelContentNav($request);
     }
 
     /**
@@ -80,6 +88,12 @@ final class SoftNavigation
     public static function wantsAttendanceRosterFragment(Request $request): bool
     {
         return self::wantsAttendanceRosterNav($request)
+            && $request->headers->get('X-Soft-Nav-Fragment') === '1';
+    }
+
+    public static function wantsFuelContentFragment(Request $request): bool
+    {
+        return self::wantsFuelContentNav($request)
             && $request->headers->get('X-Soft-Nav-Fragment') === '1';
     }
 }

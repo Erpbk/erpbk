@@ -1453,17 +1453,18 @@ body:has(.module-list) .export-btn[data-format="pdf"] {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 12px;
+  padding: 7px 12px !important;
   background: linear-gradient(
     90deg,
     var(--nb-navy, #1E4B8E) 0%,
     var(--nb-blue, #2F5FCF) 55%,
     var(--nb-blue2, #4A84E8) 100%
-  );
-  border: 0;
-  border-left: 5px solid #F2A900;
+  ) !important;
+  border: 0 !important;
+  border-left: 5px solid #F2A900 !important;
   border-radius: 0;
   min-height: 0;
+  margin-bottom: 0 !important;
 }
 .filter-sidebar.riders-filter-sidebar .riders-filter-card > .card-header .rider-htt b {
   margin: 0;

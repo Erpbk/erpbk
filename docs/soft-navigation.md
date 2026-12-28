@@ -5,14 +5,14 @@ Three AJAX-ish patterns exist in this app. **Do not mix them.**
 | Mode | Client signal | Server response | Typical use |
 |------|---------------|-----------------|-------------|
 | **List-filter AJAX** | `X-Requested-With: XMLHttpRequest` (`$request->ajax()`), **without** a soft-nav header | JSON (`tableData`, `pagination`, …) | Quick search / filter / pager refresh inside a list |
-| **Soft-nav (full HTML)** | Module header only: `X-Banks-Profile-Nav` / `X-Loans-Content-Nav` / `X-Attendance-Roster-Nav` — **never** send `X-Requested-With` | Full Blade HTML; JS swaps a region | Tab / shell navigation without full chrome reload |
+| **Soft-nav (full HTML)** | Module header only: `X-Banks-Profile-Nav` / `X-Loans-Content-Nav` / `X-Attendance-Roster-Nav` / `X-Fuel-Content-Nav` — **never** send `X-Requested-With` | Full Blade HTML; JS swaps a region | Tab / shell navigation without full chrome reload |
 | **Partial HTML** | Soft-nav header **+** `X-Soft-Nav-Fragment: 1` | Only `*.partials.content.*` HTML (has `[data-soft-nav-fragment]`) | Smaller payloads (roster date/pager; banks fragment hook) |
 
 Helper: `App\Support\SoftNavigation`
 
 - `isListFilterAjax($request)` — true for JSON table filters; false when a soft-nav header is present
-- `wantsBanksProfileNav` / `wantsLoansContentNav` / `wantsAttendanceRosterNav`
-- `wantsBanksProfileFragment` / `wantsLoansContentFragment` / `wantsAttendanceRosterFragment`
+- `wantsBanksProfileNav` / `wantsLoansContentNav` / `wantsAttendanceRosterNav` / `wantsFuelContentNav`
+- `wantsBanksProfileFragment` / `wantsLoansContentFragment` / `wantsAttendanceRosterFragment` / `wantsFuelContentFragment`
 
 ## Checklist when copying soft-nav to a new module
 
@@ -49,6 +49,14 @@ Helper: `App\Support\SoftNavigation`
 - Partial: `resources/views/attendance/partials/content/roster_grid.blade.php` (`data-soft-nav-fragment="attendance-roster-grid"`)
 - Controller: `RiderRosterController@index` returns the fragment when `wantsAttendanceRosterFragment`
 - Soft-nav triggers: date `<>` / week·10 days·month window jumps that need a new boot range, rider pagination + per-page, project picker, insight/assignment pills, quick search, filter apply/reset
+
+### Fuel module shell
+
+- JS: `public/js/fuel-content-nav.js` — swaps `#bodyloader`
+- Header: `X-Fuel-Content-Nav`
+- Shell routes: Cards, Companies, Transactions, Monthly Invoices
+- List-filter AJAX on those pages still uses `SoftNavigation::isListFilterAjax`
+- Soft-nav and list-filter loaders cover `#bodyloader` only, not the app menu/navbar
 
 ## Anti-patterns
 

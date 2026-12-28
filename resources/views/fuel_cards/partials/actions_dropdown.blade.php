@@ -1,8 +1,8 @@
-<div class="action-buttons d-flex justify-content-end">
+<div class="action-buttons d-flex justify-content-start">
     <div class="action-dropdown-container">
         <button class="action-dropdown-btn" id="addBikeDropdownBtn">
             <i class="ti ti-plus"></i>
-            <span>Fuel Actions</span>
+            <span>Actions</span>
             <i class="ti ti-chevron-down"></i>
         </button>
         <div class="action-dropdown-menu" id="addBikeDropdown">

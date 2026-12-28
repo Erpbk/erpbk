@@ -9,6 +9,7 @@ use App\Imports\FuelCardImport;
 use App\Exports\FuelCardExport;
 use App\Services\FuelCardLossService;
 use App\Support\RoleFieldAccess;
+use App\Support\SoftNavigation;
 use Flash;
 use App\Traits\GlobalPagination;
 use Illuminate\Support\Facades\DB;
@@ -84,13 +85,16 @@ class FuelCardController extends Controller
 
         // Apply pagination using the trait
         $data = $this->applyPagination($query, $paginationParams);
-        if ($request->ajax()) {
+        if (SoftNavigation::isListFilterAjax($request)) {
             $tableData = view('fuel_cards.table', [
                 'data' => $data,
             ])->render();
             $paginationLinks = $data->links('components.global-pagination')->render();
             return response()->json([
+                'success' => true,
+                'html' => $tableData,
                 'tableData' => $tableData,
+                'pagination' => $paginationLinks,
                 'paginationLinks' => $paginationLinks,
                 'stats' => $stats,
             ]);

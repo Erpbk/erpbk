@@ -13,6 +13,7 @@ use App\Services\FuelCompanyTopUpService;
 use App\Traits\GlobalPagination;
 use App\Traits\HasTrashFunctionality;
 use App\Traits\TracksCascadingDeletions;
+use App\Support\SoftNavigation;
 use Flash;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -58,13 +59,24 @@ class FuelCompaniesController extends AppBaseController
         if ($request->filled('branch_id')) {
             $query->where('branch_id', $request->branch_id);
         }
+        if ($request->filled('quick_search')) {
+            $search = trim((string) $request->input('quick_search'));
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', '%' . $search . '%')
+                    ->orWhere('email', 'like', '%' . $search . '%')
+                    ->orWhere('company_contact', 'like', '%' . $search . '%');
+            });
+        }
 
         $data = $this->applyPagination($query, $paginationParams);
-        if ($request->ajax()) {
+        if (SoftNavigation::isListFilterAjax($request)) {
             $tableData = view('fuel_companies.table', ['data' => $data])->render();
             $paginationLinks = $data->links('components.global-pagination')->render();
             return response()->json([
+                'success' => true,
+                'html' => $tableData,
                 'tableData' => $tableData,
+                'pagination' => $paginationLinks,
                 'paginationLinks' => $paginationLinks,
                 'stats' => $stats,
             ]);

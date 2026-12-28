@@ -5,19 +5,12 @@
 <div style="display: none;" class="loading-overlay" id="loading-overlay">
     <div class="spinner-border text-primary" role="status"></div>
 </div>
+<div data-list-filter-ajax data-index-url="{{ route('fuelCompanies.index') }}">
 
 <section class="content-header">
     @include('flash::message')
-    <div>
-        <div class="row mb-2">
-            <div class="col-sm-12 col-lg-12">
-                @include('fuel_cards.partials.actions_dropdown')
-            </div>
-        </div>
-    </div>
+    @include('fuel_cards.partials.list_toolbar')
 </section>
-
-@include('fuel_cards.partials.nav_tabs')
 
 <div id="filterSidebar" class="filter-sidebar" style="z-index: 1111;">
     <div class="filter-header">
@@ -86,6 +79,7 @@
         </div>
     </div>
 </div>
+</div>
 @endsection
 
 @section('page-script')
@@ -93,7 +87,7 @@
     'entityName' => 'Fuel Company',
     'confirmText' => 'This will submit a delete request or move the fuel company to the Recycle Bin.',
 ])
-<script type="text/javascript">
+<script type="text/javascript" data-fuel-page-script>
     $(document).ready(function() {
         $('#status').select2({
             dropdownParent: $('#searchTopbody'),
@@ -107,39 +101,8 @@
             allowClear: true
         });
         @endif
-
-        $('#filterForm').on('submit', function(e) {
-            e.preventDefault();
-            $('#loading-overlay').show();
-            $('#filterSidebar').removeClass('open');
-            $('#filterOverlay').removeClass('show');
-            const loaderStartTime = Date.now();
-            let filteredFields = $(this).serializeArray().filter(field => field.name !== '_token' && field.value.trim() !== '');
-            let formData = $.param(filteredFields);
-            $.ajax({
-                url: "{{ route('fuelCompanies.index') }}",
-                type: "GET",
-                data: formData,
-                success: function(data) {
-                    $('#table-data').html(data.tableData);
-                    if (data.stats) {
-                        $('#total_companies').text(data.stats.total ?? 0);
-                        $('#active_companies').text(data.stats.active ?? 0);
-                        $('#inactive_companies').text(data.stats.inactive ?? 0);
-                    }
-                    let newUrl = "{{ route('fuelCompanies.index') }}" + (formData ? '?' + formData : '');
-                    history.pushState(null, '', newUrl);
-                    const elapsed = Date.now() - loaderStartTime;
-                    const remaining = 500 - elapsed;
-                    setTimeout(() => $('#loading-overlay').hide(), remaining > 0 ? remaining : 0);
-                },
-                error: function() {
-                    const elapsed = Date.now() - loaderStartTime;
-                    const remaining = 500 - elapsed;
-                    setTimeout(() => $('#loading-overlay').hide(), remaining > 0 ? remaining : 0);
-                }
-            });
-        });
     });
 </script>
+<script src="{{ asset('js/fuel-list-ajax.js') }}?v={{ @filemtime(public_path('js/fuel-list-ajax.js')) ?: time() }}" data-fuel-page-script></script>
+<script src="{{ asset('js/fuel-content-nav.js') }}?v={{ @filemtime(public_path('js/fuel-content-nav.js')) ?: time() }}"></script>
 @endsection

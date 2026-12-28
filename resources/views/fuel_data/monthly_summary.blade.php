@@ -26,7 +26,6 @@ $fuelActCount = 0;
   body > .select2-container .select2-dropdown { z-index: 12001 !important; }
   #fuelMonthlyInvoiceStats { margin-bottom: 0; border-radius: 16px 16px 0 0; border-bottom: 0; }
   #fuelMonthlyInvoiceStats .nb-wave-banner__stat { cursor: default; }
-  .module-list .fuel-month-tabs { margin: 0 0 2px; }
   #fuelMonthlyInvoicesList .rl-empty { text-align: left !important; }
   #fuelMonthlyInvoicesList .rl-empty-msg { display: inline-block; padding-left: 16px; }
 </style>
@@ -35,8 +34,6 @@ $fuelActCount = 0;
 <div style="display: none;" class="loading-overlay" id="loading-overlay">
     <div class="spinner-border text-primary" role="status"></div>
 </div>
-
-@include('fuel_cards.partials.nav_tabs')
 
 <div class="module-list" id="fuelMonthlyInvoicesList"
      data-index-url="{{ route('fuel_data.summary') }}">
@@ -55,7 +52,7 @@ $fuelActCount = 0;
           <div class="rl-menu" id="actMenu" hidden role="menu">
             <div class="rl-menu-hd">
               <span class="rl-menu-hd-bar" aria-hidden="true"></span>
-              <b>Fuel Actions</b>
+              <b>Actions</b>
             </div>
             <div class="rl-menu-body">
               @can('fuel_cards_card_create')
@@ -121,10 +118,7 @@ $fuelActCount = 0;
             <div class="rl-menu-ft">Fuel · {{ $fuelActCount }} actions</div>
           </div>
         </div>
-        <a class="rl-btn" id="allBtn" href="{{ route('fuel_data.summary') }}">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
-          All Invoices
-        </a>
+        @include('fuel_cards.partials.nav_tabs')
       </div>
       <div class="rl-tb-right">
         <button type="button" class="rl-btn icon" id="copyBtn" title="Copy table to clipboard" aria-label="Copy table">
@@ -151,35 +145,35 @@ $fuelActCount = 0;
       </div>
       <div class="nb-wave-banner__stats">
         <div class="nb-wave-banner__stat" title="Billing month">
-          <div class="nb-wave-banner__stat-value">{{ $stats['billing_month_label'] }}</div>
+          <div class="nb-wave-banner__stat-value" id="stat_billing_month_label">{{ $stats['billing_month_label'] }}</div>
           <div class="nb-wave-banner__stat-label">Billing Month</div>
         </div>
         <div class="nb-wave-banner__stat is-info" title="Invoice count">
-          <div class="nb-wave-banner__stat-value">{{ number_format((int) $stats['invoice_count']) }}</div>
+          <div class="nb-wave-banner__stat-value" id="stat_invoice_count">{{ number_format((int) $stats['invoice_count']) }}</div>
           <div class="nb-wave-banner__stat-label">Invoices</div>
         </div>
         <div class="nb-wave-banner__stat is-info" title="Transaction count">
-          <div class="nb-wave-banner__stat-value">{{ number_format((int) $stats['transaction_count']) }}</div>
+          <div class="nb-wave-banner__stat-value" id="stat_transaction_count">{{ number_format((int) $stats['transaction_count']) }}</div>
           <div class="nb-wave-banner__stat-label">Transactions</div>
         </div>
         <div class="nb-wave-banner__stat" title="Total quantity">
-          <div class="nb-wave-banner__stat-value">{{ \App\Helpers\Number::format($stats['total_qty'] ?? 0) }}</div>
+          <div class="nb-wave-banner__stat-value" id="stat_total_qty">{{ \App\Helpers\Number::format($stats['total_qty'] ?? 0) }}</div>
           <div class="nb-wave-banner__stat-label">Quantity (L)</div>
         </div>
         <div class="nb-wave-banner__stat" title="Subtotal">
-          <div class="nb-wave-banner__stat-value">{{ \App\Helpers\Number::format($stats['total_subtotal'] ?? 0) }}</div>
+          <div class="nb-wave-banner__stat-value" id="stat_total_subtotal">{{ \App\Helpers\Number::format($stats['total_subtotal'] ?? 0) }}</div>
           <div class="nb-wave-banner__stat-label">Subtotal</div>
         </div>
         <div class="nb-wave-banner__stat" title="VAT">
-          <div class="nb-wave-banner__stat-value">{{ \App\Helpers\Number::format($stats['total_vat'] ?? 0) }}</div>
+          <div class="nb-wave-banner__stat-value" id="stat_total_vat">{{ \App\Helpers\Number::format($stats['total_vat'] ?? 0) }}</div>
           <div class="nb-wave-banner__stat-label">VAT</div>
         </div>
         <div class="nb-wave-banner__stat is-warning" title="Service charges">
-          <div class="nb-wave-banner__stat-value">{{ \App\Helpers\Number::format($stats['service_charges'] ?? 0) }}</div>
+          <div class="nb-wave-banner__stat-value" id="stat_service_charges">{{ \App\Helpers\Number::format($stats['service_charges'] ?? 0) }}</div>
           <div class="nb-wave-banner__stat-label">Srv. Charges</div>
         </div>
         <div class="nb-wave-banner__stat is-success" title="Total amount">
-          <div class="nb-wave-banner__stat-value">{{ \App\Helpers\Number::format($stats['total_amount'] ?? 0) }}</div>
+          <div class="nb-wave-banner__stat-value" id="stat_total_amount">{{ \App\Helpers\Number::format($stats['total_amount'] ?? 0) }}</div>
           <div class="nb-wave-banner__stat-label">Total Amount</div>
         </div>
       </div>
@@ -277,11 +271,14 @@ $fuelActCount = 0;
 @endsection
 
 @section('page-script')
-<script type="text/javascript">
-(function () {
+<script type="text/javascript" data-fuel-page-script>
+window.initFuelMonthlyInvoices = function () {
   const root = document.getElementById('fuelMonthlyInvoicesList');
   if (!root) return;
   const indexUrl = root.dataset.indexUrl;
+  if (window.__fuelMonthlyAbort) window.__fuelMonthlyAbort.abort();
+  window.__fuelMonthlyAbort = new AbortController();
+  const signal = window.__fuelMonthlyAbort.signal;
 
   function openFilter(e) {
     if (e) {
@@ -307,7 +304,7 @@ $fuelActCount = 0;
     this.setAttribute('aria-expanded', open ? 'true' : 'false');
     this.classList.toggle('is-open', !!open);
     dd?.classList.toggle('is-open', !!open);
-  });
+  }, { signal: signal });
   document.addEventListener('click', function (e) {
     if (!e.target.closest('.rl-dd')) {
       const menu = document.getElementById('actMenu');
@@ -317,14 +314,14 @@ $fuelActCount = 0;
       btn?.classList.remove('is-open');
       btn?.closest('.rl-dd')?.classList.remove('is-open');
     }
-  });
+  }, { signal: signal });
 
-  document.getElementById('filterBtn')?.addEventListener('click', openFilter);
-  document.getElementById('closeSidebar')?.addEventListener('click', closeFilter);
-  document.getElementById('filterOverlay')?.addEventListener('click', closeFilter);
+  document.getElementById('filterBtn')?.addEventListener('click', openFilter, { signal: signal });
+  document.getElementById('closeSidebar')?.addEventListener('click', closeFilter, { signal: signal });
+  document.getElementById('filterOverlay')?.addEventListener('click', closeFilter, { signal: signal });
   document.getElementById('resetFiltersBtn')?.addEventListener('click', function () {
     window.location.href = indexUrl;
-  });
+  }, { signal: signal });
 
   if (window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
     window.jQuery(function ($) {
@@ -337,57 +334,141 @@ $fuelActCount = 0;
     });
   }
 
-  function currentParams() {
-    return new URL(window.location.href).searchParams;
+  let ajaxSeq = 0;
+
+  function currentQueryParams() {
+    return Object.fromEntries(new URL(window.location.href).searchParams.entries());
   }
 
-  function goWithParams(mutator) {
-    const params = currentParams();
-    mutator(params);
-    const query = params.toString();
-    window.location.href = indexUrl + (query ? '?' + query : '');
+  function buildFilterParams(extra) {
+    const params = {};
+    const form = document.getElementById('filterForm');
+    if (form) {
+      new FormData(form).forEach(function (value, key) {
+        if (key === '_token') return;
+        const v = String(value || '').trim();
+        if (v !== '') params[key] = v;
+      });
+    }
+    const q = (document.getElementById('q')?.value || '').trim();
+    if (q) params.quick_search = q;
+    else delete params.quick_search;
+
+    const current = currentQueryParams();
+    if (current.sort) params.sort = current.sort;
+    if (current.dir) params.dir = current.dir;
+    if (current.per_page) params.per_page = current.per_page;
+
+    return Object.assign(params, extra || {});
   }
+
+  function applyStats(stats) {
+    if (!stats) return;
+    const setText = function (id, text) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    };
+    setText('stat_billing_month_label', stats.billing_month_label ?? 'All');
+    setText('stat_invoice_count', stats.invoice_count ?? '0');
+    setText('stat_transaction_count', stats.transaction_count ?? '0');
+    setText('stat_total_qty', stats.total_qty ?? '0');
+    setText('stat_total_subtotal', stats.total_subtotal ?? '0');
+    setText('stat_total_vat', stats.total_vat ?? '0');
+    setText('stat_service_charges', stats.service_charges ?? '0');
+    setText('stat_total_amount', stats.total_amount ?? '0');
+    if (window.NbWaveBanner && typeof window.NbWaveBanner.sanitizeStats === 'function') {
+      window.NbWaveBanner.sanitizeStats(document.getElementById('fuelMonthlyInvoiceStats') || document);
+    }
+  }
+
+  function loadFuelMonthlyInvoices(params, pushHistory) {
+    const seq = ++ajaxSeq;
+    const overlay = document.getElementById('loading-overlay');
+    if (overlay) overlay.style.display = 'flex';
+    const loaderStart = Date.now();
+    const requestParams = Object.assign({}, params || {});
+    delete requestParams._token;
+
+    const query = new URLSearchParams(requestParams).toString();
+    fetch(indexUrl + (query ? '?' + query : ''), {
+      method: 'GET',
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest',
+        'Accept': 'application/json',
+      },
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (seq !== ajaxSeq) return;
+        const tbox = document.getElementById('tbox');
+        const pagerWrap = document.getElementById('rlPagerWrap');
+        if (tbox) tbox.innerHTML = data.html || data.tableData || '';
+        if (pagerWrap) pagerWrap.innerHTML = data.pagination || data.paginationLinks || '';
+        applyStats(data.stats);
+        if (pushHistory !== false) {
+          history.pushState(null, '', indexUrl + (query ? '?' + query : ''));
+        }
+      })
+      .catch(function (err) { console.error(err); })
+      .finally(function () {
+        const elapsed = Date.now() - loaderStart;
+        const remaining = 1000 - elapsed;
+        setTimeout(function () {
+          if (overlay) overlay.style.display = 'none';
+        }, remaining > 0 ? remaining : 0);
+      });
+  }
+
+  document.getElementById('filterForm')?.addEventListener('submit', function (e) {
+    e.preventDefault();
+    closeFilter();
+    loadFuelMonthlyInvoices(buildFilterParams({ page: 1 }));
+  }, { signal: signal });
 
   document.getElementById('q')?.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    const value = (this.value || '').trim();
-    goWithParams(function (params) {
-      if (value) params.set('quick_search', value);
-      else params.delete('quick_search');
-      params.delete('page');
-    });
-  });
+    loadFuelMonthlyInvoices(buildFilterParams({ page: 1 }));
+  }, { signal: signal });
   document.getElementById('q')?.addEventListener('search', function () {
     if (this.value) return;
-    goWithParams(function (params) {
-      params.delete('quick_search');
-      params.delete('page');
-    });
-  });
+    loadFuelMonthlyInvoices(buildFilterParams({ page: 1 }));
+  }, { signal: signal });
 
-  document.querySelectorAll('#dataTableBuilder th.sorting').forEach(function (header) {
-    header.addEventListener('click', function () {
-      const key = header.getAttribute('data-k');
-      if (!key) return;
-      const params = currentParams();
-      const currentSort = params.get('sort') || 'billing_month';
-      const currentDir = params.get('dir') || 'desc';
-      const nextDir = currentSort === key && currentDir === 'asc' ? 'desc' : 'asc';
-      params.set('sort', key);
-      params.set('dir', nextDir);
-      params.set('page', '1');
-      window.location.href = indexUrl + '?' + params.toString();
-    });
-  });
+  document.getElementById('tbox')?.addEventListener('click', function (e) {
+    const header = e.target.closest('th.sorting');
+    if (!header) return;
+    const key = header.getAttribute('data-k');
+    if (!key) return;
+    const current = currentQueryParams();
+    const currentSort = current.sort || 'billing_month';
+    const currentDir = current.dir || 'desc';
+    const nextDir = currentSort === key && currentDir === 'asc' ? 'desc' : 'asc';
+    loadFuelMonthlyInvoices(buildFilterParams({ sort: key, dir: nextDir, page: 1 }));
+  }, { signal: signal });
+
+  document.getElementById('rlPagerWrap')?.addEventListener('click', function (e) {
+    const link = e.target.closest('a[data-page]');
+    if (!link) return;
+    e.preventDefault();
+    const page = link.getAttribute('data-page');
+    if (!page) return;
+    loadFuelMonthlyInvoices(buildFilterParams({ page: page }));
+  }, { signal: signal });
 
   document.getElementById('rlPagerWrap')?.addEventListener('change', function (e) {
     if (!e.target || e.target.id !== 'rlPerPage') return;
-    goWithParams(function (params) {
-      params.set('per_page', e.target.value);
-      params.delete('page');
-    });
-  });
+    const params = buildFilterParams({ per_page: e.target.value });
+    delete params.page;
+    loadFuelMonthlyInvoices(params);
+  }, { signal: signal });
+
+  window.addEventListener('popstate', function () {
+    if (!document.getElementById('fuelMonthlyInvoicesList')) return;
+    const summaryPath = new URL(indexUrl, window.location.origin).pathname.replace(/\/+$/, '');
+    if (window.location.pathname.replace(/\/+$/, '') !== summaryPath) return;
+    loadFuelMonthlyInvoices(currentQueryParams(), false);
+  }, { signal: signal });
 
   let toastTimer;
   function toast(msg) {
@@ -420,12 +501,12 @@ $fuelActCount = 0;
     } catch (_) {
       toast('Could not copy to clipboard');
     }
-  });
+  }, { signal: signal });
 
   const serviceChargeModalEl = document.getElementById('serviceChargeModal');
   const serviceChargeModal = serviceChargeModalEl ? new bootstrap.Modal(serviceChargeModalEl) : null;
 
-  $(document).on('click', '.edit-service-charge', function (e) {
+  $(document).off('click.fuelMonthly').on('click.fuelMonthly', '.edit-service-charge', function (e) {
     e.preventDefault();
     $('#service_charge_rider_id').val($(this).data('rider-id'));
     $('#service_charge_billing_month').val($(this).data('billing-month'));
@@ -433,7 +514,7 @@ $fuelActCount = 0;
     serviceChargeModal?.show();
   });
 
-  $('#saveServiceChargeBtn').on('click', function () {
+  $('#saveServiceChargeBtn').off('click.fuelMonthly').on('click.fuelMonthly', function () {
     const amount = $('#service_charge_amount').val();
     if (amount === '' || Number(amount) < 0) {
       alert('Enter a valid service charge amount.');
@@ -452,7 +533,8 @@ $fuelActCount = 0;
       },
       success: function (response) {
         if (response.success) {
-          window.location.reload();
+          serviceChargeModal?.hide();
+          loadFuelMonthlyInvoices(buildFilterParams());
           return;
         }
         alert(response.message || 'Failed to update service charges.');
@@ -465,6 +547,8 @@ $fuelActCount = 0;
       }
     });
   });
-})();
+};
+window.initFuelMonthlyInvoices();
 </script>
+<script src="{{ asset('js/fuel-content-nav.js') }}?v={{ @filemtime(public_path('js/fuel-content-nav.js')) ?: time() }}"></script>
 @endsection

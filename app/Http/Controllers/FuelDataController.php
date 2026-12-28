@@ -15,6 +15,8 @@ use App\Imports\FuelDataImport;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Services\DeleteRequestService;
 use App\Services\FuelMonthlyLedgerService;
+use App\Support\SoftNavigation;
+use App\Helpers\Number;
 
 
 class FuelDataController extends Controller
@@ -60,6 +62,18 @@ class FuelDataController extends Controller
         if ($request->filled('date')) {
             $query->whereDate('trans_date', '=', $request->date);
         }
+        if ($request->filled('quick_search')) {
+            $search = trim((string) $request->input('quick_search'));
+            $query->where(function ($q) use ($search) {
+                $q->where('trans_no', 'like', '%' . $search . '%')
+                    ->orWhere('card_no', 'like', '%' . $search . '%')
+                    ->orWhere('bike_no', 'like', '%' . $search . '%')
+                    ->orWhereHas('rider', function ($rq) use ($search) {
+                        $rq->where('rider_id', 'like', '%' . $search . '%')
+                            ->orWhere('name', 'like', '%' . $search . '%');
+                    });
+            });
+        }
 
         $dailyLimitFilter = strtolower(trim((string) $request->input('card_limit_daily', '')));
         if (in_array($dailyLimitFilter, ['over_limit', 'under_limit'], true)) {
@@ -68,13 +82,16 @@ class FuelDataController extends Controller
 
         // Apply pagination using the trait
         $data = $this->applyPagination($query, $paginationParams);
-        if ($request->ajax()) {
+        if (SoftNavigation::isListFilterAjax($request)) {
             $tableData = view('fuel_data.table', [
                 'data' => $data,
             ])->render();
             $paginationLinks = $data->links('components.global-pagination')->render();
             return response()->json([
+                'success' => true,
+                'html' => $tableData,
                 'tableData' => $tableData,
+                'pagination' => $paginationLinks,
                 'paginationLinks' => $paginationLinks,
             ]);
         }
@@ -332,6 +349,37 @@ class FuelDataController extends Controller
                 'query' => $request->query(),
             ]
         );
+
+        if (SoftNavigation::isListFilterAjax($request)) {
+            $tableHtml = view('fuel_data.monthly_summary_table', [
+                'data' => $data,
+                'stats' => $stats,
+                'sort' => $sort,
+                'dir' => $dir,
+            ])->render();
+            $paginationHtml = view('components.riders-demo-pagination', [
+                'paginator' => $data,
+                'entityLabel' => 'invoices',
+            ])->render();
+
+            return response()->json([
+                'success' => true,
+                'html' => $tableHtml,
+                'pagination' => $paginationHtml,
+                'stats' => [
+                    'billing_month_label' => $stats['billing_month_label'],
+                    'invoice_count' => number_format((int) $stats['invoice_count']),
+                    'transaction_count' => number_format((int) $stats['transaction_count']),
+                    'total_qty' => Number::format($stats['total_qty'] ?? 0),
+                    'total_subtotal' => Number::format($stats['total_subtotal'] ?? 0),
+                    'total_vat' => Number::format($stats['total_vat'] ?? 0),
+                    'service_charges' => Number::format($stats['service_charges'] ?? 0),
+                    'total_amount' => Number::format($stats['total_amount'] ?? 0),
+                ],
+                'tableData' => $tableHtml,
+                'paginationLinks' => $paginationHtml,
+            ]);
+        }
 
         return view('fuel_data.monthly_summary', [
             'data' => $data,

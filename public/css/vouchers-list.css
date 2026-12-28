@@ -863,16 +863,28 @@
   color: var(--vc-pend);
 }
 
-/* Pager — separate rider-list card (demo-pagination.css owns the look) */
+/* Pager joined under the table card, matching the rider list */
+.vc-list .vc-tbox:has(+ #vcPagerWrap .rl-pager) {
+  border-bottom: 0 !important;
+  border-radius: 12px 12px 0 0;
+}
+
 .vc-list #vcPagerWrap.rl-pager-host,
 .vc-list #vcPagerWrap {
-  margin-top: 10px;
+  margin-top: -14px;
 }
 
 .vc-list .rl-pager,
-.vc-list .vc-pager {
-  /* Keep layout helpers; visual chrome comes from demo-pagination.css */
-  margin-top: 0 !important;
+.vc-list .vc-pager,
+.vc-list #vcPagerWrap .rl-pager,
+.vc-list #vcPagerWrap .global-pagination-container {
+  margin: 0 !important;
+}
+
+.vc-list #vcPagerWrap .rl-pager {
+  border-top: 1px solid #C5D0E6 !important;
+  border-radius: 0 0 12px 12px !important;
+  box-shadow: none !important;
 }
 
 /* Filter drawer — rider sidebar chrome (module-list.css owns header/fields) */

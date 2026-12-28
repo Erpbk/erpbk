@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Rider Module Button Style Report</title>
+  <style>
+    @page { size: A4; margin: 14mm 12mm 16mm; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", Inter, Arial, sans-serif;
+      color: #0F1E36;
+      background: #fff;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+    h1 { font-size: 22px; margin: 0 0 4px; color: #1E4B8E; }
+    h2 { font-size: 15px; margin: 18px 0 8px; color: #1E4B8E; border-bottom: 2px solid #93C5FD; padding-bottom: 3px; page-break-after: avoid; }
+    h3 { font-size: 12.5px; margin: 12px 0 6px; color: #2563EB; page-break-after: avoid; }
+    p { margin: 0 0 8px; }
+    .sub { color: #51627F; margin-bottom: 12px; }
+    .note { background: #F2F7FF; border: 1px solid #C9DAFB; border-radius: 8px; padding: 8px 10px; margin: 8px 0 12px; }
+    table { width: 100%; border-collapse: collapse; margin: 0 0 10px; page-break-inside: avoid; }
+    th, td { border: 1px solid #D5DEEC; padding: 5px 6px; text-align: left; vertical-align: top; }
+    th { background: #1E4B8E; color: #fff; font-weight: 700; }
+    tr:nth-child(even) td { background: #F8FBFF; }
+    .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid #94A3B8; vertical-align: -2px; margin-right: 4px; }
+    .samples { display: flex; flex-wrap: wrap; gap: 14px 10px; align-items: flex-end; margin: 8px 0 12px; padding: 16px 8px 18px; background: #F8FAFC; border: 1px dashed #C5D0E6; border-radius: 8px; page-break-inside: avoid; }
+    .sample { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .cap { font-size: 9.5px; color: #51627F; text-align: center; max-width: 110px; }
+    .btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .btn-list {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid #93C5FD;
+      background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
+      color: #2563EB;
+      font-size: 13px;
+      box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
+    }
+    .btn-list::after, .btn-prof::after, .btn-time::after, .btn-danger::after {
+      content: "";
+      position: absolute;
+      left: -1px;
+      right: -1px;
+      bottom: -1px;
+      height: 9px;
+      border-bottom: 4px solid #2563EB;
+      border-left: 1.5px solid #2563EB;
+      border-right: 1.5px solid #2563EB;
+      border-radius: 0 0 10px 10px;
+    }
+    .btn-icon { width: 36px; padding: 0; }
+    .btn-prof {
+      height: 31px;
+      padding: 6px 7px;
+      border-radius: 10px;
+      border: 1px solid #93C5FD;
+      background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
+      color: #2563EB;
+      font-size: 13.25px;
+      box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
+    }
+    .btn-danger {
+      height: 31px;
+      padding: 6px 7px;
+      border-radius: 10px;
+      border: 1px solid #FCA5A5;
+      background: linear-gradient(180deg, #FFFFFF 0%, #FFF5F5 100%);
+      color: #DC2626;
+      font-size: 13.25px;
+      box-shadow: 0 1px 3px rgba(220, 38, 38, 0.10);
+    }
+    .btn-danger::after { border-bottom-color: #DC2626; border-left-color: #DC2626; border-right-color: #DC2626; }
+    .btn-green {
+      height: 31px;
+      padding: 6px 7px;
+      border-radius: 10px;
+      border: 1px solid #16A34A;
+      background: #16A34A;
+      color: #fff;
+      font-size: 13.25px;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+    }
+    .btn-time {
+      height: 33px;
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid #C9DAFB;
+      background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
+      color: #2563EB;
+      font-size: 13.5px;
+      box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
+    }
+    .btn-time.on { background: #2563EB; border-color: #2563EB; color: #fff; }
+    .tab-idle {
+      height: 31px;
+      padding: 6px 7px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #2563EB;
+      font-size: 13.25px;
+      font-weight: 600;
+    }
+    .tab-on {
+      height: 31px;
+      padding: 6px 7px;
+      border-radius: 10px;
+      border: 1px solid #C9DAFB;
+      background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
+      color: #0B2A5B;
+      font-size: 13.25px;
+      font-weight: 700;
+      box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
+    }
+    .tab-on::after {
+      content: "";
+      position: absolute;
+      left: -1px; right: -1px; bottom: -1px; height: 9px;
+      border-bottom: 4px solid #1E4B8E;
+      border-left: 1.5px solid #1E4B8E;
+      border-right: 1.5px solid #1E4B8E;
+      border-radius: 0 0 10px 10px;
+    }
+    .rr-tab {
+      height: 36px;
+      padding: 0 15px;
+      border-radius: 9px;
+      border: 1px solid #cbd5e1;
+      border-bottom: 3px solid #1d4ed8;
+      background: #fff;
+      color: #1d4ed8;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.08);
+    }
+    .rr-tab.on {
+      color: #fff;
+      background: linear-gradient(180deg, #1e40af, #1e3a8a);
+      border-color: #1e3a8a;
+      border-bottom-color: #172e6e;
+    }
+    .gapbar { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; }
+    .pill { background: #EFF6FF; border: 1px solid #93C5FD; color: #1E4B8E; border-radius: 999px; padding: 2px 8px; font-weight: 700; }
+    .footer { margin-top: 16px; color: #51627F; font-size: 10px; }
+    .keep { page-break-inside: avoid; }
+  </style>
+</head>
+<body>
+  <h1>Rider Module Button Style Report</h1>
+  <p class="sub">FleetValue ERP · Express Fast Delivery Service L.L.C · measured 24 Dec 2026</p>
+  <div class="note">
+    This report records the button size, top and bottom spacing, colors, borders, shadows, underline, hover, and related styles used in the rider module.
+    Design values come from the rider CSS. Live gaps were measured in the browser on the running app.
+    Profile pages use <strong>zoom 0.8</strong>. Listed profile sizes are the CSS pixel values used by the page.
+  </div>
+
+  <h2>1. Button families</h2>
+  <div class="samples">
+    <div class="sample"><span class="btn btn-list">Actions</span><span class="cap">List button<br>36px high</span></div>
+    <div class="sample"><span class="btn btn-list btn-icon">⧉</span><span class="cap">List icon<br>36 × 36</span></div>
+    <div class="sample"><span class="btn btn-prof">Print</span><span class="cap">Profile button<br>31px high</span></div>
+    <div class="sample"><span class="btn btn-danger">Delete Selected</span><span class="cap">Danger<br>red underline</span></div>
+    <div class="sample"><span class="btn btn-green">Send</span><span class="cap">Green action<br>no underline</span></div>
+    <div class="sample"><span class="btn btn-time">On duty</span><span class="cap">Timeline chip<br>idle</span></div>
+    <div class="sample"><span class="btn btn-time on">All</span><span class="cap">Timeline chip<br>selected</span></div>
+    <div class="sample"><span class="btn tab-idle">Timeline</span><span class="cap">Profile tab<br>idle</span></div>
+    <div class="sample"><span class="btn tab-on">Status</span><span class="cap">Profile tab<br>active</span></div>
+    <div class="sample"><span class="btn rr-tab">WPS</span><span class="cap">Report tab<br>idle</span></div>
+    <div class="sample"><span class="btn rr-tab on">Report</span><span class="cap">Report tab<br>active</span></div>
+  </div>
+
+  <h2>2. Size, padding, and type</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Control</th>
+        <th>Where</th>
+        <th>Height</th>
+        <th>Padding</th>
+        <th>Radius</th>
+        <th>Font</th>
+        <th>Icon</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>List button <code>.rl-btn</code></td>
+        <td>Riders, payments, invoices, inventory, inventory manage, inventory reports, activities, live activities, rider report Actions</td>
+        <td>36px</td>
+        <td>0 12px</td>
+        <td>9px</td>
+        <td>700 / 13px</td>
+        <td>16px SVG</td>
+      </tr>
+      <tr>
+        <td>List icon button</td>
+        <td>Copy, Print, PDF on list and rider report</td>
+        <td>36 × 36px</td>
+        <td>0</td>
+        <td>9px</td>
+        <td>700 / 13px</td>
+        <td>15–16px</td>
+      </tr>
+      <tr>
+        <td>Profile action button <code>.rider-btn</code></td>
+        <td>Visa, timeline Print/PDF, history, files, inventory, invoices, ledger, activities, emails, salary Clear</td>
+        <td>31px</td>
+        <td>6px 7px</td>
+        <td>10px</td>
+        <td>700 / 13.25px</td>
+        <td>15px</td>
+      </tr>
+      <tr>
+        <td>Profile main tabs</td>
+        <td>Information, Timeline, History, and the rest of the profile nav</td>
+        <td>31px</td>
+        <td>6px 4px</td>
+        <td>10px</td>
+        <td>600 idle / 700 active, 13.25px</td>
+        <td>15px</td>
+      </tr>
+      <tr>
+        <td>Profile subtabs</td>
+        <td>History Status / SIM / Bike / Fuel / Inventory</td>
+        <td>31px</td>
+        <td>6px 7px</td>
+        <td>10px</td>
+        <td>600 idle / 700 active, 13.25px</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>Timeline chips <code>.rt-btn</code></td>
+        <td>Rider timeline filters</td>
+        <td>about 33px live (padding 7px 12px)</td>
+        <td>7px 12px</td>
+        <td>9px</td>
+        <td>700 / 13.5px</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>Report / inventory report tabs <code>.rr-tab</code></td>
+        <td>Rider report Report/WPS, inventory report type tabs</td>
+        <td>36px</td>
+        <td>0 15px</td>
+        <td>9px</td>
+        <td>700 / 14px</td>
+        <td>16px</td>
+      </tr>
+      <tr>
+        <td>List quick search</td>
+        <td>Riders, payments, invoices, inventory</td>
+        <td>38px</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>Profile quick search</td>
+        <td>Files, emails, visa, and other profile toolbars</td>
+        <td>34px live</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>Load Report</td>
+        <td>Inventory reports filter row</td>
+        <td>38px</td>
+        <td>0 18px</td>
+        <td>10px</td>
+        <td>700 / 13px</td>
+        <td>—</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>Button width follows the label. Live examples: list Actions 95px, Print profile 67px, Delete Selected 137px, Send 69px.</p>
+
+  <h2>3. Colors and visual style</h2>
+  <h3>Default blue button</h3>
+  <table>
+    <thead><tr><th>Part</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td>Text</td><td><span class="swatch" style="background:#2563EB"></span>#2563EB</td></tr>
+      <tr><td>Fill</td><td>linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%)</td></tr>
+      <tr><td>Border</td><td>1px solid #93C5FD</td></tr>
+      <tr><td>Shadow</td><td>0 1px 3px rgba(47, 95, 207, 0.10)</td></tr>
+      <tr><td>Blue underline</td><td>4px solid #2563EB, lip height 9px, bottom -1px, side strokes 1.5px, bottom radius 10px</td></tr>
+      <tr><td>List hover / press</td><td>Fill #2563EB, text #FFFFFF, lift 2px, shadow 0 6px 14px rgba(30, 75, 142, 0.22). Underline becomes #1D4ED8.</td></tr>
+      <tr><td>Profile hover / open</td><td>Fill linear-gradient(90deg, #1E4B8E, #2F5FCF, #4A84E8), border #1E4B8E, text #FFFFFF, lift 2px, shadow 0 6px 16px rgba(30, 75, 142, 0.35). Underline becomes #1E3A8A.</td></tr>
+      <tr><td>Active press</td><td>translateY(0) scale(0.97)</td></tr>
+      <tr><td>Disabled</td><td>opacity 0.5</td></tr>
+      <tr><td>Toolbar background</td><td>transparent. No white bar behind the buttons. Left and right padding 0.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Other color states</h3>
+  <table>
+    <thead><tr><th>State</th><th>Fill</th><th>Text</th><th>Border</th><th>Underline / extra</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Danger, Delete Selected</td>
+        <td>white to #FFF5F5</td>
+        <td><span class="swatch" style="background:#DC2626"></span>#DC2626</td>
+        <td>#FCA5A5</td>
+        <td>Underline #DC2626. Hover fill #DC2626, text white, underline #B91C1C.</td>
+      </tr>
+      <tr>
+        <td>Green, Send / add</td>
+        <td><span class="swatch" style="background:#16A34A"></span>#16A34A</td>
+        <td>#FFFFFF</td>
+        <td>#16A34A</td>
+        <td>No underline. Ring 0 0 0 3px rgba(22, 163, 74, 0.2). Hover #15803D.</td>
+      </tr>
+      <tr>
+        <td>Timeline chip idle</td>
+        <td>white to #F2F7FF</td>
+        <td>#2563EB</td>
+        <td>#C9DAFB</td>
+        <td>Blue underline #2563EB</td>
+      </tr>
+      <tr>
+        <td>Timeline chip selected / hover</td>
+        <td>#2563EB</td>
+        <td>#FFFFFF</td>
+        <td>#2563EB</td>
+        <td>Blue underline stays</td>
+      </tr>
+      <tr>
+        <td>Profile tab idle</td>
+        <td>transparent</td>
+        <td>#2563EB</td>
+        <td>transparent</td>
+        <td>No underline. Hover fill #EFF6FF.</td>
+      </tr>
+      <tr>
+        <td>Profile tab active</td>
+        <td>white to #F2F7FF</td>
+        <td>#0B2A5B</td>
+        <td>#C9DAFB</td>
+        <td>Underline #1E4B8E</td>
+      </tr>
+      <tr>
+        <td>Report tab idle</td>
+        <td>#FFFFFF</td>
+        <td>#1D4ED8</td>
+        <td>#CBD5E1, bottom 3px #1D4ED8</td>
+        <td>Hover fill #EEF3FF. No separate lip underline.</td>
+      </tr>
+      <tr>
+        <td>Report tab active</td>
+        <td>#1E40AF to #1E3A8A</td>
+        <td>#FFFFFF</td>
+        <td>#1E3A8A, bottom #172E6E</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>Emails filter pressed, All users</td>
+        <td>rgb(59, 63, 216)</td>
+        <td>#FFFFFF</td>
+        <td>same as fill</td>
+        <td>Used as the selected filter on the emails toolbar</td>
+      </tr>
+      <tr>
+        <td>History count chips</td>
+        <td>#1F4FBF to #4A7FE6</td>
+        <td>#FFFFFF</td>
+        <td>rgba(255,255,255,0.35)</td>
+        <td>Height about 40px, radius 9px. These are summary chips, separate from the 31px action buttons.</td>
+      </tr>
+      <tr>
+        <td>Rider report dropdowns</td>
+        <td>#FFFFFF</td>
+        <td>#0F172A</td>
+        <td>#DBE5F3</td>
+        <td>Height 36px. Payable, All Status, All Projects, month. These are filters, not the blue action buttons.</td>
+      </tr>
+      <tr>
+        <td>Load Report</td>
+        <td>#1E3A8A</td>
+        <td>#FFFFFF</td>
+        <td>none</td>
+        <td>Height 38px, radius 10px</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>4. Top and bottom spacing</h2>
+  <div class="gapbar">
+    <span class="pill">Target gap about 20px</span>
+    <span>The space above the button row and the space below it are set to match.</span>
+  </div>
+  <p>Top and bottom margin here means the open space from the button edge to the content above and below. CSS padding on the button row is 20px top and 20px bottom, except navbar-first list pages, which use 7px top padding so the extra layout offset still lands near 20px.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Page</th>
+        <th>Button row</th>
+        <th>CSS padding</th>
+        <th>Gap between buttons</th>
+        <th>Live top space</th>
+        <th>Live bottom space</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Riders list</td><td>Actions, All, Copy, Filter</td><td>20px 0</td><td>10px</td><td>21px under ticker</td><td>21px to table</td></tr>
+      <tr><td>Rider payments</td><td>Actions, All, Filter</td><td>7px 0 20px</td><td>10px</td><td>20.8px under navbar</td><td>21px to table</td></tr>
+      <tr><td>Rider invoices</td><td>Actions, All Invoices, Delete, Copy, Reset, Filter</td><td>7px 0 20px</td><td>10px</td><td>20.8px under navbar</td><td>21px to banner</td></tr>
+      <tr><td>Rider inventory</td><td>Actions, Reports</td><td>7px 0 20px</td><td>10px</td><td>20.8px under navbar</td><td>21px to banner</td></tr>
+      <tr><td>Inventory manage</td><td>Back, Assignment Contract, Bulk Return, Assign Item</td><td>7px 0 20px</td><td>10px</td><td>19.8px under navbar</td><td>20px to banner</td></tr>
+      <tr><td>Inventory reports</td><td>Back to Inventory, then report tabs</td><td>toolbar 7px 0 20px; tabs 0 0 20px</td><td>10px</td><td>19.8px under navbar; 20px back-to-tabs</td><td>20px tabs-to-banner</td></tr>
+      <tr><td>Activities</td><td>Activities, WhatsApp, Filter</td><td>20px 0</td><td>10px</td><td>21px under ticker</td><td>21px to banner</td></tr>
+      <tr><td>Live activities</td><td>Activities, WhatsApp, Filter</td><td>20px 0</td><td>10px</td><td>21px under ticker</td><td>21px to banner</td></tr>
+      <tr><td>Rider report tabs</td><td>Report, WPS</td><td>7px 0 20px</td><td>10px</td><td>20.8px under navbar</td><td>21px to banner</td></tr>
+      <tr><td>Rider report under-bar</td><td>Actions, filters, Copy, Print, PDF</td><td>20px 0</td><td>8px</td><td>20px under banner</td><td>20.8px to table</td></tr>
+      <tr><td>Visa Expense, 1st Visa</td><td>Delete Selected, Labour Contract, Print, PDF, Expense</td><td>20px 0</td><td>10px</td><td>21.5px</td><td>21.5px</td></tr>
+      <tr><td>Visa installments</td><td>Delete Selected, Print, PDF, Installments</td><td>20px 0</td><td>10px</td><td>20px</td><td>20px</td></tr>
+      <tr><td>Timeline filters</td><td>All, On duty, No response, Follow-up, Leaving, Print, PDF</td><td>margin 20px 0</td><td>8px chips, 8px actions</td><td>20px</td><td>22px</td></tr>
+      <tr><td>History subtabs</td><td>Status, SIM, Bike, Fuel, Inventory, Print, PDF</td><td>20px 0</td><td>8px tabs, 10px Print/PDF</td><td>20.5px</td><td>19.5px</td></tr>
+      <tr><td>Files</td><td>Print, PDF, Upload</td><td>20px 0</td><td>10px</td><td>21.5px</td><td>21.5px</td></tr>
+      <tr><td>Profile inventory</td><td>Assign Item, Print, PDF, Clearance</td><td>20px 0</td><td>10px</td><td>22.1px</td><td>22.1px</td></tr>
+      <tr><td>Profile invoices</td><td>Print, PDF</td><td>20px 0</td><td>10px</td><td>21.5px</td><td>21.5px</td></tr>
+      <tr><td>Ledger</td><td>Print, PDF, Export</td><td>20px 0</td><td>10px</td><td>21.5px</td><td>21.5px</td></tr>
+      <tr><td>Profile activities</td><td>Print, PDF</td><td>20px 0</td><td>10px</td><td>21.5px</td><td>21.5px</td></tr>
+      <tr><td>Emails</td><td>All users, Print, PDF, Send</td><td>20px 0</td><td>10px</td><td>21.5px</td><td>21.5px</td></tr>
+      <tr><td>Information</td><td>No button toolbar</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Salary</td><td>Save and Clear sit in the form row, not a separate toolbar</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    Live gaps are about 20–22px. The CSS padding is 20px. The extra 1–2px comes from the blue underline, which hangs about 1px below the button, plus layout rounding.
+    Profile live gaps of 21.5px and 22.1px are the measured open space on the zoomed profile page.
+  </div>
+
+  <h2>5. Spacing rules used across the module</h2>
+  <table>
+    <thead><tr><th>Rule</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td>Button row top and bottom padding</td><td>20px</td></tr>
+      <tr><td>Navbar-first pages top padding</td><td>7px, so the rendered gap under the navbar is about 20px</td></tr>
+      <tr><td>Pages that sit under the ticker</td><td>Riders list, activities, and live activities keep 20px top padding</td></tr>
+      <tr><td>Gap between action buttons</td><td>10px on list and profile toolbars</td></tr>
+      <tr><td>Gap between profile subtabs</td><td>8px</td></tr>
+      <tr><td>Gap between timeline chips</td><td>8px</td></tr>
+      <tr><td>Left and right space on the button row</td><td>0</td></tr>
+      <tr><td>Space under inventory list and manage buttons</td><td>Wave banner margin-top 0, so the bottom gap stays the toolbar padding</td></tr>
+      <tr><td>Profile page zoom</td><td>0.8</td></tr>
+    </tbody>
+  </table>
+
+  <h2>6. Hover, focus, and underline detail</h2>
+  <table>
+    <thead><tr><th>Item</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr><td>Underline shape</td><td>Rounded bottom lip. Height 9px. Bottom border 4px. Left and right borders 1.5px. Bottom corners 10px.</td></tr>
+      <tr><td>Rider report action underline</td><td>Slightly shorter: height 8px, bottom border 3px, bottom radius 8px. Button height stays 36px.</td></tr>
+      <tr><td>Green button underline</td><td>Hidden</td></tr>
+      <tr><td>Idle profile tab underline</td><td>Hidden. Only the active tab shows the navy lip.</td></tr>
+      <tr><td>Icon hover</td><td>Icon scales to 1.08 and turns white with the button text.</td></tr>
+      <tr><td>Keyboard focus</td><td>List buttons use a 2px outline with 2px offset.</td></tr>
+      <tr><td>Transition</td><td>Color, border, shadow, and lift animate over 0.2s.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>7. Pages covered</h2>
+  <p>Riders list, payments, invoices, inventory, inventory manage, inventory reports, activities, live activities, rider report, rider profile tabs, timeline, history, files, profile inventory, profile invoices, salary, visa expense, ledger, profile activities, and emails.</p>
+  <p class="footer">Source styles: public/css/module-list.css, public/css/rider-profile-demo.css, public/css/riders-styles.css, public/css/rider-report-demo.css, and the timeline page styles. Live sizes were read from the running pages on 24 Dec 2026.</p>
+</body>
+</html>

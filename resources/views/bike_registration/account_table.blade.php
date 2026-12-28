@@ -56,9 +56,9 @@
                </button>
                <div class="dropdown-menu dropdown-menu-end">
                   @can('bikes_registration_view')
-                  <button type="button" class='dropdown-item waves-effect js-br-expenses-modal border-0 bg-transparent w-100 text-start' data-account-id="{{ $r->id }}" data-url="{{ route('BikeRegistration.generatentries', $r->id) }}">
+                  <a href="{{ route('BikeRegistration.generatentries', $r->id) }}" class="dropdown-item waves-effect">
                      <i class="fa fa-eye"></i> View expenses
-                  </button>
+                  </a>
                   @endcan
                   @can('bikes_registration_edit')
                   <a href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#editaccount{{ $r->id }}" class='dropdown-item waves-effect'>

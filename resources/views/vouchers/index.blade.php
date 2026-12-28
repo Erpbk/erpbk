@@ -2,7 +2,7 @@
 @section('title', 'Vouchers')
 
 @php
-  $hideModuleTopBarSlider = true;
+  $hideModuleTopBarSlider = false;
 @endphp
 
 @push('third_party_stylesheets')

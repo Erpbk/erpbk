@@ -60,6 +60,9 @@
 
             @if($showAvatar)
             <div class="entity-view-card-photo-wrap">
+                @isset($heroVisual)
+                    {{ $heroVisual }}
+                @else
                 <div id="entity-profile-initials"
                      class="entity-view-card-photo-icon entity-view-card-initials{{ $photo ? ' d-none' : '' }}"
                      aria-hidden="true">{{ $resolvedInitials }}</div>
@@ -72,6 +75,7 @@
                 @else
                     <img id="output" class="entity-view-card-photo d-none" alt="" />
                 @endif
+                @endisset
                 {{ $photoAction ?? '' }}
             </div>
             @endif

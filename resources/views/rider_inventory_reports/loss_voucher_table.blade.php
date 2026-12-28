@@ -1,5 +1,5 @@
 <div class="table-responsive">
-    <table class="table table-striped">
+    <table class="table rir-table">
         <thead>
             <tr>
                 <th>Voucher No.</th>
@@ -16,7 +16,7 @@
             @php $assignment = $assignments[$voucher->ref_id] ?? null; @endphp
             <tr>
                 <td>{{ $voucher->trans_code ?? $voucher->id }}</td>
-                <td>{{ $voucher->trans_date }}</td>
+                <td class="rir-nowrap">{{ $voucher->trans_date ? \Illuminate\Support\Carbon::parse($voucher->trans_date)->format('Y-m-d') : '-' }}</td>
                 <td>{{ $assignment?->rider?->name ?? '-' }}</td>
                 <td>{{ $assignment?->inventoryItem?->name ?? '-' }}</td>
                 <td>{{ number_format((float) $voucher->amount, 2) }}</td>

@@ -3,7 +3,12 @@
 @section('page_content')
 @php
 @endphp
-    <div>
-        @include('bike_histories.table2', ['bikeHistory' => $bikeHistory])
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="ti ti-history me-2"></i> History</h5>
+        </div>
+        <div class="card-body">
+            @include('bike_histories.table2', ['bikeHistory' => $bikeHistory])
+        </div>
     </div>
 @endsection

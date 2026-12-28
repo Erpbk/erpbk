@@ -355,12 +355,17 @@ final class BikeVehicleTypes
             return [];
         }
 
+        $columns = ['id', 'name'];
+        if (Schema::hasColumn('vehicle_models', 'vehicle_type')) {
+            $columns[] = 'vehicle_type';
+        }
+
         return self::modelsQuery($vehicleType, true)
-            ->get(['id', 'name', 'vehicle_type'])
+            ->get($columns)
             ->map(static fn ($row) => [
                 'id' => (int) $row->id,
                 'name' => (string) $row->name,
-                'vehicle_type' => $row->vehicle_type !== null ? (string) $row->vehicle_type : null,
+                'vehicle_type' => isset($row->vehicle_type) && $row->vehicle_type !== null ? (string) $row->vehicle_type : null,
             ])
             ->values()
             ->all();

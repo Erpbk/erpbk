@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Rider Module Style Docs — Banners, Buttons, and List Spec</title>
+  <style>
+    @page { size: A4; margin: 12mm 11mm 14mm; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #0F1E36;
+      background: #fff;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+    h1 { font-size: 22px; margin: 0 0 4px; color: #1E4B8E; }
+    h2 {
+      font-size: 15px;
+      margin: 16px 0 8px;
+      color: #1E4B8E;
+      border-bottom: 2px solid #93C5FD;
+      padding-bottom: 3px;
+      page-break-after: avoid;
+    }
+    h3 { font-size: 12.5px; margin: 12px 0 6px; color: #1E4B8E; page-break-after: avoid; }
+    p { margin: 0 0 8px; }
+    .sub { color: #51627F; margin-bottom: 10px; }
+    .note {
+      background: #F2F7FF;
+      border: 1px solid #C9DAFB;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin: 0 0 12px;
+    }
+    table { width: 100%; border-collapse: collapse; margin: 0 0 10px; page-break-inside: avoid; }
+    th, td { border: 1px solid #D5DEEC; padding: 4px 6px; text-align: left; vertical-align: top; }
+    th { background: #DBEAFE; color: #1E3A8A; font-size: 10.5px; }
+    td { font-size: 11px; }
+    img.shot { width: 100%; border: 1px solid #D5DEEC; border-radius: 8px; margin: 4px 0 10px; }
+    .swatch { display: inline-block; width: 12px; height: 12px; border: 1px solid #C5D0E6; vertical-align: -2px; margin-right: 4px; }
+    code { font-family: Consolas, monospace; font-size: 10.5px; }
+    ul { margin: 0 0 10px 18px; padding: 0; }
+    li { margin: 0 0 3px; }
+    .keep { page-break-inside: avoid; }
+  </style>
+</head>
+<body>
+  <h1>Rider Module Style Docs</h1>
+  <p class="sub">Live sizes and styles for the riders list, every rider-module wave banner, and every button family. Use this as the reference when applying the same look to other ERP modules. Measured 26 Dec 2026 on Express Fast Delivery Service LLC.</p>
+  <div class="note">
+    List, report, inventory, activities, and attendance pages are measured at 100% zoom. Rider profile pages use <code>.rider-prof { zoom: 0.8 }</code>, so a 31px profile button paints at 24.8px on screen. Sizes below are CSS layout sizes unless marked “on screen”.
+    The riders list itself does not use a page wave banner. It uses the summary ticker. Other rider pages use the wave banner.
+  </div>
+
+  <h2>1. Design tokens</h2>
+  <table>
+    <thead><tr><th>Token</th><th>Value</th><th>Where it is used</th></tr></thead>
+    <tbody>
+      <tr><td>Page canvas</td><td><span class="swatch" style="background:#DDE4F4"></span>#DDE4F4</td><td>Behind list pages</td></tr>
+      <tr><td>Navy</td><td><span class="swatch" style="background:#1E4B8E"></span>#1E4B8E</td><td>Wave banner start, card header start</td></tr>
+      <tr><td>Blue</td><td><span class="swatch" style="background:#2F5FCF"></span>#2F5FCF</td><td>Wave banner middle, Manage button</td></tr>
+      <tr><td>Blue 2</td><td><span class="swatch" style="background:#4A84E8"></span>#4A84E8</td><td>Wave banner end</td></tr>
+      <tr><td>Gold accent</td><td><span class="swatch" style="background:#F2A900"></span>#F2A900</td><td>Wave banner left edge and icon circle</td></tr>
+      <tr><td>Button blue</td><td><span class="swatch" style="background:#2563EB"></span>#2563EB</td><td>List button text, border accent, current page</td></tr>
+      <tr><td>Button border</td><td><span class="swatch" style="background:#93C5FD"></span>#93C5FD</td><td>List buttons, search, pagination</td></tr>
+      <tr><td>Table head</td><td><span class="swatch" style="background:#DBEAFE"></span>#DBEAFE / #1E3A8A</td><td>Table header background and text</td></tr>
+      <tr><td>Table line</td><td><span class="swatch" style="background:#D5DEEC"></span>#D5DEEC</td><td>Cell borders</td></tr>
+      <tr><td>Frame line</td><td><span class="swatch" style="background:#C5D0E6"></span>#C5D0E6</td><td>Table and pager outer border</td></tr>
+      <tr><td>Ink</td><td>#1E293B / #64748B</td><td>Body text and muted text</td></tr>
+      <tr><td>Font</td><td>Inter, then system-ui / Segoe UI</td><td>List and profile controls</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2. Riders list</h2>
+  <p>Page: <code>/riders</code>. Root: <code>.module-list#ridersListDemo</code>. Styles: <code>module-list.css</code>, <code>riders-styles.css</code>, <code>demo-pagination.css</code>.</p>
+  <img class="shot" src="rider-style-docs-assets/riders-list.png" alt="Riders list top">
+  <img class="shot" src="rider-style-docs-assets/riders-list-table.png" alt="Riders list table and pagination">
+
+  <h3>2.1 Summary ticker cards</h3>
+  <p>The riders list uses these cards in place of a wave banner. Cards scroll in a ticker. Gap between cards is 8px.</p>
+  <table>
+    <thead><tr><th>Part</th><th>Live size</th><th>Style</th></tr></thead>
+    <tbody>
+      <tr><td>Card</td><td>138 × 91.6</td><td>White, 1px #D5DEEC, radius 9px, shadow 0 2px 8px rgba(47,95,207,.12)</td></tr>
+      <tr><td>Card header</td><td>136.3 × 47.9</td><td>Gradient 100deg #1E4B8E → #2F5FCF → #4A84E8, padding 6px 8px 16px</td></tr>
+      <tr><td>Card title</td><td>11px / 700, white</td><td>One line, ellipsis</td></tr>
+      <tr><td>Active / Inactive box</td><td>59.2 × 48</td><td>Radius 7px. Active text #15803D, inactive text #DC2626</td></tr>
+      <tr><td>Ticker strip</td><td>1004.1 × 103.6</td><td>Padding 4px 2px 8px</td></tr>
+    </tbody>
+  </table>
+
+  <h3>2.2 List toolbar buttons</h3>
+  <p>Toolbar padding on the riders list is 20px top and 20px bottom. Background is transparent. Gap between buttons is 8px. Actions to All measured 8px. Copy to search 8px. Search to Filter 8px.</p>
+  <table>
+    <thead><tr><th>Control</th><th>Live size</th><th>Style</th></tr></thead>
+    <tbody>
+      <tr><td>Actions</td><td>95.3 × 36</td><td>Shared list button</td></tr>
+      <tr><td>All</td><td>63.4 × 36</td><td>Shared list button</td></tr>
+      <tr><td>Copy</td><td>36 × 36</td><td>Icon button, padding 0</td></tr>
+      <tr><td>Quick Search</td><td>220 × 38</td><td>Radius 10px, 13px, same gradient and border as buttons</td></tr>
+      <tr><td>Filter</td><td>79.2 × 36</td><td>Shared list button</td></tr>
+    </tbody>
+  </table>
+
+  <h3>2.3 Shared list button style</h3>
+  <table>
+    <thead><tr><th>Property</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td>Height</td><td>36px</td></tr>
+      <tr><td>Padding</td><td>0 12px</td></tr>
+      <tr><td>Radius</td><td>9px</td></tr>
+      <tr><td>Font</td><td>700 13px Inter</td></tr>
+      <tr><td>Text</td><td>#2563EB</td></tr>
+      <tr><td>Fill</td><td>linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%)</td></tr>
+      <tr><td>Border</td><td>1px #93C5FD</td></tr>
+      <tr><td>Bottom accent</td><td>4px #2563EB under-stroke, side strokes 1.5px</td></tr>
+      <tr><td>Icon</td><td>16 × 16, gap 5px</td></tr>
+      <tr><td>Hover / open</td><td>Fill becomes navy-to-blue gradient, text white, lift 2px</td></tr>
+      <tr><td>Actions menu</td><td>Width 320px, radius 12px, opens 8px below the button</td></tr>
+    </tbody>
+  </table>
+
+  <h3>2.4 Table, badges, and pagination</h3>
+  <table>
+    <thead><tr><th>Part</th><th>Live size</th><th>Style</th></tr></thead>
+    <tbody>
+      <tr><td>Table frame</td><td>Width 1004.1</td><td>1px #C5D0E6, top radius 12px, bottom radius 0 so it joins the pager</td></tr>
+      <tr><td>Header cell</td><td>Height 38.3</td><td>10.5px / 700, uppercase, #1E3A8A on #DBEAFE, padding 11px 10px</td></tr>
+      <tr><td>Body cell</td><td>Padding 9px 10px, 13px</td><td>Zebra #F8FBFF, hover #EEF4FF, centered except name</td></tr>
+      <tr><td>Name link</td><td>13px / 500</td><td>#1F3BFF</td></tr>
+      <tr><td>Avatar</td><td>32 × 32</td><td>Initials circle</td></tr>
+      <tr><td>Favorite star</td><td>14px</td><td>Off #CBD5E1, on #F59E0B</td></tr>
+      <tr><td>Status badge</td><td>Active 48.9 × 19.4</td><td>10.5px, radius 5px, padding 2px 9px. Active #DCFCE7 / #15803D. Absconded #FEE2E2 / #B91C1C</td></tr>
+      <tr><td>Status days</td><td>9.5px</td><td>#64748B under the badge</td></tr>
+      <tr><td>Pager bar</td><td>1004.1 × 45.7</td><td>Joined under the table. Radius 0 0 10px 10px. Padding 8px 12px</td></tr>
+      <tr><td>Page chip</td><td>28 × 28, min width 28</td><td>12px / 600, radius 6px. Current page #2563EB with white text</td></tr>
+      <tr><td>Rows select</td><td>75.8 × 28</td><td>12px / 700, #2563EB, radius 6px</td></tr>
+      <tr><td>Previous / Next</td><td>Previous 76.2 × 28, Next 52.9 × 28</td><td>Same chip style. Disabled text #94A3B8</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3. Shared wave banner</h2>
+  <p>File: <code>public/css/nb-wave-banner.css</code>. Script: <code>public/js/nb-wave-banner.js</code>. Put the banner flush on the table or card below it. Top corners 16px, bottom corners square.</p>
+  <table>
+    <thead><tr><th>Part</th><th>Spec</th></tr></thead>
+    <tbody>
+      <tr><td>Banner</td><td>Flex row, padding 8px 14px, gap 10px, white text, no outer border except the left accent</td></tr>
+      <tr><td>Left accent</td><td>5px solid #F2A900</td></tr>
+      <tr><td>Fill</td><td>linear-gradient(90deg, #1E4B8E 0%, #2F5FCF 55%, #4A84E8 100%)</td></tr>
+      <tr><td>Wave</td><td>Two white SVG waves on the bottom 65%, animation 5s linear infinite</td></tr>
+      <tr><td>Icon</td><td>32 × 32 circle, gold #F2A900, white glyph, ring 3px rgba(255,255,255,.22)</td></tr>
+      <tr><td>Title</td><td>15px / 800, white</td></tr>
+      <tr><td>Subtitle</td><td>12px / 500, white, margin-top 2px</td></tr>
+      <tr><td>Stat chip</td><td>Min width 72px, max 160px, padding 3px 8px, radius 9px, blue glass gradient, 1px white border at 35%</td></tr>
+      <tr><td>Stat value</td><td>14px / 800, white</td></tr>
+      <tr><td>Stat label</td><td>9px / 700, uppercase, letter-spacing .5px</td></tr>
+      <tr><td>Selected stat</td><td>2px white border</td></tr>
+      <tr><td>Toolbar gap</td><td>14px between a toolbar and the banner, unless a page override sets it to 0</td></tr>
+      <tr><td>Compact <code>--sm</code></td><td>Fixed height 69px, icon 34 × 34</td></tr>
+      <tr><td>Modal header</td><td>Height 69px, padding 12px 16px, close button 32 × 32 white circle</td></tr>
+    </tbody>
+  </table>
+  <div class="note">Banner height grows when stats wrap. Rider Invoices measured 101.3px because ten stats wrapped onto two rows. A single row of stats measured about 53–55px on list pages.</div>
+
+  <h2>4. Every rider-module wave banner</h2>
+
+  <div class="keep">
+    <h3>4.1 Rider Invoices</h3>
+    <img class="shot" src="rider-style-docs-assets/rider-invoices.png" alt="Rider invoices banner">
+    <table>
+      <thead><tr><th>Item</th><th>Live value</th></tr></thead>
+      <tbody>
+        <tr><td>Title / subtitle</td><td>Rider Invoices / Invoice totals, payments and balances</td></tr>
+        <tr><td>Banner</td><td>1004.1 × 101.3, padding 8px 14px, radius 16px 16px 0 0, left 5px #F2A900</td></tr>
+        <tr><td>Icon</td><td>32 × 32</td></tr>
+        <tr><td>Stats</td><td>Height 37.7. Project 72, Billing Month 96, Invoices 72, Invoice Amount 106.2, Payable 109.6, Paid 110.9, Balance 92, Paid Count 78.7, Partial 72, Unpaid 72</td></tr>
+        <tr><td>Buttons</td><td>Actions 95.3 × 36, All Invoices 119.7 × 36, two icon buttons 36 × 36, search 220 × 38, Filter Invoices 135.5 × 36</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="keep">
+    <h3>4.2 Rider Payments</h3>
+    <img class="shot" src="rider-style-docs-assets/rider-payments.png" alt="Rider payments list">
+    <p>This list has no wave banner. Toolbar padding is 7px top and 20px bottom, height 65px.</p>
+    <table>
+      <thead><tr><th>Control</th><th>Live size</th></tr></thead>
+      <tbody>
+        <tr><td>Actions</td><td>92.3 × 36</td></tr>
+        <tr><td>All</td><td>63.2 × 36</td></tr>
+        <tr><td>Quick Search</td><td>220 × 38</td></tr>
+        <tr><td>Filter</td><td>78 × 36</td></tr>
+        <tr><td>Row View</td><td>65.7 × 36, same list button style</td></tr>
+        <tr><td>Row menu</td><td>28 × 28 circle</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="keep">
+    <h3>4.3 Rider Inventory</h3>
+    <img class="shot" src="rider-style-docs-assets/rider-inventory.png" alt="Rider inventory banner">
+    <table>
+      <thead><tr><th>Item</th><th>Live value</th></tr></thead>
+      <tbody>
+        <tr><td>Title / subtitle</td><td>Rider Inventory / All inventory</td></tr>
+        <tr><td>Banner</td><td>1023.3 × 55.1, padding 8px 14px</td></tr>
+        <tr><td>Stats</td><td>Height 39.2. Riders 72, Total Items 80.9, Assigned 72, Returned 72, Lost 72, To Customer 85.6</td></tr>
+        <tr><td>Actions</td><td>92.3 × 36</td></tr>
+        <tr><td>Quick Search</td><td>205 × 38</td></tr>
+        <tr><td>Reports</td><td>94.2 × 36</td></tr>
+        <tr><td>Manage</td><td>Filled button, height 36, padding 0 12px, radius 9px, fill #2F5FCF, white text 13px / 700. Live width 95.6</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="keep">
+    <h3>4.4 Rider Inventory Reports</h3>
+    <img class="shot" src="rider-style-docs-assets/rider-inventory-reports.png" alt="Rider inventory reports banner">
+    <table>
+      <thead><tr><th>Item</th><th>Live value</th></tr></thead>
+      <tbody>
+        <tr><td>Title / subtitle</td><td>Rider Inventory Reports / Assigned inventory</td></tr>
+        <tr><td>Banner</td><td>1004.1 × 55.1</td></tr>
+        <tr><td>Stats</td><td>Height 39.2. Assigned 72, Returned 72, Lost 72, Loss Vouchers 93.8. Selected stat has a white border</td></tr>
+        <tr><td>Back to Inventory</td><td>155.1 × 36</td></tr>
+        <tr><td>Report tabs</td><td>Height 36, 14px / 700, radius 9px. Assigned 159.1, Returned 160.2, Lost 126.9, Rider-wise History 152.8, Loss Vouchers 191.4. Active tab is filled navy</td></tr>
+        <tr><td>Load Report</td><td>110.9 × 38, radius 10px, fill #1E3A8A, white text</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="keep">
+    <h3>4.5 Rider Report</h3>
+    <img class="shot" src="rider-style-docs-assets/rider-report.png" alt="Rider report banner">
+    <table>
+      <thead><tr><th>Item</th><th>Live value</th></tr></thead>
+      <tbody>
+        <tr><td>Title / subtitle</td><td>Payable / All Projects. The title follows the selected salary mode</td></tr>
+        <tr><td>Banner</td><td>1004.1 × 53.5, padding 8px 14px</td></tr>
+        <tr><td>Stats</td><td>Height 37.5. Riders 72, Total Amount 93.8, Deductions 79.9, Payable 92.1, Paid 72, Balance 92.1</td></tr>
+        <tr><td>Report tab</td><td>99.7 × 36, 14px / 700, radius 9px, active fill navy gradient</td></tr>
+        <tr><td>WPS tab</td><td>85.2 × 36, white fill, blue text, 3px blue bottom edge</td></tr>
+        <tr><td>Tab gap</td><td>10px</td></tr>
+        <tr><td>Quick Search</td><td>205 × 38</td></tr>
+        <tr><td>Filter</td><td>78 × 36</td></tr>
+        <tr><td>Actions</td><td>90.3 × 36</td></tr>
+        <tr><td>Copy</td><td>36 × 36</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="keep">
+    <h3>4.6 Activities</h3>
+    <img class="shot" src="rider-style-docs-assets/rider-activities.png" alt="Activities banner">
+    <table>
+      <thead><tr><th>Item</th><th>Live value</th></tr></thead>
+      <tbody>
+        <tr><td>Title / subtitle</td><td>All Projects Activities / Rider Activities / Live Activities / Roster</td></tr>
+        <tr><td>Banner</td><td>1004.1 × 55.3</td></tr>
+        <tr><td>Stats</td><td>Height 39.3. Active Riders 83.9, Absent 68, Off 2–3 Days 75.5, Off 4–5 Days 75.5, Off 6+ Days 72.9, Under 10 Hours 95.6, Under 15 Orders 99.6</td></tr>
+        <tr><td>Activities</td><td>103 × 36, active filled</td></tr>
+        <tr><td>Attendance</td><td>116.7 × 36</td></tr>
+        <tr><td>Report</td><td>88.5 × 36</td></tr>
+        <tr><td>WhatsApp</td><td>152.3 × 36</td></tr>
+        <tr><td>Quick Search</td><td>220 × 38</td></tr>
+        <tr><td>Filter</td><td>78 × 36</td></tr>
+        <tr><td>Copy / Export</td><td>77.8 × 36 and 87.4 × 36</td></tr>
+        <tr><td>Range chips</td><td>Height 36, radius 7px. 1 Week 69.1, 15 Days 71.8 active fill #1F4FBF, Full Month 90.7</td></tr>
+        <tr><td>Project / job / status</td><td>All Projects 129.5 × 36. Job 86.8 × 36. Status 132.1 × 36</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="keep">
+    <h3>4.7 Rider Attendance</h3>
+    <img class="shot" src="rider-style-docs-assets/rider-attendance.png" alt="Rider attendance banner">
+    <table>
+      <thead><tr><th>Item</th><th>Live value</th></tr></thead>
+      <tbody>
+        <tr><td>Title / subtitle</td><td>Rider Attendance / Daily attendance sheet for all riders · December 2026</td></tr>
+        <tr><td>Banner</td><td>1004.1 × 53.2</td></tr>
+        <tr><td>Stats</td><td>Height 37.2. Total Riders 87.9, Present Today 97.9, Late Today 77.5, Absent Today 92.9, Not Marked 82.6</td></tr>
+        <tr><td>Activities / Attendance / Report</td><td>106.6 × 36, 120.3 × 36, 89.2 × 36</td></tr>
+        <tr><td>Quick Search</td><td>220 × 38</td></tr>
+        <tr><td>Filter / Export</td><td>79.2 × 36 and 88.6 × 36</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>5. Rider profile banners and buttons</h2>
+  <p>Profile root <code>.rider-prof.rider-profile-page</code> is zoomed to 0.8. Layout sizes stay 31px for tabs and buttons. On screen those controls paint at 24.8px. Styles live in <code>rider-profile-demo.css</code> and stay inside the profile. Do not restyle the global navbar from these rules.</p>
+
+  <div class="keep">
+    <h3>5.1 Information</h3>
+    <img class="shot" src="rider-style-docs-assets/rider-profile.png" alt="Rider profile information">
+    <table>
+      <thead><tr><th>Item</th><th>Layout size</th><th>On screen at zoom 0.8</th></tr></thead>
+      <tbody>
+        <tr><td>Section header, Rider / Visa / Labor Information</td><td>921.1 × 34, padding 8px 14px, title 15px</td><td>About 27.2 high</td></tr>
+        <tr><td>Information tab</td><td>103.8 × 31</td><td>83.0 × 24.8</td></tr>
+        <tr><td>Timeline tab</td><td>83.8 × 31</td><td>67.0 × 24.8</td></tr>
+        <tr><td>History tab</td><td>75.9 × 31</td><td>60.7 × 24.8</td></tr>
+        <tr><td>Inventory tab</td><td>88.7 × 31</td><td>71.0 × 24.8</td></tr>
+        <tr><td>Files tab</td><td>59.8 × 31</td><td>47.8 × 24.8</td></tr>
+        <tr><td>Invoices tab</td><td>80.7 × 31</td><td>64.6 × 24.8</td></tr>
+        <tr><td>Salary tab</td><td>70.8 × 31</td><td>56.6 × 24.8</td></tr>
+        <tr><td>Visa Expense tab</td><td>113.6 × 31</td><td>90.9 × 24.8</td></tr>
+        <tr><td>Ledger tab</td><td>74.1 × 31</td><td>59.3 × 24.8</td></tr>
+        <tr><td>Activities tab</td><td>88.5 × 31</td><td>70.8 × 24.8</td></tr>
+        <tr><td>Edit / Email / Timeline</td><td>61.6 × 31, 71.7 × 31, 90.7 × 31</td><td>Height 24.8</td></tr>
+      </tbody>
+    </table>
+    <p>Profile button style: height 31px, padding 6px 7px, radius 10px, font 13.25px / 700, text #2563EB, border #93C5FD, white-to-#F2F7FF fill, blue bottom accent. Icon 15px. Active tab is filled blue with white text.</p>
+  </div>
+
+  <div class="keep">
+    <h3>5.2 Timeline</h3>
+    <img class="shot" src="rider-style-docs-assets/rider-timeline.png" alt="Rider timeline banner">
+    <table>
+      <thead><tr><th>Item</th><th>Layout size</th></tr></thead>
+      <tbody>
+        <tr><td>Banner</td><td>923.2 × 56.1, padding 8px 14px. Title Timeline. Subtitle Status and reason history for this rider</td></tr>
+        <tr><td>Stats</td><td>Height 40.1. Entries 72, On duty 72, No response 89.4, Follow-up 75.9, Leaving 72</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="keep">
+    <h3>5.3 History</h3>
+    <img class="shot" src="rider-style-docs-assets/rider-history.png" alt="Rider history banner">
+    <table>
+      <thead><tr><th>Item</th><th>Layout size</th></tr></thead>
+      <tbody>
+        <tr><td>Banner</td><td>923.2 × 56.1. Title Rider History. Subtitle Project, SIM, bike, fuel &amp; inventory changes</td></tr>
+        <tr><td>Stats</td><td>Height 40.1. Status changes 107.9, SIM 72, Bike 72, Fuel 72, Inventory 75.8</td></tr>
+        <tr><td>Status subtab</td><td>82.3 × 31</td></tr>
+        <tr><td>SIM subtab</td><td>65.2 × 31</td></tr>
+        <tr><td>Bike subtab</td><td>67.5 × 31</td></tr>
+        <tr><td>Fuel subtab</td><td>67.7 × 31</td></tr>
+        <tr><td>Inventory subtab</td><td>98.9 × 31</td></tr>
+        <tr><td>Print / PDF</td><td>66.9 × 31 and 62.4 × 31</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="keep">
+    <h3>5.4 Visa Expense</h3>
+    <img class="shot" src="rider-style-docs-assets/rider-visa.png" alt="Visa expense banners">
+    <table>
+      <thead><tr><th>Item</th><th>Layout size</th></tr></thead>
+      <tbody>
+        <tr><td>1st Visa banner</td><td>923.2 × 56.1. Subtitle Visa process expenses for this rider</td></tr>
+        <tr><td>1st Visa stats</td><td>Height 40.1. Unpaid Amount 101.9, Paid Amount 87.3, Unpaid Expenses 111.4, Paid Expenses 96.8</td></tr>
+        <tr><td>Delete Selected</td><td>136.9 × 31</td></tr>
+        <tr><td>Labour Contract</td><td>138.8 × 31</td></tr>
+        <tr><td>Print / PDF / Expense</td><td>66.9 × 31, 62.4 × 31, 90.3 × 31</td></tr>
+        <tr><td>Installments banner</td><td>923.2 × 56.1. Title Installments of loans</td></tr>
+        <tr><td>Installment stats</td><td>Height 40.1. Total 95.7, Paid 87.3, Unpaid 101.9, Paid Installments 120.1, Unpaid Installments 134.7</td></tr>
+        <tr><td>Invoice / Installments</td><td>80.5 × 31 and 115.9 × 31</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="keep">
+    <h3>5.5 Ledger</h3>
+    <img class="shot" src="rider-style-docs-assets/rider-ledger.png" alt="Rider ledger banner">
+    <table>
+      <thead><tr><th>Item</th><th>Layout size</th></tr></thead>
+      <tbody>
+        <tr><td>Banner</td><td>Height 50.2, padding 8px 14px. Title Account Ledger. Subtitle All debit &amp; credit entries for this rider</td></tr>
+        <tr><td>Quick Search and month</td><td>190 × 34 each</td></tr>
+        <tr><td>Print / PDF / Export</td><td>66.9 × 31, 62.4 × 31, 78.8 × 31. Export is the green filled button</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>6. Other rider banners that use the same component</h2>
+  <p>These use the same <code>.nb-wave-banner</code> markup. Match the shared spec in section 3.</p>
+  <table>
+    <thead><tr><th>Screen</th><th>Title</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Inventory Manage</td><td>Inventory Manage</td><td>Same brand, subtitle, and item stats as the inventory list</td></tr>
+      <tr><td>Inventory side panel</td><td>Rider name</td><td>Stats are display-only</td></tr>
+      <tr><td>Visa Expenses accounts</td><td>Visa Expenses</td><td>Reached from the Visa Expense menu. Same banner and stat chips</td></tr>
+      <tr><td>Column Control</td><td>Column Control</td><td>Wave header on the riders list panel. Subtitle Show, hide &amp; reorder columns</td></tr>
+      <tr><td>Attendance report</td><td>Rider Attendance Report</td><td>Same banner pattern as Rider Attendance</td></tr>
+      <tr><td>Activity import</td><td>Import page title</td><td>Compact wave header, title 15px</td></tr>
+    </tbody>
+  </table>
+
+  <h2>7. How to apply this style in another ERP module</h2>
+  <ol>
+    <li>Wrap the page in a module root, the same way rider lists use <code>.module-list</code> and profiles use <code>.rider-prof</code>.</li>
+    <li>Load <code>nb-wave-banner.css</code> for page banners, and keep button rules inside the module root.</li>
+    <li>List toolbar buttons: 36px high, 9px radius, 13px bold, #2563EB text, #93C5FD border, 8px gap.</li>
+    <li>Search field: 38px high, 220px wide, 10px radius.</li>
+    <li>Wave banner: 5px gold left edge, navy-to-blue gradient, 32px gold icon, 15px title, glass stats at least 72px wide.</li>
+    <li>Sit the banner flush on the table. Square the table’s top corners. Join pagination under the table with square top corners and 10px bottom corners.</li>
+    <li>Table header: #DBEAFE background, #1E3A8A text, 10.5px uppercase.</li>
+    <li>Keep profile-only 31px buttons inside the profile root. List pages stay at 36px.</li>
+    <li>Do not apply these rules to the global top navigation.</li>
+  </ol>
+
+  <h2>8. Button size summary</h2>
+  <table>
+    <thead><tr><th>Family</th><th>Height</th><th>Radius</th><th>Font</th><th>Used on</th></tr></thead>
+    <tbody>
+      <tr><td>List toolbar button</td><td>36px</td><td>9px</td><td>13px / 700</td><td>Riders, invoices, payments, inventory, reports, activities, attendance</td></tr>
+      <tr><td>List icon button</td><td>36 × 36</td><td>9px</td><td>—</td><td>Copy, reset, print, PDF</td></tr>
+      <tr><td>Quick Search</td><td>38px</td><td>10px</td><td>13px</td><td>List toolbars</td></tr>
+      <tr><td>Report / inventory tab</td><td>36px</td><td>9px</td><td>14px / 700</td><td>Rider Report, Inventory Reports</td></tr>
+      <tr><td>Filled primary</td><td>36px</td><td>9px</td><td>13px / 700</td><td>Manage, active report tab</td></tr>
+      <tr><td>Load Report</td><td>38px</td><td>10px</td><td>13px / 700</td><td>Inventory reports</td></tr>
+      <tr><td>Pagination chip</td><td>28px</td><td>6px</td><td>12px / 600</td><td>List pagers</td></tr>
+      <tr><td>Profile tab and button</td><td>31px layout, 24.8px on screen</td><td>10px</td><td>13.25px</td><td>Rider profile</td></tr>
+      <tr><td>Wave stat</td><td>About 37–40px</td><td>9px</td><td>Value 14px / 800, label 9px</td><td>Every wave banner</td></tr>
+      <tr><td>Modal close</td><td>32 × 32</td><td>Circle</td><td>—</td><td>Wave modal header</td></tr>
+    </tbody>
+  </table>
+  <p class="sub">Source files: public/css/nb-wave-banner.css, public/css/module-list.css, public/css/riders-styles.css, public/css/demo-pagination.css, public/css/rider-profile-demo.css, public/css/rider-report-demo.css. Photos are live screenshots from 26 Dec 2026.</p>
+</body>
+</html>

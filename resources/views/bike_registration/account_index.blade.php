@@ -7,19 +7,6 @@
 @endpush
 
 @section('content')
-<section class="content-header">
-    @can('bikes_registration_create')
-    <div class="container-fluid">
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <h3 class="mb-0">Bike Registration Accounts</h3>
-            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createaccount">
-                <i class="fa fa-plus me-1"></i> Create Expense Account
-            </button>
-        </div>
-    </div>
-    @endcan
-</section>
-
 <div class="content">
     @include('flash::message')
 
@@ -68,83 +55,72 @@
     </div>
     @endif
 
-    <div class="modal modal-default filtetmodal fade" id="searchModal" tabindex="-1" data-bs-backdrop="static" role="dialog" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-slide-top modal-full-top">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Filter Accounts</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    <div id="filterOverlay" class="filter-overlay"></div>
+    <div id="filterSidebar" class="filter-sidebar" aria-hidden="true">
+        <div class="filter-header">
+            <h5>Filter Accounts</h5>
+            <button type="button" class="btn-close" id="closeSidebar" aria-label="Close"></button>
+        </div>
+        <div class="filter-body" id="searchTopbody">
+            <form id="filterForm" action="{{ route('BikeRegistration.index') }}" method="GET">
+                @if(request()->filled('registration_status_id'))
+                <input type="hidden" name="registration_status_id" value="{{ request('registration_status_id') }}">
+                @endif
+                <div class="row">
+                    <div class="form-group col-md-12">
+                        <label for="quick_search">Quick Search</label>
+                        <input type="text" name="quick_search" id="quick_search" class="form-control" placeholder="Plate, bike code, model, chassis" value="{{ request('quick_search') }}">
+                    </div>
+                    <div class="form-group col-md-12">
+                        <label for="name">Account Name</label>
+                        <input type="text" name="name" id="name" class="form-control" placeholder="Filter By Account Name" value="{{ request('name') }}">
+                    </div>
+                    <div class="form-group col-md-12">
+                        <label for="payment_status">Payment Status</label>
+                        <select class="form-control" name="payment_status" id="payment_status">
+                            <option value="">All</option>
+                            <option value="paid" {{ request('payment_status') === 'paid' ? 'selected' : '' }}>Paid</option>
+                            <option value="unpaid" {{ request('payment_status') === 'unpaid' ? 'selected' : '' }}>Unpaid</option>
+                        </select>
+                    </div>
+                    <div class="col-md-12 form-group text-center">
+                        <button type="submit" class="btn btn-primary pull-right mt-3"><i class="fa fa-filter mx-2"></i> Filter Data</button>
+                    </div>
                 </div>
-                <div class="modal-body" id="searchTopbody">
-                    <form id="filterForm" action="{{ route('BikeRegistration.index') }}" method="GET">
-                        @if(request()->filled('registration_status_id'))
-                        <input type="hidden" name="registration_status_id" value="{{ request('registration_status_id') }}">
-                        @endif
-                        <div class="row">
-                            <div class="form-group col-md-6">
-                                <label for="quick_search">Quick Search</label>
-                                <input type="text" name="quick_search" id="quick_search" class="form-control" placeholder="Plate, bike code, model, chassis" value="{{ request('quick_search') }}">
-                            </div>
-                            <div class="form-group col-md-6">
-                                <label for="name">Account Name</label>
-                                <input type="text" name="name" id="name" class="form-control" placeholder="Filter By Account Name" value="{{ request('name') }}">
-                            </div>
-                            <div class="form-group col-md-12">
-                                <label for="payment_status">Payment Status</label>
-                                <select class="form-control" name="payment_status" id="payment_status">
-                                    <option value="">All</option>
-                                    <option value="paid" {{ request('payment_status') === 'paid' ? 'selected' : '' }}>Paid</option>
-                                    <option value="unpaid" {{ request('payment_status') === 'unpaid' ? 'selected' : '' }}>Unpaid</option>
-                                </select>
-                            </div>
-                            <div class="col-md-12 form-group text-center">
-                                <button type="submit" class="btn btn-primary pull-right mt-3"><i class="fa fa-filter mx-2"></i> Filter Data</button>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-            </div>
+            </form>
         </div>
     </div>
 
-    <div class="card mt-3">
-        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <div></div>
-            <div class="d-flex flex-wrap align-items-center gap-2">
-                @if(request()->filled('registration_status_id') || request()->filled('payment_status'))
-                @php
-                $clearQueryHeader = request()->query();
-                unset($clearQueryHeader['registration_status_id'], $clearQueryHeader['payment_status'], $clearQueryHeader['page']);
-                @endphp
-                <a href="{{ route('BikeRegistration.index', $clearQueryHeader) }}" class="btn btn-outline-secondary btn-sm">Clear status filters</a>
-                @endif
-                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#searchModal">
-                    <i class="fa fa-search"></i> Filter Accounts
-                </button>
-            </div>
+    <div class="erp-list-toolbar" id="erpListToolbar">
+        <div class="erp-list-toolbar__left">
+            @can('bikes_registration_create')
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createaccount">
+                <i class="fa fa-plus me-1"></i> Create Expense Account
+            </button>
+            @endcan
+            @if(request()->filled('registration_status_id') || request()->filled('payment_status'))
+            @php
+            $clearQueryHeader = request()->query();
+            unset($clearQueryHeader['registration_status_id'], $clearQueryHeader['payment_status'], $clearQueryHeader['page']);
+            @endphp
+            <a href="{{ route('BikeRegistration.index', $clearQueryHeader) }}" class="btn btn-outline-secondary">Clear status filters</a>
+            @endif
         </div>
+        <div class="erp-list-toolbar__right">
+            <input type="search" id="quickSearch" class="form-control" placeholder="Quick Search..." aria-label="Quick search" value="{{ request('quick_search') }}">
+            <button type="button" class="btn btn-primary openFilterSidebar">
+                <i class="fa fa-search"></i> Filter Accounts
+            </button>
+        </div>
+    </div>
+
+    <div class="card">
         <div class="card-body table-responsive px-2 py-0" id="table-data">
             @include('bike_registration.account_table', [
             'data' => $data,
             'nextUnpaidByAccountId' => $nextUnpaidByAccountId ?? [],
             'urgentExpiryByAccountId' => $urgentExpiryByAccountId ?? [],
             ])
-        </div>
-    </div>
-</div>
-
-<div class="modal fade" id="bikeRegistrationExpensesModal" tabindex="-1" data-bs-backdrop="static" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-scrollable modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Bike registration expenses</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body p-2 p-md-3" id="bike-registration-expenses-modal-body">
-                <div class="text-center py-5">
-                    <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading…</span></div>
-                </div>
-            </div>
         </div>
     </div>
 </div>
@@ -206,90 +182,23 @@
         background: rgba(255, 255, 255, 0.85);
         border-radius: 6px;
     }
+
+    #filterSidebar .filter-header .btn-close {
+        filter: none;
+        opacity: 1;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border-radius: 50%;
+        background-color: rgba(255, 255, 255, 0.18);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' d='M4 4l8 8M12 4L4 12'/%3E%3C/svg%3E");
+        background-size: 14px;
+        background-repeat: no-repeat;
+        background-position: center;
+    }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script type="text/javascript">
-    var brCurrencySymbol = '{{ \App\Helpers\Currency::symbol() }}';
-
-    function brUpdateExpenseTotalsFromAjax($modalBody, totals) {
-        if (!totals || !$modalBody || !$modalBody.length) return;
-        $modalBody.find('#br-total-unpaid').text(brCurrencySymbol + ' ' + parseFloat(totals.totalUnpaid || 0).toLocaleString(undefined, {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        }));
-        $modalBody.find('#br-total-paid').text(brCurrencySymbol + ' ' + parseFloat(totals.totalPaid || 0).toLocaleString(undefined, {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        }));
-        $modalBody.find('#br-count-unpaid').text(totals.unpaidCount ?? 0);
-        $modalBody.find('#br-count-paid').text(totals.paidCount ?? 0);
-    }
-
-    function brShowBikeRegistrationExpensesModal() {
-        var modalEl = document.getElementById('bikeRegistrationExpensesModal');
-        if (!modalEl) return;
-        if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
-            bootstrap.Modal.getOrCreateInstance(modalEl).show();
-        } else if (typeof $ !== 'undefined' && $.fn.modal) {
-            $('#bikeRegistrationExpensesModal').modal('show');
-        }
-    }
-
-    $(document).on('click', '.js-br-expenses-modal', function(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        var url = $(this).data('url');
-        if (!url) return;
-        $('#bike-registration-expenses-modal-body').html('<div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></div>');
-        brShowBikeRegistrationExpensesModal();
-        $.ajax({
-            url: url,
-            type: 'GET',
-            data: {
-                modal: 1
-            },
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'Accept': 'application/json'
-            },
-            success: function(res) {
-                if (res.panelHtml) {
-                    $('#bike-registration-expenses-modal-body').html(res.panelHtml);
-                } else if (res.tableData) {
-                    $('#bike-registration-expenses-modal-body').html('<div class="card-body p-0" id="table-data">' + res.tableData + '</div>');
-                } else {
-                    $('#bike-registration-expenses-modal-body').html('<div class="alert alert-warning m-2">No data returned.</div>');
-                }
-            },
-            error: function() {
-                $('#bike-registration-expenses-modal-body').html('<div class="alert alert-danger m-3">Could not load bike registration expenses.</div>');
-            }
-        });
-    });
-
-    $(document).on('click', '#bikeRegistrationExpensesModal .pagination a.page-link', function(e) {
-        var href = $(this).attr('href');
-        if (!href || href === '#' || href.indexOf('javascript') === 0) return;
-        e.preventDefault();
-        var $body = $('#bike-registration-expenses-modal-body');
-        $.ajax({
-            url: href,
-            type: 'GET',
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'Accept': 'application/json'
-            },
-            success: function(res) {
-                if (res.tableData) {
-                    $body.find('#table-data').html(res.tableData);
-                }
-                if (res.expenseTotals) {
-                    brUpdateExpenseTotalsFromAjax($body, res.expenseTotals);
-                }
-            }
-        });
-    });
-
     function filterByRegistrationStatus(registrationStatusId) {
         var url = new URL(window.location.href);
         url.searchParams.delete('registration_status_id');
@@ -387,9 +296,40 @@
             allowClear: true
         });
         $('#payment_status').select2({
-            dropdownParent: $('#searchModal'),
+            dropdownParent: $('#filterSidebar'),
             placeholder: "Filter By Payment Status",
             allowClear: true
+        });
+        function openAccountFilter(e) {
+            if (e) {
+                e.preventDefault();
+            }
+            $('#filterSidebar').addClass('open').attr('aria-hidden', 'false');
+            $('#filterOverlay').addClass('show');
+        }
+        function closeAccountFilter() {
+            $('#filterSidebar').removeClass('open').attr('aria-hidden', 'true');
+            $('#filterOverlay').removeClass('show');
+        }
+        $(document).on('click', '.openFilterSidebar', openAccountFilter);
+        $('#closeSidebar, #filterOverlay').on('click', closeAccountFilter);
+        $(document).on('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeAccountFilter();
+            }
+        });
+        $('#quickSearch').on('keyup', function(e) {
+            if (e.keyCode === 13 || $(this).val().length === 0) {
+                var searchValue = $(this).val();
+                var url = new URL(window.location);
+                if (searchValue) {
+                    url.searchParams.set('quick_search', searchValue);
+                } else {
+                    url.searchParams.delete('quick_search');
+                }
+                url.searchParams.delete('page');
+                window.location.href = url.toString();
+            }
         });
         setTimeout(initBikeRegistrationAccountFleetSlider, 150);
     });

@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Documents')
 @php
-  $hideModuleTopBarSlider = true;
+  $hideModuleTopBarSlider = false;
   $__companySlug = \App\Support\CompanyRouteContext::slug();
   $docsIndexUrl = route('files.index', array_filter(['company_slug' => $__companySlug]));
   $docsCreateUrl = route('files.create', array_filter(['company_slug' => $__companySlug]));

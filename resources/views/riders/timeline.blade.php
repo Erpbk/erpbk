@@ -231,7 +231,9 @@ $initialShow = 6;
     gap: 8px;
     flex-wrap: wrap;
     align-items: center;
-    margin: 18px 0 6px;
+    margin: 20px 0;
+    padding: 0;
+    background: transparent;
   }
 
   .rt-filters-chips {

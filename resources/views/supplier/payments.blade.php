@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Supplier Payments')
 @php
-  $hideModuleTopBarSlider = true;
+  $hideModuleTopBarSlider = false;
 @endphp
 
 @push('third_party_stylesheets')

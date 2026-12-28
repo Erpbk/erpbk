@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rider module button size and spacing report</title>
+  <style>
+    :root {
+      --ink: #0f1e36;
+      --muted: #51627f;
+      --line: #d5deec;
+      --paper: #f4f7fb;
+      --card: #ffffff;
+      --blue: #2563eb;
+      --navy: #2f5fcf;
+      --gap: #f2a900;
+      --warn: #b45309;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      line-height: 1.45;
+    }
+    header, main { max-width: 1180px; margin: 0 auto; padding: 28px 24px; }
+    header { padding-bottom: 8px; }
+    h1 { margin: 0 0 8px; font-size: 28px; }
+    h2 { margin: 28px 0 10px; font-size: 20px; }
+    h3 { margin: 18px 0 8px; font-size: 16px; }
+    p, li { color: var(--ink); }
+    .lead { color: var(--muted); max-width: 820px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .chip {
+      background: #e8eefc;
+      color: var(--navy);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .card b { display: block; font-size: 22px; margin-bottom: 2px; }
+    .card span { color: var(--muted); font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; background: var(--card); }
+    th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; font-size: 13px; vertical-align: top; }
+    th { background: #eef3fb; }
+    .note { color: var(--muted); font-size: 13px; }
+    .draw {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      margin: 10px 0 18px;
+      overflow-x: auto;
+    }
+    .draw h3 { margin-top: 0; }
+    .row {
+      display: flex;
+      align-items: flex-end;
+      min-height: 84px;
+      padding: 22px 0 18px;
+    }
+    .btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #93c5fd;
+      background: linear-gradient(180deg, #fff 0%, #f2f7ff 100%);
+      color: var(--blue);
+      font-weight: 700;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+    .btn .sz {
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 4px);
+      transform: translateX(-50%);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .gap {
+      position: relative;
+      flex: 0 0 auto;
+      height: 2px;
+      background: var(--gap);
+      margin-bottom: 14px;
+    }
+    .gap::before, .gap::after {
+      content: "";
+      position: absolute;
+      top: -5px;
+      width: 2px;
+      height: 12px;
+      background: var(--gap);
+    }
+    .gap::before { left: 0; }
+    .gap::after { right: 0; }
+    .gap em {
+      position: absolute;
+      left: 50%;
+      top: -16px;
+      transform: translateX(-50%);
+      font-style: normal;
+      font-size: 11px;
+      font-weight: 700;
+      color: #92400e;
+      white-space: nowrap;
+      background: #fff;
+      padding: 0 2px;
+    }
+    .cluster {
+      color: var(--muted);
+      font-size: 12px;
+      align-self: center;
+      padding: 0 8px 14px;
+    }
+    .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .swatch { display: inline-block; width: 18px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+    .scale { display: flex; align-items: flex-end; gap: 28px; flex-wrap: wrap; }
+    .scale-item { text-align: center; }
+    .scale-item .bar {
+      margin: 0 auto 8px;
+      border: 1px solid #93c5fd;
+      background: #f2f7ff;
+      border-radius: 8px;
+    }
+    .findings li { margin: 6px 0; }
+    .warn { color: var(--warn); font-weight: 650; }
+    footer { max-width: 1180px; margin: 0 auto; padding: 0 24px 32px; color: var(--muted); font-size: 12px; }
+    @media (max-width: 900px) {
+      .cards { grid-template-columns: 1fr 1fr; }
+    }
+    @media print {
+      body { background: #fff; }
+      .draw, .card, table { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Rider module button size and spacing</h1>
+    <p class="lead">Live check of rendered button sizes and the space between neighbouring buttons. Measured on 24 Dec 2026 from the running app. Widths follow the label. Height, radius, font, and gap are the comparable sizes.</p>
+    <div class="meta">
+      <span class="chip">Viewport measurements in px</span>
+      <span class="chip">Profile zoom 0.8</span>
+      <span class="chip">Rider 2548, timeline/visa 1732, inventory 2215</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="cards">
+      <div class="card"><b>31 px</b><span>Profile action buttons and profile tabs</span></div>
+      <div class="card"><b>36 px</b><span>List, report, and inventory toolbar buttons</span></div>
+      <div class="card"><b>10 px</b><span>Usual gap between profile action buttons</span></div>
+      <div class="card"><b>8 px</b><span>Usual gap between list toolbar buttons</span></div>
+    </div>
+
+    <h2>Size families</h2>
+    <p class="note">Drawn at the measured height. The number under each sample is height × radius.</p>
+    <div class="draw">
+      <div class="legend">
+        <span><i class="swatch" style="background:#f2f7ff;border:1px solid #93c5fd"></i>Button</span>
+        <span><i class="swatch" style="background:#f2a900"></i>Gap between buttons</span>
+      </div>
+      <div class="scale">
+        <div class="scale-item"><div class="bar" style="width:72px;height:31px;border-radius:10px"></div>Profile<br>31 × r10</div>
+        <div class="scale-item"><div class="bar" style="width:72px;height:32.9px;border-radius:9px"></div>Timeline filter<br>32.9 × r9</div>
+        <div class="scale-item"><div class="bar" style="width:72px;height:36px;border-radius:9px"></div>List / report<br>36 × r9</div>
+        <div class="scale-item"><div class="bar" style="width:72px;height:38px;border-radius:10px"></div>Load Report<br>38 × r10</div>
+        <div class="scale-item"><div class="bar" style="width:72px;height:39.2px;border-radius:9px"></div>Banner stat<br>39.2 × r9</div>
+        <div class="scale-item"><div class="bar" style="width:72px;height:40.1px;border-radius:9px"></div>Profile stat<br>40.1 × r9</div>
+        <div class="scale-item"><div class="bar" style="width:72px;height:50.4px;border-radius:9px"></div>Activity stat<br>50.4 × r9</div>
+      </div>
+    </div>
+
+    <h2>Drawn button rows</h2>
+    <p class="note">Each drawing uses the measured height and width. Gold marks are the measured gap. A grey label is leftover space between a left group and a right group, not button spacing.</p>
+
+    <div class="draw">
+      <h3>Profile tabs — every rider profile page</h3>
+      <div class="row">
+        <div class="btn" style="height:31px;width:102.6px;border-radius:10px;font-size:13.25px">Information<span class="sz">31</span></div>
+        <div class="gap" style="width:2px"><em>2</em></div>
+        <div class="btn" style="height:31px;width:83.8px;border-radius:10px;font-size:13.25px">Timeline<span class="sz">31</span></div>
+        <div class="gap" style="width:2px"><em>2</em></div>
+        <div class="btn" style="height:31px;width:76.7px;border-radius:10px;font-size:13.25px">History<span class="sz">31</span></div>
+        <div class="gap" style="width:2px"><em>2</em></div>
+        <div class="btn" style="height:31px;width:88.7px;border-radius:10px;font-size:13.25px">Inventory<span class="sz">31</span></div>
+        <div class="gap" style="width:2px"><em>2</em></div>
+        <div class="btn" style="height:31px;width:59.8px;border-radius:10px;font-size:13.25px">Files<span class="sz">31</span></div>
+      </div>
+      <p class="note">Tab gap 2 px. Height 31, font 13.25, radius 10. Remaining tabs use the same size: Invoices 80.7, Salary 70.8, Ledger 74.1, Activities 88.5, Emails 71.7.</p>
+    </div>
+
+    <div class="draw">
+      <h3>History subtabs and Print / PDF</h3>
+      <div class="row">
+        <div class="btn" style="height:31px;width:82.3px;border-radius:10px;font-size:13.25px">Status<span class="sz">82.3</span></div>
+        <div class="gap" style="width:9.6px"><em>9.6</em></div>
+        <div class="btn" style="height:31px;width:65.2px;border-radius:10px;font-size:13.25px">SIM<span class="sz">65.2</span></div>
+        <div class="gap" style="width:9.6px"><em>9.6</em></div>
+        <div class="btn" style="height:31px;width:67.5px;border-radius:10px;font-size:13.25px">Bike<span class="sz">67.5</span></div>
+        <div class="gap" style="width:9.6px"><em>9.6</em></div>
+        <div class="btn" style="height:31px;width:67.7px;border-radius:10px;font-size:13.25px">Fuel<span class="sz">67.7</span></div>
+        <div class="gap" style="width:9.6px"><em>9.6</em></div>
+        <div class="btn" style="height:31px;width:98.9px;border-radius:10px;font-size:13.25px">Inventory<span class="sz">98.9</span></div>
+      </div>
+      <div class="row">
+        <div class="btn" style="height:31px;width:66.9px;border-radius:10px;font-size:13.25px">Print<span class="sz">66.9</span></div>
+        <div class="gap" style="width:10px"><em>10</em></div>
+        <div class="btn" style="height:31px;width:62.4px;border-radius:10px;font-size:13.25px">PDF<span class="sz">62.4</span></div>
+      </div>
+      <p class="note">History tab CSS gap is 8 px. Measured gap is 9.6 px. Print/PDF gap is 10 px.</p>
+    </div>
+
+    <div class="draw">
+      <h3>Profile action groups</h3>
+      <div class="row">
+        <div class="btn" style="height:31px;width:110.8px;border-radius:10px;font-size:13.25px">Assign Item<span class="sz">110.8</span></div>
+        <div class="gap" style="width:10px"><em>10</em></div>
+        <div class="btn" style="height:31px;width:66.9px;border-radius:10px;font-size:13.25px">Print<span class="sz">66.9</span></div>
+        <div class="gap" style="width:10px"><em>10</em></div>
+        <div class="btn" style="height:31px;width:62.4px;border-radius:10px;font-size:13.25px">PDF<span class="sz">62.4</span></div>
+        <div class="gap" style="width:10px"><em>10</em></div>
+        <div class="btn" style="height:31px;width:100.2px;border-radius:10px;font-size:13.25px">Clearance<span class="sz">100.2</span></div>
+      </div>
+      <div class="row">
+        <div class="btn" style="height:31px;width:66.9px;border-radius:10px;font-size:13.25px">Print<span class="sz">66.9</span></div>
+        <div class="gap" style="width:10px"><em>10</em></div>
+        <div class="btn" style="height:31px;width:62.4px;border-radius:10px;font-size:13.25px">PDF<span class="sz">62.4</span></div>
+        <div class="gap" style="width:10px"><em>10</em></div>
+        <div class="btn" style="height:31px;width:80.8px;border-radius:10px;font-size:13.25px">Upload<span class="sz">80.8</span></div>
+      </div>
+      <div class="row">
+        <div class="btn" style="height:31px;width:66.9px;border-radius:10px;font-size:13.25px">Print<span class="sz">66.9</span></div>
+        <div class="gap" style="width:10px"><em>10</em></div>
+        <div class="btn" style="height:31px;width:62.4px;border-radius:10px;font-size:13.25px">PDF<span class="sz">62.4</span></div>
+        <div class="gap" style="width:10px"><em>10</em></div>
+        <div class="btn" style="height:31px;width:78.8px;border-radius:10px;font-size:13.25px">Export<span class="sz">78.8</span></div>
+      </div>
+      <div class="row">
+        <div class="btn" style="height:31px;width:61.6px;border-radius:10px;font-size:13.25px">Edit<span class="sz">61.6</span></div>
+        <div class="gap" style="width:10px"><em>10</em></div>
+        <div class="btn" style="height:31px;width:71.7px;border-radius:10px;font-size:13.25px">Email<span class="sz">71.7</span></div>
+        <div class="gap" style="width:10px"><em>10</em></div>
+        <div class="btn" style="height:31px;width:90.7px;border-radius:10px;font-size:13.25px">Timeline<span class="sz">90.7</span></div>
+      </div>
+      <p class="note">Inventory, Files, and Ledger action gaps are 10 px. Bottom Edit / Email / Timeline gap is also 10 px. Profile invoices uses Print and PDF only, gap 10. Profile activities uses Print and PDF, gap 10.</p>
+    </div>
+
+    <div class="draw">
+      <h3>Salary Save / Clear — tighter gap</h3>
+      <div class="row">
+        <div class="btn" style="height:31px;width:46.8px;border-radius:10px;font-size:13.25px">Save<span class="sz">46.8</span></div>
+        <div class="gap" style="width:3.2px"><em>3.2</em></div>
+        <div class="btn" style="height:31px;width:50.1px;border-radius:10px;font-size:13.25px">Clear<span class="sz">50.1</span></div>
+      </div>
+      <p class="note">Both buttons are the profile size, 31 px high. The gap between them is 3.2 px.</p>
+    </div>
+
+    <div class="draw">
+      <h3>Timeline filters, Print / PDF, and stats</h3>
+      <div class="row">
+        <div class="btn" style="height:32.9px;width:44.6px;border-radius:9px;font-size:13.5px">All<span class="sz">44.6</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:32.9px;width:76.6px;border-radius:9px;font-size:13.5px">On duty<span class="sz">76.6</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:32.9px;width:106.4px;border-radius:9px;font-size:13.5px">No response<span class="sz">106.4</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:32.9px;width:89.9px;border-radius:9px;font-size:13.5px">Follow-up<span class="sz">89.9</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:32.9px;width:76.1px;border-radius:9px;font-size:13.5px">Leaving<span class="sz">76.1</span></div>
+        <div class="cluster">240.8 to Print</div>
+        <div class="btn" style="height:31px;width:66.9px;border-radius:10px;font-size:13.25px">Print<span class="sz">66.9</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:31px;width:62.4px;border-radius:10px;font-size:13.25px">PDF<span class="sz">62.4</span></div>
+      </div>
+      <div class="row">
+        <div class="btn" style="height:40.1px;width:72px;border-radius:9px;font-size:12px">50<span class="sz">72</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:40.1px;width:72px;border-radius:9px;font-size:12px">38<span class="sz">72</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:40.1px;width:89.4px;border-radius:9px;font-size:12px">11<span class="sz">89.4</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:40.1px;width:75.9px;border-radius:9px;font-size:12px">1<span class="sz">75.9</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:40.1px;width:72px;border-radius:9px;font-size:12px">0<span class="sz">72</span></div>
+      </div>
+      <p class="note">Timeline filters are 32.9 px high, not 31. Print/PDF on Timeline are 31 px high with an 8 px gap, while other profile toolbars use 10 px.</p>
+    </div>
+
+    <div class="draw">
+      <h3>Visa expense rider page</h3>
+      <div class="row">
+        <div class="btn" style="height:32.9px;width:98.5px;border-radius:9px;font-size:13.5px">1st Visa<span class="sz">98.5</span></div>
+      </div>
+      <div class="row">
+        <div class="btn" style="height:31px;width:136.9px;border-radius:10px;font-size:13.25px">Delete Selected<span class="sz">136.9</span></div>
+        <div class="gap" style="width:10px"><em>10</em></div>
+        <div class="btn" style="height:31px;width:138.8px;border-radius:10px;font-size:13.25px">Labour Contract<span class="sz">138.8</span></div>
+        <div class="gap" style="width:10px"><em>10</em></div>
+        <div class="btn" style="height:31px;width:66.9px;border-radius:10px;font-size:13.25px">Print<span class="sz">66.9</span></div>
+        <div class="gap" style="width:10px"><em>10</em></div>
+        <div class="btn" style="height:31px;width:62.4px;border-radius:10px;font-size:13.25px">PDF<span class="sz">62.4</span></div>
+        <div class="gap" style="width:10px"><em>10</em></div>
+        <div class="btn" style="height:31px;width:90.3px;border-radius:10px;font-size:13.25px">Expense<span class="sz">90.3</span></div>
+      </div>
+      <div class="row">
+        <div class="btn" style="height:31px;width:136.9px;border-radius:10px;font-size:13.25px">Delete Selected<span class="sz">136.9</span></div>
+        <div class="gap" style="width:10px"><em>10</em></div>
+        <div class="btn" style="height:31px;width:66.9px;border-radius:10px;font-size:13.25px">Print<span class="sz">66.9</span></div>
+        <div class="gap" style="width:10px"><em>10</em></div>
+        <div class="btn" style="height:31px;width:62.4px;border-radius:10px;font-size:13.25px">PDF<span class="sz">62.4</span></div>
+        <div class="gap" style="width:10px"><em>10</em></div>
+        <div class="btn" style="height:31px;width:115.9px;border-radius:10px;font-size:13.25px">Installments<span class="sz">115.9</span></div>
+      </div>
+      <p class="note">Visa action gaps are 10 px. The 1st Visa tab is 32.9 px high. Search height is 34 px.</p>
+    </div>
+
+    <div class="draw">
+      <h3>Riders list toolbar</h3>
+      <div class="row">
+        <div class="btn" style="height:36px;width:95.3px;border-radius:9px;font-size:13px">Actions<span class="sz">95.3</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:36px;width:63.4px;border-radius:9px;font-size:13px">All<span class="sz">63.4</span></div>
+        <div class="cluster">486.2</div>
+        <div class="btn" style="height:36px;width:36px;border-radius:9px;font-size:13px">⧉<span class="sz">36</span></div>
+        <div class="cluster">236</div>
+        <div class="btn" style="height:36px;width:79.2px;border-radius:9px;font-size:13px">Filter<span class="sz">79.2</span></div>
+      </div>
+      <p class="note">Neighbour gap inside a group is 8 px. Icon button is 36 × 36. Font 13, radius 9, padding 12.</p>
+    </div>
+
+    <div class="draw">
+      <h3>Rider invoices and payments lists</h3>
+      <div class="row">
+        <div class="btn" style="height:36px;width:95.3px;border-radius:9px;font-size:13px">Actions<span class="sz">95.3</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:36px;width:119.7px;border-radius:9px;font-size:13px">All Invoices<span class="sz">119.7</span></div>
+        <div class="cluster">329.6</div>
+        <div class="btn" style="height:36px;width:36px;border-radius:9px;font-size:13px">⧉<span class="sz">36</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:36px;width:36px;border-radius:9px;font-size:13px">↺<span class="sz">36</span></div>
+        <div class="cluster">236</div>
+        <div class="btn" style="height:36px;width:135.5px;border-radius:9px;font-size:13px">Filter Invoices<span class="sz">135.5</span></div>
+      </div>
+      <div class="row">
+        <div class="btn" style="height:36px;width:92.3px;border-radius:9px;font-size:13px">Actions<span class="sz">92.3</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:36px;width:63.2px;border-radius:9px;font-size:13px">All<span class="sz">63.2</span></div>
+        <div class="cluster">762.6</div>
+        <div class="btn" style="height:36px;width:78px;border-radius:9px;font-size:13px">Filter<span class="sz">78</span></div>
+      </div>
+      <p class="note">List search height is 38 px. Left and right group gap is 8 px.</p>
+    </div>
+
+    <div class="draw">
+      <h3>Activities and live activities</h3>
+      <div class="row">
+        <div class="btn" style="height:36px;width:106.6px;border-radius:9px;font-size:13px">Activities<span class="sz">106.6</span></div>
+        <div class="cluster">413.7</div>
+        <div class="btn" style="height:36px;width:160.6px;border-radius:9px;font-size:13px">WhatsApp 1,068<span class="sz">160.6</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:38px;width:160px;border-radius:8px;font-size:13px;border-style:dashed">Search 38<span class="sz">38 high</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:36px;width:79.2px;border-radius:9px;font-size:13px">Filter<span class="sz">79.2</span></div>
+      </div>
+      <p class="note">Live activities uses the same 36 px buttons. WhatsApp to search is 8 px, search to Filter is 8 px. Live WhatsApp width was 157.3. Activity banner stats are 50.4 px high with a 6 px gap.</p>
+    </div>
+
+    <div class="draw">
+      <h3>Rider inventory list, manage, and reports</h3>
+      <div class="row">
+        <div class="btn" style="height:36px;width:92.3px;border-radius:9px;font-size:13px">Actions<span class="sz">92.3</span></div>
+        <div class="cluster">836.8</div>
+        <div class="btn" style="height:36px;width:94.2px;border-radius:9px;font-size:13px">Reports<span class="sz">94.2</span></div>
+      </div>
+      <div class="row">
+        <div class="btn" style="height:39.2px;width:72px;border-radius:9px;font-size:13px">93<span class="sz">72</span></div>
+        <div class="gap" style="width:6px"><em>6</em></div>
+        <div class="btn" style="height:39.2px;width:80.9px;border-radius:9px;font-size:13px">638<span class="sz">80.9</span></div>
+        <div class="gap" style="width:6px"><em>6</em></div>
+        <div class="btn" style="height:39.2px;width:72px;border-radius:9px;font-size:13px">637<span class="sz">72</span></div>
+        <div class="gap" style="width:6px"><em>6</em></div>
+        <div class="btn" style="height:39.2px;width:72px;border-radius:9px;font-size:13px">1<span class="sz">72</span></div>
+        <div class="gap" style="width:6px"><em>6</em></div>
+        <div class="btn" style="height:39.2px;width:72px;border-radius:9px;font-size:13px">0<span class="sz">72</span></div>
+        <div class="gap" style="width:6px"><em>6</em></div>
+        <div class="btn" style="height:39.2px;width:85.6px;border-radius:9px;font-size:13px">0<span class="sz">85.6</span></div>
+      </div>
+      <div class="row">
+        <div class="btn" style="height:36px;width:75.5px;border-radius:9px;font-size:13px">Back<span class="sz">75.5</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:36px;width:174.7px;border-radius:9px;font-size:13px">Assignment Contract<span class="sz">174.7</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:36px;width:118.6px;border-radius:9px;font-size:13px">Bulk Return<span class="sz">118.6</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:36px;width:118.5px;border-radius:9px;font-size:13px">Assign Item<span class="sz">118.5</span></div>
+      </div>
+      <div class="row">
+        <div class="btn" style="height:36px;width:159.1px;border-radius:9px;font-size:14px">Assigned Inventory<span class="sz">159.1</span></div>
+        <div class="gap" style="width:10px"><em>10</em></div>
+        <div class="btn" style="height:36px;width:160.2px;border-radius:9px;font-size:14px">Returned Inventory<span class="sz">160.2</span></div>
+        <div class="gap" style="width:10px"><em>10</em></div>
+        <div class="btn" style="height:36px;width:126.9px;border-radius:9px;font-size:14px">Lost Inventory<span class="sz">126.9</span></div>
+      </div>
+      <p class="note">Manage row button is 36 × 95.6. Manage item action is a 32 × 32 circle. Inventory report stats are 39.2 px high with a 6 px gap. Load Report is 38 × 110.9, radius 10. Back to Inventory is 36 × 155.1.</p>
+    </div>
+
+    <div class="draw">
+      <h3>Rider report</h3>
+      <div class="row">
+        <div class="btn" style="height:36px;width:99.7px;border-radius:9px;font-size:14px">Report<span class="sz">99.7</span></div>
+        <div class="gap" style="width:10px"><em>10</em></div>
+        <div class="btn" style="height:36px;width:85.2px;border-radius:9px;font-size:14px">WPS<span class="sz">85.2</span></div>
+        <div class="cluster">518.3</div>
+        <div class="btn" style="height:38px;width:205px;border-radius:8px;font-size:13px;border-style:dashed">Search 38<span class="sz">205 wide</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:36px;width:78px;border-radius:9px;font-size:13px">Filter<span class="sz">78</span></div>
+      </div>
+      <div class="row">
+        <div class="btn" style="height:36px;width:90.3px;border-radius:9px;font-size:13px">Actions<span class="sz">90.3</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:36px;width:104.6px;border-radius:9px;font-size:13px">Payable<span class="sz">104.6</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:36px;width:108.7px;border-radius:9px;font-size:12.5px">All Status<span class="sz">108.7</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:36px;width:129.5px;border-radius:9px;font-size:13px">All Projects<span class="sz">129.5</span></div>
+        <div class="cluster">264.6</div>
+        <div class="btn" style="height:36px;width:36px;border-radius:9px;font-size:13px">⧉<span class="sz">36</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:36px;width:36px;border-radius:9px;font-size:13px">Print<span class="sz">36</span></div>
+        <div class="gap" style="width:8px"><em>8</em></div>
+        <div class="btn" style="height:36px;width:36px;border-radius:9px;font-size:13px">PDF<span class="sz">36</span></div>
+      </div>
+      <p class="note">Report tabs are 36 px high with a 10 px gap. Under-bar buttons are 36 px high with an 8 px gap. Month control is 36 × 168, radius 8. December 2026 sits after PDF.</p>
+    </div>
+
+    <h2>Page measurements</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Page</th>
+          <th>Control</th>
+          <th>Height</th>
+          <th>Radius</th>
+          <th>Font</th>
+          <th>Gap to next button</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Profile tabs</td><td>Information … Emails</td><td>31</td><td>10</td><td>13.25</td><td>2</td></tr>
+        <tr><td>History</td><td>Status, SIM, Bike, Fuel, Inventory</td><td>31</td><td>10</td><td>13.25</td><td>9.6</td></tr>
+        <tr><td>History</td><td>Print, PDF</td><td>31</td><td>10</td><td>13.25</td><td>10</td></tr>
+        <tr><td>Profile inventory</td><td>Assign Item, Print, PDF, Clearance</td><td>31</td><td>10</td><td>13.25</td><td>10</td></tr>
+        <tr><td>Profile invoices</td><td>Print, PDF</td><td>31</td><td>10</td><td>13.25</td><td>10</td></tr>
+        <tr><td>Profile files</td><td>Print, PDF, Upload</td><td>31</td><td>10</td><td>13.25</td><td>10</td></tr>
+        <tr><td>Profile files</td><td>Document icon buttons</td><td>31 × 36 wide</td><td>10</td><td>—</td><td>3.2</td></tr>
+        <tr><td>Profile ledger</td><td>Print, PDF, Export</td><td>31</td><td>10</td><td>13.25</td><td>10</td></tr>
+        <tr><td>Profile activities</td><td>Print, PDF</td><td>31</td><td>10</td><td>13.25</td><td>10</td></tr>
+        <tr><td>Profile emails</td><td>Print, PDF, Send</td><td>31</td><td>10</td><td>13.25</td><td>10</td></tr>
+        <tr><td>Profile emails</td><td>Email / Sent / Pending / Failed stats</td><td>40.1</td><td>9</td><td>12</td><td>8</td></tr>
+        <tr><td>Salary</td><td>Save, Clear</td><td>31</td><td>10</td><td>13.25</td><td>3.2</td></tr>
+        <tr><td>Information</td><td>No page action buttons. Bottom Edit / Email / Timeline</td><td>31</td><td>10</td><td>13.25</td><td>10</td></tr>
+        <tr><td>Timeline</td><td>All, On duty, No response, Follow-up, Leaving</td><td>32.9</td><td>9</td><td>13.5</td><td>8</td></tr>
+        <tr><td>Timeline</td><td>Print, PDF</td><td>31</td><td>10</td><td>13.25</td><td>8</td></tr>
+        <tr><td>Timeline</td><td>Entries, On duty, No response, Follow-up, Leaving stats</td><td>40.1</td><td>9</td><td>12</td><td>8</td></tr>
+        <tr><td>Visa expense rider</td><td>Delete Selected, Labour Contract, Print, PDF, Expense</td><td>31</td><td>10</td><td>13.25</td><td>10</td></tr>
+        <tr><td>Visa expense rider</td><td>1st Visa tab</td><td>32.9</td><td>9</td><td>13.5</td><td>—</td></tr>
+        <tr><td>Riders list</td><td>Actions, All, copy, Filter</td><td>36</td><td>9</td><td>13</td><td>8 in group</td></tr>
+        <tr><td>Rider invoices</td><td>Actions, All Invoices, copy, reset, Filter Invoices</td><td>36</td><td>9</td><td>13</td><td>8 in group</td></tr>
+        <tr><td>Payments</td><td>Actions, All, Filter</td><td>36</td><td>9</td><td>13</td><td>8</td></tr>
+        <tr><td>Activities</td><td>Activities, WhatsApp, Filter</td><td>36</td><td>9</td><td>13</td><td>8 beside search</td></tr>
+        <tr><td>Live activities</td><td>Activities, WhatsApp, Filter</td><td>36</td><td>9</td><td>13</td><td>8 beside search</td></tr>
+        <tr><td>Rider inventory</td><td>Actions, Reports, Manage</td><td>36</td><td>9</td><td>13</td><td>Manage is a row button</td></tr>
+        <tr><td>Inventory manage</td><td>Back, Assignment Contract, Bulk Return, Assign Item</td><td>36</td><td>9</td><td>13</td><td>8</td></tr>
+        <tr><td>Inventory reports</td><td>Assigned … Loss Vouchers tabs</td><td>36</td><td>9</td><td>14</td><td>10</td></tr>
+        <tr><td>Inventory reports</td><td>Load Report</td><td>38</td><td>10</td><td>13</td><td>—</td></tr>
+        <tr><td>Rider report</td><td>Report, WPS</td><td>36</td><td>9</td><td>14</td><td>10</td></tr>
+        <tr><td>Rider report</td><td>Actions, Payable, All Status, All Projects, icons</td><td>36</td><td>9</td><td>13</td><td>8</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Spacing that does not match the usual gap</h2>
+    <ul class="findings">
+      <li><span class="warn">History tabs:</span> CSS gap 8 px, measured gap 9.6 px.</li>
+      <li><span class="warn">Timeline Print / PDF:</span> gap 8 px. Other profile action groups use 10 px.</li>
+      <li><span class="warn">Salary Save / Clear:</span> gap 3.2 px.</li>
+      <li><span class="warn">Files document icons:</span> gap 3.2 px.</li>
+      <li><span class="warn">Timeline filters and Visa tab:</span> height 32.9 px, while profile buttons are 31 px and list buttons are 36 px.</li>
+      <li><span class="warn">Search fields:</span> profile search 34 px, list and report search 38 px. Buttons beside them are 31 or 36 px.</li>
+      <li>Banner stats use a 6 px gap. Profile and timeline stats use an 8 px gap.</li>
+      <li>Large gaps such as 236, 329.6, 486.2, and 762.6 are the open space between left and right toolbar groups.</li>
+    </ul>
+
+    <h2>Search height beside the buttons</h2>
+    <table>
+      <thead><tr><th>Page</th><th>Search height</th><th>Nearby button height</th></tr></thead>
+      <tbody>
+        <tr><td>Profile files, ledger, emails, visa</td><td>34</td><td>31</td></tr>
+        <tr><td>Riders, invoices, payments, inventory, activities, live activities, rider report</td><td>38</td><td>36</td></tr>
+      </tbody>
+    </table>
+
+    <h2>What was checked</h2>
+    <p>Rider profile Information, Timeline, History, Inventory, Files, Invoices, Salary, Ledger, Activities, Emails, and Visa Expense. Rider lists: Riders, Invoices, Payments, Activities, Live Activities, Rider Inventory, Inventory Manage, Inventory Reports, and Rider Report. License Expense, Legal Case, Passport Handover, and Visa Accounts list were left out because they are older screens, not the redesigned rider toolbar.</p>
+    <p class="note">Profile pages use zoom 0.8. The heights above are the rendered pixels from getBoundingClientRect, and they match the profile button CSS height of 31 px and the list button CSS height of 36 px.</p>
+  </main>
+  <footer>
+    Source: live rider module screens and the rider button CSS. File: docs/rider-module-button-spacing-report.html
+  </footer>
+</body>
+</html>

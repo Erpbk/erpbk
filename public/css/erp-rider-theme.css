@@ -1,0 +1,849 @@
+/**
+ * ERP-wide rider module look
+ * Source: docs/rider-module-style-docs.pdf (26 Dec 2026)
+ *
+ * List toolbar buttons: 36px, radius 9px, 13px/700, #2563EB text, #93C5FD border
+ * Quick search: 38px, radius 10px, 220px
+ * Table head: #DBEAFE / #1E3A8A
+ * Canvas: #DDE4F4
+ *
+ * Does not restyle the global top navbar or sidebar.
+ * Rider profile keeps its own 31px buttons inside .rider-prof.
+ */
+
+:root {
+  --erp-canvas: #DDE4F4;
+  --erp-navy: #1E4B8E;
+  --erp-blue: #2F5FCF;
+  --erp-blue2: #4A84E8;
+  --erp-gold: #F2A900;
+  --erp-btn: #2563EB;
+  --erp-btn-border: #93C5FD;
+  --erp-btn-fill: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
+  --erp-head: #DBEAFE;
+  --erp-head-ink: #1E3A8A;
+  --erp-line: #D5DEEC;
+  --erp-frame: #C5D0E6;
+  --erp-ink: #1E293B;
+  --erp-muted: #64748B;
+  --erp-zebra: #F8FBFF;
+  --erp-hover: #EEF4FF;
+  --erp-link: #1F3BFF;
+  --erp-danger: #DC2626;
+  --erp-danger-border: #FCA5A5;
+  --erp-ok: #16A34A;
+}
+
+/* —— Page canvas —— */
+body:not(.blank-layout) .layout-page,
+body:not(.blank-layout) .content-wrapper,
+body:not(.blank-layout) .container-p-y,
+body:not(.blank-layout) .content-wrapper > .container-xxl,
+body:not(.blank-layout) .content-wrapper > .container-fluid {
+  background-color: var(--erp-canvas) !important;
+}
+
+/* Shared button chrome used by toolbars, forms, modals, and leftover list pages */
+.content-wrapper:not(:has(.rider-prof)) .btn:not(.btn-close):not(.page-link):not(.btn-icon-nav),
+.modal .btn:not(.btn-close):not(.page-link),
+.offcanvas .btn:not(.btn-close):not(.page-link),
+.filter-sidebar .btn:not(.btn-close):not(.page-link),
+.swal2-popup .swal2-styled,
+.content-wrapper:not(:has(.rider-prof)) .action-dropdown-btn,
+.content-wrapper:not(:has(.rider-prof)) .dt-button,
+.content-wrapper:not(:has(.rider-prof)) .openFilterSidebar {
+  position: relative;
+  box-sizing: border-box;
+  height: 36px !important;
+  min-height: 36px !important;
+  border-radius: 9px !important;
+  padding: 0 12px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
+  transition:
+    background .2s ease,
+    border-color .2s ease,
+    color .2s ease,
+    box-shadow .2s ease,
+    transform .2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Default / primary / secondary / info / warning / outline → rider list button */
+.content-wrapper:not(:has(.rider-prof)) .btn:not(.btn-close):not(.page-link):not(.btn-success):not(.btn-danger):not(.btn-outline-danger):not(.btn-label-danger),
+.modal .btn:not(.btn-close):not(.page-link):not(.btn-success):not(.btn-danger):not(.btn-outline-danger):not(.btn-label-danger),
+.offcanvas .btn:not(.btn-close):not(.page-link):not(.btn-success):not(.btn-danger):not(.btn-outline-danger),
+.filter-sidebar .btn:not(.btn-close):not(.page-link):not(.btn-success):not(.btn-danger):not(.btn-outline-danger),
+.content-wrapper:not(:has(.rider-prof)) .action-dropdown-btn,
+.content-wrapper:not(:has(.rider-prof)) .dt-button,
+.content-wrapper:not(:has(.rider-prof)) .openFilterSidebar,
+.swal2-popup .swal2-confirm,
+.swal2-popup .swal2-cancel {
+  background: var(--erp-btn-fill) !important;
+  background-image: var(--erp-btn-fill) !important;
+  color: var(--erp-btn) !important;
+  border: 1px solid var(--erp-btn-border) !important;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .btn:not(.btn-close):not(.page-link):not(.btn-success):not(.btn-danger):not(.btn-outline-danger)::after,
+.modal .btn:not(.btn-close):not(.page-link):not(.btn-success):not(.btn-danger):not(.btn-outline-danger)::after,
+.offcanvas .btn:not(.btn-close):not(.page-link):not(.btn-success):not(.btn-danger):not(.btn-outline-danger)::after,
+.filter-sidebar .btn:not(.btn-close):not(.page-link):not(.btn-success):not(.btn-danger):not(.btn-outline-danger)::after,
+.content-wrapper:not(:has(.rider-prof)) .action-dropdown-btn::after,
+.content-wrapper:not(:has(.rider-prof)) .dt-button::after,
+.content-wrapper:not(:has(.rider-prof)) .openFilterSidebar::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -1px;
+  height: 9px;
+  border: 0;
+  border-bottom: 4px solid var(--erp-btn);
+  border-left: 1.5px solid var(--erp-btn);
+  border-right: 1.5px solid var(--erp-btn);
+  border-radius: 0 0 10px 10px;
+  pointer-events: none;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .btn:not(.btn-close):not(.page-link):not(.btn-success):not(.btn-danger):not(.btn-outline-danger):hover,
+.content-wrapper:not(:has(.rider-prof)) .btn:not(.btn-close):not(.page-link):not(.btn-success):not(.btn-danger):not(.btn-outline-danger):focus,
+.content-wrapper:not(:has(.rider-prof)) .btn:not(.btn-close):not(.page-link):not(.btn-success):not(.btn-danger):not(.btn-outline-danger):active,
+.modal .btn:not(.btn-close):not(.page-link):not(.btn-success):not(.btn-danger):not(.btn-outline-danger):hover,
+.modal .btn:not(.btn-close):not(.page-link):not(.btn-success):not(.btn-danger):not(.btn-outline-danger):focus,
+.offcanvas .btn:not(.btn-close):not(.page-link):not(.btn-success):not(.btn-danger):hover,
+.filter-sidebar .btn:not(.btn-close):not(.page-link):not(.btn-success):not(.btn-danger):hover,
+.content-wrapper:not(:has(.rider-prof)) .action-dropdown-btn:hover,
+.content-wrapper:not(:has(.rider-prof)) .action-dropdown-btn.open,
+.content-wrapper:not(:has(.rider-prof)) .dt-button:hover,
+.content-wrapper:not(:has(.rider-prof)) .openFilterSidebar:hover,
+.swal2-popup .swal2-confirm:hover,
+.swal2-popup .swal2-cancel:hover {
+  background: var(--erp-btn) !important;
+  background-image: none !important;
+  border-color: var(--erp-btn) !important;
+  color: #fff !important;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(30, 75, 142, 0.22) !important;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .btn:not(.btn-close):not(.btn-success):not(.btn-danger):hover::after,
+.modal .btn:not(.btn-close):not(.btn-success):not(.btn-danger):hover::after,
+.content-wrapper:not(:has(.rider-prof)) .action-dropdown-btn:hover::after,
+.content-wrapper:not(:has(.rider-prof)) .openFilterSidebar:hover::after {
+  border-bottom-color: #1D4ED8;
+  border-left-color: #1D4ED8;
+  border-right-color: #1D4ED8;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .btn:not(.btn-close) i,
+.content-wrapper:not(:has(.rider-prof)) .btn:not(.btn-close) svg,
+.modal .btn:not(.btn-close) i,
+.modal .btn:not(.btn-close) svg,
+.content-wrapper:not(:has(.rider-prof)) .action-dropdown-btn i,
+.content-wrapper:not(:has(.rider-prof)) .openFilterSidebar i {
+  color: inherit !important;
+}
+
+/* Square icon buttons */
+.content-wrapper:not(:has(.rider-prof)) .btn.btn-icon:not(.btn-close),
+.modal .btn.btn-icon:not(.btn-close),
+.content-wrapper:not(:has(.rider-prof)) .btn.btn-icon.rounded-pill:not(.btn-close) {
+  width: 36px !important;
+  min-width: 36px !important;
+  padding: 0 !important;
+}
+
+/* Danger */
+.content-wrapper:not(:has(.rider-prof)) .btn-danger,
+.content-wrapper:not(:has(.rider-prof)) .btn-outline-danger,
+.content-wrapper:not(:has(.rider-prof)) .btn-label-danger,
+.modal .btn-danger,
+.modal .btn-outline-danger,
+.filter-sidebar .btn-danger,
+.offcanvas .btn-danger {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFF5F5 100%) !important;
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #FFF5F5 100%) !important;
+  color: var(--erp-danger) !important;
+  border: 1px solid var(--erp-danger-border) !important;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .btn-danger::after,
+.content-wrapper:not(:has(.rider-prof)) .btn-outline-danger::after,
+.modal .btn-danger::after,
+.modal .btn-outline-danger::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  bottom: -1px;
+  height: 9px;
+  border: 0;
+  border-bottom: 4px solid var(--erp-danger);
+  border-left: 1.5px solid var(--erp-danger);
+  border-right: 1.5px solid var(--erp-danger);
+  border-radius: 0 0 10px 10px;
+  pointer-events: none;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .btn-danger:hover,
+.content-wrapper:not(:has(.rider-prof)) .btn-outline-danger:hover,
+.modal .btn-danger:hover,
+.modal .btn-outline-danger:hover {
+  background: var(--erp-danger) !important;
+  background-image: none !important;
+  border-color: var(--erp-danger) !important;
+  color: #fff !important;
+}
+
+/* Success / green action */
+.content-wrapper:not(:has(.rider-prof)) .btn-success,
+.content-wrapper:not(:has(.rider-prof)) .btn-outline-success,
+.modal .btn-success,
+.modal .btn-outline-success,
+.filter-sidebar .btn-success {
+  background: var(--erp-ok) !important;
+  background-image: none !important;
+  color: #fff !important;
+  border: 1px solid var(--erp-ok) !important;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2) !important;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .btn-success::after,
+.modal .btn-success::after {
+  content: none !important;
+  display: none !important;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .btn-success:hover,
+.modal .btn-success:hover {
+  background: #15803D !important;
+  border-color: #15803D !important;
+  color: #fff !important;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .btn:disabled,
+.modal .btn:disabled,
+.content-wrapper:not(:has(.rider-prof)) .action-dropdown-btn:disabled {
+  opacity: 0.5 !important;
+  cursor: default;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .btn:focus-visible,
+.modal .btn:focus-visible,
+.content-wrapper:not(:has(.rider-prof)) .action-dropdown-btn:focus-visible {
+  outline: 2px solid var(--erp-head-ink) !important;
+  outline-offset: 2px;
+}
+
+/* Rider profile keeps 31px layout buttons; do not force list 36px there */
+.content-wrapper .rider-prof .btn:not(.btn-close),
+.content-wrapper .rider-prof .rider-btn,
+.rider-prof .btn:not(.btn-close),
+.rider-prof .rider-btn {
+  height: 31px !important;
+  min-height: 31px !important;
+  max-height: none !important;
+}
+
+/* Action dropdown menu matches rider Actions menu */
+.content-wrapper:not(:has(.rider-prof)) .action-dropdown-menu {
+  width: 320px;
+  min-width: 280px;
+  border-radius: 12px !important;
+  border: 1px solid var(--erp-frame) !important;
+  box-shadow: 0 10px 28px rgba(30, 75, 142, 0.16) !important;
+  margin-top: 8px !important;
+}
+
+/* List actions now sit on the left. Open the menu into the page so body
+   overflow does not clip the labels (riders-styles shifts it -90px). */
+.content-wrapper:not(:has(.rider-prof)) .erp-list-toolbar .action-dropdown-menu,
+.content-wrapper:not(:has(.rider-prof)) .erp-list-toolbar__left .action-dropdown-menu {
+  left: 0 !important;
+  right: auto !important;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .erp-list-toolbar__right .action-dropdown-menu {
+  left: auto !important;
+  right: 0 !important;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .action-dropdown-item {
+  color: var(--erp-ink) !important;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .action-dropdown-item:hover {
+  background: var(--erp-hover) !important;
+  color: var(--erp-btn) !important;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .action-dropdown-item i {
+  color: var(--erp-btn) !important;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .action-dropdown-btn {
+  min-width: 0 !important;
+  overflow: visible !important;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .action-dropdown-btn::before {
+  display: none !important;
+}
+
+/* Quick search */
+.content-wrapper .card-search input,
+.content-wrapper input#quickSearch,
+.content-wrapper input[placeholder*="Quick Search"],
+.content-wrapper input[placeholder*="Search"] {
+  height: 38px !important;
+  min-height: 38px !important;
+  width: 220px;
+  max-width: 100%;
+  border-radius: 10px !important;
+  border: 1px solid var(--erp-btn-border) !important;
+  background: var(--erp-btn-fill) !important;
+  box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
+  padding: 0 12px !important;
+  font-size: 13px !important;
+  color: var(--erp-ink) !important;
+}
+
+.content-wrapper .card-search input:focus,
+.content-wrapper input#quickSearch:focus,
+.content-wrapper input[placeholder*="Quick Search"]:focus {
+  outline: none !important;
+  border-color: var(--erp-btn) !important;
+  box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.45) !important;
+}
+
+/* Cards and leftover list shells */
+.content-wrapper .card {
+  border: 1px solid var(--erp-frame) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 2px 8px rgba(47, 95, 207, 0.08) !important;
+  background: #fff !important;
+}
+
+.content-wrapper .card-header {
+  background: transparent !important;
+  border-bottom: 0 !important;
+  padding: 16px 16px 12px !important;
+}
+
+.content-wrapper .content-header h2,
+.content-wrapper .content-header h4,
+.content-wrapper h2 {
+  color: var(--erp-navy) !important;
+  font-weight: 800 !important;
+}
+
+.content-wrapper .nb-wave-banner h2,
+.content-wrapper .nb-wave-banner .nb-wave-banner__title,
+.content-wrapper .nb-wave-banner .nb-wave-banner__sub,
+.nb-wave-banner .nb-wave-banner__title,
+.nb-wave-banner .nb-wave-banner__sub {
+  color: #fff !important;
+}
+
+/* Summary / total cards */
+.content-wrapper .totals-cards {
+  gap: 8px !important;
+}
+
+.content-wrapper .total-card {
+  background: #fff !important;
+  border: 1px solid var(--erp-line) !important;
+  border-left-width: 1px !important;
+  border-radius: 9px !important;
+  box-shadow: 0 2px 8px rgba(47, 95, 207, 0.12) !important;
+  padding: 8px 10px !important;
+}
+
+.content-wrapper .total-card .label {
+  color: var(--erp-head-ink) !important;
+  font-weight: 700 !important;
+}
+
+.content-wrapper .total-card .value {
+  color: var(--erp-ink) !important;
+  font-weight: 800 !important;
+}
+
+/* Tables */
+.content-wrapper:not(:has(.rider-prof)):not(:has(.module-list)) table thead th,
+.content-wrapper:not(:has(.rider-prof)):not(:has(.module-list)) .table thead th,
+.content-wrapper:not(:has(.rider-prof)):not(:has(.module-list)) table.dataTable thead th,
+.content-wrapper:not(:has(.rider-prof)):not(:has(.module-list)) #dataTableBuilder thead th,
+.modal table thead th {
+  background: var(--erp-head) !important;
+  background-color: var(--erp-head) !important;
+  color: var(--erp-head-ink) !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-color: var(--erp-line) !important;
+  padding: 11px 10px !important;
+}
+
+.content-wrapper:not(:has(.rider-prof)):not(:has(.module-list)) table tbody td,
+.content-wrapper:not(:has(.rider-prof)):not(:has(.module-list)) .table tbody td,
+.modal table tbody td {
+  border-color: var(--erp-line) !important;
+  color: var(--erp-ink);
+  font-size: 13px;
+  padding: 9px 10px !important;
+}
+
+.content-wrapper:not(:has(.rider-prof)):not(:has(.module-list)) table tbody tr:nth-child(even) td,
+.content-wrapper:not(:has(.rider-prof)):not(:has(.module-list)) .table-striped > tbody > tr:nth-of-type(odd) > * {
+  background-color: var(--erp-zebra) !important;
+}
+
+.content-wrapper:not(:has(.rider-prof)):not(:has(.module-list)) table tbody tr:hover td {
+  background-color: var(--erp-hover) !important;
+}
+
+.content-wrapper:not(:has(.rider-prof)):not(:has(.module-list)) table tbody a:not(.btn):not(.dropdown-item) {
+  color: var(--erp-link) !important;
+  font-weight: 500;
+}
+
+.content-wrapper:not(:has(.rider-prof)):not(:has(.module-list)) .table-responsive,
+.content-wrapper:not(:has(.rider-prof)):not(:has(.module-list)) .dataTables_wrapper {
+  border-color: var(--erp-frame);
+}
+
+/* Status badges */
+.content-wrapper .badge.bg-success,
+.content-wrapper .badge.bg-label-success,
+.content-wrapper .badge-success {
+  background: #DCFCE7 !important;
+  color: #15803D !important;
+}
+
+.content-wrapper .badge.bg-danger,
+.content-wrapper .badge.bg-label-danger,
+.content-wrapper .badge-danger {
+  background: #FEE2E2 !important;
+  color: #B91C1C !important;
+}
+
+/* Filter sidebar header */
+.filter-sidebar .filter-header,
+.content-wrapper .filter-header {
+  background: linear-gradient(90deg, var(--erp-navy) 0%, var(--erp-blue) 55%, var(--erp-blue2) 100%) !important;
+  border-left: 5px solid var(--erp-gold) !important;
+  color: #fff !important;
+}
+
+.filter-sidebar .filter-header h5,
+.content-wrapper .filter-header h5 {
+  color: #fff !important;
+}
+
+.filter-sidebar .form-control,
+.filter-sidebar .form-select,
+.content-wrapper .filter-sidebar .form-control {
+  border-color: var(--erp-btn-border) !important;
+  border-radius: 9px !important;
+}
+
+/* Form fields on create/edit */
+.modal .form-control,
+.modal .form-select,
+.content-wrapper .form-control,
+.content-wrapper .form-select {
+  border-color: #C9DAFB;
+  border-radius: 9px;
+}
+
+.modal .form-control:focus,
+.modal .form-select:focus,
+.content-wrapper .form-control:focus,
+.content-wrapper .form-select:focus {
+  border-color: var(--erp-btn) !important;
+  box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.45) !important;
+}
+
+/* Pagination chips stay 28px from demo-pagination.css */
+.content-wrapper .pagination .page-link,
+.content-wrapper .page-link {
+  height: 28px !important;
+  min-height: 28px !important;
+  border-radius: 6px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+
+.content-wrapper .page-item.active .page-link {
+  background: var(--erp-btn) !important;
+  border-color: var(--erp-btn) !important;
+  color: #fff !important;
+}
+
+/* Toolbar spacing */
+.content-wrapper .card-header.d-flex,
+.content-wrapper .action-buttons {
+  gap: 8px;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .btn + .btn,
+.modal .btn + .btn {
+  margin-left: 8px;
+}
+
+@media print {
+  body .layout-page,
+  body .content-wrapper,
+  body .container-p-y {
+    background: #fff !important;
+  }
+
+  .erp-layout-ticker,
+  .erp-auto-wave {
+    display: none !important;
+  }
+}
+
+/* —— Rider summary ticker for layout sliders (outside .module-list) —— */
+.erp-layout-ticker .rl-ticker {
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  padding: 4px 2px 8px;
+}
+
+.erp-layout-ticker .rl-ticker.dragging {
+  cursor: grabbing;
+}
+
+.erp-layout-ticker .rl-track {
+  display: flex;
+  gap: 8px;
+  width: max-content;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  animation: erpRlTicker 60s linear infinite;
+}
+
+.erp-layout-ticker .rl-ticker:hover .rl-track {
+  animation-play-state: paused;
+}
+
+.erp-layout-ticker .rl-ticker.dragging .rl-track,
+.erp-layout-ticker .rl-ticker.is-manual .rl-track {
+  animation: none;
+}
+
+@keyframes erpRlTicker {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .erp-layout-ticker .rl-track {
+    animation: none;
+  }
+}
+
+.erp-layout-ticker .rl-card {
+  --rl-card-navy: #1E4B8E;
+  --rl-card-blue: #2F5FCF;
+  --rl-card-blue2: #4A84E8;
+  width: 138px;
+  flex: 0 0 138px;
+  background: #fff;
+  border: 1px solid #D5DEEC;
+  border-radius: 9px;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(47, 95, 207, 0.12);
+  cursor: pointer;
+  transition: box-shadow 0.22s ease, transform 0.22s ease, border-color 0.22s ease, filter 0.22s ease;
+  position: relative;
+}
+
+.erp-layout-ticker .rl-card.is-wide {
+  width: 168px;
+  flex-basis: 168px;
+}
+
+.erp-layout-ticker .rl-card:hover {
+  box-shadow: 0 8px 18px rgba(47, 95, 207, 0.26);
+  transform: translateY(-3px);
+}
+
+.erp-layout-ticker .rl-card.sel {
+  border-color: #93C5FD;
+  transform: translateY(-3px);
+  box-shadow:
+    0 0 0 2px rgba(59, 130, 246, 0.35),
+    0 0 18px rgba(59, 130, 246, 0.45),
+    0 10px 22px rgba(30, 64, 175, 0.22);
+}
+
+.erp-layout-ticker .rl-card-hd {
+  background: linear-gradient(100deg, var(--rl-card-navy) 0%, var(--rl-card-blue) 55%, var(--rl-card-blue2) 100%);
+  padding: 6px 8px 16px;
+}
+
+.erp-layout-ticker .rl-card-hd h4 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #fff;
+  line-height: 1.2;
+}
+
+.erp-layout-ticker .rl-card-hd small {
+  display: block;
+  font-size: 8px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.9);
+  margin: 1px 0 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.erp-layout-ticker .rl-boxes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: -12px 6px 6px;
+  position: relative;
+  z-index: 1;
+}
+
+.erp-layout-ticker .rl-boxes.is-single {
+  grid-template-columns: 1fr;
+}
+
+.erp-layout-ticker .rl-box {
+  border-radius: 7px;
+  padding: 4px 3px 5px;
+  text-align: center;
+  border: 1px solid #E2E8F2;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 30, 54, 0.06);
+}
+
+.erp-layout-ticker .rl-box.a {
+  border-color: #BBF7D0;
+  border-top: 2px solid #22C55E;
+  color: #15803D;
+}
+
+.erp-layout-ticker .rl-box.i {
+  border-color: #FECACA;
+  border-top: 2px solid #EF4444;
+  color: #B91C1C;
+}
+
+.erp-layout-ticker .rl-box.is-on {
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.35);
+}
+
+.erp-layout-ticker .rl-box svg {
+  width: 10px;
+  height: 10px;
+  display: block;
+  margin: 0 auto 1px;
+  stroke: currentColor;
+}
+
+.erp-layout-ticker .rl-box span {
+  display: block;
+  font-size: 7px;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+  color: #64748B;
+}
+
+.erp-layout-ticker .rl-box b {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  margin-top: 1px;
+}
+
+.erp-layout-ticker .rl-box.a b { color: #16A34A; }
+.erp-layout-ticker .rl-box.i b { color: #DC2626; }
+
+/* Auto wave banner on modules that did not already ship one */
+.erp-auto-wave {
+  margin: 0 0 0;
+}
+
+.erp-auto-wave + .card,
+.card > .erp-auto-wave + .table-responsive,
+.card > .erp-auto-wave + table,
+.erp-auto-wave + .rl-tbox,
+.erp-auto-wave + .table-responsive,
+.erp-auto-wave + table,
+.content-wrapper:has(.erp-auto-wave, .nb-wave-banner:not(.nb-wave-modal)) .card:has(table),
+.content-wrapper:has(.erp-auto-wave, .nb-wave-banner:not(.nb-wave-modal)) .rl-tbox {
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+  margin-top: 0 !important;
+}
+
+/* Listing table and pager share one frame: no seam, square join, rounded outer corners */
+.content-wrapper:not(:has(.rider-prof)) .card:has(table) > .card-body,
+.content-wrapper:not(:has(.rider-prof)) .card:has(table) > .table-responsive,
+.content-wrapper:not(:has(.rider-prof)) .card:has(table) .card-body.table-responsive {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .erp-pager-wrap {
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .card:has(table) {
+  border-bottom-left-radius: 12px !important;
+  border-bottom-right-radius: 12px !important;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .card .rl-pager,
+.content-wrapper:not(:has(.rider-prof)) .card .global-pagination-container {
+  margin: 0 !important;
+  width: 100% !important;
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+  border-bottom-left-radius: 11px !important;
+  border-bottom-right-radius: 11px !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .card:has(table):has(+ .rl-pager),
+.content-wrapper:not(:has(.rider-prof)) .card:has(table):has(+ .global-pagination-container),
+.content-wrapper:not(:has(.rider-prof)) .card:has(table):has(+ .erp-pager-wrap) {
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+.content-wrapper:not(:has(.rider-prof)) .card + .rl-pager,
+.content-wrapper:not(:has(.rider-prof)) .card + .global-pagination-container,
+.content-wrapper:not(:has(.rider-prof)) .card + .erp-pager-wrap .rl-pager,
+.content-wrapper:not(:has(.rider-prof)) .card + .erp-pager-wrap .global-pagination-container {
+  margin: 0 !important;
+  width: 100% !important;
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+  border-bottom-left-radius: 10px !important;
+  border-bottom-right-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+.erp-auto-wave-hide {
+  display: none !important;
+}
+
+/* Rider-style list toolbar: actions left, search + filter right, one line */
+.erp-list-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+  margin: 0 0 14px;
+  padding: 0;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.erp-list-toolbar__left,
+.erp-list-toolbar__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.erp-list-toolbar__right {
+  margin-left: auto;
+}
+
+.erp-list-toolbar .action-buttons,
+.erp-list-toolbar .action-dropdown-container,
+.erp-list-toolbar .d-flex {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  margin: 0 !important;
+}
+
+.erp-list-toolbar .card-search,
+.erp-list-toolbar .card-search input,
+.erp-list-toolbar #quickSearch,
+.erp-list-toolbar input[placeholder*="Quick Search"] {
+  width: 220px !important;
+  max-width: 220px;
+}
+
+.erp-list-toolbar + .nb-wave-banner,
+.erp-list-toolbar + .erp-auto-wave {
+  margin-top: 0;
+}
+
+.erp-layout-ticker,
+.erp-list-toolbar,
+.erp-auto-wave,
+.nb-wave-banner.erp-auto-wave {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.content-wrapper > .erp-list-toolbar,
+.content-wrapper > .erp-auto-wave,
+.content-wrapper > .nb-wave-banner.erp-auto-wave {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.content-wrapper .content-header {
+  background: transparent !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+.content-wrapper .card > .card-header.erp-auto-wave-hide {
+  display: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+@media (max-width: 768px) {
+  .erp-list-toolbar,
+  .erp-list-toolbar__left,
+  .erp-list-toolbar__right {
+    flex-wrap: wrap;
+  }
+}
+
+body:has(.module-list .rl-ticker) .erp-layout-ticker,
+body:has(#rlTicker) .erp-layout-ticker {
+  display: none !important;
+}

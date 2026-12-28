@@ -1,17 +1,18 @@
 @push('third_party_stylesheets')
 @endpush
-<div id="bike-registration-inline-edit-scope">
-   <table class="table table-striped dataTable no-footer" id="bikeRegistrationDataTable">
+<div class="module-list" id="bike-registration-inline-edit-scope">
+   <div class="rl-tbox">
+   <table class="table" id="bikeRegistrationDataTable">
       <thead class="text-center">
          <tr role="row">
-            <th title="Date" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Date: activate to sort column ascending">Date</th>
-            <th title="Transation Date" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Transation Date: activate to sort column ascending">Billing Month</th>
-            <th title="Registration Status" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Registration Status: activate to sort column ascending" aria-sort="descending">Registration Status</th>
-            <th title="Amount" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Rider: activate to sort column ascending">Amount</th>
-            <th title="expiry date" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="expiry date: activate to sort column ascending">Expiry Date</th>
-            <th title="Voucher IDs" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Voucher ID: activate to sort column ascending">Voucher ID</th>
-            <th title="Payment Status" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Payment Status: activate to sort column ascending" aria-sort="descending">Payment Status</th>
-            <th title="Action" class="sorting_disabled" rowspan="1" colspan="1" aria-label="Action">Action</th>
+            <th title="Date" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Date: activate to sort column ascending">Date <span class="ar">⇅</span></th>
+            <th title="Transation Date" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Transation Date: activate to sort column ascending">Billing Month <span class="ar">⇅</span></th>
+            <th title="Registration Status" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Registration Status: activate to sort column ascending" aria-sort="descending">Registration Status <span class="ar">⇅</span></th>
+            <th title="Amount" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Rider: activate to sort column ascending">Amount <span class="ar">⇅</span></th>
+            <th title="expiry date" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="expiry date: activate to sort column ascending">Expiry Date <span class="ar">⇅</span></th>
+            <th title="Voucher IDs" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Voucher ID: activate to sort column ascending">Voucher ID <span class="ar">⇅</span></th>
+            <th title="Payment Status" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Payment Status: activate to sort column ascending" aria-sort="descending">Payment Status <span class="ar">⇅</span></th>
+            <th title="Action" class="sorting_disabled rl-pin-action" rowspan="1" colspan="1" aria-label="Action">Action</th>
          </tr>
       </thead>
       <tbody>
@@ -43,8 +44,8 @@
                   value="{{ \Carbon\Carbon::parse($r->billing_month)->format('Y-m') }}"
                   class="form-control form-control-sm d-none">
             </td>
-            <td>
-               <span class="badge bg-primary">{{ $r->registration_status }}</span>
+            <td class="visa-status-flow{{ $r->payment_status === 'paid' ? ' is-done' : '' }}{{ $loop->last ? ' is-last' : '' }}">
+               <span class="visa-status-bdg badge-visa-status">{{ $r->registration_status }}</span>
             </td>
             <td>
                <span id="amount_display_{{ $r->id }}">{{ number_format((float) $r->amount, 2) }}</span>
@@ -108,17 +109,17 @@
             </td>
             <td>
                @if($r->payment_status == 'paid')
-               <span class="badge bg-success">Paid</span>
+               <span class="badge-payment-paid">Paid</span>
                @else
-               <span class="badge bg-danger">Unpaid</span>
+               <span class="badge-payment-unpaid">Unpaid</span>
                @endif
             </td>
-            <td>
+            <td class="rl-pin-action">
                <div class="dropdown">
-                  <button class="btn btn-text-secondary rounded-pill text-body-secondary border-0 p-2 me-n1 waves-effect" type="button" id="actiondropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                  <button class="btn btn-text-secondary rounded-pill text-body-secondary border-0 p-2 me-n1 waves-effect" type="button" id="actiondropdown_{{ $r->id }}" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                      <i class="icon-base ti ti-dots icon-md text-body-secondary"></i>
                   </button>
-                  <div class="dropdown-menu dropdown-menu-end" aria-labelledby="actiondropdown">
+                  <div class="dropdown-menu dropdown-menu-end" aria-labelledby="actiondropdown_{{ $r->id }}">
                      @can('bikes_registration_view')
                      <a href="{{ route('BikeRegistration.viewvoucher', $r->id) }}" class='dropdown-item waves-effect'>
                         View Expense Detail
@@ -158,4 +159,5 @@
    @if(method_exists($data, 'links'))
    {!! $data->links('components.global-pagination') !!}
    @endif
+   </div>
 </div>

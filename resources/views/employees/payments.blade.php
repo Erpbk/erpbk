@@ -1,4 +1,4 @@
-@extends('layouts.app', ['hideModuleTopBarSlider' => true])
+@extends('layouts.app', ['hideModuleTopBarSlider' => false])
 @section('title', 'Payments')
 @push('third_party_stylesheets')
 <link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}">

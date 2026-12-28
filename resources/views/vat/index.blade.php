@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'VAT Ledger')
 @php
-  $hideModuleTopBarSlider = true;
+  $hideModuleTopBarSlider = false;
   $stats = $stats ?? [
     'output' => 0, 'input' => 0, 'net' => 0,
     'output_count' => 0, 'input_count' => 0,

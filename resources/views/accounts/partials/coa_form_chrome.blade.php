@@ -141,10 +141,11 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 38px;
-    padding: 8px 16px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 12px;
     border-radius: 9px;
-    font: 700 13.5px Inter, system-ui, sans-serif;
+    font: 700 13px Inter, system-ui, sans-serif;
     line-height: 1.2;
     cursor: pointer;
     text-decoration: none;
@@ -153,14 +154,34 @@
     transition: background .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease;
   }
   .coa-account-form .coa-form-btn--ghost {
+    position: relative;
     background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%);
     border-color: #93C5FD;
     color: #2563EB;
     box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10);
   }
+  .coa-account-form .coa-form-btn--ghost::after {
+    content: "";
+    position: absolute;
+    left: -1px;
+    right: -1px;
+    bottom: -1px;
+    height: 9px;
+    border-bottom: 4px solid #2563EB;
+    border-left: 1.5px solid #2563EB;
+    border-right: 1.5px solid #2563EB;
+    border-radius: 0 0 10px 10px;
+    pointer-events: none;
+  }
   .coa-account-form .coa-form-btn--ghost:hover {
-    background: #eff6ff;
-    color: #1d4ed8;
+    background: #2563EB;
+    border-color: #2563EB;
+    color: #fff;
+  }
+  .coa-account-form .coa-form-btn--ghost:hover::after {
+    border-bottom-color: #1D4ED8;
+    border-left-color: #1D4ED8;
+    border-right-color: #1D4ED8;
   }
   .coa-account-form .coa-form-btn--primary {
     background: linear-gradient(90deg, #1E4B8E 0%, #2F5FCF 55%, #4A84E8 100%);

@@ -3,7 +3,7 @@
 @section('title','Rider Live Activities')
 
 @php
-$hideModuleTopBarSlider = true;
+$hideModuleTopBarSlider = false;
 $importSummary = $importSummary ?? null;
 $importSuccessMessage = session('success');
 $importErrorMessage = session('error');

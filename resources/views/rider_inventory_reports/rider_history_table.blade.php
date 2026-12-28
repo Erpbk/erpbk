@@ -1,8 +1,8 @@
 @if($rider)
-<div class="mb-3"><strong>Rider:</strong> {{ $rider->rider_id }} — {{ $rider->name }}</div>
+<div class="rir-note">Rider: {{ $rider->rider_id }} — {{ $rider->name }}</div>
 @endif
 <div class="table-responsive">
-    <table class="table table-striped">
+    <table class="table rir-table">
         <thead>
             <tr>
                 <th>Item</th>
@@ -25,10 +25,10 @@
                 <td>{{ (int) ($row->qty ?? 1) }}</td>
                 <td>{{ number_format((float) $row->amount, 2) }}</td>
                 <td>{{ number_format($row->lineTotal(), 2) }}</td>
-                <td>{{ $row->assigned_date?->format('Y-m-d') }}</td>
+                <td class="rir-nowrap">{{ $row->assigned_date?->format('Y-m-d') }}</td>
                 <td>{{ $row->assignedByUser->name ?? '-' }}</td>
                 <td>{{ ucfirst($row->status) }}</td>
-                <td>{{ $row->return_date?->format('Y-m-d') ?? '-' }}</td>
+                <td class="rir-nowrap">{{ $row->return_date?->format('Y-m-d') ?? '-' }}</td>
                 <td>{{ $row->returnedByUser->name ?? '-' }}</td>
                 <td>{{ $row->remarks ?? '-' }}</td>
                 <td>

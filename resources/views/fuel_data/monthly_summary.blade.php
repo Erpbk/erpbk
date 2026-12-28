@@ -1,60 +1,258 @@
 @extends('layouts.app')
 
 @section('title','Monthly Invoices')
+@php
+$stats = $stats ?? [
+    'billing_month_label' => 'All',
+    'invoice_count' => 0,
+    'transaction_count' => 0,
+    'total_qty' => 0,
+    'total_subtotal' => 0,
+    'total_vat' => 0,
+    'service_charges' => 0,
+    'total_amount' => 0,
+];
+$sort = $sort ?? 'billing_month';
+$dir = $dir ?? 'desc';
+$fuelActCount = 0;
+@endphp
 @push('third_party_stylesheets')
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="{{ asset('css/riders-styles.css') }}?v={{ @filemtime(public_path('css/riders-styles.css')) ?: time() }}">
+<link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
 <style>
-    .table-responsive {
-        max-height: calc(100vh - 240px);
-        overflow-y: auto;
-        overflow-x: auto;
-        position: relative;
-    }
+  .filter-sidebar .select2-container { width: 100% !important; }
+  body > .select2-container { z-index: 12000 !important; }
+  body > .select2-container .select2-dropdown { z-index: 12001 !important; }
+  #fuelMonthlyInvoiceStats { margin-bottom: 0; border-radius: 16px 16px 0 0; border-bottom: 0; }
+  #fuelMonthlyInvoiceStats .nb-wave-banner__stat { cursor: default; }
+  .module-list .fuel-month-tabs { margin: 0 0 2px; }
+  #fuelMonthlyInvoicesList .rl-empty { text-align: left !important; }
+  #fuelMonthlyInvoicesList .rl-empty-msg { display: inline-block; padding-left: 16px; }
 </style>
 @endpush
 @section('content')
 <div style="display: none;" class="loading-overlay" id="loading-overlay">
     <div class="spinner-border text-primary" role="status"></div>
 </div>
-<section class="content-header">
-    <div>
-        <div class="row mb-2">
-            <div class="col-sm-12 col-lg-12">
-                @include('fuel_cards.partials.actions_dropdown')
-            </div>
-        </div>
-    </div>
-</section>
+
 @include('fuel_cards.partials.nav_tabs')
 
-<div id="filterSidebar" class="filter-sidebar" style="z-index: 1111;">
-    <div class="filter-header">
-        <h5>Filter Summary</h5>
-        <button type="button" class="btn-close" id="closeSidebar"></button>
-    </div>
-    <div class="filter-body" id="searchTopbody">
-        <form id="filterForm" action="{{ route('fuel_data.summary') }}" method="GET">
-            <div class="row">
-                <div class="form-group col-md-12">
-                    <label for="billing_month">Billing Month</label>
-                    <input type="month" name="billing_month" id="billing_month" class="form-control" value="{{ request('billing_month') }}">
-                </div>
-                <div class="form-group col-md-12">
-                    <label for="rider_id">Rider</label>
-                    <select name="rider_id" id="rider_id" class="form-control">
-                        <option value="">All Riders</option>
-                        @foreach(company_table('riders')->select('id', 'rider_id', 'name')->get() as $rider)
-                        <option value="{{ $rider->id }}" {{ request('rider_id') == $rider->id ? 'selected' : '' }}>{{ $rider->rider_id }} - {{ $rider->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-12 form-group text-center">
-                    <button type="submit" class="btn btn-primary pull-right mt-3"><i class="fa fa-filter mx-2"></i> Filter Data</button>
-                </div>
+<div class="module-list" id="fuelMonthlyInvoicesList"
+     data-index-url="{{ route('fuel_data.summary') }}">
+  <div class="rl-wrap">
+    @include('flash::message')
+
+    <div class="rl-toolbar">
+      <div class="rl-tb-left">
+        <div class="rl-dd">
+          <button type="button" class="rl-btn" id="actBtn" aria-haspopup="true" aria-expanded="false">
+            Actions
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" id="chev">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          <div class="rl-menu" id="actMenu" hidden role="menu">
+            <div class="rl-menu-hd">
+              <span class="rl-menu-hd-bar" aria-hidden="true"></span>
+              <b>Fuel Actions</b>
             </div>
-        </form>
+            <div class="rl-menu-body">
+              @can('fuel_cards_card_create')
+              @php $fuelActCount++; @endphp
+              <a role="menuitem" class="mi show-modal" href="javascript:void(0);" data-size="lg" data-title="Add Fuel Card" data-action="{{ route('fuelCards.create') }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                <span><b>Add Fuel Card</b><small>Add a new Fuel Card</small></span>
+              </a>
+              @php $fuelActCount++; @endphp
+              <a role="menuitem" class="mi show-modal" href="javascript:void(0);" data-size="md" data-title="Import Fuel Cards" data-action="{{ route('fuelCards.import') }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3"/></svg>
+                <span><b>Import Fuel Cards</b><small>Upload fuel cards from a file</small></span>
+              </a>
+              @endcan
+              @can('fuel_cards_card_edit')
+              @php $fuelActCount++; @endphp
+              <a role="menuitem" class="mi show-modal" href="javascript:void(0);" data-size="lg" data-title="Activate / Deactivate Fuel Cards" data-action="{{ route('fuelCards.activateDeactivate') }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/><circle cx="8" cy="12" r="3"/></svg>
+                <span><b>Activate/Deactivate</b><small>Activate or deactivate selected cards</small></span>
+              </a>
+              @endcan
+              @can('fuel_cards_export_data_create')
+              @php $fuelActCount++; @endphp
+              <a role="menuitem" class="mi" href="{{ route('fuelCards.export') }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15l3 3 3-3"/></svg>
+                <span><b>Export Fuel Cards</b><small>Download fuel cards</small></span>
+              </a>
+              @endcan
+              @can('fuel_cards_companies_create')
+              @php $fuelActCount++; @endphp
+              <a role="menuitem" class="mi show-modal" href="javascript:void(0);" data-size="lg" data-title="Add New Fuel Company" data-action="{{ route('fuelCompanies.create') }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14"/></svg>
+                <span><b>Add Fuel Company</b><small>Create a new fuel company</small></span>
+              </a>
+              @endcan
+              @if(user_can('fuel_cards_companies_create') || user_can('fuel_cards_companies_edit'))
+              @php $fuelActCount++; @endphp
+              <a role="menuitem" class="mi show-modal" href="javascript:void(0);" data-size="lg" data-title="Fuel Company Top-Up" data-action="{{ route('fuelCompanies.topUp.create') }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M3 11h18"/></svg>
+                <span><b>Company Top-Up</b><small>Top-Up a fuel company account</small></span>
+              </a>
+              @endif
+              @can('fuel_cards_transactions_create')
+              @php $fuelActCount++; @endphp
+              <a role="menuitem" class="mi show-modal" href="javascript:void(0);" data-size="lg" data-title="Add Fuel Transaction" data-action="{{ route('fuel_data.create') }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                <span><b>Add Transaction</b><small>Add a new Fuel Transaction</small></span>
+              </a>
+              @php $fuelActCount++; @endphp
+              <a role="menuitem" class="mi show-modal" href="javascript:void(0);" data-size="xl" data-title="Import Fuel Data" data-action="{{ route('fuel_data.import') }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3"/></svg>
+                <span><b>Import Fuel Data</b><small>Import fuel transactions from file</small></span>
+              </a>
+              @endcan
+              @can('fuel_cards_transactions_delete')
+              @php $fuelActCount++; @endphp
+              <a role="menuitem" class="mi show-modal" href="javascript:void(0);" data-size="md" data-title="Delete Monthly Data" data-action="{{ route('fuel_data.deleteMonthlyForm') }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V5h6v2M8 7v12h8V7"/></svg>
+                <span><b>Delete Monthly Data</b><small>Remove fuel data for a billing month</small></span>
+              </a>
+              @endcan
+            </div>
+            <div class="rl-menu-ft">Fuel · {{ $fuelActCount }} actions</div>
+          </div>
+        </div>
+        <a class="rl-btn" id="allBtn" href="{{ route('fuel_data.summary') }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+          All Invoices
+        </a>
+      </div>
+      <div class="rl-tb-right">
+        <button type="button" class="rl-btn icon" id="copyBtn" title="Copy table to clipboard" aria-label="Copy table">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" id="copyIco"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+        </button>
+        <button type="button" class="rl-btn icon" id="resetFiltersBtn" title="Reset filters" aria-label="Reset filters">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+        </button>
+        <input class="rl-search" id="q" type="search" placeholder="Quick Search..." aria-label="Quick search" value="{{ request('quick_search') }}">
+        <button type="button" class="rl-btn openFilterSidebar" id="filterBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          Filter Invoices
+        </button>
+      </div>
     </div>
+
+    <div class="nb-wave-banner" id="fuelMonthlyInvoiceStats" aria-label="Fuel monthly invoice stats">
+      <div class="nb-wave-banner__brand">
+        <div class="nb-wave-banner__ico" aria-hidden="true"><i class="ti ti-gas-station"></i></div>
+        <div>
+          <h2 class="nb-wave-banner__title">Monthly Invoices</h2>
+          <p class="nb-wave-banner__sub">Fuel invoice totals, quantity and service charges</p>
+        </div>
+      </div>
+      <div class="nb-wave-banner__stats">
+        <div class="nb-wave-banner__stat" title="Billing month">
+          <div class="nb-wave-banner__stat-value">{{ $stats['billing_month_label'] }}</div>
+          <div class="nb-wave-banner__stat-label">Billing Month</div>
+        </div>
+        <div class="nb-wave-banner__stat is-info" title="Invoice count">
+          <div class="nb-wave-banner__stat-value">{{ number_format((int) $stats['invoice_count']) }}</div>
+          <div class="nb-wave-banner__stat-label">Invoices</div>
+        </div>
+        <div class="nb-wave-banner__stat is-info" title="Transaction count">
+          <div class="nb-wave-banner__stat-value">{{ number_format((int) $stats['transaction_count']) }}</div>
+          <div class="nb-wave-banner__stat-label">Transactions</div>
+        </div>
+        <div class="nb-wave-banner__stat" title="Total quantity">
+          <div class="nb-wave-banner__stat-value">{{ \App\Helpers\Number::format($stats['total_qty'] ?? 0) }}</div>
+          <div class="nb-wave-banner__stat-label">Quantity (L)</div>
+        </div>
+        <div class="nb-wave-banner__stat" title="Subtotal">
+          <div class="nb-wave-banner__stat-value">{{ \App\Helpers\Number::format($stats['total_subtotal'] ?? 0) }}</div>
+          <div class="nb-wave-banner__stat-label">Subtotal</div>
+        </div>
+        <div class="nb-wave-banner__stat" title="VAT">
+          <div class="nb-wave-banner__stat-value">{{ \App\Helpers\Number::format($stats['total_vat'] ?? 0) }}</div>
+          <div class="nb-wave-banner__stat-label">VAT</div>
+        </div>
+        <div class="nb-wave-banner__stat is-warning" title="Service charges">
+          <div class="nb-wave-banner__stat-value">{{ \App\Helpers\Number::format($stats['service_charges'] ?? 0) }}</div>
+          <div class="nb-wave-banner__stat-label">Srv. Charges</div>
+        </div>
+        <div class="nb-wave-banner__stat is-success" title="Total amount">
+          <div class="nb-wave-banner__stat-value">{{ \App\Helpers\Number::format($stats['total_amount'] ?? 0) }}</div>
+          <div class="nb-wave-banner__stat-label">Total Amount</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rl-tbox" id="tbox">
+      @include('fuel_data.monthly_summary_table', ['data' => $data, 'stats' => $stats, 'sort' => $sort, 'dir' => $dir])
+    </div>
+
+    <div id="rlPagerWrap">
+      @if(method_exists($data, 'links'))
+        @include('components.riders-demo-pagination', ['paginator' => $data, 'entityLabel' => 'invoices'])
+      @endif
+    </div>
+  </div>
 </div>
+
 <div id="filterOverlay" class="filter-overlay"></div>
+<div id="filterSidebar" class="filter-sidebar riders-filter-sidebar">
+  <div class="filter-header">
+    <div class="rider-htt"><b>Filter</b><span>Narrow the invoices list</span></div>
+    <button type="button" class="btn-close" id="closeSidebar" aria-label="Close"></button>
+  </div>
+  <div class="filter-body" id="searchTopbody">
+    <form id="filterForm" class="rider-form-layout" action="{{ route('fuel_data.summary') }}" method="GET" data-rfp-skip-lock="1">
+      @if(request()->filled('quick_search'))
+      <input type="hidden" name="quick_search" value="{{ request('quick_search') }}">
+      @endif
+      @if(request()->filled('sort'))
+      <input type="hidden" name="sort" value="{{ request('sort') }}">
+      @endif
+      @if(request()->filled('dir'))
+      <input type="hidden" name="dir" value="{{ request('dir') }}">
+      @endif
+      @if(request()->filled('per_page'))
+      <input type="hidden" name="per_page" value="{{ request('per_page') }}">
+      @endif
+
+      <div class="rider-info-group">
+        <div class="card riders-filter-card">
+          <div class="card-header">
+            <div class="rider-htt"><b>Invoice</b></div>
+          </div>
+          <div class="card-body">
+            <div class="rider-info-fields">
+              <div class="rider-info-field">
+                <label for="billing_month">Billing Month</label>
+                <input type="month" name="billing_month" id="billing_month" class="form-control" value="{{ request('billing_month') }}">
+              </div>
+              <div class="rider-info-field">
+                <label for="rider_id">Rider</label>
+                <select name="rider_id" id="rider_id" class="form-control form-select">
+                  <option value="">All Riders</option>
+                  @foreach(company_table('riders')->select('id', 'rider_id', 'name')->orderBy('name')->get() as $rider)
+                  <option value="{{ $rider->id }}" {{ (string) request('rider_id') === (string) $rider->id ? 'selected' : '' }}>{{ $rider->rider_id }} - {{ $rider->name }}</option>
+                  @endforeach
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="riders-filter-ft">
+        <a href="{{ route('fuel_data.summary') }}" class="rider-btn" id="clearFilterBtn">Reset</a>
+        <button type="submit" class="rider-btn">
+          <i class="ti ti-search"></i>Search
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="rl-toast" id="rlToast" hidden></div>
 
 <div class="modal fade" id="serviceChargeModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-sm modal-dialog-centered">
@@ -76,160 +274,197 @@
         </div>
     </div>
 </div>
-
-<div class="content">
-    @include('flash::message')
-    <div class="clearfix"></div>
-    <div class="card">
-        <div class="card-header d-flex justify-content-between">
-            <div></div>
-            <button class="btn btn-primary openFilterSidebar" id="openFilterSidebar"><i class="fa fa-search"></i> Filter Summary</button>
-        </div>
-        <div class="card-body table-responsive px-2 py-0" id="table-data">
-            <table class="table dataTable" id="invoiceSummaryTable">
-                <thead class="text-center">
-                    <tr role="row">
-                        <th>Invoice #</th>
-                        <th>Rider Name</th>
-                        <th>Billing Month</th>
-                        <th>Transaction Count</th>
-                        <th>Total Quantity (L)</th>
-                        <th>Subtotal ({{ \App\Helpers\Currency::code() }})</th>
-                        <th>VAT ({{ \App\Helpers\Currency::code() }})</th>
-                        <th>Srv. Charges ({{ \App\Helpers\Currency::code() }})</th>
-                        <th>Total Amount ({{ \App\Helpers\Currency::code() }})</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($summaries as $index => $invoice)
-                    <tr class="text-center">
-                        <td>
-                            <a href="javascript:void(0);" data-action="{{ route('fuel_data.rider_monthly_summary', [$invoice->rider_id, $invoice->billing_month]) }}" class="show-modal-right" data-size="xl" data-title="Fuel Invoice for {{ \Carbon\Carbon::parse($invoice->billing_month)->format('M-Y') }}">
-                                {{ $invoice->inv_id }}
-                            </a>
-                        </td>
-                        <td><a href="{{ route('rider.ledger', $invoice->rider->id) }}" target="_blank">{{ $invoice->rider->name ?? 'N/A' }}</a></td>
-                        <td>{{ \Carbon\Carbon::parse($invoice->billing_month)->format('F Y') }}</td>
-                        <td>
-                            <span class="badge bg-info">
-                                {{ $invoice->transaction_count }}
-                            </span>
-                        </td>
-                        <td class="num">{{ number_format($invoice->total_qty, 2) }}</td>
-                        <td class="num">{{ number_format($invoice->total_subtotal, 2) }}</td>
-                        <td class="num">{{ number_format($invoice->total_vat, 2) }}</td>
-                        <td class="num">
-                            <span class="service-charge-amount">{{ number_format($invoice->service_charges ?? 0, 2) }}</span>
-                            @if(user_can('fuel_cards_transactions_edit') || user_can('fuel_create'))
-                            <a href="javascript:void(0);"
-                               class="edit-service-charge ms-1"
-                               title="Edit service charges"
-                               data-rider-id="{{ $invoice->rider_id }}"
-                               data-billing-month="{{ $invoice->billing_month }}"
-                               data-amount="{{ number_format((float) ($invoice->service_charges ?? 0), 2, '.', '') }}">
-                                <i class="fa fa-edit"></i>
-                            </a>
-                            @endif
-                        </td>
-                        <td class="num">
-                            <strong>{{ number_format($invoice->total_amount, 2) }}</strong>
-                        </td>
-                    </tr>
-                    @empty
-                    <tr>
-                        <td colspan="10" class="text-center py-5">
-                            <h3>No invoice records found</h3>
-                            <p class="text-muted">Try adjusting your filters</p>
-                        </td>
-                    </tr>
-                    @endforelse
-                </tbody>
-                <tfoot>
-                    <tr class="bg-light">
-                        <th colspan="3" class="text-end">Total:</th>
-                        <th class="text-center">{{ number_format($summaries->sum('transaction_count')) }}</th>
-                        <th class="num">{{ number_format($summaries->sum('total_qty'), 2) }}</th>
-                        <th class="num">{{ number_format($summaries->sum('total_subtotal'), 2) }}</th>
-                        <th class="num">{{ number_format($summaries->sum('total_vat'), 2) }}</th>
-                        <th class="num">{{ number_format($summaries->sum('service_charges'), 2) }}</th>
-                        <th class="num">{{ number_format($summaries->sum('total_amount'), 2) }}</th>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
-    </div>
-</div>
 @endsection
 
 @section('page-script')
 <script type="text/javascript">
-    $(document).ready(function() {
-        $('#rider_id').select2({ dropdownParent: $('#searchTopbody'), allowClear: true });
-        $(document).on('click', '#openFilterSidebar, .openFilterSidebar', function(e) {
-            e.preventDefault();
-            $('#filterSidebar').addClass('open');
-            $('#filterOverlay').addClass('show');
-        });
-        $('#closeSidebar, #filterOverlay').on('click', function() {
-            $('#filterSidebar').removeClass('open');
-            $('#filterOverlay').removeClass('show');
-        });
+(function () {
+  const root = document.getElementById('fuelMonthlyInvoicesList');
+  if (!root) return;
+  const indexUrl = root.dataset.indexUrl;
 
-        $('#invoiceSummaryTable').DataTable({
-            responsive: true,
-            paging: true,
-            pageLength: 50,
-            lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, "All"]],
-            searching: false,
-            ordering: false,
-            info: true,
-            dom: '<"row"<"col-sm-12"tr>>' +
-                '<"row mt-2"<"col-sm-12 col-md-6"i><"col-sm-12 col-md-6 d-flex justify-content-end"p>>',
-        });
+  function openFilter(e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    document.getElementById('filterSidebar')?.classList.add('open');
+    document.getElementById('filterOverlay')?.classList.add('show');
+    document.getElementById('filterBtn')?.classList.add('is-open');
+  }
+  function closeFilter() {
+    document.getElementById('filterSidebar')?.classList.remove('open');
+    document.getElementById('filterOverlay')?.classList.remove('show');
+    document.getElementById('filterBtn')?.classList.remove('is-open');
+  }
 
-        const serviceChargeModalEl = document.getElementById('serviceChargeModal');
-        const serviceChargeModal = serviceChargeModalEl ? new bootstrap.Modal(serviceChargeModalEl) : null;
+  document.getElementById('actBtn')?.addEventListener('click', function (e) {
+    e.stopPropagation();
+    const menu = document.getElementById('actMenu');
+    const dd = this.closest('.rl-dd');
+    const open = menu && menu.hidden;
+    if (menu) menu.hidden = !open;
+    this.setAttribute('aria-expanded', open ? 'true' : 'false');
+    this.classList.toggle('is-open', !!open);
+    dd?.classList.toggle('is-open', !!open);
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.rl-dd')) {
+      const menu = document.getElementById('actMenu');
+      const btn = document.getElementById('actBtn');
+      if (menu) menu.hidden = true;
+      btn?.setAttribute('aria-expanded', 'false');
+      btn?.classList.remove('is-open');
+      btn?.closest('.rl-dd')?.classList.remove('is-open');
+    }
+  });
 
-        $(document).on('click', '.edit-service-charge', function(e) {
-            e.preventDefault();
-            $('#service_charge_rider_id').val($(this).data('rider-id'));
-            $('#service_charge_billing_month').val($(this).data('billing-month'));
-            $('#service_charge_amount').val($(this).data('amount'));
-            serviceChargeModal?.show();
-        });
+  document.getElementById('filterBtn')?.addEventListener('click', openFilter);
+  document.getElementById('closeSidebar')?.addEventListener('click', closeFilter);
+  document.getElementById('filterOverlay')?.addEventListener('click', closeFilter);
+  document.getElementById('resetFiltersBtn')?.addEventListener('click', function () {
+    window.location.href = indexUrl;
+  });
 
-        $('#saveServiceChargeBtn').on('click', function() {
-            const amount = $('#service_charge_amount').val();
-            if (amount === '' || Number(amount) < 0) {
-                alert('Enter a valid service charge amount.');
-                return;
-            }
-
-            $('#loading-overlay').show();
-            $.ajax({
-                url: '{{ route('fuel_data.summary.service_charges') }}',
-                method: 'POST',
-                data: {
-                    _token: '{{ csrf_token() }}',
-                    rider_id: $('#service_charge_rider_id').val(),
-                    billing_month: $('#service_charge_billing_month').val(),
-                    service_charges: amount
-                },
-                success: function(response) {
-                    if (response.success) {
-                        window.location.reload();
-                        return;
-                    }
-                    alert(response.message || 'Failed to update service charges.');
-                },
-                error: function(xhr) {
-                    alert(xhr.responseJSON?.message || 'Failed to update service charges.');
-                },
-                complete: function() {
-                    $('#loading-overlay').hide();
-                }
-            });
-        });
+  if (window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
+    window.jQuery(function ($) {
+      $('#rider_id').select2({
+        dropdownParent: $(document.body),
+        allowClear: true,
+        width: '100%',
+        placeholder: 'All Riders'
+      });
     });
+  }
+
+  function currentParams() {
+    return new URL(window.location.href).searchParams;
+  }
+
+  function goWithParams(mutator) {
+    const params = currentParams();
+    mutator(params);
+    const query = params.toString();
+    window.location.href = indexUrl + (query ? '?' + query : '');
+  }
+
+  document.getElementById('q')?.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const value = (this.value || '').trim();
+    goWithParams(function (params) {
+      if (value) params.set('quick_search', value);
+      else params.delete('quick_search');
+      params.delete('page');
+    });
+  });
+  document.getElementById('q')?.addEventListener('search', function () {
+    if (this.value) return;
+    goWithParams(function (params) {
+      params.delete('quick_search');
+      params.delete('page');
+    });
+  });
+
+  document.querySelectorAll('#dataTableBuilder th.sorting').forEach(function (header) {
+    header.addEventListener('click', function () {
+      const key = header.getAttribute('data-k');
+      if (!key) return;
+      const params = currentParams();
+      const currentSort = params.get('sort') || 'billing_month';
+      const currentDir = params.get('dir') || 'desc';
+      const nextDir = currentSort === key && currentDir === 'asc' ? 'desc' : 'asc';
+      params.set('sort', key);
+      params.set('dir', nextDir);
+      params.set('page', '1');
+      window.location.href = indexUrl + '?' + params.toString();
+    });
+  });
+
+  document.getElementById('rlPagerWrap')?.addEventListener('change', function (e) {
+    if (!e.target || e.target.id !== 'rlPerPage') return;
+    goWithParams(function (params) {
+      params.set('per_page', e.target.value);
+      params.delete('page');
+    });
+  });
+
+  let toastTimer;
+  function toast(msg) {
+    const el = document.getElementById('rlToast');
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.hidden = true; }, 2400);
+  }
+
+  document.getElementById('copyBtn')?.addEventListener('click', async function () {
+    const table = document.getElementById('dataTableBuilder');
+    if (!table) return;
+    const headers = Array.from(table.querySelectorAll('thead th')).map(function (th) {
+      return (th.childNodes[0]?.textContent || th.textContent || '').replace(/[⇅↑↓]/g, '').trim();
+    });
+    const rows = Array.from(table.querySelectorAll('tbody tr')).filter(function (tr) {
+      return !tr.querySelector('.rl-empty');
+    });
+    const lines = [headers.join('\t')];
+    rows.forEach(function (tr) {
+      lines.push(Array.from(tr.children).map(function (td) {
+        return (td.innerText || '').replace(/\s+/g, ' ').trim();
+      }).join('\t'));
+    });
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      toast('Copied ' + rows.length + ' row' + (rows.length === 1 ? '' : 's') + ' to clipboard');
+    } catch (_) {
+      toast('Could not copy to clipboard');
+    }
+  });
+
+  const serviceChargeModalEl = document.getElementById('serviceChargeModal');
+  const serviceChargeModal = serviceChargeModalEl ? new bootstrap.Modal(serviceChargeModalEl) : null;
+
+  $(document).on('click', '.edit-service-charge', function (e) {
+    e.preventDefault();
+    $('#service_charge_rider_id').val($(this).data('rider-id'));
+    $('#service_charge_billing_month').val($(this).data('billing-month'));
+    $('#service_charge_amount').val($(this).data('amount'));
+    serviceChargeModal?.show();
+  });
+
+  $('#saveServiceChargeBtn').on('click', function () {
+    const amount = $('#service_charge_amount').val();
+    if (amount === '' || Number(amount) < 0) {
+      alert('Enter a valid service charge amount.');
+      return;
+    }
+
+    $('#loading-overlay').show();
+    $.ajax({
+      url: '{{ route('fuel_data.summary.service_charges') }}',
+      method: 'POST',
+      data: {
+        _token: '{{ csrf_token() }}',
+        rider_id: $('#service_charge_rider_id').val(),
+        billing_month: $('#service_charge_billing_month').val(),
+        service_charges: amount
+      },
+      success: function (response) {
+        if (response.success) {
+          window.location.reload();
+          return;
+        }
+        alert(response.message || 'Failed to update service charges.');
+      },
+      error: function (xhr) {
+        alert(xhr.responseJSON?.message || 'Failed to update service charges.');
+      },
+      complete: function () {
+        $('#loading-overlay').hide();
+      }
+    });
+  });
+})();
 </script>
 @endsection

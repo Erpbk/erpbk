@@ -212,18 +212,116 @@
     box-sizing: border-box;
   }
 
-  .bike-profile-tabs .nav-pills .nav-link {
+  /* Match rider profile tabs: blue labels, active chip, navy underline. */
+  .content-wrapper .bike-profile-tabs .card {
+    width: 100% !important;
     background: transparent !important;
-    border-radius: 0;
-    color: #6c757d;
-    border-bottom: 3px solid transparent;
+    border: 0 !important;
     box-shadow: none !important;
+    border-radius: 0 !important;
   }
 
-  .bike-profile-tabs .nav-pills .nav-link.active {
-    color: #1e4b8e !important;
-    background: transparent !important;
-    border-bottom-color: #1e4b8e;
+  .bike-view-layout > .order-2 > .bike-profile-tabs {
+    width: calc(100% + 19.2px) !important;
+    max-width: none !important;
+    margin-left: -9.6px !important;
+    margin-right: -9.6px !important;
+  }
+
+  .bike-profile-tabs .card-body {
+    display: flex !important;
+    align-items: center !important;
+    min-height: 40px !important;
+    padding: 4px 0 2px !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  .bike-profile-tabs #mainNavigation {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 2px !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    padding-bottom: 4px !important;
+    scrollbar-width: none !important;
+  }
+
+  .bike-profile-tabs #mainNavigation::-webkit-scrollbar {
+    display: none !important;
+    height: 0 !important;
+  }
+
+  .bike-profile-tabs .nav-pills .nav-link {
+    position: relative !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    height: 31px !important;
+    min-height: 31px !important;
+    padding: 6px 4px !important;
+    border: 1px solid transparent !important;
+    border-radius: 10px !important;
+    background: none !important;
+    box-shadow: none !important;
+    color: #2563EB !important;
+    font-size: 13.25px !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    text-decoration: none !important;
+  }
+
+  .bike-profile-tabs .nav-pills .nav-link::after {
+    content: none !important;
+    display: none !important;
+  }
+
+  .bike-profile-tabs .nav-pills .nav-link:hover {
+    background: #EFF6FF !important;
+    color: #2563EB !important;
+    border-color: transparent !important;
+  }
+
+  .bike-profile-tabs .nav-pills .nav-link.active,
+  .bike-profile-tabs .nav-pills .nav-link.active:hover {
+    color: #2563EB !important;
+    font-weight: 700 !important;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
+    border: 1px solid #C9DAFB !important;
+    border-radius: 10px !important;
+    box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
+  }
+
+  .bike-profile-tabs .nav-pills .nav-link.active::after,
+  .bike-profile-tabs .nav-pills .nav-link.active:hover::after {
+    content: "" !important;
+    display: block !important;
+    position: absolute !important;
+    left: -1px !important;
+    right: -1px !important;
+    bottom: -1px !important;
+    height: 9px !important;
+    border: 0 !important;
+    border-bottom: 4px solid #1E4B8E !important;
+    border-left: 1.5px solid #1E4B8E !important;
+    border-right: 1.5px solid #1E4B8E !important;
+    border-radius: 0 0 10px 10px !important;
+    pointer-events: none !important;
+    background: none !important;
+  }
+
+  .bike-profile-tabs .nav-pills .nav-link i,
+  .bike-profile-tabs .nav-pills .nav-link i::before {
+    color: inherit !important;
+    width: 15px !important;
+    height: 15px !important;
+    font-size: 15px !important;
+    line-height: 1 !important;
+    margin-right: 0 !important;
   }
 
   @keyframes pulse {
@@ -281,25 +379,237 @@
 @section('content')
 @include('partials.entity_profile_styles')
 <style>
-  /* Page-level overrides so Vuexy card/btn styles cannot win */
-  .bike-view-layout .entity-view-card--no-avatar {
-    border-top: 3px solid #e3e4f9 !important;
+  /* Bike sidebar matches the rider profile card */
+  .bike-view-layout .entity-view-card {
+    background: #fff !important;
+    border: 1px solid #C5D0E6 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 2px 10px rgba(30, 64, 175, 0.08) !important;
+    overflow: hidden;
+    padding: 0 14px 18px !important;
   }
-  .bike-view-layout .entity-view-card--no-avatar .entity-view-card-hero {
-    background: #e3e4f9 !important;
+  .bike-view-layout .entity-view-card > .user-avatar-section,
+  .bike-view-layout .entity-view-card > .card-body {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    padding-top: 0 !important;
+  }
+  .bike-view-layout .entity-view-card-hero {
+    display: block !important;
+    background: #fff !important;
     min-height: 0 !important;
-    padding: 0.65rem 0.85rem 0.5rem !important;
+    padding: 0 !important;
+    border-bottom: 0 !important;
+    position: relative !important;
   }
-  .bike-view-layout .entity-view-card--no-avatar .entity-view-card-hero::before,
-  .bike-view-layout .entity-view-card--no-avatar .entity-view-card-photo-wrap,
-  .bike-view-layout .entity-view-card--no-avatar .entity-view-card-photo-icon {
+  .bike-view-layout .entity-view-card-hero::before {
     display: none !important;
   }
+  .bike-view-layout .entity-view-card-top {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 8px;
+    margin: 0 0 8px !important;
+    padding-top: 8px !important;
+    min-height: 40px;
+  }
+  .bike-view-layout .entity-view-card-top-start {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px;
+    position: relative !important;
+  }
+  .bike-view-layout .entity-view-card-edit {
+    width: 28px !important;
+    height: 28px !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #B8C2D3 !important;
+    border-radius: 0 !important;
+  }
+  .bike-view-layout .entity-view-card-edit:hover {
+    color: #2563EB !important;
+    background: transparent !important;
+  }
+  .bike-view-layout .entity-view-card-status {
+    position: static !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-end !important;
+    justify-content: center !important;
+    gap: 1px !important;
+    line-height: 1.15;
+  }
+  .bike-view-layout .entity-view-card-active {
+    background: #22C55E !important;
+    color: #fff !important;
+    font-weight: 700 !important;
+    font-size: 11px !important;
+    border-radius: 20px !important;
+    padding: 3px 10px !important;
+    box-shadow: none !important;
+    border: 0 !important;
+  }
+  .bike-view-layout .entity-view-card-active.is-inactive {
+    background: #94a3b8 !important;
+  }
+  .bike-view-layout .entity-view-card-active.is-vacation {
+    background: #f59e0b !important;
+  }
+  .bike-view-layout .entity-view-card-id,
+  .bike-view-layout .bike-view-card-days {
+    display: block !important;
+    text-align: right !important;
+    color: #8A97AD !important;
+    font-size: 10.5px !important;
+    margin-top: 2px !important;
+    font-weight: 500 !important;
+  }
+  .bike-view-layout .entity-view-card-photo-wrap {
+    width: min(220px, 100%) !important;
+    height: auto !important;
+    margin: 6px auto 10px !important;
+    position: relative !important;
+  }
+  .bike-view-layout .bike-hero-plate {
+    width: 100%;
+    height: auto;
+    border-radius: 0;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  .bike-view-layout .bike-hero-plate .bike-plate-wrap {
+    margin: 0;
+    width: 100%;
+  }
+  .bike-view-layout .bike-hero-plate .number-plate {
+    width: 100%;
+    min-width: 0;
+    padding: 14px 10px 12px;
+  }
+  .bike-view-layout .bike-hero-plate .number-plate .plate-number {
+    font-size: 1.85rem;
+    margin-top: 14px;
+  }
+  .bike-view-layout .bike-hero-plate .plate-arabic-corner,
+  .bike-view-layout .bike-hero-plate .plate-bike-code-corner {
+    font-size: 0.95rem;
+  }
+  .bike-view-layout .bike-hero-plate .number-plate .plate-emirate-english {
+    font-size: 0.82rem;
+  }
+  .bike-view-layout .entity-view-card .user-avatar-section > .card-body,
+  .bike-view-layout .entity-view-card .user-avatar-section > .card-body.pt-3 {
+    padding-top: 0 !important;
+    padding-bottom: 0.35rem !important;
+  }
+  .bike-view-layout .entity-view-card .user-info {
+    text-align: center !important;
+    margin-bottom: 0.35rem !important;
+  }
+  .bike-view-layout .entity-view-card .user-info h6 {
+    text-align: center;
+    font-weight: 700 !important;
+    font-size: 16px !important;
+    line-height: 1.3 !important;
+    color: #0F1E36 !important;
+    margin: 0 !important;
+  }
+  .bike-view-layout .entity-view-card .user-info .entity-view-card-id {
+    text-align: center !important;
+    color: #51627F !important;
+    font-size: 13px !important;
+    margin: 4px 0 0 !important;
+    font-weight: 600 !important;
+  }
+  .bike-view-layout .entity-view-card .user-info .bike-view-card-code {
+    text-align: center !important;
+    color: #8A97AD !important;
+    font-size: 12px !important;
+    margin: 4px 0 16px !important;
+    font-weight: 500 !important;
+  }
   .bike-view-layout .entity-view-card-section-title {
-    background: #e3e4f9 !important;
+    position: relative !important;
+    isolation: isolate;
+    overflow: hidden !important;
+    display: block !important;
+    width: 100% !important;
+    background-color: #2F5FCF !important;
+    background-image: linear-gradient(90deg, #1E4B8E, #2F5FCF 55%, #4A84E8) !important;
+    color: #fff !important;
+    border: 0 !important;
+    border-left: 4px solid #F2A900 !important;
+    border-radius: 8px !important;
+    padding: 10px 12px !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.06em !important;
+    margin: 0 0 12px !important;
     text-transform: uppercase !important;
-    font-size: 0.72rem !important;
-    letter-spacing: 0.45px !important;
+  }
+  .bike-view-layout .entity-view-card-section-title::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 70%;
+    pointer-events: none;
+    z-index: -1;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30 C100 5 200 55 300 30 S500 5 600 30 V60 H0Z' fill='rgba(255,255,255,0.16)'/%3E%3C/svg%3E") 0 100%/600px 100% repeat-x,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 40 C150 20 150 60 300 40 S450 20 600 40 V60 H0Z' fill='rgba(255,255,255,0.13)'/%3E%3C/svg%3E") 0 100%/600px 80% repeat-x;
+    animation: efdWave 5s linear infinite;
+  }
+  .bike-view-layout .entity-view-card .user_list {
+    display: flex !important;
+    gap: 10px !important;
+    align-items: flex-end !important;
+    margin-bottom: 9px !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+  }
+  .bike-view-layout .entity-view-card .user_list .icons {
+    width: 28px !important;
+    height: 28px !important;
+    flex: 0 0 28px !important;
+    margin-top: 0 !important;
+    margin-bottom: 3px !important;
+    border-radius: 50% !important;
+    background: #F1F4F9 !important;
+    color: #7C8AA3 !important;
+  }
+  .bike-view-layout .entity-view-card .user_list .icons i {
+    font-size: 14px !important;
+  }
+  .bike-view-layout .entity-view-card .user_list_content span {
+    display: block !important;
+    font-size: 11px !important;
+    color: #51627F !important;
+    font-weight: 600 !important;
+    margin-bottom: 2px !important;
+  }
+  .bike-view-layout .entity-view-card .user_list_content b {
+    background: #fff !important;
+    border: 1px solid #D5DEEC !important;
+    border-left: 3px solid #2F5FCF !important;
+    border-radius: 7px !important;
+    padding: 6px 10px !important;
+    font-weight: 700 !important;
+    font-size: 13px !important;
+    word-break: break-word !important;
+    color: #0F1E36 !important;
+  }
+  .bike-view-layout .bike-actions-compact {
+    margin-top: 4px !important;
   }
   .bike-info-section .card.card-action,
   .bike-info-section > .card {
@@ -377,6 +687,120 @@
     font-size: 0.62rem;
     color: #64748b;
     white-space: nowrap;
+  }
+
+  .bike-view-layout .bike-profile-tabs.entity-profile-tabs .card {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .bike-view-layout .bike-profile-tabs.entity-profile-tabs .card-body {
+    padding: 4px 0 2px !important;
+  }
+
+  .bike-view-layout .bike-profile-tabs.entity-profile-tabs .nav-pills .nav-link {
+    color: #2563EB !important;
+    background: none !important;
+    border: 1px solid transparent !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+  }
+
+  .bike-view-layout .bike-profile-tabs.entity-profile-tabs .nav-pills .nav-link:hover {
+    color: #2563EB !important;
+    background: #EFF6FF !important;
+  }
+
+  .bike-view-layout .bike-profile-tabs.entity-profile-tabs .nav-pills .nav-link.active,
+  .bike-view-layout .bike-profile-tabs.entity-profile-tabs .nav-pills .nav-link.active:hover {
+    color: #2563EB !important;
+    font-weight: 700 !important;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F2F7FF 100%) !important;
+    border: 1px solid #C9DAFB !important;
+    border-radius: 10px !important;
+    box-shadow: 0 1px 3px rgba(47, 95, 207, 0.10) !important;
+  }
+
+  /* core.css locks #cardBody to a fixed height; bike tabs should size to their content. */
+  .bike-view-layout #cardBody.bike-info-section {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: transparent !important;
+  }
+
+  .bike-view-layout #cardBody .card > .card-header,
+  .bike-view-layout #cardBody .bike-category-header {
+    position: relative !important;
+    isolation: isolate;
+    overflow: hidden !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    background-color: #2F5FCF !important;
+    background-image: linear-gradient(90deg, #1E4B8E, #2F5FCF 55%, #4A84E8) !important;
+    color: #fff !important;
+    border: 0 !important;
+    border-left: 4px solid #F2A900 !important;
+    border-radius: 8px 8px 0 0 !important;
+    padding: 10px 12px !important;
+    margin: 0 !important;
+    min-height: 42px;
+  }
+
+  .bike-view-layout #cardBody .card > .card-header::after,
+  .bike-view-layout #cardBody .bike-category-header::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 70%;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30 C100 5 200 55 300 30 S500 5 600 30 V60 H0Z' fill='rgba(255,255,255,0.16)'/%3E%3C/svg%3E") 0 100%/600px 100% repeat-x,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 60' preserveAspectRatio='none'%3E%3Cpath d='M0 40 C150 20 150 60 300 40 S450 20 600 40 V60 H0Z' fill='rgba(255,255,255,0.13)'/%3E%3C/svg%3E") 0 100%/600px 80% repeat-x;
+    animation: efdWave 5s linear infinite;
+  }
+
+  .bike-view-layout #cardBody .card > .card-header > *,
+  .bike-view-layout #cardBody .bike-category-header > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .bike-view-layout #cardBody .card > .card-header,
+  .bike-view-layout #cardBody .card > .card-header h5,
+  .bike-view-layout #cardBody .card > .card-header b,
+  .bike-view-layout #cardBody .card > .card-header i,
+  .bike-view-layout #cardBody .bike-category-header b {
+    color: #fff !important;
+  }
+
+  .bike-view-layout #cardBody .card > .card-header h5,
+  .bike-view-layout #cardBody .bike-category-header b {
+    margin: 0 !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
+  }
+
+  .bike-view-layout #cardBody .bike-info-group > .card {
+    border-top: 0 !important;
+  }
+
+  .bike-view-layout #cardBody .bike-files-pending {
+    margin-left: 8px;
+    color: rgba(255, 255, 255, 0.86) !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
   }
 </style>
 @php
@@ -500,41 +924,45 @@
   <div class="col-xl-3 col-md-5 col-lg-5 order-1">
     <x-entity-profile-card
       icon="ti ti-motorbike"
-      :show-avatar="false"
       :is-active="$isOnRoad"
       :status-label="$roadLabel"
       :status-class="$statusClass"
-      :name="$bikes->model_type ?? ($bikes->plate ?? 'Vehicle')"
-      :subtitle="$bikeCode !== 'N/A' ? $bikeCode : ($bikes->plate ?? null)"
+      :name="$plateNumber"
+      :subtitle="$bikes->model_type ?? 'Vehicle'"
       :edit-href="user_can('bikes_bike_edit') ? route('bikes.edit', $bikes->id) : null"
       edit-title="Edit Vehicle Details"
       section-title="Basic Information">
       <x-slot name="statusExtra">
         @if(($roadStatus['days'] ?? null) !== null)
-          <small class="entity-view-card-id" title="Days since status change">
+          <small class="bike-view-card-days" title="Days since status change">
             {{ (int) $roadStatus['days'] }} {{ (int) $roadStatus['days'] === 1 ? 'day' : 'days' }}
           </small>
         @endif
       </x-slot>
 
-      <x-slot name="afterHero">
-        <div class="bike-plate-wrap">
-          <div class="number-plate">
-            @if($currentEmirate)
-              <div class="plate-arabic-corner">{{ $currentEmirate['arabic'] }}</div>
-            @endif
-            @if($bikeCode !== 'N/A')
-              <div class="plate-bike-code-corner">{{ $bikeCode }}</div>
-            @endif
-            <div class="plate-number">{{ $plateNumber }}</div>
-            @if($currentEmirate)
-              <div class="plate-emirate-english">{{ $currentEmirate['english'] }}</div>
-            @endif
+      <x-slot name="heroVisual">
+        <div class="bike-hero-plate">
+          <div class="bike-plate-wrap">
+            <div class="number-plate">
+              @if($currentEmirate)
+                <div class="plate-arabic-corner">{{ $currentEmirate['arabic'] }}</div>
+              @endif
+              @if($bikeCode !== 'N/A')
+                <div class="plate-bike-code-corner">{{ $bikeCode }}</div>
+              @endif
+              <div class="plate-number">{{ $plateNumber }}</div>
+              @if($currentEmirate)
+                <div class="plate-emirate-english">{{ $currentEmirate['english'] }}</div>
+              @endif
+            </div>
           </div>
         </div>
-        <div class="text-center mb-2">
-          @include('bikes.partials.road_status_badge', ['bike' => $bikes])
-        </div>
+      </x-slot>
+
+      <x-slot name="meta">
+        @if($bikeCode !== 'N/A' && $bikeCode !== '')
+          <div class="bike-view-card-code">{{ $bikeCode }}</div>
+        @endif
       </x-slot>
 
       <x-entity-profile-info-row icon="ti ti-building" label="Branch" :value="$branchValue" />
@@ -603,7 +1031,7 @@
     <div class="nav-align-top bike-profile-tabs entity-profile-tabs mb-3 mb-md-4">
       <div class="card">
         <div class="card-body p-2">
-          <ul class="nav nav-pills flex-nowrap mb-0 overflow-auto" id="mainNavigation">
+          <ul class="nav nav-pills flex-nowrap mb-0" id="mainNavigation">
             <li class="nav-item">
               <a class="nav-link @if(Route::is('bikes.show')) active @endif" href="{{ route('bikes.show', $bikes->id) }}">
                 <i class="ti ti-motorbike ti-sm me-1_5"></i>Vehicle

@@ -2,7 +2,7 @@
 @section('title', 'Trial Balance')
 @php
   $__companySlug = \App\Support\CompanyRouteContext::slug();
-  $hideModuleTopBarSlider = true;
+  $hideModuleTopBarSlider = false;
   $money = static fn ($n) => \App\Helpers\Currency::format((float) $n, 2);
   $tbDiff = abs((float) ($totalDebit ?? 0) - (float) ($totalCredit ?? 0));
   $tbBalanced = $tbDiff < 0.01;

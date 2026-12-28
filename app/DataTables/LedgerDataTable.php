@@ -765,7 +765,7 @@ class LedgerDataTable extends DataTable
                 'billing_month' => ['title' => 'Month', 'className' => 'text-start'],
                 'reference_number' => ['title' => 'Reference', 'className' => 'text-center'],
                 'voucher' => ['title' => 'Voucher', 'className' => 'text-start'],
-                'narration' => ['title' => 'Narration', 'className' => 'text-start '.$this->profileLedgerNarrationClass()],
+                'narration' => ['title' => 'Narration', 'className' => 'text-start ldg-narration '.$this->profileLedgerNarrationClass()],
                 'debit' => ['title' => 'Debit', 'className' => 'text-end'],
                 'credit' => ['title' => 'Credit', 'className' => 'text-end'],
                 'balance' => ['title' => 'Balance', 'className' => 'text-end'],
@@ -774,11 +774,11 @@ class LedgerDataTable extends DataTable
 
         return [
             'date',
-            'account_name' => ['title' => 'Account'],
+            'account_name' => ['title' => 'Account', 'className' => 'ldg-account'],
             'reference_number' => ['title' => 'Reference'],
             'billing_month' => ['title' => 'Month'],
             'voucher',
-            'narration',
+            'narration' => ['title' => 'Narration', 'className' => 'ldg-narration'],
             'debit',
             'credit',
             'balance',

@@ -43,6 +43,8 @@ $contentLayout = (isset($container) ? (($container === 'container-xxl') ? "layou
   @vite('resources/js/app.js')
   {{-- Company font/date prefs must load after vendor + Vite CSS --}}
   @include('layouts.partials.company_global_preferences')
+  {{-- Rider module look for every ERP module; loaded last so it wins over page/brand CSS --}}
+  <link rel="stylesheet" href="{{ asset('css/erp-rider-theme.css') }}?v={{ @filemtime(public_path('css/erp-rider-theme.css')) ?: time() }}" />
 </head>
 
 <body>
@@ -63,6 +65,9 @@ $contentLayout = (isset($container) ? (($container === 'container-xxl') ? "layou
 
   {{-- Global name hover card tip (photo → ID → name) --}}
   <div class="emp-hv" id="entityHv" role="tooltip" aria-hidden="true"></div>
+
+  {{-- After page styles: clear white shells under wave banners and tables --}}
+  <link rel="stylesheet" href="{{ asset('css/erp-canvas-clear.css') }}?v={{ @filemtime(public_path('css/erp-canvas-clear.css')) ?: time() }}" />
 
 </body>
 

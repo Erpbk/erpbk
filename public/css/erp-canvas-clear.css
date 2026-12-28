@@ -1,0 +1,215 @@
+/**
+ * Let the lavender canvas show under wave banners.
+ * Table surfaces keep their own background color.
+ * Loaded after page styles so the outer white shell stays cleared.
+ */
+
+html body .content-wrapper .card:has(table):not(.entity-view-card):not(.riders-filter-card):not(.filter-sidebar),
+html body .content-wrapper .card:has(.rl-tbox):not(.entity-view-card):not(.riders-filter-card),
+html body .content-wrapper .br-expenses-card,
+html body .content-wrapper .rider-visa-card,
+html body .content-wrapper .card:has(table) > .card-body,
+html body .content-wrapper .card:has(table) .dataTables_wrapper {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html body .content-wrapper .rl-tbox,
+html body .content-wrapper .module-list .rl-tbox,
+html body .content-wrapper .br-expenses-table,
+html body .content-wrapper .rider-tw,
+html body .content-wrapper .table-responsive:has(> table),
+html body .content-wrapper .card:has(table) .dataTables_scroll,
+html body .content-wrapper .card:has(table) .dataTables_scrollHead,
+html body .content-wrapper .card:has(table) .dataTables_scrollBody {
+  background: #fff !important;
+  background-color: #fff !important;
+}
+
+html body .content-wrapper .rl-pager,
+html body .content-wrapper .demo-pager,
+html body .content-wrapper .rider-inv-pager.rl-pager-ready,
+html body .content-wrapper .global-pagination-container,
+html body .content-wrapper .global-pagination-container .pagination-single-row,
+html body .content-wrapper .pagination-single-row,
+html body .rl-pager,
+html body .demo-pager,
+html body .global-pagination-container .pagination-single-row {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html body .content-wrapper table.table tbody td,
+html body .content-wrapper table.dataTable tbody td,
+html body .content-wrapper .module-list .rl-tbox tbody td,
+html body .content-wrapper table > :not(caption) > tbody > tr > td {
+  background: #fff !important;
+  background-color: #fff !important;
+  --bs-table-bg: #fff;
+  --bs-table-accent-bg: #fff;
+}
+
+html body .content-wrapper .module-list .rl-tbox table tbody tr:nth-child(even) > td {
+  background: #f8fbff !important;
+  background-color: #f8fbff !important;
+  --bs-table-bg: #f8fbff;
+  --bs-table-accent-bg: #f8fbff;
+}
+
+html body .content-wrapper .br-expenses-page .module-list .table tbody td,
+html body .content-wrapper .br-expenses-page .module-list .rl-tbox tbody tr:nth-child(even) td,
+html body .content-wrapper .br-expenses-page .module-list .rl-tbox tbody tr:hover td {
+  background: #fff !important;
+  background-color: #fff !important;
+}
+
+html body .content-wrapper table tbody tr:hover > td,
+html body .content-wrapper .module-list .rl-tbox tbody tr:hover td {
+  background: #eef4ff !important;
+  background-color: #eef4ff !important;
+}
+
+html body .content-wrapper table tbody td.rl-pin-action,
+html body .content-wrapper table tbody td.rl-pin-status,
+html body .content-wrapper .br-expenses-page #bikeRegistrationDataTable td.rl-pin-action,
+html body .content-wrapper #visaExpensesDataTable td.rl-pin-status,
+html body .content-wrapper #visaExpensesDataTable td.rl-pin-action {
+  background: #fff !important;
+  background-color: #fff !important;
+}
+
+html body .content-wrapper .module-list .rl-tbox tbody tr:nth-child(even) td.rl-pin-action,
+html body .content-wrapper .module-list .rl-tbox tbody tr:nth-child(even) td.rl-pin-status {
+  background: #f8fbff !important;
+  background-color: #f8fbff !important;
+}
+
+html body .content-wrapper table tbody tr.table-warning > td,
+html body .content-wrapper #visaExpensesDataTable tbody tr.table-warning td.rl-pin-status,
+html body .content-wrapper #visaExpensesDataTable tbody tr.table-warning td.rl-pin-action {
+  background: #fff3cd !important;
+  background-color: #fff3cd !important;
+}
+
+html body .content-wrapper .modal .card,
+html body .modal .card,
+html body .modal table tbody td,
+html body .offcanvas table tbody td,
+html body .filter-sidebar,
+html body .filter-sidebar table tbody td,
+html body .dropdown-menu,
+html body .content-wrapper .entity-view-card,
+html body .content-wrapper .total-card,
+html body .erp-layout-ticker .rl-card,
+html body .erp-layout-ticker .rl-box {
+  background-color: #fff;
+}
+
+/* Table, horizontal scrollbar, and pagination share one white frame. */
+html body .content-wrapper .card:has(> .card-body.table-responsive) > .card-body.table-responsive,
+html body .content-wrapper .card:has(> .table-responsive) > .table-responsive {
+  background: #fff !important;
+  background-color: #fff !important;
+  border: 1px solid #C5D0E6 !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+
+html body .content-wrapper .card:has(> .card-body.table-responsive):has(> .rl-pager) > .card-body.table-responsive,
+html body .content-wrapper .card:has(> .card-body.table-responsive):has(> .global-pagination-container) > .card-body.table-responsive,
+html body .content-wrapper .card:has(> .card-body.table-responsive):has(> .erp-pager-wrap) > .card-body.table-responsive,
+html body .content-wrapper .card:has(> .table-responsive):has(> .rl-pager) > .table-responsive,
+html body .content-wrapper .card:has(> .table-responsive):has(> .global-pagination-container) > .table-responsive {
+  border-bottom: 0 !important;
+  border-radius: 12px 12px 0 0 !important;
+}
+
+html body .content-wrapper .card:has(table) > .rl-pager,
+html body .content-wrapper .card:has(table) > .global-pagination-container,
+html body .content-wrapper .card:has(table) > .erp-pager-wrap,
+html body .content-wrapper .card:has(table) > .erp-pager-wrap > .rl-pager,
+html body .content-wrapper .card:has(table) > .erp-pager-wrap > .global-pagination-container {
+  background: #fff !important;
+  background-color: #fff !important;
+  border: 1px solid #C5D0E6 !important;
+  border-top: 1px solid #E2E8F2 !important;
+  border-radius: 0 0 12px 12px !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  width: 100% !important;
+}
+
+/* Listing pagers that sit beside the table box stay in the same white frame. */
+html body .content-wrapper .module-list:has(> .rl-pager) > .rl-tbox,
+html body .content-wrapper .module-list:has(> .global-pagination-container) > .rl-tbox,
+html body .content-wrapper .module-list:has(> .erp-pager-wrap) > .rl-tbox,
+html body .content-wrapper .rl-tbox:has(+ .rl-pager),
+html body .content-wrapper .rl-tbox:has(+ .global-pagination-container),
+html body .content-wrapper .rl-tbox:has(+ .erp-pager-wrap) {
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  border-bottom: 0 !important;
+}
+
+/* .rl-wrap keeps a 14px flex gap; pull the pager up so it joins the table. */
+html body .content-wrapper .rl-wrap > .rl-tbox + .rl-pager,
+html body .content-wrapper .rl-wrap > .rl-tbox + .global-pagination-container,
+html body .content-wrapper .rl-wrap > .rl-tbox + .erp-pager-wrap {
+  margin-top: -14px !important;
+}
+
+html body .content-wrapper .module-list > .rl-pager,
+html body .content-wrapper .module-list > .global-pagination-container,
+html body .content-wrapper .module-list > .erp-pager-wrap,
+html body .content-wrapper .module-list > .erp-pager-wrap > .rl-pager,
+html body .content-wrapper .module-list > .erp-pager-wrap > .global-pagination-container,
+html body .content-wrapper .rl-tbox + .rl-pager,
+html body .content-wrapper .rl-tbox + .global-pagination-container,
+html body .content-wrapper .rl-tbox + .erp-pager-wrap,
+html body .content-wrapper .erp-pager-wrap > .rl-pager,
+html body .content-wrapper .erp-pager-wrap > .global-pagination-container {
+  background: #fff !important;
+  background-color: #fff !important;
+  border: 1px solid #C5D0E6 !important;
+  border-top: 1px solid #E2E8F2 !important;
+  border-radius: 0 0 12px 12px !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  width: 100% !important;
+}
+
+/* DataTables pagination stays under the table; the wide table scrolls above it. */
+html body .content-wrapper .card:has(.dataTables_wrapper) > .card-body.table-responsive {
+  overflow-x: clip !important;
+}
+
+html body .content-wrapper .card:has(.dataTables_wrapper) .dataTables_wrapper {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+html body .content-wrapper .card:has(.dataTables_wrapper) .dataTables_wrapper > .row {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+html body .content-wrapper .card:has(.dataTables_wrapper) .dataTables_wrapper > .row:has(table),
+html body .content-wrapper .card:has(.dataTables_wrapper) .dataTables_wrapper .col-md-12:has(> table) {
+  overflow-x: auto !important;
+  max-width: 100%;
+}
+
+@media print {
+  html body .content-wrapper .card:has(table),
+  html body .content-wrapper .rl-tbox,
+  html body .content-wrapper .br-expenses-card,
+  html body .content-wrapper .br-expenses-table,
+  html body .content-wrapper .rider-tw,
+  html body .content-wrapper .rl-pager,
+  html body .content-wrapper table tbody td {
+    background: #fff !important;
+    background-color: #fff !important;
+  }
+}

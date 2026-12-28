@@ -233,10 +233,88 @@
   padding: 0;
 }
 
+.module-list.ldg-demo .ldg-panel,
+.module-list.ldg-demo .nb-wave-stack,
+.module-list.ldg-demo .rl-wrap {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.module-list.ldg-demo .ldg-table-wrap.rl-tbox {
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.module-list.ldg-demo #accounts-ledger-table {
+  width: 100% !important;
+  max-width: 100%;
+  table-layout: fixed;
+}
+
 .module-list.ldg-demo #accounts-ledger-table td.rider-ledger-narration,
-.module-list.ldg-demo #accounts-ledger-table td.text-start {
+.module-list.ldg-demo #accounts-ledger-table td.text-start,
+.module-list.ldg-demo #accounts-ledger-table th.ldg-narration,
+.module-list.ldg-demo #accounts-ledger-table td.ldg-narration,
+.module-list.ldg-demo #accounts-ledger-table th.ldg-account,
+.module-list.ldg-demo #accounts-ledger-table td.ldg-account,
+.module-list.ldg-demo #accounts-ledger-table tbody td:nth-child(2),
+.module-list.ldg-demo #accounts-ledger-table tbody td:nth-child(6) {
   white-space: normal !important;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   text-align: left !important;
+  line-height: 1.4;
+  hyphens: auto;
+}
+
+.module-list.ldg-demo #accounts-ledger-table th:nth-child(1),
+.module-list.ldg-demo #accounts-ledger-table td:nth-child(1) {
+  width: 9%;
+  white-space: nowrap !important;
+}
+
+.module-list.ldg-demo #accounts-ledger-table th.ldg-account,
+.module-list.ldg-demo #accounts-ledger-table td.ldg-account,
+.module-list.ldg-demo #accounts-ledger-table th:nth-child(2),
+.module-list.ldg-demo #accounts-ledger-table td:nth-child(2) {
+  width: 13%;
+}
+
+.module-list.ldg-demo #accounts-ledger-table th:nth-child(3),
+.module-list.ldg-demo #accounts-ledger-table td:nth-child(3) {
+  width: 10%;
+  white-space: nowrap !important;
+}
+
+.module-list.ldg-demo #accounts-ledger-table th:nth-child(4),
+.module-list.ldg-demo #accounts-ledger-table td:nth-child(4) {
+  width: 8%;
+  white-space: nowrap !important;
+}
+
+.module-list.ldg-demo #accounts-ledger-table th:nth-child(5),
+.module-list.ldg-demo #accounts-ledger-table td:nth-child(5) {
+  width: 10%;
+  white-space: nowrap !important;
+}
+
+.module-list.ldg-demo #accounts-ledger-table th.ldg-narration,
+.module-list.ldg-demo #accounts-ledger-table td.ldg-narration,
+.module-list.ldg-demo #accounts-ledger-table th:nth-child(6),
+.module-list.ldg-demo #accounts-ledger-table td:nth-child(6) {
+  width: 23%;
+  min-width: 180px;
+}
+
+.module-list.ldg-demo #accounts-ledger-table td:nth-child(7),
+.module-list.ldg-demo #accounts-ledger-table td:nth-child(8),
+.module-list.ldg-demo #accounts-ledger-table td:nth-child(9),
+.module-list.ldg-demo #accounts-ledger-table th:nth-child(7),
+.module-list.ldg-demo #accounts-ledger-table th:nth-child(8),
+.module-list.ldg-demo #accounts-ledger-table th:nth-child(9) {
+  white-space: nowrap !important;
+  width: 9%;
 }
 
 .module-list.ldg-demo .nb-wave-stack > .ldg-panel {

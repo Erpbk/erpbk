@@ -2,7 +2,7 @@
 @section('title', 'Chart of Accounts')
 @php
   $__companySlug = \App\Support\CompanyRouteContext::slug();
-  $hideModuleTopBarSlider = true;
+  $hideModuleTopBarSlider = false;
   $globalLinkedAccountIds = $globalLinkedAccountIds ?? [];
   $rootTotal = $accounts->count();
   $rootActive = $accounts->where('status', 1)->count();

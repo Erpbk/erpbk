@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Account Recycle Bin')
 @php
-  $hideModuleTopBarSlider = true;
+  $hideModuleTopBarSlider = false;
   $__companySlug = \App\Support\CompanyRouteContext::slug();
   $moduleKey = $trashConfig['module_key'] ?? 'accounts';
 @endphp

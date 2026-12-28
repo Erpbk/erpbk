@@ -1,7 +1,7 @@
 @extends($bikes ?? null ? 'bikes.view' : 'layouts.app')
 @section('title','Bike Registration')
 @section($bikes ?? null ? 'page_content' : 'content')
-<div class="content">
+<div class="content br-expenses-page">
   @include('flash::message')
   @include('bike_registration.partials.expenses_panel', [
       'account' => $account,

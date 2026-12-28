@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title','Employee Invoices')
 @php
-  $hideModuleTopBarSlider = true;
+  $hideModuleTopBarSlider = false;
   $stats = $stats ?? [
     'invoice_count' => 0,
     'paid_count' => 0,

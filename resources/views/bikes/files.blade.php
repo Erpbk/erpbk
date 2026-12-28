@@ -7,29 +7,21 @@
 
     <!--FILES SECTION -->
     <div class="card mb-4 border-warning">
-        <div class="table-responsive my-3">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="ti ti-file me-2"></i>Documents <small class="bike-files-pending">{{ count($missingFiles) ?? 0 }} pending</small></h5>
+            @can('bikes_documents_create')
+            <a class="btn btn-light bike-header-btn show-modal"
+                href="javascript:void(0);"
+                data-action="{{ route('files.create',['type_id'=>$bikes->id,'type'=>'bike']) }}"
+                data-size="sm"
+                data-title="Upload File">
+                <i class="ti ti-upload"></i><span>Upload File</span>
+            </a>
+            @endcan
+        </div>
+        <div class="table-responsive">
             <table class="table table-hover mb-0">
                 <thead class="table-light">
-                    <tr class="row flex align-items-center m-0">
-                        <div class="d-flex justify-content-between align-items-center p-3">
-                            <div>
-                                <h4 class="mb-1"><i class="ti ti-file text-primary me-2"></i>Documents</h4>
-                                <small class="text-muted">
-                                    <i class="ti ti-info-circle me-1"></i>
-                                    {{ count($missingFiles) ?? 0 }} documents pending
-                                </small>
-                            </div>
-                            @can('bikes_documents_create')
-                            <a class="btn btn-primary show-modal action-btn"
-                                href="javascript:void(0);"
-                                data-action="{{ route('files.create',['type_id'=>$bikes->id,'type'=>'bike']) }}"
-                                data-size="sm"
-                                data-title="Upload File">
-                                <i class="ti ti-upload me-1"></i>Upload File
-                            </a>
-                            @endcan
-                        </div>
-                    </tr>
                     <tr>
                         <th width="50">#</th>
                         <th class="text-start">Document</th>

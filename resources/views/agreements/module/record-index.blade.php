@@ -1,4 +1,4 @@
-@extends($layout ?? 'layouts.app', ['hideModuleTopBarSlider' => true])
+@extends($layout ?? 'layouts.app', ['hideModuleTopBarSlider' => false])
 
 @section('title', $pageTitle)
 

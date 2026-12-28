@@ -2,7 +2,7 @@
 @section('title', 'Profit & Loss Statement')
 @php
   $__companySlug = \App\Support\CompanyRouteContext::slug();
-  $hideModuleTopBarSlider = true;
+  $hideModuleTopBarSlider = false;
   $money = static fn ($n) => \App\Helpers\Currency::format((float) $n, 2);
   $isProfit = ((float) ($netProfit ?? 0)) >= 0;
   $plFilterCount = collect([request('from_date'), request('to_date'), request('month')])

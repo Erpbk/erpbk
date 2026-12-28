@@ -93,7 +93,6 @@
 </style>
 @endpush
 
-@section('page_content')
 <div class="table-responsive">
     <table id="dataTableBuilder">
         <thead>
@@ -251,7 +250,6 @@
     <p>There are no bike assignment records to display.</p>
 </div>
 @endif
-@endsection
 
 @section('page-script')
 <script>

@@ -1,4 +1,4 @@
-@extends('layouts.app', ['hideModuleTopBarSlider' => true])
+@extends('layouts.app', ['hideModuleTopBarSlider' => false])
 
 @section('title', 'Asset Categories')
 

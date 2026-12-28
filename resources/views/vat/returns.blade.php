@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'VAT Returns')
 @php
-  $hideModuleTopBarSlider = true;
+  $hideModuleTopBarSlider = false;
   $returnStats = $returnStats ?? [
     'unpaid_total' => 0, 'unpaid_count' => 0,
     'paid_total' => 0, 'paid_count' => 0,

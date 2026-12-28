@@ -2,7 +2,7 @@
 @section('title', 'Ledger')
 @php
   $__companySlug = \App\Support\CompanyRouteContext::slug();
-  $hideModuleTopBarSlider = true;
+  $hideModuleTopBarSlider = false;
   $selectedAccountId = request('account');
   $selectedAccount = $selectedAccountId
     ? \App\Models\Accounts::query()->find($selectedAccountId)

@@ -54,6 +54,9 @@
       : 'rider';
     var $boot = $ctx.find('[data-payment-fields-init]').first();
     var preservePrimaryAmount = $boot.attr('data-preserve-payment-amount') === '1';
+    // Keep the saved primary amount only while the edit form is hydrating.
+    // After that, invoice-table edits drive the primary amount the same way as create.
+    var invoiceAmountSyncReady = !preservePrimaryAmount;
     var savedPrimaryAmount = parseFloat($boot.attr('data-saved-payment-amount'));
     if (isNaN(savedPrimaryAmount)) {
       savedPrimaryAmount = parseFloat($ctx.find('#payment_amount').attr('data-saved-amount'));
@@ -365,10 +368,12 @@
 
     function restoreSavedPrimaryAmount() {
       if (!preservePrimaryAmount || savedPrimaryAmount === null) {
+        invoiceAmountSyncReady = true;
         return;
       }
       applyPrimaryAmountDisplay(savedPrimaryAmount);
       validatePaymentDistribution();
+      invoiceAmountSyncReady = true;
     }
 
     $ctx.find('.select2').each(function () {
@@ -515,14 +520,14 @@
       var total = updateTotalPayment();
       var existing = parseFloat($ctx.find('#payment_amount').val()) || 0;
 
-      // Edit mode: never overwrite the primary amount from invoice lines.
-      if (preservePrimaryAmount) {
+      // Edit hydration: keep the DB primary amount until the saved values are restored.
+      if (preservePrimaryAmount && !invoiceAmountSyncReady) {
         applyPrimaryAmountDisplay(existing);
         validatePaymentDistribution();
         return;
       }
 
-      // Create mode: keep the top Payment Amount in sync with table line totals.
+      // Create and edit: keep the top Payment Amount in sync with table line totals.
       applyPrimaryAmountDisplay(total);
       validatePaymentDistribution();
     }
@@ -975,7 +980,13 @@
       } else if (advanceLoan) {
         validatePaymentDistribution();
       } else if (isRiderOnlyPayment && isPaymentCreateType()) {
-        validatePaymentDistribution();
+        // Create fills the primary amount from the selected invoice payable.
+        // After edit hydration, keep the primary amount aligned with invoice lines.
+        if (invoiceAmountSyncReady) {
+          syncRiderPaymentAmountFromInvoices();
+        } else {
+          validatePaymentDistribution();
+        }
       }
     });
 
@@ -1134,8 +1145,10 @@
         updateRiderBalanceDueDisplay();
         updateRiderPaymentBreakdown();
       }
-      // After all invoice sync, put the DB primary amount back on edit.
+      // After all invoice sync, put the DB primary amount back on edit,
+      // then allow later invoice-table edits to drive the primary amount.
       restoreSavedPrimaryAmount();
+      invoiceAmountSyncReady = true;
       lockRiderPrimaryPaymentAmount();
     }, 100);
   };

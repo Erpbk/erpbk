@@ -8,6 +8,32 @@ $plate = optional($account->bike)->plate;
 $subtitle = $plate
     ? 'Registration expenses for vehicle ' . $plate . '.'
     : 'Registration expenses for ' . ($account->name ?: 'this account') . '.';
+$printCompany = view()->shared('currentCompany') ?? null;
+$printLogo = trim((string) ($companyLogoUrl ?? ''));
+if ($printLogo === '' && !empty($printCompany?->logo)) {
+    $printLogo = \App\Support\PublicStorageDisk::url($printCompany->logo) ?: storage_url($printCompany->logo);
+}
+$printBrand = trim((string) (\App\Helpers\Common::getSetting('company_short_name') ?? ''));
+if ($printBrand === '') {
+    $printBrand = trim((string) ($printCompany->name ?? 'Company'));
+    $printBrand = explode(' ', $printBrand)[0] ?: 'Company';
+}
+$ticketPrintMeta = [
+    'company' => [
+        'name' => trim((string) ($printCompany->name ?? \App\Helpers\Common::getSetting('company_name') ?? config('app.name') ?? 'Company')),
+        'brand' => $printBrand,
+        'tagline' => trim((string) (\App\Helpers\Common::getSetting('company_tagline') ?? 'FAST DELIVERY')),
+        'logo' => $printLogo,
+        'trn' => trim((string) (\App\Helpers\Common::getSetting('vat_number') ?? $printCompany->ntn_number ?? '')),
+        'tel' => trim((string) (\App\Helpers\Common::getSetting('company_phone') ?? '')),
+        'email' => trim((string) (\App\Helpers\Common::getSetting('company_email') ?? '')),
+        'address' => trim((string) (\App\Helpers\Common::getSetting('company_address') ?? '')),
+    ],
+    'plate' => $plate ?: ($account->name ?: ''),
+    'bikeCode' => in_array(trim((string) (optional($account->bike)->bike_code ?? '')), ['', '0'], true) ? '' : trim((string) optional($account->bike)->bike_code),
+    'model' => trim((string) (optional($account->bike)->model ?? '')),
+    'issued' => now()->format('d M Y'),
+];
 @endphp
 
 <link rel="stylesheet" href="{{ asset('css/module-list.css') }}?v={{ @filemtime(public_path('css/module-list.css')) ?: time() }}">
@@ -356,10 +382,10 @@ $subtitle = $plate
       <i class="ti ti-search"></i>
     </div>
     <div class="br-expenses-acts">
-      <button type="button" class="rider-btn" onclick="window.print()">
+      <button type="button" class="rider-btn" id="br-expense-print">
         <i class="ti ti-printer"></i>Print
       </button>
-      <button type="button" class="rider-btn" onclick="window.print()">
+      <button type="button" class="rider-btn" id="br-expense-pdf">
         <i class="fas fa-file-pdf"></i>PDF
       </button>
       @can('bikes_registration_create')
@@ -384,6 +410,147 @@ $subtitle = $plate
 </div>
 
 <script>
+  (function () {
+    var plate = @json($plate ?: ($account->name ?: ''));
+    var printMeta = @json($ticketPrintMeta);
+    function esc(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+    function ticketRowsHtml() {
+      var table = document.getElementById('bikeRegistrationDataTable');
+      if (!table) return '';
+      var headers = Array.from(table.querySelectorAll('thead th'));
+      var drop = [];
+      headers.forEach(function (th, i) {
+        var label = (th.textContent || '').replace(/[⇅↑↓]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+        if (label === 'action' || label === 'actions') drop.push(i);
+      });
+      var labels = headers.map(function (th) {
+        return (th.textContent || '').replace(/[⇅↑↓]/g, '').replace(/\s+/g, ' ').trim();
+      });
+      var amountIdx = labels.findIndex(function (label) { return /^amount$/i.test(label); });
+      var statusIdx = labels.findIndex(function (label) { return /registration status/i.test(label); });
+      var payIdx = labels.findIndex(function (label) { return /payment status/i.test(label); });
+      var head = labels.map(function (label, i) {
+        if (drop.indexOf(i) !== -1) return '';
+        var cls = i === amountIdx ? ' class="num"' : '';
+        return '<th' + cls + '>' + esc(label) + '</th>';
+      }).join('');
+      var total = 0;
+      var rows = Array.from(table.querySelectorAll('tbody tr')).filter(function (row) {
+        return row.style.display !== 'none' && !row.classList.contains('dataTables_empty');
+      }).map(function (row) {
+        var paid = /paid/i.test(((row.children[payIdx] || {}).textContent || '')) && !/unpaid/i.test(((row.children[payIdx] || {}).textContent || ''));
+        var cells = Array.from(row.children).map(function (td, i) {
+          if (drop.indexOf(i) !== -1) return '';
+          var clone = td.cloneNode(true);
+          clone.querySelectorAll('a.js-edit-br-field, a.show-modal, i, input, button, .dropdown').forEach(function (el) { el.remove(); });
+          var text = (clone.textContent || '').replace(/\s+/g, ' ').trim() || '-';
+          if (i === amountIdx) {
+            var amount = parseFloat(text.replace(/,/g, ''));
+            if (!isNaN(amount)) total += amount;
+            return '<td class="num">' + esc(text) + '</td>';
+          }
+          if (i === statusIdx) {
+            return '<td><span class="ticket' + (paid ? ' is-paid' : '') + '">' + esc(text) + '</span></td>';
+          }
+          if (i === payIdx) {
+            return '<td><span class="pay ' + (paid ? 'paid' : 'unpaid') + '">' + esc(text) + '</span></td>';
+          }
+          return '<td>' + esc(text) + '</td>';
+        }).join('');
+        return cells ? '<tr>' + cells + '</tr>' : '';
+      }).filter(Boolean).join('');
+      if (!rows) return '';
+      var colCount = labels.filter(function (_, i) { return drop.indexOf(i) === -1; }).length;
+      var totalCells = '';
+      for (var c = 0; c < colCount; c++) {
+        if (c === amountIdx) totalCells += '<td class="num">' + esc(total.toFixed(2)) + '</td>';
+        else if (c === amountIdx - 1) totalCells += '<td class="total-label">Total</td>';
+        else totalCells += '<td></td>';
+      }
+      return '<table><thead><tr>' + head + '</tr></thead><tbody>' + rows + '<tr class="total">' + totalCells + '</tr></tbody></table>';
+    }
+    function letterheadHtml() {
+      var company = printMeta.company || {};
+      var lines = [];
+      if (company.trn) lines.push('TRN: ' + company.trn);
+      if (company.tel) lines.push('Tel: ' + company.tel);
+      if (company.email) lines.push('Email: ' + company.email);
+      if (company.address) lines.push(company.address);
+      var brand = '<b>' + esc(company.brand || 'COMPANY') + '</b><small>' + esc(company.tagline || '') + '</small>';
+      var logo = company.logo
+        ? '<img src="' + esc(company.logo) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><span style="display:none">' + brand + '</span>'
+        : brand;
+      return '<div class="head"><div class="lg">' + logo + '</div><div class="co"><h1>' + esc(company.name || 'Company') + '</h1><div class="co-meta">'
+        + lines.map(function (line) { return '<div>' + esc(line) + '</div>'; }).join('')
+        + '</div></div><div></div></div>';
+    }
+    function openTicketPrint(mode) {
+      var body = ticketRowsHtml();
+      if (!body) {
+        window.alert('No registration tickets to print.');
+        return;
+      }
+      var title = 'Bike Registration Tickets';
+      var vehicleBits = [];
+      if (printMeta.plate) vehicleBits.push('Vehicle ' + printMeta.plate);
+      if (printMeta.bikeCode) vehicleBits.push('Code ' + printMeta.bikeCode);
+      if (printMeta.model) vehicleBits.push(printMeta.model);
+      var html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(title + (plate ? ' — ' + plate : '')) + '</title><style>'
+        + '@page{size:A4 landscape;margin:10mm}'
+        + '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+        + 'body{margin:0;padding:18px 20px 24px;font:13px/1.45 "Segoe UI",Arial,sans-serif;color:#0F1E36;background:#fff}'
+        + '.head{display:grid;grid-template-columns:180px 1fr 180px;align-items:center;gap:16px;padding-bottom:12px;border-bottom:4px solid #2563EB;margin-bottom:14px}'
+        + '.lg{display:flex;align-items:center;min-height:56px}.lg img{max-width:160px;max-height:56px;object-fit:contain}'
+        + '.lg b{display:block;font-weight:900;font-style:italic;color:#1E3A8A;font-size:28px;line-height:1}'
+        + '.lg small{display:block;font-size:10px;letter-spacing:3px;font-weight:800;margin-top:3px}'
+        + '.co{text-align:center}.co h1{margin:0 0 6px;color:#2563EB;font-size:24px;font-weight:800}'
+        + '.co-meta{color:#4B5563;font-size:12px;line-height:1.6}'
+        + '.meta{display:flex;justify-content:space-between;gap:16px;margin:0 0 12px;color:#374151;font-size:12px;font-weight:600}'
+        + '.title{display:flex;align-items:center;gap:16px;margin:0 0 14px}'
+        + '.title span{flex:0 0 72px;height:6px;background:#F2C200;border-radius:2px}'
+        + '.title h2{margin:0;flex:1;text-align:center;font-size:22px;font-weight:800;color:#0F172A}'
+        + 'table{width:100%;border-collapse:collapse}'
+        + 'th{padding:9px 8px;background:#1E4B8E;color:#fff;font-size:11px;text-transform:uppercase;letter-spacing:.03em;text-align:left;border:0}'
+        + 'td{padding:8px;border-bottom:1px solid #E5E7EB;vertical-align:middle;color:#1F2937}'
+        + 'tbody tr:nth-child(even) td{background:#F8FAFC}'
+        + '.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}'
+        + '.ticket{display:inline-block;padding:3px 8px;border-radius:999px;background:#EEF4FF;color:#1E3A8A;border:1px solid #BFDBFE;font-weight:700;font-size:12px}'
+        + '.ticket.is-paid{background:#ECFDF3;color:#166534;border-color:#BBF7D0}'
+        + '.pay{display:inline-block;padding:2px 8px;border-radius:999px;font-weight:700;font-size:11px}'
+        + '.pay.paid{background:#DCFCE7;color:#166534}.pay.unpaid{background:#FEE2E2;color:#B91C1C}'
+        + 'tr.total td{background:#F1F5F9;font-weight:800;border-top:2px solid #111;border-bottom:0}'
+        + '.total-label{text-align:right}'
+        + '.foot{margin-top:14px;padding-top:8px;border-top:1px solid #E5E7EB;color:#6B7280;font-size:11px;text-align:center}'
+        + 'tr{page-break-inside:avoid}'
+        + '@media print{body{padding:0}}'
+        + '</style></head><body>'
+        + letterheadHtml()
+        + '<div class="meta"><div>' + esc(vehicleBits.join('  ·  ') || 'Registration tickets') + '</div><div>Printed ' + esc(printMeta.issued || '') + '</div></div>'
+        + '<div class="title"><span></span><h2>' + esc(title) + '</h2><span></span></div>'
+        + body
+        + '<div class="foot">Generated from FleetValue</div>'
+        + '<script>window.onload=function(){window.focus();window.print();};<\/script>'
+        + '</body></html>';
+      var win = window.open('', '_blank', 'width=1200,height=800');
+      if (!win) {
+        window.alert('Allow pop-ups to print or save the tickets.');
+        return;
+      }
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
+    }
+    var printBtn = document.getElementById('br-expense-print');
+    var pdfBtn = document.getElementById('br-expense-pdf');
+    if (printBtn) printBtn.addEventListener('click', function () { openTicketPrint('print'); });
+    if (pdfBtn) pdfBtn.addEventListener('click', function () { openTicketPrint('pdf'); });
+  })();
   (function () {
     var search = document.getElementById('br-expense-search');
     if (!search) return;

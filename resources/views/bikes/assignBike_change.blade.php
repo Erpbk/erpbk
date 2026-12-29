@@ -50,55 +50,71 @@ return false;
 @endphp
 
 <script src="{{ asset('js/modal_custom.js') }}"></script>
-<form action="{{ route('bikes.assignrider', $id) }}" method="post" id="formajax" enctype="multipart/form-data">
+@include('bikes.partials.assign_modal_styles')
+<form action="{{ route('bikes.assignrider', $id) }}" method="post" id="formajax" class="bike-assign-form" enctype="multipart/form-data">
     @csrf
     <input type="hidden" name="bike_id" value="{{ $id }}" />
 
-    <div class="row">
-        @if($rider)
-        <div class="col-md-3 form-group">
-            <label>Rider</label>
-            <input type="text" name="rider" class="form-control" readonly value="{{ $rider->rider_id . '-' . $rider->name }}">
-        </div>
-        <div class="col-md-3 form-group">
-            <label>Project</label>
-            <input type="text" name="customer_id" class="form-control" readonly value="{{ App\Models\Customers::find($bike->customer_id)->name ?? 'N/A' }}">
-        </div>
-        @endif
-        @if($company)
-        <div class="col-md-3 form-group">
-            <label>{{ $company->assignmentHistoryLabel() }}</label>
-            <input type="text" class="form-control" readonly value="{{ $company->name ?? 'N/A' }}">
-        </div>
-        @endif
-
-        @foreach($inlineFields as $field)
-        @include('bikes._assign_modal_field', [
-        'field' => $field,
-        'assignContext' => 'change',
-        'bike' => $bike,
-        'rider' => $rider,
-        ])
-        @endforeach
-    </div>
-
-    @if($wideFields->isNotEmpty())
-    <div class="row mt-3">
-        @foreach($wideFields as $field)
-        @include('bikes._assign_modal_field', [
-        'field' => $field,
-        'assignContext' => 'change',
-        'bike' => $bike,
-        'rider' => $rider,
-        ])
-        @endforeach
+    @php
+    $photoField = $wideFields->first(fn ($f) => ($f->field_key ?? '') === 'condition_images');
+    $otherWideFields = $wideFields->reject(fn ($f) => ($f->field_key ?? '') === 'condition_images');
+    @endphp
+    @if($rider)
+    <div class="form-group bike-assign-identity">
+        <label>Rider</label>
+        <input type="text" name="rider" class="form-control" readonly value="{{ $rider->rider_id . '-' . $rider->name }}" title="{{ $rider->rider_id . '-' . $rider->name }}">
     </div>
     @endif
+    @if($company)
+    <div class="form-group bike-assign-identity">
+        <label>{{ $company->assignmentHistoryLabel() }}</label>
+        <input type="text" class="form-control" readonly value="{{ $company->name ?? 'N/A' }}">
+    </div>
+    @endif
+    <div class="bike-assign-layout{{ $photoField ? '' : ' is-single' }}">
+        <div class="bike-assign-fields">
+            @if($rider)
+            <div class="form-group">
+                <label>Project</label>
+                <input type="text" name="customer_id" class="form-control" readonly value="{{ App\Models\Customers::find($bike->customer_id)->name ?? 'N/A' }}">
+            </div>
+            @endif
 
-    <div class="row">
-        <div class="col-md-12 mt-2">
-            <button type="submit" class="btn btn-primary pull-right">Save</button>
+            @foreach($inlineFields as $field)
+            @include('bikes._assign_modal_field', [
+            'field' => $field,
+            'assignContext' => 'change',
+            'bike' => $bike,
+            'rider' => $rider,
+            ])
+            @endforeach
+
+            @foreach($otherWideFields as $field)
+            @include('bikes._assign_modal_field', [
+            'field' => $field,
+            'assignContext' => 'change',
+            'bike' => $bike,
+            'rider' => $rider,
+            'colClassOverride' => 'col-md-12',
+            ])
+            @endforeach
         </div>
+
+        @if($photoField)
+        <div class="bike-assign-upload">
+            @include('bikes._assign_modal_field', [
+            'field' => $photoField,
+            'assignContext' => 'change',
+            'bike' => $bike,
+            'rider' => $rider,
+            'colClassOverride' => 'col-md-12',
+            ])
+        </div>
+        @endif
+    </div>
+
+    <div class="bike-assign-actions">
+        <button type="submit" class="btn btn-primary bike-assign-save">Save</button>
     </div>
 </form>
 

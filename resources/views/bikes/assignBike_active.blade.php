@@ -51,41 +51,57 @@ $wideFields = $assignFields->filter(function ($f) {
     <i class="ti ti-lock me-1"></i> No assignable resources found in the system.
 </div>
 @else
-<form action="{{ route('bikes.assign_rider', $id) }}" method="post" id="formajax" novalidate data-bike-assign-modal="1" enctype="multipart/form-data">
+@include('bikes.partials.assign_modal_styles')
+<form action="{{ route('bikes.assign_rider', $id) }}" method="post" id="formajax" class="bike-assign-form" novalidate data-bike-assign-modal="1" enctype="multipart/form-data">
     @csrf
     <input type="hidden" name="bike_id" value="{{ $id }}" />
-    <div class="row">
-        @foreach($inlineFields as $field)
-            @include('bikes._assign_modal_field', [
-                'field' => $field,
-                'assignContext' => 'active',
-                'bike' => $bike,
-                'selectedDesignation' => $selectedDesignation,
-                'branchScopedOptions' => $assignBranchScopedOptions,
-                'assignBranchScopedOptions' => $assignBranchScopedOptions,
-            ])
-        @endforeach
-    </div>
+    @php
+    $photoField = $wideFields->first(fn ($f) => ($f->field_key ?? '') === 'condition_images');
+    $otherWideFields = $wideFields->reject(fn ($f) => ($f->field_key ?? '') === 'condition_images');
+    @endphp
+    <div class="bike-assign-layout{{ $photoField ? '' : ' is-single' }}">
+        <div class="bike-assign-fields">
+            @foreach($inlineFields as $field)
+                @include('bikes._assign_modal_field', [
+                    'field' => $field,
+                    'assignContext' => 'active',
+                    'bike' => $bike,
+                    'selectedDesignation' => $selectedDesignation,
+                    'branchScopedOptions' => $assignBranchScopedOptions,
+                    'assignBranchScopedOptions' => $assignBranchScopedOptions,
+                ])
+            @endforeach
 
-    @if($wideFields->isNotEmpty())
-    <div class="row mt-3">
-        @foreach($wideFields as $field)
-            @include('bikes._assign_modal_field', [
-                'field' => $field,
-                'assignContext' => 'active',
-                'bike' => $bike,
-                'selectedDesignation' => $selectedDesignation,
-                'branchScopedOptions' => $assignBranchScopedOptions,
-                'assignBranchScopedOptions' => $assignBranchScopedOptions,
-            ])
-        @endforeach
-    </div>
-    @endif
-
-    <div class="row">
-        <div class="col-md-12 mt-2">
-            <button type="submit" class="btn btn-primary pull-right">Save</button>
+            @foreach($otherWideFields as $field)
+                @include('bikes._assign_modal_field', [
+                    'field' => $field,
+                    'assignContext' => 'active',
+                    'bike' => $bike,
+                    'selectedDesignation' => $selectedDesignation,
+                    'branchScopedOptions' => $assignBranchScopedOptions,
+                    'assignBranchScopedOptions' => $assignBranchScopedOptions,
+                    'colClassOverride' => 'col-md-12',
+                ])
+            @endforeach
         </div>
+
+        @if($photoField)
+        <div class="bike-assign-upload">
+            @include('bikes._assign_modal_field', [
+                'field' => $photoField,
+                'assignContext' => 'active',
+                'bike' => $bike,
+                'selectedDesignation' => $selectedDesignation,
+                'branchScopedOptions' => $assignBranchScopedOptions,
+                'assignBranchScopedOptions' => $assignBranchScopedOptions,
+                'colClassOverride' => 'col-md-12',
+            ])
+        </div>
+        @endif
+    </div>
+
+    <div class="bike-assign-actions">
+        <button type="submit" class="btn btn-primary bike-assign-save">Save</button>
     </div>
 </form>
 @endif

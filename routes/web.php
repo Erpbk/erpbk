@@ -897,6 +897,7 @@ Route::prefix('app/{company_slug}')->middleware(['web', 'tenant', 'company.route
     Route::any('fuel_transactions/import', [FuelDataController::class, 'import'])->name('fuel_data.import');
     Route::get('fuel_transactions/importSample', [FuelDataController::class, 'downloadTemplate'])->name('fuel_data.importSample');
     Route::get('fuel_data/summary', [FuelDataController::class, 'monthlySummary'])->name('fuel_data.summary');
+    Route::get('fuel_data/summary/search-riders', [FuelDataController::class, 'searchRiders'])->name('fuel_data.summary.search_riders');
     Route::post('fuel_data/summary/service-charges', [FuelDataController::class, 'updateServiceCharges'])->name('fuel_data.summary.service_charges');
     Route::get('fuel_invoice/{rider_id}/{billing_month}', [FuelDataController::class, 'show2'])->name('fuel_data.rider_monthly_summary');
     Route::get('fuel_data/delete-monthly', [FuelDataController::class, 'deleteMonthlyForm'])->name('fuel_data.deleteMonthlyForm');

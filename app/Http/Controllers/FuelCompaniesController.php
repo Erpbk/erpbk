@@ -71,7 +71,10 @@ class FuelCompaniesController extends AppBaseController
         $data = $this->applyPagination($query, $paginationParams);
         if (SoftNavigation::isListFilterAjax($request)) {
             $tableData = view('fuel_companies.table', ['data' => $data])->render();
-            $paginationLinks = $data->links('components.global-pagination')->render();
+            $paginationLinks = view('components.riders-demo-pagination', [
+                'paginator' => $data,
+                'entityLabel' => 'companies',
+            ])->render();
             return response()->json([
                 'success' => true,
                 'html' => $tableData,

@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use App\Models\FuelCards;
 use App\Models\FuelData;
+use App\Models\Riders;
 use App\Models\Bikes;
 use Flash;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -86,13 +87,19 @@ class FuelDataController extends Controller
             $tableData = view('fuel_data.table', [
                 'data' => $data,
             ])->render();
-            $paginationLinks = $data->links('components.global-pagination')->render();
+            $paginationLinks = view('components.riders-demo-pagination', [
+                'paginator' => $data,
+                'entityLabel' => 'transactions',
+            ])->render();
             return response()->json([
                 'success' => true,
                 'html' => $tableData,
                 'tableData' => $tableData,
                 'pagination' => $paginationLinks,
                 'paginationLinks' => $paginationLinks,
+                'stats' => [
+                    'total' => $data->total(),
+                ],
             ]);
         }
 
@@ -221,8 +228,10 @@ class FuelDataController extends Controller
     public function show2($company_slug, $rider_id, $billing_month)
     {
         $billingMonthDate = Carbon::parse($billing_month)->startOfMonth()->toDateString();
-        $data = FuelData::where('rider_id', $rider_id)
-            ->whereDate('billing_month', $billingMonthDate)
+        $data = FuelMonthlyLedgerService::constrainBillingMonth(
+            FuelData::where('rider_id', $rider_id),
+            $billingMonthDate
+        )
             ->orderBy('id')
             ->first();
 
@@ -242,50 +251,7 @@ class FuelDataController extends Controller
     public function monthlySummary(Request $request)
     {
         $paginationParams = $this->getPaginationParams($request, $this->getDefaultPerPage());
-        $query = FuelData::query()->select(
-            'inv_id',
-            'rider_id',
-            DB::raw('DATE_FORMAT(billing_month, "%Y-%m") as billing_month'),
-            DB::raw('COUNT(*) as transaction_count'),
-            DB::raw('SUM(qty) as total_qty'),
-            DB::raw('SUM(subtotal) as total_subtotal'),
-            DB::raw('SUM(vat_amount) as total_vat'),
-            DB::raw('SUM(total) as total_amount'),
-            DB::raw('MIN(trans_date) as first_transaction'),
-            DB::raw('MAX(trans_date) as last_transaction')
-        )
-            ->with(['rider:id,rider_id,name,image_name'])
-            ->groupBy('inv_id', 'rider_id', 'billing_month');
-
-        if ($request->filled('billing_month')) {
-            $query->whereDate('billing_month', $request->billing_month . '-01');
-        }
-        if ($request->filled('rider_id')) {
-            $query->where('rider_id', $request->rider_id);
-        }
-        if ($request->filled('quick_search')) {
-            $search = trim((string) $request->quick_search);
-            $query->where(function ($searchQuery) use ($search) {
-                $searchQuery->where('inv_id', 'like', '%' . $search . '%')
-                    ->orWhereHas('rider', function ($riderQuery) use ($search) {
-                        $riderQuery->where('name', 'like', '%' . $search . '%')
-                            ->orWhere('rider_id', 'like', '%' . $search . '%');
-                    })
-                    ->orWhereRaw('DATE_FORMAT(billing_month, "%Y-%m") like ?', ['%' . $search . '%'])
-                    ->orWhereRaw('DATE_FORMAT(billing_month, "%M %Y") like ?', ['%' . $search . '%']);
-            });
-        }
-
-        $summaries = $query->get();
-        foreach ($summaries as $summary) {
-            $posted = FuelMonthlyLedgerService::postedServiceCharge(
-                (int) $summary->rider_id,
-                $summary->billing_month . '-01'
-            );
-            $summary->service_charges = $posted ?? 0.0;
-            $summary->total_amount = (float) $summary->total_amount + (float) $summary->service_charges;
-        }
-
+        $billingMonth = $this->resolvedMonthlySummaryBillingMonth($request);
         $sort = (string) $request->input('sort', 'billing_month');
         $dir = strtolower((string) $request->input('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
         $allowedSorts = [
@@ -303,41 +269,46 @@ class FuelDataController extends Controller
             $sort = 'billing_month';
         }
 
-        $summaries = $summaries->sortBy(function ($row) use ($sort) {
-            return match ($sort) {
-                'inv_id' => (int) preg_replace('/\D/', '', (string) $row->inv_id),
-                'rider_name' => strtolower((string) ($row->rider->name ?? '')),
-                'transaction_count' => (int) $row->transaction_count,
-                'total_qty' => (float) $row->total_qty,
-                'total_subtotal' => (float) $row->total_subtotal,
-                'total_vat' => (float) $row->total_vat,
-                'service_charges' => (float) ($row->service_charges ?? 0),
-                'total_amount' => (float) $row->total_amount,
-                default => (string) $row->billing_month,
-            };
-        }, SORT_REGULAR, $dir === 'desc')->values();
+        $query = $this->monthlySummaryGroupedQuery($request, $billingMonth);
+        $needsComputedSort = in_array($sort, ['inv_id', 'rider_name', 'service_charges', 'total_amount'], true);
+
+        $statRows = (clone $query)->get();
+        $chargeMap = FuelMonthlyLedgerService::postedServiceChargesForRows($statRows);
+        $this->attachMonthlySummaryCharges($statRows, $chargeMap);
 
         $stats = [
-            'billing_month_label' => $request->filled('billing_month')
-                ? Carbon::parse($request->billing_month . '-01')->format('M Y')
+            'billing_month_label' => $billingMonth !== ''
+                ? Carbon::parse($billingMonth . '-01')->format('M Y')
                 : 'All',
-            'invoice_count' => $summaries->count(),
-            'transaction_count' => (int) $summaries->sum('transaction_count'),
-            'total_qty' => (float) $summaries->sum('total_qty'),
-            'total_subtotal' => (float) $summaries->sum('total_subtotal'),
-            'total_vat' => (float) $summaries->sum('total_vat'),
-            'service_charges' => (float) $summaries->sum('service_charges'),
-            'total_amount' => (float) $summaries->sum('total_amount'),
+            'invoice_count' => $statRows->count(),
+            'transaction_count' => (int) $statRows->sum('transaction_count'),
+            'total_qty' => (float) $statRows->sum('total_qty'),
+            'total_subtotal' => (float) $statRows->sum('total_subtotal'),
+            'total_vat' => (float) $statRows->sum('total_vat'),
+            'service_charges' => (float) $statRows->sum('service_charges'),
+            'total_amount' => (float) $statRows->sum('total_amount'),
         ];
 
         $page = max(1, (int) $request->input('page', 1));
-        $total = $summaries->count();
+        $total = $statRows->count();
         $perPage = $paginationParams['is_all']
             ? max($total, 1)
             : (int) $paginationParams['per_page_numeric'];
-        $pageItems = $paginationParams['is_all']
-            ? $summaries
-            : $summaries->forPage($page, $perPage)->values();
+
+        if ($needsComputedSort || $paginationParams['is_all']) {
+            $this->attachMonthlySummaryRiders($statRows);
+            $sorted = $this->sortMonthlySummaryRows($statRows, $sort, $dir);
+            $pageItems = $paginationParams['is_all']
+                ? $sorted
+                : $sorted->forPage($page, $perPage)->values();
+        } else {
+            $this->applyMonthlySummarySqlSort($query, $sort, $dir);
+            $pageQuery = $query->with(['rider:id,rider_id,name,image_name']);
+            $pageItems = $paginationParams['is_all']
+                ? $pageQuery->get()
+                : $pageQuery->forPage($page, $perPage)->get();
+            $this->attachMonthlySummaryCharges($pageItems, $chargeMap);
+        }
 
         $data = new LengthAwarePaginator(
             $pageItems,
@@ -386,7 +357,176 @@ class FuelDataController extends Controller
             'stats' => $stats,
             'sort' => $sort,
             'dir' => $dir,
+            'billingMonth' => $billingMonth,
         ]);
+    }
+
+    /**
+     * AJAX Select2 search for the monthly invoices rider filter.
+     */
+    public function searchRiders(Request $request)
+    {
+        $term = trim((string) $request->input('q', $request->input('term', '')));
+        if ($term === '') {
+            return response()->json(['results' => []]);
+        }
+
+        $like = '%' . $term . '%';
+        $riders = Riders::query()
+            ->select('id', 'rider_id', 'name')
+            ->where(function ($q) use ($like) {
+                $q->where('rider_id', 'like', $like)
+                    ->orWhere('name', 'like', $like);
+            })
+            ->orderBy('name')
+            ->limit(30)
+            ->get()
+            ->map(fn (Riders $rider) => [
+                'id' => $rider->id,
+                'text' => trim(($rider->rider_id ?? '') . '-' . ($rider->name ?? ''), '-'),
+            ])
+            ->values()
+            ->all();
+
+        return response()->json(['results' => $riders]);
+    }
+
+    private function resolvedMonthlySummaryBillingMonth(Request $request): string
+    {
+        if ($request->exists('billing_month')) {
+            $value = trim((string) $request->input('billing_month', ''));
+            if ($value === '') {
+                return '';
+            }
+
+            return preg_match('/^\d{4}-\d{2}$/', $value) ? $value : now()->format('Y-m');
+        }
+
+        return now()->format('Y-m');
+    }
+
+    private function monthlySummaryGroupedQuery(Request $request, string $billingMonth)
+    {
+        $query = FuelData::query()->select(
+            'inv_id',
+            'rider_id',
+            DB::raw('DATE_FORMAT(billing_month, "%Y-%m") as billing_month'),
+            DB::raw('COUNT(*) as transaction_count'),
+            DB::raw('SUM(qty) as total_qty'),
+            DB::raw('SUM(subtotal) as total_subtotal'),
+            DB::raw('SUM(vat_amount) as total_vat'),
+            DB::raw('SUM(total) as total_amount'),
+            DB::raw('MIN(trans_date) as first_transaction'),
+            DB::raw('MAX(trans_date) as last_transaction')
+        )
+            ->groupBy('inv_id', 'rider_id', 'billing_month');
+
+        if ($billingMonth !== '') {
+            FuelMonthlyLedgerService::constrainBillingMonth($query, $billingMonth . '-01');
+        }
+        if ($request->filled('rider_id')) {
+            $query->where('rider_id', $request->rider_id);
+        }
+        if ($request->filled('quick_search')) {
+            $search = trim((string) $request->quick_search);
+            $query->where(function ($searchQuery) use ($search) {
+                $searchQuery->where('inv_id', 'like', '%' . $search . '%')
+                    ->orWhereHas('rider', function ($riderQuery) use ($search) {
+                        $riderQuery->where('name', 'like', '%' . $search . '%')
+                            ->orWhere('rider_id', 'like', '%' . $search . '%');
+                    });
+
+                if (preg_match('/^\d{4}-\d{2}$/', $search)) {
+                    [$start, $end] = FuelMonthlyLedgerService::billingMonthRange($search . '-01');
+                    $searchQuery->orWhereBetween('billing_month', [$start, $end]);
+                } else {
+                    $searchQuery->orWhereRaw('DATE_FORMAT(billing_month, "%Y-%m") like ?', ['%' . $search . '%'])
+                        ->orWhereRaw('DATE_FORMAT(billing_month, "%M %Y") like ?', ['%' . $search . '%']);
+                }
+            });
+        }
+
+        return $query;
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, \App\Models\FuelData>  $rows
+     * @param  array<string, float>  $chargeMap
+     */
+    private function attachMonthlySummaryCharges($rows, array $chargeMap): void
+    {
+        foreach ($rows as $summary) {
+            $monthKey = $this->monthlySummaryMonthKey($summary);
+            $posted = $chargeMap[((int) $summary->rider_id) . '|' . $monthKey] ?? 0.0;
+            $summary->service_charges = $posted;
+            $summary->total_amount = (float) ($summary->getAttributes()['total_amount'] ?? 0) + (float) $posted;
+        }
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, \App\Models\FuelData>  $rows
+     */
+    private function attachMonthlySummaryRiders($rows): void
+    {
+        $riderIds = $rows->pluck('rider_id')->filter()->unique()->values();
+        if ($riderIds->isEmpty()) {
+            return;
+        }
+
+        $riders = Riders::query()
+            ->select('id', 'rider_id', 'name', 'image_name')
+            ->whereIn('id', $riderIds)
+            ->get()
+            ->keyBy('id');
+
+        foreach ($rows as $summary) {
+            $summary->setRelation('rider', $riders->get($summary->rider_id));
+        }
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, \App\Models\FuelData>  $rows
+     * @return \Illuminate\Support\Collection<int, \App\Models\FuelData>
+     */
+    private function sortMonthlySummaryRows($rows, string $sort, string $dir)
+    {
+        return $rows->sortBy(function ($row) use ($sort) {
+            return match ($sort) {
+                'inv_id' => (int) preg_replace('/\D/', '', (string) $row->inv_id),
+                'rider_name' => strtolower((string) ($row->rider->name ?? '')),
+                'transaction_count' => (int) $row->transaction_count,
+                'total_qty' => (float) $row->total_qty,
+                'total_subtotal' => (float) $row->total_subtotal,
+                'total_vat' => (float) $row->total_vat,
+                'service_charges' => (float) ($row->service_charges ?? 0),
+                'total_amount' => (float) $row->total_amount,
+                default => (string) $row->billing_month,
+            };
+        }, SORT_REGULAR, $dir === 'desc')->values();
+    }
+
+    private function monthlySummaryMonthKey($summary): string
+    {
+        $raw = $summary->getAttributes()['billing_month'] ?? $summary->billing_month;
+        $value = trim((string) $raw);
+        if ($value === '') {
+            return '';
+        }
+
+        return Carbon::parse(strlen($value) === 7 ? $value . '-01' : $value)->format('Y-m');
+    }
+
+    private function applyMonthlySummarySqlSort($query, string $sort, string $dir): void
+    {
+        $column = match ($sort) {
+            'transaction_count' => 'transaction_count',
+            'total_qty' => 'total_qty',
+            'total_subtotal' => 'total_subtotal',
+            'total_vat' => 'total_vat',
+            default => 'billing_month',
+        };
+
+        $query->orderBy($column, $dir)->orderBy('inv_id', $dir);
     }
 
     /**

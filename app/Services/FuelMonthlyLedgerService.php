@@ -83,10 +83,10 @@ class FuelMonthlyLedgerService
         $billingMonthDate = Carbon::parse($billingMonth)->startOfMonth()->toDateString();
 
         return self::resolveFromRows(
-            FuelData::with('card')
-                ->where('rider_id', $riderId)
-                ->whereDate('billing_month', $billingMonthDate)
-                ->get()
+            self::constrainBillingMonth(
+                FuelData::with('card')->where('rider_id', $riderId),
+                $billingMonthDate
+            )->get()
         );
     }
 
@@ -121,17 +121,116 @@ class FuelMonthlyLedgerService
     }
 
     /**
+     * First and last calendar dates for a billing month.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function billingMonthRange($billingMonth): array
+    {
+        $start = Carbon::parse($billingMonth)->startOfMonth();
+
+        return [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()];
+    }
+
+    /**
+     * Restrict a query to one billing month without wrapping the column in DATE().
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder  $query
+     * @return \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder
+     */
+    public static function constrainBillingMonth($query, $billingMonth, string $column = 'billing_month')
+    {
+        [$start, $end] = self::billingMonthRange($billingMonth);
+
+        return $query->whereBetween($column, [$start, $end]);
+    }
+
+    /**
+     * Posted service-charge amounts keyed by "{riderId}|{Y-m}".
+     *
+     * @param  iterable<int, object{rider_id?: mixed, billing_month?: mixed}>  $rows
+     * @return array<string, float>
+     */
+    public static function postedServiceChargesForRows(iterable $rows): array
+    {
+        $pairs = [];
+        $riderIds = [];
+        $monthStarts = [];
+
+        foreach ($rows as $row) {
+            $riderId = (int) ($row->rider_id ?? 0);
+            $month = trim((string) ($row->billing_month ?? ''));
+            if ($riderId <= 0 || $month === '') {
+                continue;
+            }
+
+            $monthKey = Carbon::parse(strlen($month) === 7 ? $month . '-01' : $month)->format('Y-m');
+            $pairs[$riderId . '|' . $monthKey] = true;
+            $riderIds[$riderId] = $riderId;
+            $monthStarts[Carbon::parse($monthKey . '-01')->toDateString()] = true;
+        }
+
+        if ($pairs === []) {
+            return [];
+        }
+
+        $starts = array_keys($monthStarts);
+        sort($starts);
+        $rangeStart = $starts[0];
+        $rangeEnd = Carbon::parse($starts[array_key_last($starts)])->endOfMonth()->toDateString();
+
+        $fuelRows = FuelData::withTrashed()
+            ->whereIn('rider_id', array_values($riderIds))
+            ->whereBetween('billing_month', [$rangeStart, $rangeEnd])
+            ->get(['id', 'rider_id', 'billing_month']);
+
+        $fuelToPair = [];
+        foreach ($fuelRows as $fuel) {
+            $key = ((int) $fuel->rider_id) . '|' . Carbon::parse($fuel->billing_month)->format('Y-m');
+            if (! isset($pairs[$key])) {
+                continue;
+            }
+            $fuelToPair[(int) $fuel->id] = $key;
+        }
+
+        if ($fuelToPair === []) {
+            return [];
+        }
+
+        $postedRows = collect();
+        foreach (array_chunk(array_keys($fuelToPair), 1000) as $chunk) {
+            $postedRows = $postedRows->concat(
+                Transactions::query()
+                    ->where('reference_type', 'fuel')
+                    ->whereIn('reference_id', $chunk)
+                    ->where('narration', 'like', '%service charges%')
+                    ->get(['id', 'reference_id', 'credit'])
+            );
+        }
+
+        $charges = [];
+        foreach ($postedRows->sortByDesc('id') as $posted) {
+            $key = $fuelToPair[(int) $posted->reference_id] ?? null;
+            if ($key === null || isset($charges[$key])) {
+                continue;
+            }
+            $charges[$key] = round((float) $posted->credit, 2);
+        }
+
+        return $charges;
+    }
+
+    /**
      * Latest posted service-charge ledger row for a rider-month.
      *
      * @return array{amount: float, narration: string, manual: bool}|null
      */
     public static function postedServiceChargeEntry(int $riderId, $billingMonth): ?array
     {
-        $billingMonthDate = Carbon::parse($billingMonth)->startOfMonth()->toDateString();
-        $fuelIds = FuelData::withTrashed()
-            ->where('rider_id', $riderId)
-            ->whereDate('billing_month', $billingMonthDate)
-            ->pluck('id');
+        $fuelIds = self::constrainBillingMonth(
+            FuelData::withTrashed()->where('rider_id', $riderId),
+            $billingMonth
+        )->pluck('id');
 
         if ($fuelIds->isEmpty()) {
             return null;
@@ -161,9 +260,10 @@ class FuelMonthlyLedgerService
      */
     public static function firstFuelTransactionId(int $riderId, $billingMonth): ?int
     {
-        $billingMonthDate = Carbon::parse($billingMonth)->startOfMonth()->toDateString();
-        $id = FuelData::where('rider_id', $riderId)
-            ->whereDate('billing_month', $billingMonthDate)
+        $id = self::constrainBillingMonth(
+            FuelData::where('rider_id', $riderId),
+            $billingMonth
+        )
             ->orderBy('id')
             ->value('id');
 

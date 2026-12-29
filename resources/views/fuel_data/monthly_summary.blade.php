@@ -14,6 +14,7 @@ $stats = $stats ?? [
 ];
 $sort = $sort ?? 'billing_month';
 $dir = $dir ?? 'desc';
+$billingMonth = $billingMonth ?? (request()->exists('billing_month') ? (string) request('billing_month') : now()->format('Y-m'));
 $fuelActCount = 0;
 @endphp
 @push('third_party_stylesheets')
@@ -36,7 +37,8 @@ $fuelActCount = 0;
 </div>
 
 <div class="module-list" id="fuelMonthlyInvoicesList"
-     data-index-url="{{ route('fuel_data.summary') }}">
+     data-index-url="{{ route('fuel_data.summary') }}"
+     data-search-riders="{{ route('fuel_data.summary.search_riders') }}">
   <div class="rl-wrap">
     @include('flash::message')
 
@@ -221,15 +223,20 @@ $fuelActCount = 0;
             <div class="rider-info-fields">
               <div class="rider-info-field">
                 <label for="billing_month">Billing Month</label>
-                <input type="month" name="billing_month" id="billing_month" class="form-control" value="{{ request('billing_month') }}">
+                <input type="month" name="billing_month" id="billing_month" class="form-control" value="{{ $billingMonth }}">
               </div>
               <div class="rider-info-field">
                 <label for="rider_id">Rider</label>
-                <select name="rider_id" id="rider_id" class="form-control form-select">
-                  <option value="">All Riders</option>
-                  @foreach(company_table('riders')->select('id', 'rider_id', 'name')->orderBy('name')->get() as $rider)
-                  <option value="{{ $rider->id }}" {{ (string) request('rider_id') === (string) $rider->id ? 'selected' : '' }}>{{ $rider->rider_id }} - {{ $rider->name }}</option>
-                  @endforeach
+                @php
+                  $selectedFilterRider = request()->filled('rider_id')
+                    ? \App\Models\Riders::query()->select('id', 'rider_id', 'name')->find(request('rider_id'))
+                    : null;
+                @endphp
+                <select name="rider_id" id="rider_id" class="form-control form-select" data-placeholder="Type rider ID or name…">
+                  <option value=""></option>
+                  @if($selectedFilterRider)
+                    <option value="{{ $selectedFilterRider->id }}" selected>{{ trim(($selectedFilterRider->rider_id ?? '') . '-' . ($selectedFilterRider->name ?? ''), '-') }}</option>
+                  @endif
                 </select>
               </div>
             </div>
@@ -276,6 +283,7 @@ window.initFuelMonthlyInvoices = function () {
   const root = document.getElementById('fuelMonthlyInvoicesList');
   if (!root) return;
   const indexUrl = root.dataset.indexUrl;
+  const searchRidersUrl = root.dataset.searchRiders;
   if (window.__fuelMonthlyAbort) window.__fuelMonthlyAbort.abort();
   window.__fuelMonthlyAbort = new AbortController();
   const signal = window.__fuelMonthlyAbort.signal;
@@ -325,11 +333,28 @@ window.initFuelMonthlyInvoices = function () {
 
   if (window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
     window.jQuery(function ($) {
-      $('#rider_id').select2({
+      const $rider = $('#rider_id');
+      if ($rider.hasClass('select2-hidden-accessible')) {
+        $rider.select2('destroy');
+      }
+      $rider.select2({
         dropdownParent: $(document.body),
         allowClear: true,
         width: '100%',
-        placeholder: 'All Riders'
+        placeholder: $rider.data('placeholder') || 'Type rider ID or name…',
+        minimumInputLength: 1,
+        ajax: {
+          url: searchRidersUrl,
+          dataType: 'json',
+          delay: 250,
+          data: function (params) {
+            return { q: params.term || '' };
+          },
+          processResults: function (data) {
+            return { results: data.results || [] };
+          },
+          cache: true
+        }
       });
     });
   }
@@ -353,6 +378,9 @@ window.initFuelMonthlyInvoices = function () {
     const q = (document.getElementById('q')?.value || '').trim();
     if (q) params.quick_search = q;
     else delete params.quick_search;
+
+    const billingMonthInput = document.getElementById('billing_month');
+    if (billingMonthInput) params.billing_month = billingMonthInput.value || '';
 
     const current = currentQueryParams();
     if (current.sort) params.sort = current.sort;

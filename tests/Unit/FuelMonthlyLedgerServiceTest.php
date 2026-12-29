@@ -42,6 +42,26 @@ class FuelMonthlyLedgerServiceTest extends TestCase
         $this->assertSame(15.0, FuelMonthlyLedgerService::resolvePostedOrHighest(10.0, $rows));
     }
 
+    public function test_billing_month_range_covers_the_calendar_month(): void
+    {
+        $this->assertSame(
+            ['2026-02-01', '2026-02-28'],
+            FuelMonthlyLedgerService::billingMonthRange('2026-02-15')
+        );
+        $this->assertSame(
+            ['2026-12-01', '2026-12-31'],
+            FuelMonthlyLedgerService::billingMonthRange('2026-12')
+        );
+    }
+
+    public function test_posted_service_charges_for_rows_returns_empty_without_pairs(): void
+    {
+        $this->assertSame([], FuelMonthlyLedgerService::postedServiceChargesForRows([]));
+        $this->assertSame([], FuelMonthlyLedgerService::postedServiceChargesForRows([
+            (object) ['rider_id' => 0, 'billing_month' => '2026-12'],
+        ]));
+    }
+
     public function test_manual_narration_keeps_posted_charge(): void
     {
         $rows = [

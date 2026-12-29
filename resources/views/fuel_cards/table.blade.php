@@ -1,41 +1,23 @@
-@push('third_party_stylesheets')
-<style>
-   .table-responsive {
-      max-height: calc(100vh - 280px);
-   }
-   @keyframes fc-clickme-pulse {
-      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
-      70% { transform: scale(1.05); box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
-      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
-   }
-   .fc-clickme {
-      animation: fc-clickme-pulse 1.2s infinite;
-      font-size: 11px;
-      padding: 2px 8px;
-      line-height: 1.4;
-   }
-   .fc-assigned-to {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 4px 6px;
-   }
-</style>
-@endpush
-<table class="table table-striped dataTable no-footer" id="dataTableBuilder">
-   @php $vf = static fn (string $f): bool => field_visible('fuel', $f); @endphp
+@php
+   $vf = static fn (string $f): bool => field_visible('fuel', $f);
+   $colCount = 3;
+   if ($vf('card_number')) $colCount++;
+   if ($vf('fuel_company_id')) $colCount++;
+   if ($vf('status')) $colCount++;
+@endphp
+<table class="table" id="dataTableBuilder">
    <thead class="text-center">
-      <tr role="row">
-         @if($vf('card_number'))<th title="Number" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-sort="descending" aria-label="Number: activate to sort column ascending">Card Number</th>@endif
-         @if($vf('fuel_company_id'))<th title="Fuel company" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Fuel company: activate to sort column ascending">Fuel company</th>@endif
-         <th title="Assigned To" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Assigned To: activate to sort column ascending">Assigned To</th>
-         <th title="Bike" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Bike: activate to sort column ascending">Bike</th>
-         @if($vf('status'))<th title="Status" class="sorting" tabindex="0" aria-controls="dataTableBuilder" rowspan="1" colspan="1" aria-label="Status: activate to sort column ascending">Status</th>@endif
-         <th title="Action" width="120px" class="sorting_disabled" rowspan="1" colspan="1" aria-label="Action">Actions</th>
+      <tr id="rlHead" role="row">
+         @if($vf('card_number'))<th title="Number">Card Number</th>@endif
+         @if($vf('fuel_company_id'))<th title="Fuel company">Fuel company</th>@endif
+         <th title="Assigned To">Assigned To</th>
+         <th title="Bike">Bike</th>
+         @if($vf('status'))<th title="Status">Status</th>@endif
+         <th title="Action" width="120px" class="nosort">Actions</th>
       </tr>
    </thead>
-   <tbody>
-      @foreach($data as $r)
+   <tbody id="rlBody">
+      @forelse($data as $r)
       @php
          $r->rider?->loadMissing('bikes');
       @endphp
@@ -47,7 +29,7 @@
             @include('delete_requests._pending_badge', ['model' => $r])
          </td>@endif
          @if($vf('fuel_company_id'))<td>{{ $r->fuelCompany?->name ?? '—' }}</td>@endif
-         <td style="text-align: left;">
+         <td class="name text-start">
             @if($r->rider)
             <div class="fc-assigned-to">
                <x-entity-name-link
@@ -139,15 +121,11 @@
             @endif
          </td>
       </tr>
-      @endforeach
+      @empty
+      <tr>
+         <td colspan="{{ $colCount }}" class="rl-empty text-muted py-4"><span class="rl-empty-msg">No Fuel Cards found.</span></td>
+      </tr>
+      @endforelse
    </tbody>
 </table>
-@if($data->isEmpty())
-   <div class="text-center mt-5">
-      <h3>No Fuel Cards found</h3> 
-   </div>
-@endif
-@if(method_exists($data, 'links'))
-    {!! $data->links('components.global-pagination') !!}
-@endif
 @include('delete_requests._pending_table_script', ['items' => $data])

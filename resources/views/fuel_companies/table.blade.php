@@ -1,21 +1,28 @@
-<table class="table table-striped dataTable no-footer" id="dataTableBuilder">
-    @php $vf = static fn (string $f): bool => field_visible('fuel', $f); @endphp
+@php
+    $vf = static fn (string $f): bool => field_visible('fuel', $f);
+    $colCount = 2;
+    if ($vf('name')) $colCount++;
+    if ($vf('company_contact')) $colCount++;
+    if ($vf('email')) $colCount++;
+    if ($vf('address')) $colCount++;
+    if ($vf('status')) $colCount++;
+@endphp
+<table class="table" id="dataTableBuilder">
     <thead class="text-center">
-        <tr role="row">
+        <tr id="rlHead" role="row">
             @if($vf('name'))<th>Name</th>@endif
             @if($vf('company_contact'))<th>Contact</th>@endif
             @if($vf('email'))<th>Email</th>@endif
             @if($vf('address'))<th>Address</th>@endif
             <th>Chart account</th>
             @if($vf('status'))<th>Status</th>@endif
-            <th width="120px">Action</th>
-            <th></th>
+            <th width="120px" class="nosort">Actions</th>
         </tr>
     </thead>
-    <tbody>
-        @foreach($data as $row)
+    <tbody id="rlBody">
+        @forelse($data as $row)
       <tr class="text-center" data-id="{{ $row->id }}">
-            @if($vf('name'))<td class="text-start">
+            @if($vf('name'))<td class="name text-start">
                 <a href="{{ route('fuelCompanies.show', $row->id) }}">{{ $row->name }}</a>
             </td>@endif
             @if($vf('company_contact'))<td>{{ $row->company_contact }}</td>@endif
@@ -49,12 +56,12 @@
                     @endcan
                 </div>
             </td>
-            <td></td>
         </tr>
-        @endforeach
+        @empty
+        <tr>
+            <td colspan="{{ $colCount }}" class="rl-empty text-muted py-4"><span class="rl-empty-msg">No fuel companies found.</span></td>
+        </tr>
+        @endforelse
     </tbody>
 </table>
-@if(method_exists($data, 'links'))
-{!! $data->links('components.global-pagination') !!}
-@endif
 @include('delete_requests._pending_table_script', ['items' => $data])

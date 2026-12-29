@@ -89,7 +89,10 @@ class FuelCardController extends Controller
             $tableData = view('fuel_cards.table', [
                 'data' => $data,
             ])->render();
-            $paginationLinks = $data->links('components.global-pagination')->render();
+            $paginationLinks = view('components.riders-demo-pagination', [
+                'paginator' => $data,
+                'entityLabel' => 'cards',
+            ])->render();
             return response()->json([
                 'success' => true,
                 'html' => $tableData,

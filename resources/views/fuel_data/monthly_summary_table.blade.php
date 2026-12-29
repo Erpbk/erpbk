@@ -65,7 +65,7 @@
                    class="edit-service-charge ms-1"
                    title="Edit service charges"
                    data-rider-id="{{ $invoice->rider_id }}"
-                   data-billing-month="{{ $invoice->billing_month }}"
+                   data-billing-month="{{ \Carbon\Carbon::parse($invoice->billing_month)->format('Y-m') }}"
                    data-amount="{{ number_format((float) ($invoice->service_charges ?? 0), 2, '.', '') }}">
                     <i class="fa fa-edit"></i>
                 </a>

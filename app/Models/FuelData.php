@@ -171,8 +171,12 @@ class FuelData extends BaseModel
         ];
     }
 
-    public function getServiceChargesAttribute()
+    public function getServiceChargesAttribute($value = null)
     {
+        if ($value !== null && $value !== '') {
+            return round((float) $value, 2);
+        }
+
         $posted = \App\Services\FuelMonthlyLedgerService::postedServiceCharge(
             (int) $this->rider_id,
             $this->billing_month

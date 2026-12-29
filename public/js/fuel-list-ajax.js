@@ -58,10 +58,54 @@
 
   function setFieldValue(el, value) {
     if (!el) return;
-    el.value = value == null ? '' : String(value);
+    var next = value == null ? '' : String(value);
+    if (el.tagName === 'SELECT' && next !== '') {
+      var hasOption = Array.prototype.some.call(el.options, function (opt) {
+        return String(opt.value) === next;
+      });
+      if (!hasOption) {
+        var opt = document.createElement('option');
+        opt.value = next;
+        opt.textContent = next;
+        el.appendChild(opt);
+      }
+    }
+    el.value = next;
     if (window.jQuery && window.jQuery(el).hasClass('select2-hidden-accessible')) {
       window.jQuery(el).val(el.value).trigger('change.select2');
     }
+  }
+
+  function initFuelRiderSearch() {
+    if (!window.jQuery || !window.jQuery.fn || !window.jQuery.fn.select2) return;
+    var $ = window.jQuery;
+    $('.fuel-rider-search').each(function () {
+      var $el = $(this);
+      var url = $el.data('search-riders') || '';
+      if (!url) return;
+      if ($el.hasClass('select2-hidden-accessible')) {
+        $el.select2('destroy');
+      }
+      $el.select2({
+        dropdownParent: $(document.body),
+        allowClear: true,
+        width: '100%',
+        placeholder: $el.data('placeholder') || 'Type rider ID or name…',
+        minimumInputLength: 1,
+        ajax: {
+          url: url,
+          dataType: 'json',
+          delay: 250,
+          data: function (params) {
+            return { q: params.term || '' };
+          },
+          processResults: function (data) {
+            return { results: data.results || [] };
+          },
+          cache: true
+        }
+      });
+    });
   }
 
   function syncFormFromParams(params) {
@@ -257,6 +301,7 @@
     syncCardStatLinks();
     closeActions();
     closeFilter();
+    initFuelRiderSearch();
   };
 
   if (window.__fuelListAjaxBound) {
@@ -377,5 +422,8 @@
     loadList(params, false);
   });
 
-  if (listRoot()) syncCardStatLinks();
+  if (listRoot()) {
+    syncCardStatLinks();
+    initFuelRiderSearch();
+  }
 })(window, document);

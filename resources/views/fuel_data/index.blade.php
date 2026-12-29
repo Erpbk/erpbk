@@ -75,15 +75,11 @@
             <div class="rider-info-fields">
               <div class="rider-info-field">
                 <label for="rider_id">Rider</label>
-                <select class="form-control form-select" id="rider_id" name="rider_id">
-                    @php
-                    $riders = \App\Models\Riders::all();
-                    @endphp
-                    <option value="">All Riders</option>
-                    @foreach($riders as $rider)
-                    <option value="{{ $rider->id }}" {{ request('rider_id') == $rider->id ? 'selected' : '' }}>{{ $rider->rider_id .'-'. $rider->name }}</option>
-                    @endforeach
-                </select>
+                @include('fuel_cards.partials.rider_filter_select', [
+                    'fieldName' => 'rider_id',
+                    'fieldId' => 'rider_id',
+                    'placeholder' => 'Type rider ID or name…',
+                ])
               </div>
               <div class="rider-info-field">
                 <label for="billing_month">Billing Month</label>
@@ -142,12 +138,6 @@
 ])
 <script type="text/javascript" data-fuel-page-script>
 $(document).ready(function () {
-    $('#rider_id').select2({
-        dropdownParent: $(document.body),
-        placeholder: "Filter By Rider",
-        allowClear: true,
-        width: '100%'
-    });
     $('#card_limit_daily').select2({
         dropdownParent: $(document.body),
         placeholder: "Filter By daily limit",

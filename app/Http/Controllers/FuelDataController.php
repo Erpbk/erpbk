@@ -362,7 +362,7 @@ class FuelDataController extends Controller
     }
 
     /**
-     * AJAX Select2 search for the monthly invoices rider filter.
+     * AJAX Select2 search for fuel list rider filters.
      */
     public function searchRiders(Request $request)
     {

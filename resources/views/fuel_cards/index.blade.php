@@ -158,14 +158,11 @@
               </div>
               <div class="rider-info-field">
                 <label for="user">User</label>
-                <select name="assigned_to" class="form-control form-select" id="user">
-                    <option value="">All Users</option>
-                    @foreach(\App\Models\Riders::where('status', 1)->get() as $user)
-                    <option value="{{ $user->id }}" {{ (string) request('assigned_to') === (string) $user->id ? 'selected' : '' }}>
-                        {{ $user->rider_id.'-'.$user->name }}
-                    </option>
-                    @endforeach
-                </select>
+                @include('fuel_cards.partials.rider_filter_select', [
+                    'fieldName' => 'assigned_to',
+                    'fieldId' => 'user',
+                    'placeholder' => 'Type rider ID or name…',
+                ])
               </div>
               <div class="rider-info-field">
                 <label for="status">Status</label>
@@ -213,12 +210,6 @@
 @section('page-script')
 <script type="text/javascript" data-fuel-page-script>
 $(document).ready(function () {
-    $('#user').select2({
-        dropdownParent: $(document.body),
-        placeholder: "Filter By Assigned User",
-        allowClear: true,
-        width: '100%'
-    });
     $('#status').select2({
         dropdownParent: $(document.body),
         placeholder: "Filter By status",

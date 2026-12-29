@@ -17,8 +17,11 @@ $bikeVehicleModelsUrl = route('bikes.vehicle-models', ['company_slug' => request
 <meta name="bike-vehicle-models-url" content="{{ $bikeVehicleModelsUrl }}">
 <script src="{{ asset('js/modal_custom.js') }}"></script>
 
+@include('bikes.partials.field_card_styles')
+
 @if ($useDynamicFields)
 {{-- One card per category, stacked (same pattern as riders) --}}
+<div class="bike-info-section bike-form-layout">
 @foreach($fieldsByCategory as $group)
 @php
     $rfpGroupVisible = collect($group->fields)->contains(function ($item) use ($hiddenFieldKeys) {
@@ -30,12 +33,13 @@ $bikeVehicleModelsUrl = route('bikes.vehicle-models', ['company_slug' => request
     });
 @endphp
 @if($rfpGroupVisible)
+<div class="col-12 bike-info-group">
 <div class="card mb-4">
-    <div class="card-header">
+    <div class="card-header bike-category-header">
         <b>{{ $group->category->label }}</b>
     </div>
     <div class="card-body">
-        <div class="row">
+        <div class="bike-info-fields">
             @php
             $isNoteOrDetailField = function ($item) {
             $key = strtolower((string) ($item->field_key ?? ''));
@@ -66,8 +70,10 @@ $bikeVehicleModelsUrl = route('bikes.vehicle-models', ['company_slug' => request
         </div>
     </div>
 </div>
+</div>
 @endif
 @endforeach
+</div>
 @else
 <div class="alert alert-warning mb-0">
     No fields assigned in Bike Settings. Configure categories and fields under Settings Panel → Bike Settings.

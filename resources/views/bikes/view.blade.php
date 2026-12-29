@@ -684,8 +684,9 @@
   }
 
   .bike-header-muted {
-    font-size: 0.62rem;
-    color: #64748b;
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.92);
     white-space: nowrap;
   }
 
@@ -814,6 +815,8 @@
 
   .bike-view-layout #cardBody .card > .card-header .bike-header-btn,
   .bike-view-layout #cardBody .card > .card-header .bike-header-btn i,
+  .bike-view-layout #cardBody .card > .card-header .btn,
+  .bike-view-layout #cardBody .card > .card-header .btn i,
   .bike-view-layout #cardBody .bike-category-header .bike-header-btn,
   .bike-view-layout #cardBody .bike-category-header .bike-header-btn i {
     color: #2563EB !important;
@@ -839,6 +842,27 @@
     font-weight: 600 !important;
     text-transform: none !important;
     letter-spacing: 0 !important;
+  }
+
+  .bike-view-layout #cardBody .bike-info-group > .card > .card-header b {
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+  }
+
+  .bike-view-layout #cardBody .bike-info-fields {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)) !important;
+    gap: 14px 16px !important;
+  }
+
+  .bike-view-layout #cardBody .bike-info-fields > .bike-info-field,
+  .bike-view-layout #cardBody .bike-info-fields > .form-group {
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    flex: none !important;
   }
 </style>
 @php

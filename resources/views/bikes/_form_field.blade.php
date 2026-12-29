@@ -68,8 +68,14 @@ $value = 'own';
 }
 @endphp
 
+@php
+$bikeFieldType = $item->kind === 'fixed'
+    ? (string) (($item->spec['type'] ?? 'text'))
+    : (string) ($item->field->data_type ?? 'text');
+$bikeFieldFull = !empty($fullWidth) || in_array($bikeFieldType, ['textarea', 'text_area', 'longtext'], true);
+@endphp
 @if ($rfpVisible)
-<div class="form-group {{ !empty($fullWidth) ? 'col-sm-12' : 'col-sm-4' }}{{ $wrapperExtraClass }}" data-rfp-entity="bike" data-rfp-field="{{ $rfpField }}">
+<div class="bike-info-field{{ $bikeFieldFull ? ' is-full-row' : '' }}{{ $wrapperExtraClass }}" data-rfp-entity="bike" data-rfp-field="{{ $rfpField }}">
     @if ($item->kind === 'fixed')
     @php
     $spec = $item->spec ?? [];

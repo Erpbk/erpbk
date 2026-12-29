@@ -1,3 +1,4 @@
+@include('bikes.partials.field_card_styles')
 @foreach($fieldsByCategory as $group)
 @php
     $rfpGroupVisible = collect($group->fields)->contains(function ($item) {

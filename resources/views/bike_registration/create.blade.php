@@ -1,11 +1,9 @@
-{!! Form::open(['route' => 'BikeRegistration.store','id'=>'formajax']) !!}
+{!! Form::open(['route' => 'BikeRegistration.store', 'id' => 'formajax', 'class' => 'bike-assign-form']) !!}
 <div class="modal-body">
-    <div class="row">
-        <input type="hidden" name="rider_id" value="{{ $data->id }}">
-        @include('bike_registration.fields', ['bikeRegistration' => null, 'registrationStatuses' => $registrationStatuses])
-    </div>
+    <input type="hidden" name="rider_id" value="{{ $data->id }}">
+    @include('bike_registration.fields', ['bikeRegistration' => null, 'registrationStatuses' => $registrationStatuses])
 </div>
 <div class="modal-footer">
-    <button type="submit" class="btn btn-primary">Save</button>
+    <button type="submit" class="btn btn-primary bike-assign-save">Save</button>
 </div>
 {!! Form::close() !!}

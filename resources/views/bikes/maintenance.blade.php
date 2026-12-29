@@ -18,12 +18,12 @@
         </h5>
 
         @can('bikes_maintenance_create')
-        <a class="btn btn-primary btn-sm show-modal"
+        <a class="btn btn-light bike-header-btn show-modal"
            href="javascript:void(0)"
            data-size="xl"
            data-title="Add Maintenance Record"
            data-action="{{ route('bikeMaintenance.create') }}?id={{ $bikes->id }}">
-            <i class="fas fa-plus me-1"></i> Add Maintenance
+            <i class="ti ti-plus"></i><span>Add Maintenance</span>
         </a>
         @endcan
     </div>

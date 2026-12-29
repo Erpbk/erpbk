@@ -8,11 +8,14 @@ $isReadonly = !empty($spec['readonly']);
 $label = $field->resolvedLabel();
 $required = (bool) ($spec['required'] ?? false);
 $colClass = in_array($inputType, ['textarea', 'file'], true) ? 'col-md-12' : 'col-md-3';
-if ($fieldKey === 'notes' && $inputType === 'textarea') {
-$colClass = ($assignContext ?? 'active') === 'active' ? 'col-md-8' : 'col-md-8';
+if ($fieldKey === 'notes') {
+$colClass = $colClassOverride ?? 'col-md-4';
 }
 if ($fieldKey === 'condition_images') {
-$colClass = 'col-md-6';
+$colClass = $colClassOverride ?? 'col-md-8';
+}
+if (!empty($colClassOverride) && !in_array($fieldKey, ['notes', 'condition_images'], true)) {
+$colClass = $colClassOverride;
 }
 $defaultAssignType = $defaultAssignType ?? '';
 $groupHidden = $assignGroup && $assignGroup !== $defaultAssignType;

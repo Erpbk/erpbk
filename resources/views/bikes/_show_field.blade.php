@@ -58,8 +58,8 @@ $rfpField = $item->kind === 'fixed' ? $item->field_key : ('cf_' . $item->field->
 @endphp
 
 @if (field_visible('bike', (string) $rfpField))
-<div class="{{ !empty($fullWidth) ? 'col-md-12 col-12' : 'col-md-3 col-3' }} form-group">
-    <label><b>{{ $item->kind === 'fixed' ? $item->label : $item->field->label }}</b></label>
+<div class="bike-info-field{{ !empty($fullWidth) ? ' is-full-row' : '' }}">
+    <label>{{ $item->kind === 'fixed' ? $item->label : $item->field->label }}</label>
     <p>{{ $displayValue }}</p>
 </div>
 @endif

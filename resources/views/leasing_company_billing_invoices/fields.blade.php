@@ -19,66 +19,89 @@ $calculatedTotal = $calculatedSubtotal + $calculatedVat;
 
 @include('invoices.partials.invoice_form_styles', ['invItemsCols' => $invItemsCols])
 
-<div class="inv-form-wrap">
-    <div class="row g-3">
-        <div class="col-lg-12">
-            <div class="inv-card">
-                <h6 class="inv-card-title"><i class="fa fa-file-alt"></i> Invoice Details</h6>
-                <div class="row g-3">
-                    <div class="col-md-4">
-                        <label class="form-label">Invoice Date</label>
-                        <input type="date" class="form-control" value="{{ isset($cloneFromInvoice) ? $cloneFromInvoice->inv_date : (isset($invoice) ? \Carbon\Carbon::parse($invoice->inv_date)->format('Y-m-d') : date('Y-m-d')) }}" name="inv_date" placeholder="Invoice Date">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Billing Month</label>
-                        <input type="month" name="billing_month" class="form-control" value="{{ isset($nextBillingMonth) ? $nextBillingMonth : (isset($invoice) && $invoice->billing_month ? date('Y-m', strtotime($invoice->billing_month)) : date('Y-m')) }}" id="billing_month" />
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Reference Number <span class="text-danger">*</span></label>
-                        <input type="text" name="reference_number" class="form-control" value="{{ isset($cloneFromInvoice) ? '' : (isset($invoice) ? $invoice->reference_number : '') }}" placeholder="Reference No." required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Customer</label>
-                        {!! Form::select('customer_id', $bikeRentCustomers, $selectedCustomer, ['class' => 'form-select form-select-sm select2', 'id' => 'billing_invoice_customer_id', 'disabled' => $isClone]) !!}
-                        @if($isClone)
-                        <input type="hidden" name="customer_id" value="{{ $selectedCustomer }}">
-                        <small class="text-muted">Customer is locked when cloning an invoice.</small>
+@php
+$attachmentPath = isset($invoice) ? ($invoice->attachment ?? null) : null;
+$attachmentUrl = ($attachmentPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($attachmentPath))
+  ? storage_url($attachmentPath)
+  : null;
+$attachmentName = $attachmentPath ? basename((string) $attachmentPath) : null;
+$attachmentIsPdf = $attachmentName
+  ? str_ends_with(strtolower($attachmentName), '.pdf')
+  : false;
+@endphp
+
+<div class="inv-form-wrap leasing-billing-invoice-fields" style="--inv-items-cols: {{ $invItemsCols }}">
+    <div class="rider-dz-card rider-dz-details">
+        <h4><span>Invoice details</span></h4>
+        <div class="rider-dz-in rider-dz-details-body">
+            <div class="row g-3 text-start align-items-start">
+                <div class="col-md-7">
+                    <div class="row g-3">
+                        <div class="form-group col-md-6">
+                            <label class="form-label">Invoice Date</label>
+                            <input type="date" class="form-control" value="{{ isset($cloneFromInvoice) ? $cloneFromInvoice->inv_date : (isset($invoice) ? \Carbon\Carbon::parse($invoice->inv_date)->format('Y-m-d') : date('Y-m-d')) }}" name="inv_date" placeholder="Invoice Date">
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label class="form-label">Billing Month</label>
+                            <input type="month" name="billing_month" class="form-control" value="{{ isset($nextBillingMonth) ? $nextBillingMonth : (isset($invoice) && $invoice->billing_month ? date('Y-m', strtotime($invoice->billing_month)) : date('Y-m')) }}" id="billing_month" />
+                        </div>
+                        <div class="form-group {{ (isset($invoice) || isset($cloneFromInvoice)) ? 'col-md-6' : 'col-12' }}">
+                            <label class="form-label">Reference Number <span class="text-danger">*</span></label>
+                            <input type="text" name="reference_number" class="form-control" value="{{ isset($cloneFromInvoice) ? '' : (isset($invoice) ? $invoice->reference_number : '') }}" placeholder="Reference No." required>
+                        </div>
+                        @if(isset($invoice) || isset($cloneFromInvoice))
+                        <div class="form-group col-md-6">
+                            <label class="form-label">Invoice Number <span class="text-danger">*</span></label>
+                            <input type="text" name="customer_invoice_number" class="form-control" value="{{ isset($cloneFromInvoice) ? '' : (isset($invoice) ? $invoice->customer_invoice_number : '') }}" placeholder="Invoice No." required>
+                        </div>
                         @endif
+                        <div class="form-group col-12">
+                            <label class="form-label">Customer</label>
+                            {!! Form::select('customer_id', $bikeRentCustomers, $selectedCustomer, ['class' => 'form-control select2', 'id' => 'billing_invoice_customer_id', 'disabled' => $isClone]) !!}
+                            @if($isClone)
+                            <input type="hidden" name="customer_id" value="{{ $selectedCustomer }}">
+                            <small class="text-muted">Customer is locked when cloning an invoice.</small>
+                            @endif
+                        </div>
                     </div>
-                    @if(isset($invoice) || isset($cloneFromInvoice))
-                    <div class="col-md-6">
-                        <label class="form-label">Invoice Number <span class="text-danger">*</span></label>
-                        <input type="text" name="customer_invoice_number" class="form-control" value="{{ isset($cloneFromInvoice) ? '' : (isset($invoice) ? $invoice->customer_invoice_number : '') }}" placeholder="Invoice No." required>
-                    </div>
+                </div>
+                <div class="col-md-5 si-attachment-col">
+                    @include('partials.universal_document_upload', [
+                      'name' => 'attachment',
+                      'id' => 'leasing_billing_invoice_attachment',
+                      'label' => 'Attachment',
+                      'required' => false,
+                      'accept' => '.pdf,.jpg,.jpeg,.png,.doc,.docx,image/jpeg,image/png,application/pdf',
+                      'labelClass' => 'form-label',
+                      'showHint' => true,
+                      'compact' => true,
+                      'variant' => 'dropzone',
+                      'uploadLabel' => 'Upload',
+                      'existingUrl' => $attachmentUrl,
+                      'existingName' => $attachmentName,
+                      'existingIsPdf' => $attachmentIsPdf,
+                    ])
+                    @if($attachmentUrl)
+                    <span class="rider-dz-chip">✓ Current file</span>
+                    <a class="rider-dz-view" href="{{ $attachmentUrl }}" target="_blank" rel="noopener">View file</a>
+                    <span class="rider-dz-note">Upload only if you want to replace it</span>
                     @endif
-                    <div class="col-md-6">
-                        @include('partials.universal_document_upload', [
-                          'name' => 'attachment',
-                          'label' => 'Attachment',
-                          'required' => false,
-                          'accept' => '.pdf,.jpg,.jpeg,.png,.doc,.docx',
-                          'inputClass' => 'form-control',
-                          'showHint' => true,
-                        ])
-                        @isset($invoice->attachment)
-                        <small class="text-muted">Current file: <a href="{{ asset('storage/' . $invoice->attachment) }}" target="_blank" class="text-primary">{{ basename($invoice->attachment) }}</a></small>
-                        @endisset
-                    </div>
                 </div>
             </div>
         </div>
+    </div>
 
-        <div class="col-12">
-            <div class="inv-card">
-                <h6 class="inv-card-title"><i class="fa fa-align-left"></i> Description</h6>
-                {!! Form::textarea('descriptions', isset($cloneFromInvoice) ? $cloneFromInvoice->descriptions : null, ['class' => 'form-control', 'placeholder' => 'Descriptions', 'rows' => 3]) !!}
-            </div>
+    <div class="rider-dz-card rider-dz-details mt-3">
+        <h4><span>Description</span></h4>
+        <div class="rider-dz-in rider-dz-details-body">
+            {!! Form::textarea('descriptions', isset($cloneFromInvoice) ? $cloneFromInvoice->descriptions : null, ['class' => 'form-control', 'placeholder' => 'Descriptions', 'rows' => 3]) !!}
         </div>
+    </div>
 
-        <div class="col-12">
-            <div class="inv-card">
-                <h6 class="inv-card-title"><i class="fa fa-list"></i> Item Details</h6>
-                <div class="inv-items-head">
+    <div class="rider-dz-card rider-dz-details mt-3">
+        <h4><span>Item details</span></h4>
+        <div class="rider-dz-in rider-dz-details-body">
+            <div class="inv-items-head">
                     <span>Bike</span>
                     <span>Days</span>
                     <span>Monthly Rate</span>
@@ -97,7 +120,7 @@ $calculatedTotal = $calculatedSubtotal + $calculatedVat;
                     @endphp
                     <div class="row mt-1 invoice-item-row">
                         <div class="col-md-3 form-group">
-                            {!! Form::select('bike_id[]', $bikes, $item->bike_id, ['class' => 'form-select form-select-sm select2 bike-select', 'required' => true]) !!}
+                            {!! Form::select('bike_id[]', $bikes, $item->bike_id, ['class' => 'form-control select2 bike-select', 'required' => true]) !!}
                         </div>
                         <div class="col-md-1 form-group">
                             <input type="number" name="days[]" value="{{ $item->days ?? 1 }}" class="form-control days" min="1" step="1" onkeyup="leasing_calculate_price(this);" onchange="leasing_calculate_price(this);" placeholder="1">
@@ -125,7 +148,7 @@ $calculatedTotal = $calculatedSubtotal + $calculatedVat;
                     @foreach($cloneItems as $item)
                     <div class="row mt-1 invoice-item-row">
                         <div class="col-md-3 form-group">
-                            {!! Form::select('bike_id[]', $bikes ?? [], $item['bike_id'], ['class' => 'form-select form-select-sm select2 bike-select', 'required' => true]) !!}
+                            {!! Form::select('bike_id[]', $bikes ?? [], $item['bike_id'], ['class' => 'form-control select2 bike-select', 'required' => true]) !!}
                         </div>
                         <div class="col-md-1 form-group">
                             <input type="number" name="days[]" value="{{ $item['days'] }}" class="form-control days" min="1" step="1" onkeyup="leasing_calculate_price(this);" onchange="leasing_calculate_price(this);" placeholder="1">
@@ -157,7 +180,7 @@ $calculatedTotal = $calculatedSubtotal + $calculatedVat;
                     @if(!isset($invoice) && !isset($cloneItems))
                     <div class="row mt-1 invoice-item-row">
                         <div class="col-md-3 form-group">
-                            {!! Form::select('bike_id[]', $bikes ?? [], null, ['class' => 'form-select form-select-sm select2 bike-select', 'required' => true]) !!}
+                            {!! Form::select('bike_id[]', $bikes ?? [], null, ['class' => 'form-control select2 bike-select', 'required' => true]) !!}
                         </div>
                         <div class="col-md-1 form-group">
                             <input type="number" name="days[]" class="form-control days" min="1" step="1" value="1" onkeyup="leasing_calculate_price(this);" onchange="leasing_calculate_price(this);" placeholder="1">
@@ -180,15 +203,17 @@ $calculatedTotal = $calculatedSubtotal + $calculatedVat;
                     </div>
                     @endif
                 </div>
-                <div class="mt-2">
-                    <button type="button" id="add-new-row" class="btn inv-add-item btn-sm">
-                        <i class="fa fa-plus"></i> Add Item
-                    </button>
-                </div>
+            <div class="mt-2">
+                <button type="button" id="add-new-row" class="btn inv-add-item btn-sm">
+                    <i class="fa fa-plus"></i> Add Item
+                </button>
             </div>
         </div>
+    </div>
 
-        <div class="col-12">
+    <div class="rider-dz-card rider-dz-details mt-3">
+        <h4><span>Totals &amp; notes</span></h4>
+        <div class="rider-dz-in rider-dz-details-body">
             <div class="inv-totals-area">
                 <div class="inv-totals-notes">
                     @include('invoices.partials.invoice_note_fields', [
@@ -217,16 +242,16 @@ $calculatedTotal = $calculatedSubtotal + $calculatedVat;
                 </div>
             </div>
         </div>
+    </div>
 
-        <div class="col-12">
-            <div class="inv-card">
-                <h6 class="inv-card-title"><i class="fa fa-file-contract"></i> Terms &amp; Conditions</h6>
-                @include('invoices.partials.invoice_note_fields', [
-                    'defaultsModule' => 'leasing_company_billing_invoices',
-                    'invoice' => $invoice ?? $cloneFromInvoice ?? null,
-                    'render' => 'terms',
-                ])
-            </div>
+    <div class="rider-dz-card rider-dz-details mt-3">
+        <h4><span>Terms &amp; conditions</span></h4>
+        <div class="rider-dz-in rider-dz-details-body">
+            @include('invoices.partials.invoice_note_fields', [
+                'defaultsModule' => 'leasing_company_billing_invoices',
+                'invoice' => $invoice ?? $cloneFromInvoice ?? null,
+                'render' => 'terms',
+            ])
         </div>
     </div>
 </div>
@@ -318,7 +343,7 @@ $calculatedTotal = $calculatedSubtotal + $calculatedVat;
                 opts += '<option value="' + id + '">' + leasingBikesOptions[id] + '</option>';
             }
             var html = '<div class="row mt-1 invoice-item-row">' +
-                '<div class="col-md-3 form-group"><select name="bike_id[]" class="form-select form-select-sm select2 bike-select" required>' + opts + '</select></div>' +
+                '<div class="col-md-3 form-group"><select name="bike_id[]" class="form-control select2 bike-select" required>' + opts + '</select></div>' +
                 '<div class="col-md-1 form-group"><input type="number" name="days[]" class="form-control days" min="1" value="1" onkeyup="leasing_calculate_price(this);" onchange="leasing_calculate_price(this);"></div>' +
                 '<div class="col-md-2 form-group"><input type="number" name="rental_amount[]" class="form-control rate" step="0.01" value="0" onkeyup="leasing_calculate_price(this);" onchange="leasing_calculate_price(this);"></div>' +
                 '<div class="col-md-1 form-group"><input type="number" name="tax_rate[]" class="form-control tax" step="0.01" value="' + defaultTax + '" onkeyup="leasing_calculate_price(this);" onchange="leasing_calculate_price(this);"></div>' +

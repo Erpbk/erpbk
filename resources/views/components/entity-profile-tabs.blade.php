@@ -1,4 +1,4 @@
-<div class="nav-align-top entity-profile-tabs mb-4" style="position: sticky; top: 0; z-index: 1000; width: 100%;">
+<div class="nav-align-top entity-profile-tabs rider-profile-tabs mb-4" style="position: sticky; top: 0; z-index: 1000; width: 100%;">
     <div class="card" style="z-index: 1;">
         <div class="card-body p-2">
             <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap: 0.5rem;">

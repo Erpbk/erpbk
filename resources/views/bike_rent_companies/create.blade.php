@@ -1,9 +1,7 @@
-{!! Form::open(['route' => 'bikeRentCompanies.store','id'=>'formajax']) !!}
+{!! Form::open(['route' => 'bikeRentCompanies.store','id'=>'formajax', 'class' => 'bike-assign-form']) !!}
 
 <div class="card-body">
-    <div class="row">
-        @include('bike_rent_companies.fields')
-    </div>
+    @include('bike_rent_companies.fields')
 </div>
 
 <div class="action-btn">

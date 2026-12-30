@@ -1,9 +1,7 @@
-{!! Form::model($bikeRentCompany, ['route' => ['bikeRentCompanies.update', $bikeRentCompany->id], 'method' => 'patch','id'=>'formajax']) !!}
+{!! Form::model($bikeRentCompany, ['route' => ['bikeRentCompanies.update', $bikeRentCompany->id], 'method' => 'patch','id'=>'formajax', 'class' => 'bike-assign-form']) !!}
 
 <div class="card-body">
-    <div class="row">
-        @include('bike_rent_companies.fields')
-    </div>
+    @include('bike_rent_companies.fields')
 </div>
 
 <div class="action-btn">

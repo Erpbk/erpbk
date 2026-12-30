@@ -81,7 +81,7 @@
         </form>
     </div>
 </div>
-<div class="content mt-3">
+<div class="content mt-3 leasing-billing-invoices-list">
     @include('flash::message')
     <div class="clearfix"></div>
     <div class="card">

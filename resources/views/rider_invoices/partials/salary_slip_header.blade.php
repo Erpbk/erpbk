@@ -124,8 +124,12 @@ $forceCenterStack = $headerAlign === 'center';
     border-spacing: {{ $isPdfMode ? '6px' : '8px' }} 0;
     margin-left: auto;
 }
-.ri-ss-chip {
-    background: rgba(255, 255, 255, 0.16);
+.ri-ss-chip,
+html body .modal table.ri-ss-chips td.ri-ss-chip,
+html body .offcanvas table.ri-ss-chips td.ri-ss-chip,
+html body .right-side-modal table.ri-ss-chips td.ri-ss-chip {
+    background: rgba(255, 255, 255, 0.16) !important;
+    background-color: rgba(255, 255, 255, 0.16) !important;
     border: 1px solid rgba(255, 255, 255, 0.28);
     border-radius: {{ $isPdfMode ? '4px' : '8px' }};
     padding: {{ $isPdfMode ? '4px 8px' : '6px 10px' }};

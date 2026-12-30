@@ -455,35 +455,42 @@
         width: 100%;
     }
 
-    .rpf-invoice-table thead th {
+    .rpf-invoice-table thead th,
+    #modalTop .rpf-invoice-table thead th {
         position: sticky;
         top: 0;
         z-index: 2;
         background: #e8eef8 !important;
         background-image: none !important;
         color: var(--rpf-blue) !important;
-        font-size: 0.72rem;
-        letter-spacing: 0.04em;
+        font-size: 10.5px !important;
+        letter-spacing: 0.03em;
         font-weight: 800;
         text-transform: uppercase;
         border-color: var(--rpf-border) !important;
-        white-space: nowrap;
+        white-space: normal !important;
+        line-height: 1.25;
+        overflow-wrap: break-word;
+        word-break: normal;
+        padding: 8px 6px !important;
     }
 
     .rpf-invoice-table thead th input[type="checkbox"] {
         accent-color: var(--rpf-blue-mid);
     }
 
-    .rpf-invoice-table td {
-        vertical-align: top;
+    .rpf-invoice-table td,
+    #modalTop .rpf-invoice-table tbody td {
+        vertical-align: middle;
         border-color: #dde5f2;
+        padding: 7px 6px !important;
     }
 
     .rpf-invoice-table td.rpf-party-cell,
     .rpf-invoice-table .rpf-party-cell {
         white-space: normal !important;
-        overflow-wrap: anywhere;
-        word-break: break-word;
+        overflow-wrap: break-word;
+        word-break: normal;
         line-height: 1.35;
         text-align: left !important;
     }
@@ -498,18 +505,30 @@
     }
 
     .rpf-line-amount,
-    .rpf-invoice-table .payment-amount {
-        width: 130px;
+    .rpf-invoice-table .payment-amount,
+    .uvf-form .rpf-invoice-table .payment-amount.rpf-input,
+    .rider-payment-form .rpf-invoice-table .payment-amount.rpf-input {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
         margin-left: auto;
         text-align: right;
+        box-sizing: border-box;
         background: #fff !important;
         border: 1px solid #d1d5db !important;
         border-radius: 0.45rem !important;
-        min-height: 36px;
-        height: 36px;
-        padding: 0.35rem 0.6rem !important;
-        font-size: 0.88rem;
+        min-height: 34px;
+        height: 34px;
+        padding: 4px 6px !important;
+        font-size: 12px;
         box-shadow: none !important;
+        -moz-appearance: textfield;
+    }
+
+    .rpf-invoice-table .payment-amount::-webkit-outer-spin-button,
+    .rpf-invoice-table .payment-amount::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
     }
 
     .rpf-line-amount:focus,
@@ -639,6 +658,13 @@
         border-color: #1e4b8f !important;
         min-width: 130px;
         font-weight: 600;
+    }
+
+    #modalTop:has(.rider-payment-form) .modal-dialog,
+    #modalTop:has(.rider-payment-form) .modal-dialog.modal-xl,
+    #modalTop:has(.uvf-form) .modal-dialog.modal-xl {
+        max-width: min(1100px, calc(100vw - 32px)) !important;
+        width: min(1100px, calc(100vw - 32px));
     }
 
     @media (max-width: 991.98px) {

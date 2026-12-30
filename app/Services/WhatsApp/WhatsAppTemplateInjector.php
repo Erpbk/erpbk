@@ -252,6 +252,37 @@ class WhatsAppTemplateInjector
     }
 
     /**
+     * True when every template variable has an inject mapping.
+     *
+     * @param  list<string>  $requiredInjects
+     */
+    public function hasFullyMappedVariables(WhatsAppTemplate $template, array $requiredInjects = []): bool
+    {
+        $variables = $this->variablesFor($template);
+        if ($variables->isEmpty()) {
+            return false;
+        }
+
+        $mappedInjects = [];
+        foreach ($variables as $row) {
+            $inject = trim((string) ($row->placeholder_key ?? ''));
+            if ($inject === '') {
+                return false;
+            }
+            $mappedInjects[$inject] = true;
+        }
+
+        foreach ($requiredInjects as $inject) {
+            $inject = trim((string) $inject);
+            if ($inject !== '' && ! isset($mappedInjects[$inject])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * @return array{language?: string, param_style?: string, variables: list<array<string, mixed>>}|null
      */
     public function injectionFor(string $templateName, string $language = 'en'): ?array

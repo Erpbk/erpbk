@@ -31,6 +31,8 @@ class RiderActivityAlertContextBuilder implements WhatsAppContextBuilder
             'orders',
             'target',
             'alert_date',
+            'duty_date',
+            'duty_time',
         ];
     }
 
@@ -81,6 +83,15 @@ class RiderActivityAlertContextBuilder implements WhatsAppContextBuilder
                 ?? null
         );
 
+        $dutyDate = $this->normalizeDisplayDate(
+            $snapshot['duty_date']
+                ?? $payload['duty_date']
+                ?? $alertDate
+        );
+        $dutyTime = $this->nullableString(
+            $snapshot['duty_time'] ?? $payload['duty_time'] ?? null
+        );
+
         $hours = $snapshot['hours'] ?? $payload['hours'] ?? null;
         $orders = $snapshot['orders'] ?? $payload['orders'] ?? null;
         $target = $snapshot['target']
@@ -104,6 +115,8 @@ class RiderActivityAlertContextBuilder implements WhatsAppContextBuilder
             'orders' => $this->formatMetric($orders),
             'target' => $this->formatMetric($target),
             'alert_date' => $alertDate,
+            'duty_date' => $dutyDate,
+            'duty_time' => $dutyTime,
         ]);
     }
 

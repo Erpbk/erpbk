@@ -292,11 +292,22 @@ class WhatsAppInboxController extends Controller
             $riderId = (int) ($message->participant_id ?: ($meta['rider_id'] ?? 0));
             abort_unless($triggerKey !== '' && $riderId > 0, 422, 'Cannot retry this alert message.');
 
+            $snapshot = [];
+            if (is_array($meta['rider_snapshot'] ?? null)) {
+                $snapshot = $meta['rider_snapshot'];
+            } elseif (is_array($message->payload['rider_snapshot'] ?? null)) {
+                $snapshot = $message->payload['rider_snapshot'];
+            }
+            if ($snapshot === [] && $triggerKey === \App\Services\RiderActivities\RiderActivityWhatsAppAlertService::LIVE_LATE_TRIGGER) {
+                $snapshot = app(\App\Services\RiderActivities\RiderActivityWhatsAppAlertService::class)
+                    ->lateRetrySnapshot($riderId);
+            }
+
             SendRiderActivityWhatsAppJob::dispatch(
                 $companyId,
                 $triggerKey,
                 $riderId,
-                [],
+                $snapshot,
                 $connectionId,
                 (int) $user->id,
                 (bool) ($meta['prefer_free_text'] ?? false),

@@ -26,7 +26,7 @@ class WhatsAppTemplateConfigTest extends TestCase
         $builder = $this->app->make(RiderActivityAlertContextBuilder::class);
         $provides = $builder->provides();
 
-        foreach (['rider_name', 'rider_code', 'alert_date', 'fleet_supervisor', 'company_name', 'hours', 'orders'] as $inject) {
+        foreach (['rider_name', 'rider_code', 'alert_date', 'fleet_supervisor', 'company_name', 'hours', 'orders', 'duty_date', 'duty_time'] as $inject) {
             $this->assertContains($inject, $provides, "Missing provide for {$inject}");
         }
 
@@ -43,6 +43,8 @@ class WhatsAppTemplateConfigTest extends TestCase
                 'target' => 10,
                 'sup' => 'Supervisor',
                 'company_name' => 'FleetValue',
+                'duty_date' => '2026-12-30',
+                'duty_time' => '10 AM',
             ],
         ]);
 
@@ -57,6 +59,8 @@ class WhatsAppTemplateConfigTest extends TestCase
         $this->assertSame('10', $context->get('target'));
         $this->assertSame('Supervisor', $context->get('fleet_supervisor'));
         $this->assertSame('FleetValue', $context->get('company_name'));
+        $this->assertSame('30 Dec 2026', $context->get('duty_date'));
+        $this->assertSame('10 AM', $context->get('duty_time'));
     }
 
     public function test_notification_builder_provides_duty_injects(): void
@@ -123,6 +127,43 @@ class WhatsAppTemplateConfigTest extends TestCase
         $this->assertStringContainsString('18 Nov 2026', (string) $preview);
     }
 
+    public function test_injector_builds_late_for_duty_template(): void
+    {
+        $template = new WhatsAppTemplate([
+            'name' => 'late_for_duty',
+            'language' => 'en',
+            'param_style' => 'named',
+            'status' => 'active',
+            'body_preview' => '{{name}} {{id}} {{date}} {{time}} {{hours}} {{supervisor}} {{comppany_name}}',
+        ]);
+        $template->setRelation('variables', $this->variables([
+            ['parameter_name' => 'name', 'inject' => 'rider_name'],
+            ['parameter_name' => 'id', 'inject' => 'rider_code'],
+            ['parameter_name' => 'date', 'inject' => 'duty_date'],
+            ['parameter_name' => 'time', 'inject' => 'duty_time'],
+            ['parameter_name' => 'hours', 'inject' => 'hours'],
+            ['parameter_name' => 'supervisor', 'inject' => 'fleet_supervisor'],
+            ['parameter_name' => 'comppany_name', 'inject' => 'company_name'],
+        ]));
+
+        $context = WhatsAppSendContext::fromArray([
+            'rider_name' => 'Ada',
+            'rider_code' => 'A1',
+            'duty_date' => '30 Dec 2026',
+            'duty_time' => '10 AM',
+            'hours' => '1.5',
+            'fleet_supervisor' => 'Sam',
+            'company_name' => 'FleetValue',
+        ]);
+
+        $built = $this->app->make(WhatsAppTemplateInjector::class)->build($template, $context);
+        $this->assertTrue($built['ok'] ?? false, $built['error'] ?? 'build failed');
+        $byName = collect($built['components'][0]['parameters'] ?? [])->keyBy('parameter_name');
+        $this->assertSame('10 AM', $byName['time']['text']);
+        $this->assertSame('1.5', $byName['hours']['text']);
+        $this->assertSame('30 Dec 2026', $byName['date']['text']);
+    }
+
     public function test_injector_builds_upcoming_duty_template(): void
     {
         $template = new WhatsAppTemplate([
@@ -184,6 +225,10 @@ class WhatsAppTemplateConfigTest extends TestCase
         $this->assertArrayNotHasKey('rider_activity:off6', $triggers);
         $this->assertArrayHasKey('rider_activity:off', $triggers);
         $this->assertArrayHasKey('notification:riders.upcoming_duty', $triggers);
+        $this->assertArrayNotHasKey('rider_activity:labs', $triggers);
+        $this->assertArrayNotHasKey('rider_activity:lhrs', $triggers);
+        $this->assertArrayNotHasKey('rider_activity:lord', $triggers);
+        $this->assertArrayHasKey('rider_activity:late', $triggers);
     }
 
     public function test_preview_payload_lists_all_missing_injects(): void

@@ -465,9 +465,9 @@
       if (noPhone) sub += ' · no phone';
       var chips = '';
       var showDays = r.days_absent != null && r.days_absent !== '' &&
-        (waType === 'off' || waType === 'abs' || waType === 'labs');
+        (waType === 'off' || waType === 'abs');
       if (showDays) chips += '<span class="wa-chip d">' + esc(r.days_absent) + 'd off</span>';
-      if (r.hours != null && r.hours !== '') chips += '<span class="wa-chip h">' + esc(r.hours) + 'h</span>';
+      if (r.hours != null && r.hours !== '') chips += '<span class="wa-chip h">' + esc(r.hours) + (waType === 'late' ? 'h late' : 'h') + '</span>';
       if (r.orders != null && r.orders !== '') chips += '<span class="wa-chip o">' + esc(r.orders) + ' orders</span>';
       var tip = noPhone
         ? 'Cannot send — no phone number'

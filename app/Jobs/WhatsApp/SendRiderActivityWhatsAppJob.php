@@ -65,19 +65,28 @@ class SendRiderActivityWhatsAppJob implements ShouldQueue
             ?: (isset($this->riderSnapshot['alert_date_iso']) ? (string) $this->riderSnapshot['alert_date_iso'] : null);
         $projectId = $this->projectId;
         $supervisor = $this->supervisor;
+        $shiftStart = isset($this->riderSnapshot['shift_start'])
+            ? trim((string) $this->riderSnapshot['shift_start'])
+            : null;
+        if ($shiftStart === '') {
+            $shiftStart = null;
+        }
         $dedupeKey = $alerts->alertDedupeKey(
             $this->companyId,
             $this->triggerKey,
             $this->riderId,
             $alertDate,
             $projectId,
-            $supervisor
+            $supervisor,
+            $shiftStart
         );
 
         // Manual/inbox retry of a specific failed row skips the "already sent" gate.
         $isMessageRetry = $this->messageId !== null && $this->messageId > 0;
 
-        $resolved = $bindings->resolve($this->triggerKey);
+        $resolved = $this->triggerKey === RiderActivityWhatsAppAlertService::LIVE_LATE_TRIGGER
+            ? $alerts->resolveLiveLateTemplate()
+            : $bindings->resolve($this->triggerKey);
         if (! ($resolved['ready'] ?? false) || ! ($resolved['template'] instanceof WhatsAppTemplate)) {
             Log::info('whatsapp.rider_activity_skipped', [
                 'rider_id' => $this->riderId,
@@ -174,6 +183,8 @@ class SendRiderActivityWhatsAppJob implements ShouldQueue
             'dedupe_key' => $dedupeKey,
             'template_id' => $template->id,
             'prefer_free_text' => $this->preferFreeText,
+            'shift_start' => $shiftStart,
+            'rider_snapshot' => $this->riderSnapshot,
         ];
 
         $outboundMessage = null;
@@ -213,7 +224,8 @@ class SendRiderActivityWhatsAppJob implements ShouldQueue
             $this->riderId,
             $alertDate,
             $projectId,
-            $supervisor
+            $supervisor,
+            $shiftStart
         )) {
             Log::info('whatsapp.rider_activity_skipped', [
                 'rider_id' => $this->riderId,
@@ -324,6 +336,7 @@ class SendRiderActivityWhatsAppJob implements ShouldQueue
                 'error' => $ok ? null : ($result['error'] ?? null),
                 'downgraded_from_template' => $downgraded,
                 'attempts' => (int) $delivery->attempts,
+                'rider_snapshot' => $this->riderSnapshot,
             ],
         ]);
 

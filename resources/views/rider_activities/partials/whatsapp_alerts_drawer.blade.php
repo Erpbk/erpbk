@@ -6,9 +6,7 @@
   $waAlertTypesByMode = [
     'live' => [
       // Live alerts always use today — no date picker.
-      ['key' => 'labs', 'label' => 'Absent today', 'fields' => 'project,supervisor'],
-      ['key' => 'lhrs', 'label' => 'Low hours today', 'fields' => 'project,supervisor,hours'],
-      ['key' => 'lord', 'label' => 'Low orders today', 'fields' => 'project,supervisor,orders'],
+      ['key' => 'late', 'label' => 'Late for duty', 'fields' => 'project,supervisor'],
     ],
     'summary' => [
       ['key' => 'off', 'label' => 'Not working', 'fields' => 'project,supervisor,date,days'],

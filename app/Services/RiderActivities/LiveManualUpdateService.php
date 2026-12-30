@@ -155,7 +155,6 @@ class LiveManualUpdateService
         $importedOrders = (int) ($row->delivered_orders ?? 0);
 
         $manualShifts = is_array($row?->shifts) ? $row->shifts : null;
-        $shiftAttendance = is_array($row?->shift_attendance) ? array_values($row->shift_attendance) : [];
         // Cell-only roster rows can have a timed duty without RosterShift records.
         // Treat that duty as a real shift so missing live rows still resolve Upcoming/Offline.
         if ($rosterShifts === [] && $manualShifts === null) {
@@ -164,20 +163,7 @@ class LiveManualUpdateService
         $rosterNormalized = $this->normalizeShifts($rosterShifts);
         $changedFromRoster = $manualShifts !== null && ! $this->shiftsEqualRoster($manualShifts, $rosterNormalized);
 
-        $effective = $this->normalizeShifts($manualShifts ?? $rosterShifts);
-        if ($manualShifts === null && $shiftAttendance !== []) {
-            foreach ($effective as $i => $_) {
-                $effective[$i]['attendance'] = $shiftAttendance[$i] ?? 'auto';
-            }
-        } elseif ($manualShifts !== null) {
-            foreach ($effective as $i => $s) {
-                $effective[$i]['attendance'] = $s['attendance'] ?? 'auto';
-            }
-        } else {
-            foreach ($effective as $i => $_) {
-                $effective[$i]['attendance'] = 'auto';
-            }
-        }
+        $effective = $this->effectiveShiftsForRow($row, $rosterShifts, $rosterValue);
 
         $totalShiftHours = $this->totalShiftHours($effective);
         // Missed shifts do not count toward the expected online window.
@@ -527,6 +513,81 @@ class LiveManualUpdateService
         }
 
         return round(($b - $a) / 60, 2);
+    }
+
+    /**
+     * Effective shifts for live cards: manual override, else roster, else timed duty cell.
+     *
+     * @param  list<array<string,mixed>>  $rosterShifts
+     * @return list<array{start:string,end:string,zone:?string,hours:float,attendance:string,end_next_day:bool}>
+     */
+    public function effectiveShiftsForRow(?liveactivities $row, array $rosterShifts, ?string $rosterValue): array
+    {
+        $manualShifts = is_array($row?->shifts) ? $row->shifts : null;
+        $shiftAttendance = is_array($row?->shift_attendance) ? array_values($row->shift_attendance) : [];
+        if ($rosterShifts === [] && $manualShifts === null) {
+            $rosterShifts = $this->shiftsFromDutyValue($rosterValue);
+        }
+
+        $effective = $this->normalizeShifts($manualShifts ?? $rosterShifts);
+        if ($manualShifts === null && $shiftAttendance !== []) {
+            foreach ($effective as $i => $_) {
+                $effective[$i]['attendance'] = $shiftAttendance[$i] ?? 'auto';
+            }
+        } elseif ($manualShifts !== null) {
+            foreach ($effective as $i => $s) {
+                $effective[$i]['attendance'] = $s['attendance'] ?? 'auto';
+            }
+        } else {
+            foreach ($effective as $i => $_) {
+                $effective[$i]['attendance'] = 'auto';
+            }
+        }
+
+        return $effective;
+    }
+
+    /**
+     * Currently running shift at $now, including overnight windows.
+     *
+     * @param  list<array{start:string,end:string,attendance?:string}>  $shifts
+     * @return array{start:string,end:string,attendance?:string}|null
+     */
+    public function runningShiftAt(array $shifts, Carbon $now): ?array
+    {
+        $nowMin = ((int) $now->format('G')) * 60 + (int) $now->format('i');
+
+        return $this->runningShift($shifts, $nowMin);
+    }
+
+    public function formatHmDisplay(string $hm): string
+    {
+        return $this->hmToDisplay($hm);
+    }
+
+    /**
+     * Minutes elapsed since the shift start at $now. Overnight starts after midnight
+     * count from the previous evening start.
+     *
+     * @param  array{start:string,end:string}  $shift
+     */
+    public function minutesSinceShiftStart(array $shift, Carbon $now): ?int
+    {
+        $start = $this->hmToMinutes((string) ($shift['start'] ?? ''));
+        $end = $this->hmToMinutes((string) ($shift['end'] ?? ''));
+        if ($start === null || $end === null) {
+            return null;
+        }
+
+        $nowMin = ((int) $now->format('G')) * 60 + (int) $now->format('i');
+        if ($end <= $start && $nowMin < $start) {
+            $nowMin += 24 * 60;
+        }
+        if ($nowMin < $start) {
+            return null;
+        }
+
+        return $nowMin - $start;
     }
 
     /**

@@ -27,6 +27,11 @@ class LiveManualUpdateBreakStatusTest extends TestCase
     {
         $resolved = $this->resolveAt('14:00', $this->row(240, 'offline'));
 
+        $this->assertNull($this->manual->runningShiftAt($this->splitShifts, Carbon::parse('2026-12-30 14:00:00')));
+        $second = $this->manual->runningShiftAt($this->splitShifts, Carbon::parse('2026-12-30 16:20:00'));
+        $this->assertSame('16:00', $second['start'] ?? null);
+        $this->assertSame(20, $this->manual->minutesSinceShiftStart($second, Carbon::parse('2026-12-30 16:20:00')));
+
         $this->assertSame('break', $resolved['status']);
         $this->assertSame('lmu-green', $resolved['card_class']);
         $this->assertTrue($resolved['counts_present']);

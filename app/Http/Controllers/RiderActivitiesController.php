@@ -166,6 +166,13 @@ class RiderActivitiesController extends AppBaseController
             $phones[] = (string) $row['phone'];
         }
 
+        $shiftStarts = [];
+        foreach ($allowed as $id => $row) {
+            $start = trim((string) ($row['shift_start'] ?? ''));
+            if ($start !== '') {
+                $shiftStarts[(int) $id] = $start;
+            }
+        }
         $alreadySentSet = array_fill_keys(
             $alerts->alreadySentRiderIds(
                 $companyId,
@@ -173,7 +180,8 @@ class RiderActivitiesController extends AppBaseController
                 $candidateIds,
                 $alertDate,
                 $projectId,
-                $supervisor
+                $supervisor,
+                $shiftStarts
             ),
             true
         );
@@ -1551,7 +1559,8 @@ class RiderActivitiesController extends AppBaseController
             ->values()
             ->all();
         $projectTicker = $insightService->projectTicker($request, 'live');
-        $alertsCount = $insightService->alertsCount($request, 'live');
+        $alertsCount = app(\App\Services\RiderActivities\RiderActivityWhatsAppAlertService::class)
+            ->lateForDutyCount($request);
         $topBarData = $this->ridersTopBarViewData($request);
         $filterChips = $this->buildActivityFilterChips($request, $projects, $riders, $insightCards, $topBarData);
 

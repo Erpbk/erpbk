@@ -108,13 +108,55 @@
                     </div>
                 </div>
             </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="rpf-attach-box">
+                @include('partials.universal_document_upload', [
+                  'name' => 'attachment',
+                  'label' => null,
+                  'required' => false,
+                  'inputClass' => 'form-control rpf-input',
+                  'showHint' => true,
+                  'variant' => 'dropzone',
+                  'uploadLabel' => 'Upload File',
+                  'existingUrl' => !empty($receipt?->attachment) ? url('storage/vouchers/' . ltrim($receipt->attachment, '/')) : null,
+                  'existingName' => !empty($receipt?->attachment) ? basename($receipt->attachment) : null,
+                ])
+                <div class="rpf-attach-hint">Multiple pages combined into one PDF.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="rpf-section mt-4">
+        <h6 class="rpf-section-title">Narration / Description</h6>
+        <div class="form-group mb-0">
+            <label for="description" class="rpf-label">Main Narration / Description:</label>
+            {!! Form::textarea('description', null, [
+                'class' => 'form-control rpf-input',
+                'rows' => 3,
+                'placeholder' => 'Enter description or notes about this receipt...',
+                'id' => 'description',
+            ]) !!}
+        </div>
+    </div>
 
             @if((isset($invoices) && $invoices->count() > 0) || (isset($existingInvoices) && $existingInvoices->count() > 0))
             <input type="hidden" value="{{ $invoiceType }}" name="invoice_type">
-            <div class="rpf-section mt-3">
-                <div class="rpf-section-title">Select Invoices</div>
+            <div class="rpf-section mt-4">
+                <h6 class="rpf-section-title">Select Invoices for Receipt</h6>
                 <div class="table-responsive rpf-invoice-scroll">
-                    <table class="table table-bordered table-hover rpf-invoice-table" id="invoices-table">
+                    <table class="table table-bordered rpf-invoice-table" id="invoices-table">
+                        <colgroup>
+                            <col style="width:5%">
+                            <col style="width:11%">
+                            <col style="width:20%">
+                            <col style="width:12%">
+                            <col style="width:12%">
+                            <col style="width:11%">
+                            <col style="width:12%">
+                            <col style="width:17%">
+                        </colgroup>
                         <thead>
                             <tr>
                                 <th width="50px">
@@ -184,67 +226,39 @@
                             </tr>
                             @endforeach
                         </tbody>
-                        <tfoot>
-                            <tr>
-                                <th colspan="6" class="text-right">Total Selected:</th>
-                                <th class="text-right" id="total-selected-payment">0.00</th>
-                                <th></th>
-                            </tr>
-                        </tfoot>
                     </table>
+                </div>
+                <div class="rpf-table-footer">
+                    Total selected receipt: <strong>{{ $currencyCode }} <span id="total-selected-payment">0.00</span></strong>
                 </div>
             </div>
             @endif
 
-            <div class="rpf-section mt-3">
-                <div class="rpf-section-title">Narration</div>
-                {!! Form::textarea('description', null, [
-                    'class' => 'form-control rpf-input',
-                    'rows' => 3,
-                    'placeholder' => 'Enter description or notes about this receipt...',
-                    'id' => 'description',
-                ]) !!}
-            </div>
-
-            <div class="rpf-summary mt-3">
-                <div class="rpf-summary-row">
-                    <span>Receipt Amount</span>
-                    <strong>{{ $currencyCode }} <span id="display_amount">0.00</span></strong>
-                </div>
-                @if(isset($invoices) && $invoices->count() > 0)
-                <div class="rpf-summary-row">
-                    <span>Total Invoice Allocation</span>
-                    <strong>{{ $currencyCode }} <span id="total_invoice_payment">0.00</span></strong>
-                </div>
-                <div class="rpf-summary-row">
-                    <span>Difference</span>
-                    <strong><span id="payment_difference" class="text-success">{{ $currencyCode }} 0.00</span></strong>
-                </div>
-                @endif
-                <div class="rpf-summary-row">
-                    <span>Amount in Words</span>
-                    <small class="text-muted" id="amount_in_words">Zero only</small>
+            <div class="row g-3 mt-1">
+                <div class="col-lg-7"></div>
+                <div class="col-lg-5">
+                    <div class="rpf-summary">
+                        <div class="rpf-summary-row">
+                            <span>Receipt Amount:</span>
+                            <span>{{ $currencyCode }} <span id="display_amount">0.00</span></span>
+                        </div>
+                        @if(isset($invoices) && $invoices->count() > 0)
+                        <div class="rpf-summary-row">
+                            <span>Invoice Allocation:</span>
+                            <span>{{ $currencyCode }} <span id="total_invoice_payment">0.00</span></span>
+                        </div>
+                        <div class="rpf-summary-row">
+                            <span>Difference:</span>
+                            <span id="payment_difference" class="text-success">{{ $currencyCode }} 0.00</span>
+                        </div>
+                        @endif
+                        <div class="rpf-summary-row">
+                            <span>Amount in Words:</span>
+                            <small class="text-muted" id="amount_in_words">Zero only</small>
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
-
-        <div class="col-lg-4">
-            <div class="rpf-attach-box">
-                @include('partials.universal_document_upload', [
-                  'name' => 'attachment',
-                  'label' => null,
-                  'required' => false,
-                  'inputClass' => 'form-control rpf-input',
-                  'showHint' => true,
-                  'variant' => 'dropzone',
-                  'uploadLabel' => 'Upload File',
-                  'existingUrl' => !empty($receipt?->attachment) ? url('storage/vouchers/' . ltrim($receipt->attachment, '/')) : null,
-                  'existingName' => !empty($receipt?->attachment) ? basename($receipt->attachment) : null,
-                ])
-                <div class="rpf-attach-hint">Multiple pages combined into one PDF.</div>
-            </div>
-        </div>
-    </div>
 </div>
 
 <script>
@@ -632,7 +646,7 @@ function numberToWords(num) {
 .uvf-form #invoices-table tfoot { position: sticky; bottom: 0; z-index: 10; }
 .uvf-form #invoices-table th,
 .uvf-form #invoices-table td { vertical-align: middle; }
-.uvf-form .payment-amount { width: 120px; margin: 0 auto; }
-.uvf-form .rpf-invoice-scroll { max-height: 400px; overflow-y: auto; }
+.uvf-form .payment-amount { width: 100%; max-width: 100%; min-width: 0; margin: 0; }
+.uvf-form .rpf-invoice-scroll { max-height: 400px; overflow-x: hidden; overflow-y: auto; }
 .uvf-form #amount_in_words { font-style: italic; word-break: break-word; }
 </style>

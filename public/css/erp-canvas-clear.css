@@ -201,6 +201,15 @@ html body .content-wrapper .card:has(.dataTables_wrapper) .dataTables_wrapper .c
   max-width: 100%;
 }
 
+/* Billing invoices list: white table sits on the canvas without the grey frame. */
+html body .content-wrapper .leasing-billing-invoices-list > .card,
+html body .content-wrapper .leasing-billing-invoices-list > .card:has(> .card-body.table-responsive) > .card-body.table-responsive,
+html body .content-wrapper .leasing-billing-invoices-list #table-data.table-responsive {
+  border: 0 !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
 @media print {
   html body .content-wrapper .card:has(table),
   html body .content-wrapper .rl-tbox,

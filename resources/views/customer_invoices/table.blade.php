@@ -16,7 +16,7 @@
          </tr>
       </thead>
       <tbody>
-         @foreach($invoices as $invoice)
+         @forelse($invoices as $invoice)
          <tr class="text-center">
             <td>
                <a href="javascript:void(0);" data-action="{{ route('customer_invoices.show', $invoice) }}" data-size="xl" class="show-modal-right">
@@ -87,7 +87,11 @@
                </div>
             </td>
          </tr>
-         @endforeach
+         @empty
+         <tr>
+            <td colspan="10" class="text-center py-4 text-muted">No invoices found</td>
+         </tr>
+         @endforelse
       </tbody>
    </table>
 </div>

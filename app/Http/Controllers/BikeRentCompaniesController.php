@@ -374,7 +374,10 @@ class BikeRentCompaniesController extends AppBaseController
     $details = $this->getDetails($customer->account_id);
     $account_id = $customer->account_id;
 
-    return $ledgerDataTable->with(['account_id' => $account_id])->render('bike_rent_companies.ledger', compact('customer', 'details'));
+    return $ledgerDataTable->with([
+      'account_id' => $account_id,
+      'ledger_context' => 'customer',
+    ])->render('bike_rent_companies.ledger', compact('customer', 'details'));
   }
 
   public function files($company_slug, $id, FilesDataTable $filesDataTable)

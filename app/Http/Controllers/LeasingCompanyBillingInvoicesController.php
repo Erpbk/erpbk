@@ -295,7 +295,7 @@ class LeasingCompanyBillingInvoicesController extends AppBaseController
 
             return redirect(route('leasingCompanyBillingInvoices.index'));
         }
-        $invoice->load(['customer', 'items']);
+        $invoice->load(['customer', 'items.bike']);
 
         return view('leasing_company_billing_invoices.show')->with('invoice', $invoice);
     }
@@ -307,7 +307,7 @@ class LeasingCompanyBillingInvoicesController extends AppBaseController
             abort(404, 'Billing invoice not found');
         }
 
-        $invoice->load(['customer', 'items']);
+        $invoice->load(['customer', 'items.bike']);
         $invoiceNumber = $invoice->invoice_number
             ?? ('LCBI-' . str_pad((string) $invoice->id, 6, '0', STR_PAD_LEFT));
 

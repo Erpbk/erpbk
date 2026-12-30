@@ -257,21 +257,31 @@
     extraLeftRows = extraLeftRows || [];
     extraRightRows = extraRightRows || [];
 
+    var labels = meta.labels || {};
     var leftRows = [
-      { label: 'Rider Name', value: rider.name || '—' },
-      { label: 'Rider ID', value: rider.id || '—' },
-      { label: 'Project / Client', value: rider.project || '—' }
+      { label: labels.name || 'Rider Name', value: rider.name || '—' },
+      { label: labels.id || 'Rider ID', value: rider.id || '—' },
+      { label: labels.project || 'Project / Client', value: rider.project || '—' }
     ].concat(extraLeftRows);
-    if (!extraLeftRows.some(function (r) { return /bike/i.test(String((r && r.label) || '')); })
+    if (!meta.labels
+      && !extraLeftRows.some(function (r) { return /bike/i.test(String((r && r.label) || '')); })
       && !extraRightRows.some(function (r) { return /bike/i.test(String((r && r.label) || '')); })) {
       leftRows.push({ label: 'Bike Number', value: rider.bike || '—' });
+    } else if (meta.labels && labels.bike) {
+      leftRows.push({ label: labels.bike, value: rider.bike || '—' });
     }
 
     var rightRows = [
       { label: 'Date Issued:', value: meta.issued || '' },
       { label: 'Report Type:', value: (meta.reportType || title || 'REPORT').toUpperCase() }
     ].concat(extraRightRows);
-    if (!extraRightRows.some(function (r) { return /nationality/i.test(String((r && r.label) || '')); })) {
+    if (meta.labels) {
+      rightRows = rightRows.concat([
+        { label: labels.nationality || 'Email', value: rider.nationality || '—' },
+        { label: labels.doj || 'Status', value: rider.doj || '—' },
+        { label: labels.phone || 'Phone', value: rider.phone || '—' }
+      ]);
+    } else if (!extraRightRows.some(function (r) { return /nationality/i.test(String((r && r.label) || '')); })) {
       rightRows = rightRows.concat([
         { label: 'Nationality:', value: rider.nationality || '—' },
         { label: 'Date of Joining:', value: rider.doj || '—' },

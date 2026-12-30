@@ -11,6 +11,7 @@ use App\Services\Attendance\AttendanceImportMappingService;
 use App\Services\Attendance\RiderAttendanceActivitySync;
 use App\Services\Rider\RiderHistoricalIdResolver;
 use App\Services\RiderActivities\RiderActivityInsightCardsService;
+use App\Support\RiderActivityProject;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
@@ -83,6 +84,7 @@ class AttendanceController extends Controller
         );
 
         ['projects' => $projects, 'fleetSupervisors' => $fleetSupervisors] = $this->riderFilterOptions();
+        $formProjects = $this->attendanceProjectOptions();
 
         $reportKpis = [
             'total' => $attendances->count(),
@@ -111,7 +113,15 @@ class AttendanceController extends Controller
         $refIdFilter = $request->get('ref_id', $request->get('user_id', 'all')) ?: 'all';
         $projectId = $request->get('project_id');
         $fleetSupervisor = $request->get('fleet_supervisor');
-        $users = $this->getUsersForSummary($refType, $refIdFilter, $projectId, $fleetSupervisor, $refType === 'rider');
+        $users = $this->getUsersForSummary(
+            $refType,
+            $refIdFilter,
+            $projectId,
+            $fleetSupervisor,
+            $refType === 'rider',
+            $refType === 'rider' ? $monthStart->format('Y-m-d') : null,
+            $refType === 'rider' ? $monthEnd->format('Y-m-d') : null
+        );
 
         $attendancesByUser = $attendances
             ->where('ref_type', $refType)
@@ -229,11 +239,18 @@ class AttendanceController extends Controller
         }
 
         // Keep name order stable for the report table
-        usort($personSheets, fn($a, $b) => strcasecmp((string) $a['name'], (string) $b['name']));
+        usort($personSheets, function ($a, $b) {
+            $byName = strcasecmp((string) $a['name'], (string) $b['name']);
+            if ($byName !== 0) {
+                return $byName;
+            }
+
+            return strcmp((string) ($a['date_from'] ?? ''), (string) ($b['date_from'] ?? ''));
+        });
 
         $activeRiderCount = 0;
         if ($refType === 'rider') {
-            $activeRiderCount = $users->filter(function ($rider) {
+            $activeRiderCount = $users->unique('id')->filter(function ($rider) {
                 $label = strtolower(trim((string) (Riders::currentStatusDisplay($rider)['label'] ?? '')));
 
                 return str_contains($label, 'active') && ! str_contains($label, 'inactive');
@@ -245,6 +262,7 @@ class AttendanceController extends Controller
         return view('attendance.index', compact(
             'attendances',
             'projects',
+            'formProjects',
             'fleetSupervisors',
             'reportKpis',
             'personSheets',
@@ -280,19 +298,28 @@ class AttendanceController extends Controller
             return [];
         }
 
-        $customerNames = Customers::query()
-            ->whereIn('id', $users->pluck('customer_id')->filter()->unique()->all())
-            ->pluck('name', 'id');
-
         $activities = RiderActivities::query()
             ->with(['rider' => function ($query) {
                 $query->withTrashed()->with('customer');
-            }])
+            }, 'project'])
             ->whereIn('rider_id', $userIds)
             ->whereBetween('date', [$from->format('Y-m-d'), $to->format('Y-m-d')])
             ->orderBy('date')
             ->get()
             ->groupBy('rider_id');
+
+        $projectFilter = request()->filled('project_id') ? (int) request()->get('project_id') : 0;
+        $stintProjectIds = $activities->flatten(1)->pluck('customer_id')->filter()->unique()->all();
+        $customerNames = Customers::query()
+            ->whereIn('id', array_values(array_unique(array_merge(
+                $users->pluck('customer_id')->filter()->all(),
+                $stintProjectIds
+            ))))
+            ->pluck('name', 'id');
+        $customersById = Customers::query()
+            ->whereIn('id', array_values(array_unique(array_filter($stintProjectIds))))
+            ->get()
+            ->keyBy('id');
 
         $rows = [];
         foreach ($users as $user) {
@@ -301,71 +328,86 @@ class AttendanceController extends Controller
                 continue;
             }
 
-            $validDays = 0;
-            $invalidDays = 0;
-            $offDays = 0;
-            $validActivities = collect();
-            foreach ($group as $activity) {
-                $orders = (float) ($activity->delivered_orders ?? 0);
-                $hours = (float) ($activity->login_hr ?? 0);
-                $customer = $activity->rider->customer ?? null;
-                $dayStatus = Customers::validDayLabel($customer, $hours, $orders);
-                if ($dayStatus === 'Valid') {
-                    $validDays++;
-                    $validActivities->push($activity);
-                } elseif ($dayStatus === 'Invalid') {
-                    $invalidDays++;
-                } else {
-                    $offDays++;
+            foreach (\App\Support\RiderActivityProject::stints($group) as $stint) {
+                $stintProjectId = (int) ($stint['customer_id'] ?? 0);
+                if ($projectFilter > 0 && $stintProjectId !== $projectFilter) {
+                    continue;
                 }
+                $stintRows = collect($stint['rows']);
+                $validDays = 0;
+                $invalidDays = 0;
+                $offDays = 0;
+                $validActivities = collect();
+                $customer = $stintProjectId > 0
+                    ? ($customersById->get($stintProjectId) ?? null)
+                    : ($user->customer ?? null);
+                foreach ($stintRows as $activity) {
+                    $orders = (float) ($activity->delivered_orders ?? 0);
+                    $hours = (float) ($activity->login_hr ?? 0);
+                    $dayCustomer = $customer ?: ($activity->rider->customer ?? null);
+                    $dayStatus = Customers::validDayLabel($dayCustomer, $hours, $orders);
+                    if ($dayStatus === 'Valid') {
+                        $validDays++;
+                        $validActivities->push($activity);
+                    } elseif ($dayStatus === 'Invalid') {
+                        $invalidDays++;
+                    } else {
+                        $offDays++;
+                    }
+                }
+
+                $avgOntime = $validActivities->where('ontime_orders_percentage', '>', 0)->avg('ontime_orders_percentage');
+                $imageName = trim((string) ($user->image_name ?? ''));
+                $photo = ($imageName !== '' && ! in_array(strtolower($imageName), ['default.png', 'default.jpg'], true))
+                    ? (storage_url('profile/' . $imageName) ?: null)
+                    : null;
+                $projectName = trim((string) ($customerNames[$stintProjectId] ?? ($customerNames[$user->customer_id] ?? '')));
+
+                $rows[] = [
+                    'ref_type' => 'rider',
+                    'ref_id' => $user->id,
+                    'name' => $user->name,
+                    'code' => $user->rider_id ?? '',
+                    'fleet_supervisor' => trim((string) ($user->fleet_supervisor ?? '')),
+                    'designation' => '',
+                    'project' => $projectName,
+                    'photo' => $photo,
+                    'status' => $user->status ?? null,
+                    'display_status' => $user->display_status ?? null,
+                    'employment_status_days' => $user->employment_status_days ?? null,
+                    'last_employment_status_change_date' => $user->last_employment_status_change_date ?? null,
+                    'date_from' => $stint['date_from'],
+                    'date_to' => $stint['date_to'],
+                    'ontime' => $avgOntime ? round((float) $avgOntime, 2) : 0,
+                    'hours' => round((float) $validActivities->sum('login_hr'), 2),
+                    'rejected' => (int) $validActivities->sum('rejected_orders'),
+                    'delivered' => (int) $validActivities->sum('delivered_orders'),
+                    'valid' => $validDays,
+                    'invalid' => $invalidDays,
+                    'off' => $offDays,
+                    'orders' => (int) $validActivities->sum('delivered_orders'),
+                    'present' => 0,
+                    'late' => 0,
+                    'absent' => 0,
+                    'leave' => 0,
+                    'half' => 0,
+                    'weekend' => 0,
+                    'accident' => 0,
+                    'total' => $validDays + $invalidDays + $offDays,
+                    'pct' => 0,
+                    'by_date' => [],
+                ];
             }
-
-            $avgOntime = $validActivities->where('ontime_orders_percentage', '>', 0)->avg('ontime_orders_percentage');
-            $dateFrom = Carbon::parse($group->min('date'))->format('Y-m-d');
-            $dateTo = Carbon::parse($group->max('date'))->format('Y-m-d');
-            $imageName = trim((string) ($user->image_name ?? ''));
-            $photo = ($imageName !== '' && ! in_array(strtolower($imageName), ['default.png', 'default.jpg'], true))
-                ? (storage_url('profile/' . $imageName) ?: null)
-                : null;
-            $projectName = trim((string) ($customerNames[$user->customer_id] ?? ''));
-
-            $rows[] = [
-                'ref_type' => 'rider',
-                'ref_id' => $user->id,
-                'name' => $user->name,
-                'code' => $user->rider_id ?? '',
-                'fleet_supervisor' => trim((string) ($user->fleet_supervisor ?? '')),
-                'designation' => '',
-                'project' => $projectName,
-                'photo' => $photo,
-                'status' => $user->status ?? null,
-                'display_status' => $user->display_status ?? null,
-                'employment_status_days' => $user->employment_status_days ?? null,
-                'last_employment_status_change_date' => $user->last_employment_status_change_date ?? null,
-                'date_from' => $dateFrom,
-                'date_to' => $dateTo,
-                'ontime' => $avgOntime ? round((float) $avgOntime, 2) : 0,
-                'hours' => round((float) $validActivities->sum('login_hr'), 2),
-                'rejected' => (int) $validActivities->sum('rejected_orders'),
-                'delivered' => (int) $validActivities->sum('delivered_orders'),
-                'valid' => $validDays,
-                'invalid' => $invalidDays,
-                'off' => $offDays,
-                'orders' => (int) $validActivities->sum('delivered_orders'),
-                'present' => 0,
-                'late' => 0,
-                'absent' => 0,
-                'leave' => 0,
-                'half' => 0,
-                'weekend' => 0,
-                'accident' => 0,
-                'total' => $validDays + $invalidDays + $offDays,
-                'pct' => 0,
-                'by_date' => [],
-            ];
         }
 
-        usort($rows, fn ($a, $b) => strcasecmp((string) $a['name'], (string) $b['name']));
+        usort($rows, function ($a, $b) {
+            $byName = strcasecmp((string) $a['name'], (string) $b['name']);
+            if ($byName !== 0) {
+                return $byName;
+            }
+
+            return strcmp((string) ($a['date_from'] ?? ''), (string) ($b['date_from'] ?? ''));
+        });
 
         return $rows;
     }
@@ -379,9 +421,15 @@ class AttendanceController extends Controller
             $refTypes = $refType;
             $refId = request()->get('ref_id');
             $date = request()->get('date', date('Y-m-d'));
-            return view('attendance.create', compact('refTypes', 'refId', 'date'));
+            $projects = $this->attendanceProjectOptions();
+            $defaultCustomerId = request()->filled('project_id') ? (int) request()->get('project_id') : null;
+
+            return view('attendance.create', compact('refTypes', 'refId', 'date', 'projects', 'defaultCustomerId'));
         }
-        return view('attendance.create');
+        $projects = $this->attendanceProjectOptions();
+        $defaultCustomerId = request()->filled('project_id') ? (int) request()->get('project_id') : null;
+
+        return view('attendance.create', compact('projects', 'defaultCustomerId'));
     }
 
     /**
@@ -407,12 +455,14 @@ class AttendanceController extends Controller
             $rules['check_in'] = 'required';
         }
         if ($request->ref_type === 'rider') {
-            $rules = array_merge($rules, $this->riderAttendanceMetricRules());
+            $rules = array_merge($rules, $this->riderAttendanceMetricRules(), $this->riderAttendanceProjectRules());
         }
         $validated = $request->validate($rules);
         if (($validated['ref_type'] ?? '') === 'rider') {
             $validated = $this->applyRiderMetricDefaults($validated);
         }
+        $activityProjectId = RiderActivityProject::normalizeId($validated['customer_id'] ?? null);
+        $validated = $this->stripAttendanceNonColumns($validated);
         // Validate that the reference ID exists in the appropriate table
         if ($validated['ref_type'] === 'employee') {
             $exists = Employee::where('id', $validated['ref_id'])->exists();
@@ -447,7 +497,8 @@ class AttendanceController extends Controller
             RiderAttendanceActivitySync::syncActivityFromAttendance(
                 (int) $validated['ref_id'],
                 $validated['date'],
-                RiderAttendanceActivitySync::syncDataFromAttendance($attendance, $validated)
+                RiderAttendanceActivitySync::syncDataFromAttendance($attendance, $request->all()),
+                $activityProjectId
             );
         }
 
@@ -481,12 +532,11 @@ class AttendanceController extends Controller
             $employees = Employee::all();
         } else {
             $riders = Riders::all();
-            $riderActivity = RiderActivities::where('rider_id', $attendance->ref_id)
-                ->whereDate('date', $attendance->date)
-                ->first();
+            $riderActivity = $this->activityForAttendanceEdit($attendance);
         }
+        $projects = $this->attendanceProjectOptions();
 
-        return view('attendance.edit', compact('attendance', 'refType', 'employees', 'riders', 'riderActivity'));
+        return view('attendance.edit', compact('attendance', 'refType', 'employees', 'riders', 'riderActivity', 'projects'));
     }
 
     /**
@@ -508,12 +558,14 @@ class AttendanceController extends Controller
             $rules['check_in'] = 'nullable';
         }
         if ($request->ref_type === 'rider') {
-            $rules = array_merge($rules, $this->riderAttendanceMetricRules());
+            $rules = array_merge($rules, $this->riderAttendanceMetricRules(), $this->riderAttendanceProjectRules());
         }
         $validated = $request->validate($rules);
         if (($validated['ref_type'] ?? '') === 'rider') {
             $validated = $this->applyRiderMetricDefaults($validated);
         }
+        $activityProjectId = RiderActivityProject::normalizeId($validated['customer_id'] ?? null);
+        $validated = $this->stripAttendanceNonColumns($validated);
 
         // Validate that the reference ID exists in the appropriate table
         if ($validated['ref_type'] === 'employee') {
@@ -553,7 +605,8 @@ class AttendanceController extends Controller
             RiderAttendanceActivitySync::syncActivityFromAttendance(
                 (int) $validated['ref_id'],
                 $validated['date'],
-                RiderAttendanceActivitySync::syncDataFromAttendance($attendance, $validated)
+                RiderAttendanceActivitySync::syncDataFromAttendance($attendance, $request->all()),
+                $activityProjectId
             );
         }
 
@@ -593,12 +646,13 @@ class AttendanceController extends Controller
                 ]);
         } else {
             $users = Riders::query()
-                ->select('id', 'name', 'rider_id')
+                ->select('id', 'name', 'rider_id', 'customer_id')
                 ->orderBy('name')
                 ->get()
                 ->map(fn($u) => [
                     'id' => $u->id,
                     'name' => trim($u->name . (! empty($u->rider_id) ? ' (' . $u->rider_id . ')' : '')),
+                    'customer_id' => $u->customer_id ? (int) $u->customer_id : null,
                 ]);
         }
 
@@ -626,6 +680,7 @@ class AttendanceController extends Controller
                 'attendances.*.rejected_orders' => 'nullable|integer|min:0',
                 'attendances.*.cancelled_orders' => 'nullable|integer|min:0',
                 'attendances.*.ontime_orders_percentage' => 'nullable|numeric|min:0|max:100',
+                'attendances.*.customer_id' => $request->ref_type === 'rider' ? 'required|integer|exists:customers,id' : 'nullable|integer|exists:customers,id',
             ]);
 
             $successCount = 0;
@@ -695,7 +750,8 @@ class AttendanceController extends Controller
                     RiderAttendanceActivitySync::syncActivityFromAttendance(
                         (int) $attendanceData['ref_id'],
                         $validated['date'],
-                        RiderAttendanceActivitySync::syncDataFromAttendance($attendance, $attendanceData)
+                        RiderAttendanceActivitySync::syncDataFromAttendance($attendance, $attendanceData),
+                        $attendanceData['customer_id'] ?? null
                     );
                 }
 
@@ -849,7 +905,7 @@ class AttendanceController extends Controller
                     $payload['check_out'] = $dateVal . ' ' . $checkOut;
                 }
 
-                Attendance::updateOrCreate(
+                $attendance = Attendance::updateOrCreate(
                     [
                         'ref_id' => $person->id,
                         'ref_type' => $refType,
@@ -857,6 +913,21 @@ class AttendanceController extends Controller
                     ],
                     $payload
                 );
+                if ($refType === 'rider') {
+                    $syncData = RiderAttendanceActivitySync::syncDataFromAttendance($attendance);
+                    $hasMetrics = array_key_exists('total_orders', $syncData)
+                        || array_key_exists('working_hours', $syncData)
+                        || array_key_exists('rejected_orders', $syncData)
+                        || array_key_exists('cancelled_orders', $syncData);
+                    if ($hasMetrics) {
+                        RiderAttendanceActivitySync::syncActivityFromAttendance(
+                            (int) $person->id,
+                            $dateVal,
+                            $syncData,
+                            $projectId ?: ($person->customer_id ?? null)
+                        );
+                    }
+                }
                 $imported++;
             }
 
@@ -1102,12 +1173,23 @@ class AttendanceController extends Controller
             $usersId,
             $projectId,
             $fleetSupervisor,
-            $userType === 'rider'
+            $userType === 'rider',
+            $userType === 'rider' ? $rangeStart->format('Y-m-d') : null,
+            $userType === 'rider' ? $rangeEnd->format('Y-m-d') : null
         );
         $filterUsers = $usersId === 'all'
             ? $users
-            : $this->getUsersForSummary($userType, 'all', $projectId, $fleetSupervisor, $userType === 'rider');
+            : $this->getUsersForSummary(
+                $userType,
+                'all',
+                $projectId,
+                $fleetSupervisor,
+                $userType === 'rider',
+                $userType === 'rider' ? $rangeStart->format('Y-m-d') : null,
+                $userType === 'rider' ? $rangeEnd->format('Y-m-d') : null
+            );
         ['projects' => $projects, 'fleetSupervisors' => $fleetSupervisors] = $this->riderFilterOptions();
+        $formProjects = $this->attendanceProjectOptions();
 
         // Get attendance for the visible range (scoped to user type)
         $attendances = Attendance::where('ref_type', $userType)
@@ -1134,15 +1216,19 @@ class AttendanceController extends Controller
             $activities = RiderActivities::query()
                 ->whereIn('rider_id', $users->pluck('id'))
                 ->whereBetween('date', [$rangeStart->format('Y-m-d'), $rangeEnd->format('Y-m-d')])
-                ->get(['rider_id', 'date', 'ontime_orders_percentage']);
+                ->orderBy('date')
+                ->get(['id', 'rider_id', 'customer_id', 'date', 'ontime_orders_percentage']);
 
             foreach ($activities as $activity) {
                 $activityDate = $activity->date instanceof Carbon
                     ? $activity->date->format('Y-m-d')
                     : Carbon::parse($activity->date)->format('Y-m-d');
 
-                $riderActivitiesByUser[$activity->rider_id][$activityDate] = $activity->ontime_orders_percentage;
+                $projectKey = (int) ($activity->customer_id ?? 0);
+                $riderActivitiesByUser[$activity->rider_id][$activityDate][$projectKey] = $activity;
             }
+
+            $users = $this->expandRiderSummaryStints($users, $activities, $projectId ? (int) $projectId : null);
         }
 
         $days = [];
@@ -1215,8 +1301,28 @@ class AttendanceController extends Controller
             $userAttendances = $attendancesByUser[$user->id] ?? [];
 
             foreach ($dates as $dateString) {
+                $stintDates = $user->stint_dates ?? null;
+                if (is_array($stintDates) && ! in_array($dateString, $stintDates, true)) {
+                    $attendance_data[$dateString] = [
+                        'exists' => false,
+                        'status' => null,
+                        'outside_stint' => true,
+                    ];
+                    continue;
+                }
                 if (isset($userAttendances[$dateString])) {
                     $attendance = $userAttendances[$dateString];
+                    $ontime = null;
+                    if ($user->type === 'rider') {
+                        $dayRows = $riderActivitiesByUser[$user->id][$dateString] ?? [];
+                        $stintProjectId = (int) ($user->stint_customer_id ?? 0);
+                        $activityRow = $stintProjectId > 0
+                            ? ($dayRows[$stintProjectId] ?? $dayRows[0] ?? null)
+                            : (collect($dayRows)->first());
+                        if ($activityRow) {
+                            $ontime = $activityRow->ontime_orders_percentage;
+                        }
+                    }
 
                     $attendance_data[$dateString] = [
                         'exists' => true,
@@ -1229,9 +1335,7 @@ class AttendanceController extends Controller
                         'working_hours' => $attendance->working_hours,
                         'cancelled_orders' => $attendance->cancelled_orders,
                         'rejected_orders' => $attendance->rejected_orders,
-                        'ontime_orders_percentage' => $user->type === 'rider'
-                            ? ($riderActivitiesByUser[$user->id][$dateString] ?? null)
-                            : null,
+                        'ontime_orders_percentage' => $ontime,
                     ];
 
                     // Count totals
@@ -1304,10 +1408,21 @@ class AttendanceController extends Controller
             'total_unmarked' => $users->sum('total_unmarked')
         ];
 
-        $totalUsers = $users->count();
+        $uniqueUserCount = $userType === 'rider'
+            ? $users->pluck('id')->unique()->count()
+            : $users->count();
+        $totalUsers = $uniqueUserCount;
         $totalDays = count($dates);
         $monthTotalDays = $daysInMonth;
-        $totalAttendances = $totalUsers * $totalDays;
+        $totalAttendances = 0;
+        foreach ($users as $slotUser) {
+            foreach ($dates as $slotDate) {
+                if (! empty($slotUser->attendance_data[$slotDate]['outside_stint'])) {
+                    continue;
+                }
+                $totalAttendances++;
+            }
+        }
         $presentRate = 0;
         $absentRate = 0;
         $unmarkRate = 0;
@@ -1343,7 +1458,9 @@ class AttendanceController extends Controller
             $users = $users->filter(function ($user) use ($selectedBranchId) {
                 return (int) ($user->branch_id ?: 0) === $selectedBranchId;
             })->values();
-            $totalUsers = $users->count();
+            $totalUsers = $userType === 'rider'
+                ? $users->pluck('id')->unique()->count()
+                : $users->count();
         }
 
         $todayKey = now()->format('Y-m-d');
@@ -1353,14 +1470,17 @@ class AttendanceController extends Controller
         $todayUnmarked = 0;
         $todayStatusByUser = null;
         $hasTodayInWindow = in_array($todayKey, $dates, true);
-        if (! $hasTodayInWindow && $users->isNotEmpty()) {
+        $kpiUsers = $userType === 'rider'
+            ? $users->unique('id')->values()
+            : $users;
+        if (! $hasTodayInWindow && $kpiUsers->isNotEmpty()) {
             $todayStatusByUser = Attendance::where('ref_type', $userType)
                 ->whereDate('date', $todayKey)
-                ->whereIn('ref_id', $users->pluck('id'))
+                ->whereIn('ref_id', $kpiUsers->pluck('id'))
                 ->get(['ref_id', 'status'])
                 ->keyBy('ref_id');
         }
-        foreach ($users as $user) {
+        foreach ($kpiUsers as $user) {
             if ($todayStatusByUser !== null) {
                 $status = $todayStatusByUser[$user->id]->status ?? null;
                 if ($status === null || $status === '') {
@@ -1369,7 +1489,7 @@ class AttendanceController extends Controller
                 }
             } else {
                 $row = $user->attendance_data[$todayKey] ?? null;
-                if (! $row || empty($row['exists'])) {
+                if (! $row || empty($row['exists']) || ! empty($row['outside_stint'])) {
                     $todayUnmarked++;
                     continue;
                 }
@@ -1444,6 +1564,7 @@ class AttendanceController extends Controller
             'projectId',
             'fleetSupervisor',
             'projects',
+            'formProjects',
             'fleetSupervisors',
             'viewMode',
             'viewStart',
@@ -1488,7 +1609,7 @@ class AttendanceController extends Controller
             'notes' => 'nullable|string|max:500',
         ];
         if ($request->input('ref_type') === 'rider') {
-            $rules = array_merge($rules, $this->riderAttendanceMetricRules());
+            $rules = array_merge($rules, $this->riderAttendanceMetricRules(), $this->riderAttendanceProjectRules());
         }
 
         $validated = $request->validate($rules);
@@ -1545,7 +1666,8 @@ class AttendanceController extends Controller
             RiderAttendanceActivitySync::syncActivityFromAttendance(
                 (int) $validated['ref_id'],
                 $date,
-                RiderAttendanceActivitySync::syncDataFromAttendance($attendance, $activitySync)
+                RiderAttendanceActivitySync::syncDataFromAttendance($attendance, $activitySync),
+                $validated['customer_id'] ?? null
             );
         }
 
@@ -1591,7 +1713,50 @@ class AttendanceController extends Controller
     /**
      * Get users for summary based on type
      */
-    private function getUsersForSummary($userType, $userId, $projectId = null, $fleetSupervisor = null, bool $activeRidersOnly = false)
+    /**
+     * One calendar row per consecutive project stint.
+     *
+     * @param  \Illuminate\Support\Collection<int, mixed>  $users
+     * @param  \Illuminate\Support\Collection<int, \App\Models\RiderActivities>  $activities
+     * @return \Illuminate\Support\Collection<int, mixed>
+     */
+    private function expandRiderSummaryStints($users, $activities, ?int $projectFilter = null)
+    {
+        $byRider = $activities->groupBy('rider_id');
+        $projectNames = Customers::query()
+            ->whereIn('id', $activities->pluck('customer_id')->filter()->unique()->all())
+            ->pluck('name', 'id');
+        $expanded = collect();
+        foreach ($users as $user) {
+            $group = collect($byRider->get($user->id, []));
+            if ($group->isEmpty()) {
+                if ($projectFilter && (int) ($user->customer_id ?? 0) !== $projectFilter) {
+                    continue;
+                }
+                $row = clone $user;
+                $row->stint_customer_id = (int) ($user->customer_id ?? 0) ?: null;
+                $row->stint_project_name = trim((string) ($projectNames[$user->customer_id] ?? ''));
+                $row->stint_dates = null;
+                $expanded->push($row);
+                continue;
+            }
+            foreach (\App\Support\RiderActivityProject::stints($group) as $stint) {
+                $stintProjectId = (int) ($stint['customer_id'] ?? 0);
+                if ($projectFilter && $stintProjectId !== $projectFilter) {
+                    continue;
+                }
+                $row = clone $user;
+                $row->stint_customer_id = $stintProjectId ?: null;
+                $row->stint_project_name = trim((string) ($projectNames[$stintProjectId] ?? ''));
+                $row->stint_dates = array_values(array_unique($stint['dates']));
+                $expanded->push($row);
+            }
+        }
+
+        return $expanded->values();
+    }
+
+    private function getUsersForSummary($userType, $userId, $projectId = null, $fleetSupervisor = null, bool $activeRidersOnly = false, ?string $activityFrom = null, ?string $activityTo = null)
     {
         $users = null;
 
@@ -1621,7 +1786,15 @@ class AttendanceController extends Controller
             $riderQuery = Riders::with(['branch', 'bikes:id,rider_id,vehicle_type']);
 
             if (!empty($projectId)) {
-                $riderQuery->where('customer_id', $projectId);
+                $riderQuery->where(function ($q) use ($projectId, $activityFrom, $activityTo) {
+                    $q->where('customer_id', $projectId);
+                    if ($activityFrom && $activityTo) {
+                        $q->orWhereIn('id', RiderActivities::query()
+                            ->where('customer_id', (int) $projectId)
+                            ->whereBetween('date', [$activityFrom, $activityTo])
+                            ->select('rider_id'));
+                    }
+                });
             }
 
             if (!empty($fleetSupervisor)) {
@@ -1667,10 +1840,20 @@ class AttendanceController extends Controller
         $users = collect($users)->sortBy('name')->values();
 
         if ($userType === 'rider' && $activeRidersOnly) {
-            $users = $users->filter(function ($rider) {
+            $activityRiderIds = [];
+            if ($activityFrom && $activityTo) {
+                $activityQuery = RiderActivities::query()
+                    ->whereBetween('date', [$activityFrom, $activityTo]);
+                if (! empty($projectId)) {
+                    $activityQuery->where('customer_id', (int) $projectId);
+                }
+                $activityRiderIds = $activityQuery->distinct()->pluck('rider_id')->map(fn ($id) => (int) $id)->all();
+            }
+            $activityKeep = array_fill_keys($activityRiderIds, true);
+            $users = $users->filter(function ($rider) use ($activityKeep) {
                 $label = strtolower(trim((string) (Riders::currentStatusDisplay($rider)['label'] ?? '')));
 
-                return $label === 'active';
+                return $label === 'active' || isset($activityKeep[(int) $rider->id]);
             })->values();
         }
 
@@ -1715,7 +1898,15 @@ class AttendanceController extends Controller
             [$rangeStart, $rangeEnd] = [$rangeEnd->copy(), $rangeStart->copy()];
         }
 
-        $users = $this->getUsersForSummary($userType, $usersId, $projectId, $fleetSupervisor);
+        $users = $this->getUsersForSummary(
+            $userType,
+            $usersId,
+            $projectId,
+            $fleetSupervisor,
+            false,
+            $userType === 'rider' ? $rangeStart->format('Y-m-d') : null,
+            $userType === 'rider' ? $rangeEnd->format('Y-m-d') : null
+        );
 
         $userIds = $users->pluck('id');
 
@@ -1725,6 +1916,15 @@ class AttendanceController extends Controller
             ->whereIn('ref_id', $userIds)
             ->when($statusFilter, fn($query) => $query->where('status', $statusFilter))
             ->get();
+
+        if ($userType === 'rider' && $users->isNotEmpty()) {
+            $exportActivities = RiderActivities::query()
+                ->whereIn('rider_id', $userIds)
+                ->whereBetween('date', [$rangeStart->format('Y-m-d'), $rangeEnd->format('Y-m-d')])
+                ->orderBy('date')
+                ->get(['id', 'rider_id', 'customer_id', 'date']);
+            $users = $this->expandRiderSummaryStints($users, $exportActivities, $projectId ? (int) $projectId : null);
+        }
 
         // Build fast lookup array
         $attendanceMap = [];
@@ -1741,7 +1941,7 @@ class AttendanceController extends Controller
 
         $filename = 'attendance_summary_' . $rangeStart->format('Y_m_d') . '_' . $rangeEnd->format('Y_m_d') . '.csv';
 
-        return response()->streamDownload(function () use ($users, $days, $attendanceMap) {
+        return response()->streamDownload(function () use ($users, $days, $attendanceMap, $userType) {
 
             $handle = fopen('php://output', 'w');
 
@@ -1749,6 +1949,9 @@ class AttendanceController extends Controller
             fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
             $header = ['ID', 'Name', 'Type'];
+            if ($userType === 'rider') {
+                $header[] = 'Project';
+            }
 
             foreach ($days as $day) {
                 $header[] = Carbon::parse($day)->format('d D');
@@ -1767,12 +1970,20 @@ class AttendanceController extends Controller
                     $user->name,
                     $user->type_label
                 ];
+                if ($userType === 'rider') {
+                    $row[] = trim((string) ($user->stint_project_name ?? ''));
+                }
 
                 $totalPresent = 0;
                 $totalLate = 0;
                 $totalHalfday = 0;
 
                 foreach ($days as $day) {
+                    $stintDates = $user->stint_dates ?? null;
+                    if (is_array($stintDates) && ! in_array($day, $stintDates, true)) {
+                        $row[] = '';
+                        continue;
+                    }
 
                     $key = $user->type . '_' . $user->id . '_' . $day;
 
@@ -1898,7 +2109,20 @@ class AttendanceController extends Controller
         if (strtolower((string) $refType) === 'rider' && ($request->filled('project_id') || $request->filled('fleet_supervisor'))) {
             $riderQuery = Riders::query();
             if ($request->filled('project_id')) {
-                $riderQuery->where('customer_id', $request->project_id);
+                $projectId = (int) $request->project_id;
+                $from = $request->filled('from_date') ? $request->from_date : null;
+                $to = $request->filled('to_date') ? $request->to_date : null;
+                $riderQuery->where(function ($q) use ($projectId, $from, $to) {
+                    $q->where('customer_id', $projectId);
+                    $activityIds = RiderActivities::query()->where('customer_id', $projectId);
+                    if ($from) {
+                        $activityIds->whereDate('date', '>=', $from);
+                    }
+                    if ($to) {
+                        $activityIds->whereDate('date', '<=', $to);
+                    }
+                    $q->orWhereIn('id', $activityIds->select('rider_id'));
+                });
             }
             if ($request->filled('fleet_supervisor')) {
                 $riderQuery->where('fleet_supervisor', $request->fleet_supervisor);
@@ -2028,6 +2252,59 @@ class AttendanceController extends Controller
             'cancelled_orders' => 'nullable|integer|min:0',
             'ontime_orders_percentage' => 'nullable|numeric|min:0|max:100',
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function riderAttendanceProjectRules(): array
+    {
+        return [
+            'customer_id' => 'required|integer|exists:customers,id',
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function stripAttendanceNonColumns(array $validated): array
+    {
+        unset($validated['customer_id'], $validated['ontime_orders_percentage']);
+
+        return $validated;
+    }
+
+    private function attendanceProjectOptions()
+    {
+        return Customers::query()->orderBy('name')->get(['id', 'name']);
+    }
+
+    private function activityForAttendanceEdit(Attendance $attendance): ?RiderActivities
+    {
+        $rows = RiderActivities::query()
+            ->where('rider_id', $attendance->ref_id)
+            ->whereDate('date', $attendance->date)
+            ->orderByDesc('id')
+            ->get();
+        if ($rows->isEmpty()) {
+            return null;
+        }
+
+        $wanted = RiderActivityProject::normalizeId(request()->get('customer_id') ?: request()->get('project_id'));
+        if (! $wanted) {
+            $rider = $attendance->user instanceof Riders ? $attendance->user : Riders::query()->find($attendance->ref_id);
+            $wanted = RiderActivityProject::forRider($rider);
+        }
+        if ($wanted) {
+            $match = $rows->first(fn ($row) => RiderActivityProject::normalizeId($row->customer_id) === $wanted)
+                ?? $rows->first(fn ($row) => RiderActivityProject::normalizeId($row->customer_id) === null);
+            if ($match) {
+                return $match;
+            }
+        }
+
+        return $rows->first();
     }
 
     /**

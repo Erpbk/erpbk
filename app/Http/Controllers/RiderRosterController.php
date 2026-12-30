@@ -6,7 +6,9 @@ use App\Models\Attendance;
 use App\Models\Customers;
 use App\Models\RiderActivities;
 use App\Models\Riders;
+use App\Models\Roster;
 use App\Models\liveactivities;
+use App\Support\RiderActivityProject;
 use App\Services\Attendance\RiderRosterService;
 use App\Services\Rider\RiderEmploymentStatusService;
 use App\Services\RiderActivities\LiveAttendanceResolver;
@@ -430,6 +432,28 @@ class RiderRosterController extends Controller
         foreach ($riders as $r) {
             $projectMap[(int) $r->id] = $projectId ?: ((int) ($r->customer_id ?? 0) ?: null);
         }
+        $rosterProjectByRiderDate = [];
+        if ($riderIds !== []) {
+            $rosterRows = Roster::query()
+                ->whereIn('rider_id', $riderIds)
+                ->whereDate('date', '>=', $fromDate->toDateString())
+                ->whereDate('date', '<=', $toDate->toDateString())
+                ->get(['rider_id', 'project_id', 'date']);
+            foreach ($rosterRows as $rosterRow) {
+                $ymd = Carbon::parse($rosterRow->date)->toDateString();
+                $rosterProjectByRiderDate[(int) $rosterRow->rider_id][$ymd] = RiderActivityProject::normalizeId($rosterRow->project_id);
+            }
+        }
+        $wantedProjectFor = function (int $riderId, ?string $ymd = null) use ($projectId, $projectMap, $rosterProjectByRiderDate): ?int {
+            if ($projectId) {
+                return (int) $projectId;
+            }
+            if ($ymd && ! empty($rosterProjectByRiderDate[$riderId][$ymd])) {
+                return (int) $rosterProjectByRiderDate[$riderId][$ymd];
+            }
+
+            return $projectMap[$riderId] ?? null;
+        };
 
         $importSettings = $projectId
             ? (new \App\Services\Attendance\RosterImportMappingService)->resolve($projectId)
@@ -446,16 +470,33 @@ class RiderRosterController extends Controller
 
         $live = [];
         if ($riderIds !== []) {
-            $dutyMetaByRider = $this->roster->todayDutyByRider($projectMap);
+            $liveProjectMap = $projectMap;
+            if (! $projectId) {
+                foreach ($riders as $liveRider) {
+                    $liveProjectMap[(int) $liveRider->id] = $wantedProjectFor((int) $liveRider->id, $opsToday);
+                }
+            }
+            $dutyMetaByRider = $this->roster->todayDutyByRider($liveProjectMap);
             $rosterShiftsByRider = $manual->rosterShiftsForRiders(
                 $riderIds,
-                $projectMap,
+                $liveProjectMap,
                 Carbon::parse($opsToday, $opsTimezone)->startOfDay()
             );
             $liveRows = liveactivities::query()
                 ->whereIn('rider_id', $riderIds)
                 ->whereDate('date', $opsToday)
+                ->orderBy('id')
                 ->get()
+                ->filter(function ($row) use ($wantedProjectFor, $opsToday) {
+                    $rid = (int) $row->rider_id;
+                    $wanted = $wantedProjectFor($rid, $opsToday);
+
+                    return RiderActivityProject::rowMatches(
+                        isset($row->customer_id) ? (int) $row->customer_id : null,
+                        $wanted ? (int) $wanted : null,
+                        $wanted ? (int) $wanted : null
+                    );
+                })
                 ->keyBy(fn($row) => (int) $row->rider_id);
             $dubaiNow = AppTimezone::now($opsTimezone);
 
@@ -493,17 +534,41 @@ class RiderRosterController extends Controller
                     ->whereDate('date', '<=', $pastEnd->toDateString())
                     ->orderBy('id')
                     ->get();
+                $activityDays = [];
                 foreach ($rows as $row) {
                     $rid = (string) ((int) $row->rider_id);
                     $ymd = Carbon::parse($row->date)->toDateString();
                     if ($ymd >= $opsToday) {
                         continue;
                     }
+                    $activityDays[$rid][$ymd] = true;
+                    $wanted = $wantedProjectFor((int) $row->rider_id, $ymd);
+                    if (! RiderActivityProject::rowMatches(
+                        isset($row->customer_id) ? (int) $row->customer_id : null,
+                        $wanted ? (int) $wanted : null,
+                        $wanted ? (int) $wanted : null
+                    )) {
+                        continue;
+                    }
                     $hours = round((float) ($row->login_hr ?? 0), 1);
                     $orders = (int) ($row->delivered_orders ?? 0);
-                    $dayStatus = $customer
-                        ? $customer->resolveActivityDayStatus($hours, (float) $orders, $minHours)
-                        : $this->resolveRiderActivityDayStatus($hours, (float) $orders, $minHours);
+                    $rowCustomer = $customer;
+                    $rowMinHours = $minHours;
+                    $rowMinOrders = $duty['min_orders'];
+                    $rowMode = $duty['mode'];
+                    if (! $projectId) {
+                        $rowProjectId = RiderActivityProject::normalizeId($row->customer_id ?? $wanted);
+                        if ($rowProjectId) {
+                            $rowDuty = $this->projectDutyRequirements($rowProjectId, $importSettings);
+                            $rowCustomer = $rowDuty['customer'];
+                            $rowMinHours = $rowDuty['min_hours'];
+                            $rowMinOrders = $rowDuty['min_orders'];
+                            $rowMode = $rowDuty['mode'];
+                        }
+                    }
+                    $dayStatus = $rowCustomer
+                        ? $rowCustomer->resolveActivityDayStatus($hours, (float) $orders, $rowMinHours)
+                        : $this->resolveRiderActivityDayStatus($hours, (float) $orders, $rowMinHours);
                     $ontimeRaw = (float) ($row->ontime_orders_percentage ?? 0);
                     $ontimePct = $ontimeRaw > 0 && $ontimeRaw <= 1
                         ? round($ontimeRaw * 100, 1)
@@ -523,9 +588,9 @@ class RiderRosterController extends Controller
                         'orders' => $orders,
                         'rejected' => (int) ($row->rejected_orders ?? 0),
                         'ontime' => $ontimePct . '%',
-                        'min_hours' => $minHours,
-                        'min_orders' => $duty['min_orders'],
-                        'duty_req_mode' => $duty['mode'],
+                        'min_hours' => $rowMinHours,
+                        'min_orders' => $rowMinOrders,
+                        'duty_req_mode' => $rowMode,
                         'login' => $loginDisplay,
                         'logout' => $logoutDisplay,
                     ];
@@ -554,6 +619,12 @@ class RiderRosterController extends Controller
                         continue;
                     }
 
+                    // Attendance has no project. Use it only when this rider/date has no activity row at all,
+                    // so another project's hours cannot land on this project's past-day cards.
+                    if (! empty($activityDays[$rid][$ymd])) {
+                        continue;
+                    }
+
                     $existing = $activities[$rid][$ymd] ?? null;
                     $existingHollow = $existing === null
                         || (
@@ -564,9 +635,24 @@ class RiderRosterController extends Controller
                         continue;
                     }
 
-                    $dayStatus = $customer
-                        ? $customer->resolveActivityDayStatus($attHours, (float) $attOrders, $minHours)
-                        : $this->resolveRiderActivityDayStatus($attHours, (float) $attOrders, $minHours);
+                    $rowCustomer = $customer;
+                    $rowMinHours = $minHours;
+                    $rowMinOrders = $duty['min_orders'];
+                    $rowMode = $duty['mode'];
+                    if (! $projectId) {
+                        $wantedAtt = $wantedProjectFor((int) $att->ref_id, $ymd);
+                        $rowProjectId = RiderActivityProject::normalizeId($wantedAtt);
+                        if ($rowProjectId) {
+                            $rowDuty = $this->projectDutyRequirements($rowProjectId, $importSettings);
+                            $rowCustomer = $rowDuty['customer'];
+                            $rowMinHours = $rowDuty['min_hours'];
+                            $rowMinOrders = $rowDuty['min_orders'];
+                            $rowMode = $rowDuty['mode'];
+                        }
+                    }
+                    $dayStatus = $rowCustomer
+                        ? $rowCustomer->resolveActivityDayStatus($attHours, (float) $attOrders, $rowMinHours)
+                        : $this->resolveRiderActivityDayStatus($attHours, (float) $attOrders, $rowMinHours);
 
                     $activities[$rid][$ymd] = [
                         'status' => $dayStatus,
@@ -574,9 +660,9 @@ class RiderRosterController extends Controller
                         'orders' => $attOrders,
                         'rejected' => (int) ($att->rejected_orders ?? ($existing['rejected'] ?? 0)),
                         'ontime' => $existing['ontime'] ?? '0%',
-                        'min_hours' => $minHours,
-                        'min_orders' => $duty['min_orders'],
-                        'duty_req_mode' => $duty['mode'],
+                        'min_hours' => $rowMinHours,
+                        'min_orders' => $rowMinOrders,
+                        'duty_req_mode' => $rowMode,
                         'login' => $existing['login'] ?? null,
                         'logout' => $existing['logout'] ?? null,
                     ];

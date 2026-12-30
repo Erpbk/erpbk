@@ -157,25 +157,42 @@ class RiderActivityInsightCardsService
         $projectId = $request->filled('customer_id') ? (int) $request->input('customer_id') : null;
         $supervisor = trim((string) $request->input('fleet_supervisor', ''));
 
-        $dayActivities = $this->activitiesForDate($referenceDate);
+        $activeRiders = $this->activeRidersScoped(
+            $projectId,
+            $supervisor !== '' ? $supervisor : null,
+            $request,
+            $referenceDate->copy()->startOfMonth(),
+            $referenceDate->copy()->endOfMonth()
+        );
+        $currentProjectByRider = [];
+        foreach ($activeRiders as $rider) {
+            $currentProjectByRider[(int) $rider->id] = (int) ($rider->customer_id ?? 0);
+        }
+        $dayActivities = $this->activitiesForDate($referenceDate, $projectId, $currentProjectByRider);
         $byRider = $dayActivities->groupBy('rider_id')->map(function (Collection $rows) {
+            $row = $rows->sortByDesc('id')->first();
+
             return (object) [
-                'rider_id' => (int) $rows->first()->rider_id,
-                'login_hr' => (float) $rows->sum('login_hr'),
-                'delivered_orders' => (int) $rows->sum('delivered_orders'),
-                'rejected_orders' => (int) $rows->sum('rejected_orders'),
+                'rider_id' => (int) $row->rider_id,
+                'customer_id' => (int) ($row->customer_id ?? 0),
+                'login_hr' => (float) ($row->login_hr ?? 0),
+                'delivered_orders' => (int) ($row->delivered_orders ?? 0),
+                'rejected_orders' => (int) ($row->rejected_orders ?? 0),
             ];
         });
 
         // Worked = any hours or orders; Off / absent only when both are zero.
         $workedToday = $byRider->filter(fn ($row) => $row->login_hr > 0 || $row->delivered_orders > 0)->keyBy('rider_id');
-        $activeRiders = $this->activeRidersScoped($projectId, $supervisor !== '' ? $supervisor : null, $request);
-        $lastWorked = $this->lastWorkedMap($activeRiders->pluck('id')->map(fn ($id) => (int) $id)->all());
+        $lastWorked = $this->lastWorkedMap($activeRiders->pluck('id')->map(fn ($id) => (int) $id)->all(), $projectId, $currentProjectByRider);
         // Off-streak cards are opened on the activities list — only count riders that
         // have at least one activity row so the banner count matches the table.
-        $ridersWithActivities = RiderActivities::query()
+        $ridersWithActivitiesQuery = RiderActivities::query()
             ->whereNotNull('rider_id')
-            ->whereIn('rider_id', $activeRiders->pluck('id'))
+            ->whereIn('rider_id', $activeRiders->pluck('id'));
+        if ($projectId) {
+            $ridersWithActivitiesQuery->where('customer_id', $projectId);
+        }
+        $ridersWithActivities = $ridersWithActivitiesQuery
             ->distinct()
             ->pluck('rider_id')
             ->map(fn ($id) => (int) $id)
@@ -226,13 +243,21 @@ class RiderActivityInsightCardsService
             return $activeRiders->contains('id', $row->rider_id);
         });
 
+        $customerIds = $activeRiders->pluck('customer_id')
+            ->merge($byRider->pluck('customer_id'))
+            ->filter()
+            ->unique()
+            ->all();
         $customersById = Customers::query()
-            ->whereIn('id', $activeRiders->pluck('customer_id')->filter()->unique()->all())
+            ->whereIn('id', $customerIds)
             ->get()
             ->keyBy('id');
-        $customerForRider = function (int $riderId) use ($activeRiders, $customersById): ?Customers {
-            $rider = $activeRiders->firstWhere('id', $riderId);
-            $cid = (int) ($rider->customer_id ?? 0);
+        $customerForRider = function (int $riderId) use ($activeRiders, $byRider, $customersById, $projectId): ?Customers {
+            $row = $byRider->get($riderId);
+            $cid = (int) ($row->customer_id ?? 0);
+            if ($cid <= 0) {
+                $cid = $projectId ?: (int) (($activeRiders->firstWhere('id', $riderId)->customer_id ?? 0));
+            }
 
             return $cid > 0 ? ($customersById->get($cid) ?: null) : null;
         };
@@ -282,7 +307,9 @@ class RiderActivityInsightCardsService
         $weeklyRejectPct = $this->weeklyRejectionPercentage(
             $highRejections->pluck('rider_id')->all(),
             $weekStart,
-            $weekEnd
+            $weekEnd,
+            $projectId,
+            $currentProjectByRider
         );
 
         $avgHours = $lowHours->avg('login_hr') ?? 0.0;
@@ -446,17 +473,34 @@ class RiderActivityInsightCardsService
         $scopeLabel = $this->scopeLabel($projectId);
         $referenceDate = $this->resolveLiveReferenceDate($request);
 
-        $activeRiders = $this->activeRidersScoped($projectId, $supervisor !== '' ? $supervisor : null, $request);
+        $activeRiders = $this->activeRidersScoped(
+            $projectId,
+            $supervisor !== '' ? $supervisor : null,
+            $request,
+            $referenceDate->copy()->startOfDay(),
+            $referenceDate->copy()->endOfDay()
+        );
         $riderIds = $activeRiders->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
         $refYmd = $referenceDate->toDateString();
         $companyId = (int) (CompanyContext::id() ?? 0) ?: null;
         $companyNow = AppTimezone::now(AppTimezone::forCompany($companyId));
         $rowIsTodayDefault = $refYmd === $companyNow->toDateString();
 
+        $currentProjectByRider = [];
+        foreach ($activeRiders as $rider) {
+            $currentProjectByRider[(int) $rider->id] = (int) ($rider->customer_id ?? 0);
+        }
         $liveRows = liveactivities::query()
             ->whereDate('date', $refYmd)
             ->whereIn('rider_id', $riderIds)
-            ->get();
+            ->orderBy('id')
+            ->get()
+            ->filter(function ($row) use ($projectId, $currentProjectByRider) {
+                $wanted = $projectId ?: ($currentProjectByRider[(int) $row->rider_id] ?? 0);
+                $rowProject = (int) ($row->customer_id ?? 0);
+
+                return $wanted <= 0 || $rowProject <= 0 || $rowProject === $wanted;
+            });
 
         $liveByRider = $liveRows->keyBy(fn ($row) => (int) $row->rider_id);
         $inLive = $liveByRider->keys()->map(fn ($id) => (int) $id)->all();
@@ -466,7 +510,7 @@ class RiderActivityInsightCardsService
         $rosterService = app(RiderRosterService::class);
         $riderProjectMap = [];
         foreach ($activeRiders as $rider) {
-            $riderProjectMap[(int) $rider->id] = $rider->customer_id ? (int) $rider->customer_id : null;
+            $riderProjectMap[(int) $rider->id] = $projectId ?: ($rider->customer_id ? (int) $rider->customer_id : null);
         }
         $dutyByRider = $rosterService->todayDutyByRider(
             $riderProjectMap,
@@ -715,14 +759,27 @@ class RiderActivityInsightCardsService
         // so the table matches the banner count (not every historic day for those riders).
         // Use Eloquent so company / pending-deletion scopes match the listing query.
         if (in_array($key, $offStreakKeys, true)) {
-            $latestIds = RiderActivities::query()
+            $projectId = $request->filled('customer_id') ? (int) $request->input('customer_id') : null;
+            $currentByRider = Riders::query()->whereIn('id', $ids)->pluck('customer_id', 'id');
+            $latestIds = [];
+            $seenRiders = [];
+            RiderActivities::query()
                 ->whereIn($riderIdColumn, $ids)
-                ->selectRaw('MAX(id) as id')
-                ->groupBy($riderIdColumn)
-                ->pluck('id')
-                ->filter()
-                ->values()
-                ->all();
+                ->orderByDesc('id')
+                ->get(['id', 'rider_id', 'customer_id'])
+                ->each(function ($row) use (&$latestIds, &$seenRiders, $projectId, $currentByRider) {
+                    $rid = (int) $row->rider_id;
+                    if (isset($seenRiders[$rid])) {
+                        return;
+                    }
+                    $wanted = $projectId ?: (int) ($currentByRider[$rid] ?? 0);
+                    $rowProject = (int) ($row->customer_id ?? 0);
+                    if ($wanted > 0 && $rowProject > 0 && $rowProject !== $wanted) {
+                        return;
+                    }
+                    $seenRiders[$rid] = true;
+                    $latestIds[] = (int) $row->id;
+                });
 
             if ($latestIds === []) {
                 $query->whereRaw('1 = 0');
@@ -836,12 +893,23 @@ class RiderActivityInsightCardsService
         return Carbon::today();
     }
 
-    private function activitiesForDate(Carbon $date): Collection
+    /**
+     * @param  array<int, int>  $currentProjectByRider
+     */
+    private function activitiesForDate(Carbon $date, ?int $projectId = null, array $currentProjectByRider = []): Collection
     {
         return RiderActivities::query()
             ->whereDate('date', $date->toDateString())
             ->whereNotNull('rider_id')
-            ->get(['rider_id', 'login_hr', 'delivered_orders', 'rejected_orders', 'date']);
+            ->orderBy('id')
+            ->get(['id', 'rider_id', 'customer_id', 'login_hr', 'delivered_orders', 'rejected_orders', 'date'])
+            ->filter(function ($row) use ($projectId, $currentProjectByRider) {
+                $wanted = $projectId ?: ($currentProjectByRider[(int) $row->rider_id] ?? 0);
+                $rowProject = (int) ($row->customer_id ?? 0);
+
+                return $wanted <= 0 || $rowProject <= 0 || $rowProject === $wanted;
+            })
+            ->values();
     }
 
     /**
@@ -880,16 +948,37 @@ class RiderActivityInsightCardsService
         return array_values($ids);
     }
 
-    private function activeRidersScoped(?int $projectId, ?string $supervisor, ?Request $request = null): Collection
+    private function activeRidersScoped(?int $projectId, ?string $supervisor, ?Request $request = null, ?Carbon $from = null, ?Carbon $to = null): Collection
     {
         $request = $request ?? request();
         $query = Riders::query();
         Riders::applyCurrentStatusFilter($query, 'Active');
         $projectIds = $this->projectIdsFromRequest($request);
-        if ($projectIds !== []) {
-            $query->whereIn('customer_id', $projectIds);
-        } elseif ($projectId) {
-            $query->where('customer_id', $projectId);
+        $scopedProjectIds = $projectIds !== [] ? $projectIds : ($projectId ? [$projectId] : []);
+        if ($scopedProjectIds !== []) {
+            $query->where(function ($q) use ($scopedProjectIds, $from, $to) {
+                $q->whereIn('customer_id', $scopedProjectIds);
+                if ($from && $to) {
+                    $activityIds = RiderActivities::query()
+                        ->whereIn('customer_id', $scopedProjectIds)
+                        ->whereDate('date', '>=', $from->toDateString())
+                        ->whereDate('date', '<=', $to->toDateString())
+                        ->distinct()
+                        ->pluck('rider_id');
+                    if ($activityIds->isNotEmpty()) {
+                        $q->orWhereIn('id', $activityIds->all());
+                    }
+                    $liveIds = liveactivities::query()
+                        ->whereIn('customer_id', $scopedProjectIds)
+                        ->whereDate('date', '>=', $from->toDateString())
+                        ->whereDate('date', '<=', $to->toDateString())
+                        ->distinct()
+                        ->pluck('rider_id');
+                    if ($liveIds->isNotEmpty()) {
+                        $q->orWhereIn('id', $liveIds->all());
+                    }
+                }
+            });
         }
         if ($supervisor) {
             $query->where('fleet_supervisor', $supervisor);
@@ -915,25 +1004,39 @@ class RiderActivityInsightCardsService
      */
     /**
      * @param  list<int>|null  $riderIds  When set, only these riders are scanned.
+     * @param  array<int, int>  $currentProjectByRider
      */
-    public function lastWorkedMap(?array $riderIds = null): Collection
+    public function lastWorkedMap(?array $riderIds = null, ?int $projectId = null, array $currentProjectByRider = []): Collection
     {
         if (is_array($riderIds) && $riderIds === []) {
             return collect();
         }
 
+        $activitiesTable = (new RiderActivities)->getTable();
         $query = RiderActivities::query()
-            ->select('rider_id', DB::raw('MAX(date) as last_login'))
-            ->whereNotNull('rider_id')
-            ->where(function ($q) {
-                $q->where('login_hr', '>', 0)->orWhere('delivered_orders', '>', 0);
+            ->select($activitiesTable.'.rider_id', DB::raw('MAX('.$activitiesTable.'.date) as last_login'))
+            ->whereNotNull($activitiesTable.'.rider_id')
+            ->where(function ($q) use ($activitiesTable) {
+                $q->where($activitiesTable.'.login_hr', '>', 0)->orWhere($activitiesTable.'.delivered_orders', '>', 0);
             });
         if (is_array($riderIds)) {
-            $query->whereIn('rider_id', $riderIds);
+            $query->whereIn($activitiesTable.'.rider_id', $riderIds);
+        }
+        if ($projectId) {
+            $query->where(function ($q) use ($projectId, $activitiesTable) {
+                $q->where($activitiesTable.'.customer_id', $projectId)->orWhereNull($activitiesTable.'.customer_id');
+            });
+        } else {
+            $ridersTable = (new Riders)->getTable();
+            $query->leftJoin($ridersTable.' as insight_riders', 'insight_riders.id', '=', $activitiesTable.'.rider_id')
+                ->where(function ($q) use ($activitiesTable) {
+                    $q->whereNull($activitiesTable.'.customer_id')
+                        ->orWhereColumn($activitiesTable.'.customer_id', 'insight_riders.customer_id');
+                });
         }
 
         return $query
-            ->groupBy('rider_id')
+            ->groupBy($activitiesTable.'.rider_id')
             ->pluck('last_login', 'rider_id');
     }
 
@@ -949,17 +1052,23 @@ class RiderActivityInsightCardsService
     /**
      * @param  list<int>  $riderIds
      */
-    private function weeklyRejectionPercentage(array $riderIds, Carbon $weekStart, Carbon $weekEnd): float
+    private function weeklyRejectionPercentage(array $riderIds, Carbon $weekStart, Carbon $weekEnd, ?int $projectId = null, array $currentProjectByRider = []): float
     {
         if ($riderIds === []) {
             return 0.0;
         }
 
-        $rows = RiderActivities::query()
+        $query = RiderActivities::query()
             ->whereIn('rider_id', $riderIds)
             ->whereDate('date', '>=', $weekStart->toDateString())
-            ->whereDate('date', '<=', $weekEnd->toDateString())
-            ->get(['delivered_orders', 'rejected_orders']);
+            ->whereDate('date', '<=', $weekEnd->toDateString());
+        $rows = $query->get(['rider_id', 'customer_id', 'delivered_orders', 'rejected_orders'])
+            ->filter(function ($row) use ($projectId, $currentProjectByRider) {
+                $wanted = $projectId ?: ($currentProjectByRider[(int) $row->rider_id] ?? 0);
+                $rowProject = (int) ($row->customer_id ?? 0);
+
+                return $wanted <= 0 || $rowProject <= 0 || $rowProject === $wanted;
+            });
 
         $delivered = (float) $rows->sum('delivered_orders');
         $rejected = (float) $rows->sum('rejected_orders');

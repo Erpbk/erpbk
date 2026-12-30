@@ -412,9 +412,12 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
       }
     }
 
+    $projectId = $this->customerId > 0 ? $this->customerId : null;
+    $data['customer_id'] = $projectId;
     $existing = liveactivities::query()
       ->where('rider_id', $rider->id)
       ->whereDate('date', $date)
+      ->where('customer_id', $projectId)
       ->first();
 
     // Imported sheet metrics overwrite mapped columns; other manual fields stay unless mapped above.
@@ -422,6 +425,7 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
       [
         'rider_id' => $rider->id,
         'date' => $date,
+        'customer_id' => $projectId,
       ],
       $data
     );
@@ -479,6 +483,7 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
       $keepIds = array_map('intval', array_keys($keepMap));
       $query = liveactivities::query()
         ->whereDate('date', $date)
+        ->where('customer_id', $this->customerId)
         ->whereIn('rider_id', $projectRiderIds);
 
       if ($keepIds !== []) {
@@ -490,6 +495,7 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
 
     // Remove previous (and any other) dates for this project that are not in the new file.
     $removed += (int) liveactivities::query()
+      ->where('customer_id', $this->customerId)
       ->whereIn('rider_id', $projectRiderIds)
       ->whereNotIn('date', $importedDates)
       ->delete();
@@ -587,7 +593,7 @@ class ImportLiveActivities implements ToCollection, WithCalculatedFormulas
       }
       $rid = (int) $rider->id;
       $riderIds[$rid] = $rid;
-      $projectMap[$rid] = (int) ($rider->customer_id ?? $this->customerId);
+      $projectMap[$rid] = (int) ($this->customerId ?: ($rider->customer_id ?? 0));
       $date ??= $this->parseDateValue($this->columnValue($validRowData['row'], 'date'));
     }
 

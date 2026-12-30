@@ -579,7 +579,7 @@
             @if(count($personSheets))
             <tfoot>
               <tr>
-                <td class="l stick">Total ({{ count($personSheets) }} {{ \Illuminate\Support\Str::plural($refType === 'rider' ? 'rider' : 'employee', count($personSheets)) }})</td>
+                <td class="l stick">Total ({{ $refType === 'rider' ? collect($personSheets)->pluck('ref_id')->unique()->count() : count($personSheets) }} {{ \Illuminate\Support\Str::plural($refType === 'rider' ? 'rider' : 'employee', $refType === 'rider' ? collect($personSheets)->pluck('ref_id')->unique()->count() : count($personSheets)) }})</td>
                 @if($refType === 'rider')
                 <td></td>
                 <td></td>
@@ -778,6 +778,7 @@
                   <th>Status</th>
                   <th>Check In</th>
                   <th>Check Out</th>
+                  <th class="bulk-rider-order-col d-none">Project</th>
                   <th class="bulk-rider-order-col d-none">Total Orders</th>
                   <th class="bulk-rider-order-col d-none">Working Hours</th>
                   <th class="bulk-rider-order-col d-none">Cancelled</th>
@@ -788,7 +789,7 @@
               </thead>
               <tbody id="selectedUsersBody">
                 <tr id="noUsersRow">
-                  <td colspan="11" class="text-center py-5" id="noUsersRowPlaceholder">
+                  <td colspan="12" class="text-center py-5" id="noUsersRowPlaceholder">
                     <h6 class="text-muted">No users selected</h6>
                   </td>
                 </tr>
@@ -1207,10 +1208,20 @@ $(document).ready(function() {
         if (isBulkRiderMode()) { $('.bulk-rider-order-col').removeClass('d-none'); }
         else { $('.bulk-rider-order-col').addClass('d-none'); }
     }
-    function bulkTableColspan() { return isBulkRiderMode() ? 11 : 7; }
+    const bulkProjects = @json(($formProjects ?? $projects ?? collect())->map(fn ($p) => ['id' => (int) $p->id, 'name' => $p->name])->values());
+    function bulkProjectOptions(selectedId) {
+        var html = '<option value="">-- Select Project --</option>';
+        bulkProjects.forEach(function(project) {
+            var selected = String(selectedId || '') === String(project.id) ? ' selected' : '';
+            html += '<option value="' + project.id + '"' + selected + '>' + project.name + '</option>';
+        });
+        return html;
+    }
+    function bulkTableColspan() { return isBulkRiderMode() ? 12 : 7; }
     function riderOrderCellsHtml(user) {
         if (!isBulkRiderMode()) return '';
         return `
+            <td class="align-middle bulk-rider-order-col"><select name="attendances[${user.tempId}][customer_id]" class="form-select form-select-sm customer-id" required>${bulkProjectOptions(user.customerId)}</select></td>
             <td class="align-middle bulk-rider-order-col"><input type="number" name="attendances[${user.tempId}][total_orders]" class="form-control form-control-sm total-orders" min="0" value="${user.totalOrders ?? ''}" required></td>
             <td class="align-middle bulk-rider-order-col"><input type="number" name="attendances[${user.tempId}][working_hours]" class="form-control form-control-sm working-hours" min="0" step="0.01" value="${user.workingHours ?? ''}" required></td>
             <td class="align-middle bulk-rider-order-col"><input type="number" name="attendances[${user.tempId}][cancelled_orders]" class="form-control form-control-sm cancelled-orders" min="0" value="${user.cancelledOrders ?? 0}"></td>
@@ -1254,7 +1265,8 @@ $(document).ready(function() {
             id: user.id, name: user.name, email: user.email || '', refType: refType,
             tempId: 'row_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
             status: $('#default_status').val(), checkIn: '', checkOut: '', notes: '',
-            totalOrders: '', workingHours: '', cancelledOrders: '', rejectedOrders: ''
+            totalOrders: '', workingHours: '', cancelledOrders: '', rejectedOrders: '',
+            customerId: user.customer_id || ''
         });
         renderSelectedUsers();
         $('#userSelect').val('').trigger('change.select2');

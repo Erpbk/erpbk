@@ -150,6 +150,8 @@ default => '-- Select employee or rider first --',
 
 @include('attendance.partials.rider_activity_fields', [
 'refType' => old('ref_type', ''),
+'projects' => $projects ?? collect(),
+'defaultCustomerId' => $defaultCustomerId ?? null,
 'total_orders' => old('total_orders'),
 'working_hours' => old('working_hours'),
 'cancelled_orders' => old('cancelled_orders', 0),
@@ -165,7 +167,7 @@ default => '-- Select employee or rider first --',
         }
         if (refType === 'rider') {
             section.show();
-            section.find('[data-rider-metric-required="1"]').prop('required', true);
+            section.find('[data-rider-metric-required="1"], [data-rider-project-required="1"]').prop('required', true);
             section.find('[data-rider-metric-default="0"]').each(function() {
                 if ($(this).val() === '') {
                     $(this).val(0);
@@ -173,7 +175,9 @@ default => '-- Select employee or rider first --',
             });
         } else {
             section.hide();
-            section.find('input').prop('required', false).val('');
+            section.find('input, select').prop('required', false);
+            section.find('input').val('');
+            section.find('select').val('');
         }
     }
 

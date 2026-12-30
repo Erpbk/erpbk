@@ -279,6 +279,8 @@
 
     @include('attendance.partials.rider_activity_fields', [
     'refType' => $refTypes ?? old('ref_type', 'employee'),
+    'projects' => $projects ?? collect(),
+    'defaultCustomerId' => $defaultCustomerId ?? null,
     'total_orders' => old('total_orders'),
     'working_hours' => old('working_hours'),
     'cancelled_orders' => old('cancelled_orders', 0),
@@ -329,6 +331,16 @@
         });
 
         toggleRiderActivitySection(selectedRefType);
+
+        $(document).on('change', '#form_ref_id', function() {
+            if ($('input[name="ref_type"]:checked').val() !== 'rider') {
+                return;
+            }
+            var customerId = $(this).find('option:selected').data('customer-id');
+            if (customerId) {
+                $('#customer_id').val(String(customerId));
+            }
+        });
 
         $('.select2').select2({
             dropdownParent: $('#attendanceForm'),
@@ -385,7 +397,7 @@
         }
         if (refType === 'rider') {
             section.show();
-            section.find('[data-rider-metric-required="1"]').prop('required', true);
+            section.find('[data-rider-metric-required="1"], [data-rider-project-required="1"]').prop('required', true);
             section.find('[data-rider-metric-default="0"]').each(function() {
                 if ($(this).val() === '') {
                     $(this).val(0);
@@ -393,7 +405,9 @@
             });
         } else {
             section.hide();
-            section.find('input').prop('required', false).val('');
+            section.find('input, select').prop('required', false);
+            section.find('input').val('');
+            section.find('select').val('');
         }
     }
 
@@ -427,9 +441,17 @@
                     select.html('<option value="">' + placeholder + '</option>');
                     $.each(data, function(index, user) {
                         var selected = (selectedRefId && String(selectedRefId) === String(user.id)) ? 'selected' : '';
-                        select.append('<option value="' + user.id + '"' + selected + '>' + user.name + '</option>');
+                        var customerId = user.customer_id ? user.customer_id : '';
+                        select.append('<option value="' + user.id + '" data-customer-id="' + customerId + '"' + selected + '>' + user.name + '</option>');
                     });
                     select.prop('disabled', false);
+                    if (refType === 'rider') {
+                        var chosen = select.find('option:selected');
+                        var projectSelect = $('#customer_id');
+                        if (projectSelect.length && !projectSelect.val() && chosen.data('customer-id')) {
+                            projectSelect.val(String(chosen.data('customer-id')));
+                        }
+                    }
                 },
                 error: function() {
                     select.html('<option value="">Error loading users</option>');

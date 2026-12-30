@@ -12,7 +12,9 @@ use App\Traits\BranchScope;
 use App\Traits\HasInvoiceNoteLabels;
 
 use App\Traits\TracksUserAttribution;
+use App\Services\Attendance\RiderRosterService;
 use App\Services\RiderHistoryLogger;
+use App\Support\AppTimezone;
 
 class Riders extends BaseModel
 {
@@ -120,19 +122,38 @@ class Riders extends BaseModel
   protected static function booted(): void
   {
     static::updated(function (self $rider) {
-      if (! $rider->wasChanged('rider_id')) {
+      if ($rider->wasChanged('rider_id')) {
+        RiderHistoryLogger::profileFieldChange(
+          $rider,
+          'rider_id',
+          $rider->getOriginal('rider_id'),
+          $rider->rider_id,
+          'Rider ID',
+          now()->toDateString(),
+          'rider_model'
+        );
+      }
+
+      $roster = app(RiderRosterService::class);
+      $from = AppTimezone::nowForCompany((int) ($rider->company_id ?? 0) ?: null)->toDateString();
+      $wasActive = strtolower(self::historyStatusLabel(
+        $rider->getOriginal('status'),
+        $rider->getOriginal('display_status')
+      )) === 'active';
+      $isActive = strtolower(self::historyStatusLabel($rider)) === 'active';
+
+      if ($wasActive && ! $isActive) {
+        $roster->clearFutureRoster(null, (int) $rider->id, $from);
+
         return;
       }
 
-      RiderHistoryLogger::profileFieldChange(
-        $rider,
-        'rider_id',
-        $rider->getOriginal('rider_id'),
-        $rider->rider_id,
-        'Rider ID',
-        now()->toDateString(),
-        'rider_model'
-      );
+      if ($rider->wasChanged('customer_id')) {
+        $oldProjectId = (int) ($rider->getOriginal('customer_id') ?? 0);
+        if ($oldProjectId > 0) {
+          $roster->clearFutureRoster($oldProjectId, (int) $rider->id, $from);
+        }
+      }
     });
   }
 

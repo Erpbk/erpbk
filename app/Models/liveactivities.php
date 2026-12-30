@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Customers;
 use App\Traits\LogsActivity;
 
 class liveactivities extends BaseModel
@@ -29,6 +30,7 @@ class liveactivities extends BaseModel
 
     public $fillable = [
         'rider_id',
+        'customer_id',
         'd_rider_id',
         'payout_type',
         'delivered_orders',
@@ -78,6 +80,7 @@ class liveactivities extends BaseModel
 
     public static array $rules = [
         'rider_id' => 'nullable',
+        'customer_id' => 'nullable|integer',
         'd_rider_id' => 'nullable',
         'payout_type' => 'nullable|string|max:20',
         'delivered_orders' => 'nullable',
@@ -98,6 +101,11 @@ class liveactivities extends BaseModel
     public function rider()
     {
         return $this->hasOne(Riders::class, 'id', 'rider_id');
+    }
+
+    public function project()
+    {
+        return $this->belongsTo(Customers::class, 'customer_id');
     }
 
     public function hasManualUpdate(): bool

@@ -39,13 +39,7 @@ $favoriteIds = collect(auth()->user()->favorite_rider_ids ?? [])->map(fn ($id) =
       } else {
         $orders = (float) ($r->delivered_orders ?? 0);
         $hours = (float) ($r->login_hr ?? 0);
-        $customer = null;
-        if ($rider && $rider instanceof \Illuminate\Database\Eloquent\Model) {
-          $rider->loadMissing('customer');
-          $customer = $rider->customer;
-        } elseif ($rider && ! empty($rider->customer_id)) {
-          $customer = \App\Models\Customers::query()->find($rider->customer_id);
-        }
+        $customer = \App\Support\RiderActivityProject::customerForActivity($r);
         $dayStatus = \App\Models\Customers::validDayLabel($customer, $hours, $orders);
         $validCount = $dayStatus === 'Valid' ? 1 : 0;
         $invalidCount = $dayStatus === 'Invalid' ? 1 : 0;
@@ -119,11 +113,13 @@ $favoriteIds = collect(auth()->user()->favorite_rider_ids ?? [])->map(fn ($id) =
          </td>
          <td>{{ $rider->fleet_supervisor ?? '-' }}</td>
          <td>
-            @if($rider)
-            {{ optional($rider->customer)->name ?? (company_table('customers')->where('id', $rider->customer_id)->first()->name ?? '-') }}
-            @else
-            -
-            @endif
+            @php
+              $activityProjectName = \App\Support\RiderActivityProject::nameForActivity($r);
+              if ($activityProjectName === '-' && $rider) {
+                $activityProjectName = optional($rider->customer)->name ?? (company_table('customers')->where('id', $rider->customer_id)->first()->name ?? '-');
+              }
+            @endphp
+            {{ $activityProjectName }}
          </td>
          @php
          $statusDisplay = $rider

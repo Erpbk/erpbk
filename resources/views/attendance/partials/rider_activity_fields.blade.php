@@ -4,6 +4,8 @@ $prefix = $prefix ?? '';
 $namePrefix = $prefix !== '' ? rtrim($prefix, '.') . '.' : '';
 $fieldIdPrefix = $fieldIdPrefix ?? ($prefix !== '' ? str_replace(['.', '[', ']'], '_', $prefix) : '');
 $isRider = $refType === 'rider';
+$projects = $projects ?? collect();
+$selectedCustomerId = old($namePrefix . 'customer_id', $customer_id ?? ($defaultCustomerId ?? ''));
 
 $normalizeMetric = static function ($value, $default = '') {
     if ($value === null || $value === '') {
@@ -61,6 +63,25 @@ $fields = [
         </div>
         <div class="card-body">
             <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="{{ $fieldIdPrefix }}customer_id" class="form-label fw-semibold">
+                        Project <span class="text-danger">*</span>
+                    </label>
+                    <select class="form-select rider-activity-project-select @error($namePrefix . 'customer_id') is-invalid @enderror"
+                        id="{{ $fieldIdPrefix }}customer_id"
+                        name="{{ $namePrefix }}customer_id"
+                        data-rider-project-required="1"
+                        @if($isRider) required @endif>
+                        <option value="">-- Select Project --</option>
+                        @foreach($projects as $project)
+                            <option value="{{ $project->id }}" @selected((string) $selectedCustomerId === (string) $project->id)>{{ $project->name }}</option>
+                        @endforeach
+                    </select>
+                    <small class="text-muted">Saved on the activity row for this attendance day.</small>
+                    @error($namePrefix . 'customer_id')
+                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                    @enderror
+                </div>
                 @foreach($fields as $fieldKey => $field)
                 @php
                     $inputName = $namePrefix . $fieldKey;

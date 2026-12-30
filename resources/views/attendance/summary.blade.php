@@ -447,6 +447,9 @@
                          data-hv-name="{{ $user->name }}"
                          data-hv-photo="{{ $photoUrl ?? '' }}"
                          data-hv-initials="{{ $initials }}">{{ $user->name }}</a>
+                      @if($userType === 'rider' && trim((string) ($user->stint_project_name ?? '')) !== '')
+                        <small class="emp-project" title="Project">{{ $user->stint_project_name }}</small>
+                      @endif
                       @if($supervisor !== '' || $designation !== '')
                         <div class="emp-meta-right">
                           @if($supervisor !== '')
@@ -524,6 +527,7 @@
                     data-cancelled-orders="{{ $cancelledOrders }}"
                     data-rejected-orders="{{ $rejectedOrders }}"
                     data-ontime-pct="{{ $ontimePct }}"
+                    data-customer-id="{{ (int) ($user->stint_customer_id ?? $user->customer_id ?? $projectId ?? 0) ?: '' }}"
                     title="{{ $label }}{{ $in ? ' · In '.$in : '' }}{{ $out ? ' · Out '.$out : '' }}{{ ($userType === 'rider' && $totalOrders !== '' && $totalOrders !== null) ? ' · '.(int) $totalOrders.' orders' : '' }}{{ $notes !== '' ? ' · '.$notes : '' }}">
                     @if($letter)
                       <b>{{ $label }}</b>
@@ -599,6 +603,15 @@
         </div>
         <div class="rider-mark-fields" id="markRiderFields" @if($userType !== 'rider') hidden @endif>
           <div class="rider-mark-title">Delivery Orders / Rider Activity</div>
+          <div class="fld">
+            <label for="markProject">Project <span class="req">*</span></label>
+            <select id="markProject">
+              <option value="">-- Select Project --</option>
+              @foreach(($formProjects ?? $projects ?? collect()) as $project)
+                <option value="{{ $project->id }}">{{ $project->name }}</option>
+              @endforeach
+            </select>
+          </div>
           <div class="two">
             <div class="fld">
               <label for="markTotalOrders">Delivery Orders <span class="req">*</span></label>
@@ -960,6 +973,9 @@
   const markCancelled = document.getElementById('markCancelled');
   const markRejected = document.getElementById('markRejected');
   const markOntime = document.getElementById('markOntime');
+  const markProject = document.getElementById('markProject');
+  const pageProjectId = @json($projectId ? (string) $projectId : '');
+  const attendanceProjects = @json(($formProjects ?? $projects ?? collect())->map(fn ($p) => ['id' => (string) $p->id, 'name' => $p->name])->values());
   const markAutoTiming = document.getElementById('markAutoTiming');
   const markIn = document.getElementById('markIn');
   const markOut = document.getElementById('markOut');
@@ -987,13 +1003,30 @@
     markRejected.value = btn.dataset.rejectedOrders !== undefined && btn.dataset.rejectedOrders !== ''
       ? btn.dataset.rejectedOrders : '0';
     markOntime.value = btn.dataset.ontimePct ?? '';
+    if (markProject) {
+      const wanted = btn.dataset.customerId || pageProjectId || '';
+      if (wanted && ![...markProject.options].some(opt => opt.value === String(wanted))) {
+        const extra = attendanceProjects.find(p => String(p.id) === String(wanted));
+        if (extra) {
+          const opt = document.createElement('option');
+          opt.value = extra.id;
+          opt.textContent = extra.name;
+          markProject.appendChild(opt);
+        }
+      }
+      markProject.value = wanted;
+    }
   };
 
   const readRiderMetrics = () => {
     const total = markTotalOrders?.value;
     const hours = markWorkingHours?.value;
+    const projectId = markProject?.value || '';
     if (total === '' || hours === '') {
       throw new Error('Delivery orders and working hours are required for riders.');
+    }
+    if (projectId === '') {
+      throw new Error('Project is required for riders.');
     }
     return {
       total_orders: parseInt(total, 10) || 0,
@@ -1001,6 +1034,7 @@
       cancelled_orders: parseInt(markCancelled?.value || '0', 10) || 0,
       rejected_orders: parseInt(markRejected?.value || '0', 10) || 0,
       ontime_orders_percentage: markOntime?.value !== '' ? parseFloat(markOntime.value) : null,
+      customer_id: parseInt(projectId, 10),
     };
   };
 

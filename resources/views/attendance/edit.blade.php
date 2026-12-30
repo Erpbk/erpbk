@@ -181,6 +181,8 @@
 
     @include('attendance.partials.rider_activity_fields', [
     'refType' => $selectedType,
+    'projects' => $projects ?? collect(),
+    'customer_id' => old('customer_id', $riderActivity?->customer_id ?? ($attendance->user->customer_id ?? null)),
     'total_orders' => old('total_orders', $attendance->total_orders),
     'working_hours' => old('working_hours', $attendance->working_hours),
     'cancelled_orders' => old('cancelled_orders', $attendance->cancelled_orders ?? 0),
@@ -349,6 +351,17 @@
             width: '100%'
         });
 
+        $(document).on('change', '#form_ref_id', function() {
+            if ($('input[name="ref_type"]:checked').val() !== 'rider') {
+                return;
+            }
+            var customerId = $(this).find('option:selected').data('customer-id');
+            var projectSelect = $('#customer_id');
+            if (customerId && projectSelect.length && !projectSelect.val()) {
+                projectSelect.val(String(customerId));
+            }
+        });
+
         // Load initial users based on existing/old ref_type
         var initialRefType = "{{ old('ref_type', $attendance->ref_type ?? 'employee') }}";
         var initialRefId = "{{ old('ref_id', $attendance->ref_id) }}";
@@ -432,7 +445,7 @@
         }
         if (refType === 'rider') {
             section.show();
-            section.find('[data-rider-metric-required="1"]').prop('required', true);
+            section.find('[data-rider-metric-required="1"], [data-rider-project-required="1"]').prop('required', true);
             section.find('[data-rider-metric-default="0"]').each(function() {
                 if ($(this).val() === '') {
                     $(this).val(0);
@@ -440,7 +453,9 @@
             });
         } else {
             section.hide();
-            section.find('input').prop('required', false).val('');
+            section.find('input, select').prop('required', false);
+            section.find('input').val('');
+            section.find('select').val('');
         }
     }
 
@@ -476,7 +491,8 @@
                     select.html('<option value="">' + placeholder + '</option>');
                     $.each(data, function(index, user) {
                         var selected = (selectedUserId && user.id == selectedUserId) ? 'selected' : '';
-                        select.append('<option value="' + user.id + '" ' + selected + '>' + user.name + '</option>');
+                        var customerId = user.customer_id ? user.customer_id : '';
+                        select.append('<option value="' + user.id + '" data-customer-id="' + customerId + '" ' + selected + '>' + user.name + '</option>');
                     });
                     select.prop('disabled', false);
 

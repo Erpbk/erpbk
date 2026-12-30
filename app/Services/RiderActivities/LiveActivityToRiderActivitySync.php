@@ -3,7 +3,9 @@
 namespace App\Services\RiderActivities;
 
 use App\Models\RiderActivities;
+use App\Models\Riders;
 use App\Models\liveactivities;
+use App\Support\RiderActivityProject;
 
 /**
  * Push Live day login/logout (and metrics when creating) onto rider_activities.
@@ -18,13 +20,11 @@ class LiveActivityToRiderActivitySync
             return;
         }
 
+        $projectId = self::projectIdForLive($live);
         $loginAt = $live->login_at;
         $logoutAt = self::effectiveLogoutHms($live);
 
-        $existing = RiderActivities::query()
-            ->where('rider_id', $riderId)
-            ->whereDate('date', $date)
-            ->first();
+        $existing = self::activityQuery($riderId, $date, $projectId)->first();
 
         if ($existing) {
             $updates = [];
@@ -33,6 +33,9 @@ class LiveActivityToRiderActivitySync
             }
             if ($logoutAt !== null) {
                 $updates['logout_at'] = $logoutAt;
+            }
+            if ($projectId && ! $existing->customer_id) {
+                $updates['customer_id'] = $projectId;
             }
             if ($updates !== []) {
                 $existing->fill($updates);
@@ -45,6 +48,7 @@ class LiveActivityToRiderActivitySync
         // Creating: include core metrics so past cards are not hollow Absent shells.
         $payload = [
             'rider_id' => $riderId,
+            'customer_id' => $projectId,
             'd_rider_id' => $live->d_rider_id,
             'date' => $date,
             'payout_type' => $live->payout_type,
@@ -81,10 +85,16 @@ class LiveActivityToRiderActivitySync
             return;
         }
 
-        $live = liveactivities::query()
+        $projectId = RiderActivityProject::normalizeId($activity->customer_id);
+        $liveQuery = liveactivities::query()
             ->where('rider_id', $riderId)
-            ->whereDate('date', $date)
-            ->first();
+            ->whereDate('date', $date);
+        if ($projectId) {
+            $liveQuery->where(function ($q) use ($projectId) {
+                $q->where('customer_id', $projectId)->orWhereNull('customer_id');
+            });
+        }
+        $live = $liveQuery->orderByDesc('id')->first();
 
         if (! $live) {
             return;
@@ -115,6 +125,30 @@ class LiveActivityToRiderActivitySync
         }
 
         return ActivityClockTime::toHms($live->went_offline_at);
+    }
+
+    private static function projectIdForLive(liveactivities $live): ?int
+    {
+        $fromLive = RiderActivityProject::normalizeId($live->customer_id ?? null);
+        if ($fromLive) {
+            return $fromLive;
+        }
+
+        $rider = Riders::query()->find((int) ($live->rider_id ?? 0));
+
+        return RiderActivityProject::forRider($rider);
+    }
+
+    private static function activityQuery(int $riderId, string $date, ?int $projectId)
+    {
+        $query = RiderActivities::query()
+            ->where('rider_id', $riderId)
+            ->whereDate('date', $date);
+        if ($projectId) {
+            $query->where('customer_id', $projectId);
+        }
+
+        return $query;
     }
 
     private static function dateString(mixed $date): ?string

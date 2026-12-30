@@ -1021,6 +1021,41 @@ class RiderRosterService
     }
 
     /**
+     * Drop today-and-future roster cells and shifts. Past days stay for history.
+     * Pass $projectId to clear one project; pass null to clear every project for the rider.
+     */
+    public function clearFutureRoster(?int $projectId, int $riderId, ?string $fromDate = null): void
+    {
+        if ($riderId <= 0) {
+            return;
+        }
+
+        $from = $fromDate !== null && trim($fromDate) !== ''
+            ? $this->normalizeRosterDate($fromDate)
+            : AppTimezone::now()->toDateString();
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('roster_shifts')) {
+            $shiftQuery = RosterShift::query()
+                ->where('rider_id', $riderId)
+                ->whereDate('roster_date', '>=', $from);
+            if ($projectId !== null && $projectId > 0) {
+                $shiftQuery->where('project_id', $projectId);
+            }
+            $shiftQuery->delete();
+        }
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('roster')) {
+            $rosterQuery = Roster::query()
+                ->where('rider_id', $riderId)
+                ->whereDate('date', '>=', $from);
+            if ($projectId !== null && $projectId > 0) {
+                $rosterQuery->where('project_id', $projectId);
+            }
+            $rosterQuery->delete();
+        }
+    }
+
+    /**
      * If confirmed shifts exist for the day, put the first start-time label back on the roster cell.
      * Used when clearing a status without wiping shifts.
      */

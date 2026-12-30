@@ -1866,6 +1866,18 @@ class RidersController extends AppBaseController
     return $riderAttendanceDataTable->with(['rider_id' => $rider_id, 'riders' => $riders])->render('riders.attendance');
   }
 
+  private function activityDayStatusResolver($rider): \Closure
+  {
+    return static function ($item) use ($rider): string {
+      $orders = (float) ($item->delivered_orders ?? 0);
+      $hours = (float) ($item->login_hr ?? 0);
+      $customer = \App\Support\RiderActivityProject::customerForActivity($item) ?? ($rider->customer ?? null);
+      $label = \App\Models\Customers::validDayLabel($customer, $hours, $orders);
+
+      return strtolower($label);
+    };
+  }
+
   public function activities($company_slug, $rider_id)
   {
     $riders = $this->findAccessibleRider((int) $rider_id);
@@ -1888,17 +1900,9 @@ class RidersController extends AppBaseController
       ->whereYear('date', $year)
       ->whereMonth('date', $monthNum);
 
-    $data = $query->orderBy('date', 'desc')->get();
+    $data = $query->with('project')->orderBy('date', 'desc')->get();
     $riders->loadMissing('customer');
-
-    // Match Valid Day badge logic: project Orders / Hours / Both|Either.
-    $dayStatus = static function ($item) use ($riders): string {
-      $orders = (float) ($item->delivered_orders ?? 0);
-      $hours = (float) ($item->login_hr ?? 0);
-      $label = \App\Models\Customers::validDayLabel($riders->customer ?? null, $hours, $orders);
-
-      return strtolower($label);
-    };
+    $dayStatus = $this->activityDayStatusResolver($riders);
 
     $totals = [
       'working_days' => $data->count(),
@@ -1939,20 +1943,15 @@ class RidersController extends AppBaseController
       ->whereYear('date', $year)
       ->whereMonth('date', $monthNum);
 
-    // Get all data for totals calculation
-    $allData = $query->orderBy('date', 'desc')->get();
-
-    // Limit to 30 rows for display
-    $data = $allData->take(30);
-
-    // Calculate totals from all data (not just displayed rows)
+    $rider->loadMissing('customer');
+    $allData = $query->with('project')->orderBy('date', 'desc')->get();
+    $data = $allData;
+    $dayStatus = $this->activityDayStatusResolver($rider);
     $totals = [
       'working_days' => $allData->count(),
-      'valid_days' => $allData->where('delivery_rating', 'Yes')->count(),
-      'invalid_days' => $allData->where('delivery_rating', 'No')->count(),
-      'off_days' => $allData->filter(function ($item) {
-        return $item->delivery_rating != 'Yes' && $item->delivery_rating != 'No';
-      })->count(),
+      'valid_days' => $allData->filter(fn ($item) => $dayStatus($item) === 'valid')->count(),
+      'invalid_days' => $allData->filter(fn ($item) => $dayStatus($item) === 'invalid')->count(),
+      'off_days' => $allData->filter(fn ($item) => $dayStatus($item) === 'off')->count(),
       'total_orders' => $allData->sum('delivered_orders'),
       'total_rejected' => $allData->sum('rejected_orders'),
       'total_hours' => $allData->sum('login_hr'),
@@ -2039,20 +2038,15 @@ class RidersController extends AppBaseController
       ->whereYear('date', $year)
       ->whereMonth('date', $monthNum);
 
-    // Get all data for totals calculation
-    $allData = $query->orderBy('date', 'desc')->get();
-
-    // Limit to 30 rows for display
-    $data = $allData->take(30);
-
-    // Calculate totals from all data (not just displayed rows)
+    $rider->loadMissing('customer');
+    $allData = $query->with('project')->orderBy('date', 'desc')->get();
+    $data = $allData;
+    $dayStatus = $this->activityDayStatusResolver($rider);
     $totals = [
       'working_days' => $allData->count(),
-      'valid_days' => $allData->where('delivery_rating', 'Yes')->count(),
-      'invalid_days' => $allData->where('delivery_rating', 'No')->count(),
-      'off_days' => $allData->filter(function ($item) {
-        return $item->delivery_rating != 'Yes' && $item->delivery_rating != 'No';
-      })->count(),
+      'valid_days' => $allData->filter(fn ($item) => $dayStatus($item) === 'valid')->count(),
+      'invalid_days' => $allData->filter(fn ($item) => $dayStatus($item) === 'invalid')->count(),
+      'off_days' => $allData->filter(fn ($item) => $dayStatus($item) === 'off')->count(),
       'total_orders' => $allData->sum('delivered_orders'),
       'total_rejected' => $allData->sum('rejected_orders'),
       'total_hours' => $allData->sum('login_hr'),

@@ -665,14 +665,30 @@ class RiderActivityWhatsAppAlertService
             $query->whereIn('rider_id', $riderIds);
         }
 
-        $rows = $query->get(['rider_id', 'login_hr', 'delivered_orders']);
+        $rows = $query->get(['id', 'rider_id', 'customer_id', 'login_hr', 'delivered_orders']);
+        $currentProjectByRider = Riders::query()
+            ->whereIn('id', $rows->pluck('rider_id')->unique()->filter()->all() ?: [0])
+            ->pluck('customer_id', 'id');
 
         $out = [];
         foreach ($rows->groupBy('rider_id') as $riderId => $group) {
+            $wanted = (int) ($currentProjectByRider[(int) $riderId] ?? 0);
+            $picked = $group->first(function ($row) use ($wanted) {
+                $rowProject = (int) ($row->customer_id ?? 0);
+
+                return $wanted > 0 && $rowProject === $wanted;
+            }) ?? $group->first(function ($row) use ($wanted) {
+                $rowProject = (int) ($row->customer_id ?? 0);
+
+                return $wanted <= 0 || $rowProject <= 0;
+            });
+            if (! $picked) {
+                continue;
+            }
             $out[(int) $riderId] = (object) [
                 'rider_id' => (int) $riderId,
-                'login_hr' => (float) $group->sum('login_hr'),
-                'delivered_orders' => (int) $group->sum('delivered_orders'),
+                'login_hr' => (float) ($picked->login_hr ?? 0),
+                'delivered_orders' => (int) ($picked->delivered_orders ?? 0),
             ];
         }
 
@@ -757,8 +773,9 @@ class RiderActivityWhatsAppAlertService
                     }
                 }
             })
+            ->orderBy('id')
             ->get([
-                'rider_id', 'date', 'login_hr', 'delivered_orders', 'login_at', 'logout_at', 'live_status',
+                'id', 'rider_id', 'customer_id', 'date', 'login_hr', 'delivered_orders', 'login_at', 'logout_at', 'live_status',
                 'online_minutes', 'online_saved_at', 'sessions_json', 'shifts', 'shift_attendance',
                 'status_manual', 'orders_manual',
             ]);
@@ -766,6 +783,11 @@ class RiderActivityWhatsAppAlertService
             try {
                 $date = Carbon::parse($row->date)->toDateString();
             } catch (\Throwable $e) {
+                continue;
+            }
+            $wanted = (int) ($riderProjectMap[(int) $row->rider_id] ?? 0);
+            $rowProject = (int) ($row->customer_id ?? 0);
+            if ($wanted > 0 && $rowProject > 0 && $rowProject !== $wanted) {
                 continue;
             }
             $liveByRiderDate[(int) $row->rider_id][$date] = $row;
@@ -809,9 +831,14 @@ class RiderActivityWhatsAppAlertService
                 $q->whereDate('date', $today->toDateString())
                     ->orWhereDate('date', $yesterday->toDateString());
             })
+            ->orderBy('id')
             ->get();
         foreach ($rows as $row) {
             try {
+                $rowProject = (int) ($row->customer_id ?? 0);
+                if ($projectId > 0 && $rowProject > 0 && $rowProject !== $projectId) {
+                    continue;
+                }
                 $liveByRiderDate[$id][Carbon::parse($row->date)->toDateString()] = $row;
             } catch (\Throwable $e) {
                 continue;

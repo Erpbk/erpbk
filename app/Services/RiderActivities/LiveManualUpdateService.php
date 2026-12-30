@@ -415,19 +415,28 @@ class LiveManualUpdateService
             ? array_values(array_filter(array_map(fn ($a) => trim((string) $a), $payload['alerts'])))
             : [];
 
-        $row = liveactivities::query()
+        $projectId = $rider->customer_id ? (int) $rider->customer_id : null;
+        $rowQuery = liveactivities::query()
             ->where('rider_id', (int) $rider->id)
-            ->whereDate('date', $date)
-            ->first();
+            ->whereDate('date', $date);
+        if ($projectId) {
+            $rowQuery->where(function ($q) use ($projectId) {
+                $q->where('customer_id', $projectId)->orWhereNull('customer_id');
+            });
+        }
+        $row = $rowQuery->orderByDesc('id')->first();
 
         if (! $row) {
             $row = new liveactivities([
                 'rider_id' => (int) $rider->id,
+                'customer_id' => $projectId,
                 'd_rider_id' => $rider->rider_id,
                 'date' => $date,
                 'login_hr' => 0,
                 'delivered_orders' => 0,
             ]);
+        } elseif (! $row->customer_id && $projectId) {
+            $row->customer_id = $projectId;
         }
 
         // Always persist shifts JSON on manual save (attendance is embedded per shift).
@@ -461,10 +470,16 @@ class LiveManualUpdateService
 
     public function reset(Riders $rider, string $date): ?liveactivities
     {
-        $row = liveactivities::query()
+        $projectId = $rider->customer_id ? (int) $rider->customer_id : null;
+        $rowQuery = liveactivities::query()
             ->where('rider_id', (int) $rider->id)
-            ->whereDate('date', $date)
-            ->first();
+            ->whereDate('date', $date);
+        if ($projectId) {
+            $rowQuery->where(function ($q) use ($projectId) {
+                $q->where('customer_id', $projectId)->orWhereNull('customer_id');
+            });
+        }
+        $row = $rowQuery->orderByDesc('id')->first();
 
         if (! $row) {
             return null;

@@ -250,7 +250,10 @@
             } elseif (method_exists($rider, 'loadMissing')) {
               $rider->loadMissing('customer');
             }
-            $customer = ($rider && isset($rider->customer)) ? $rider->customer : null;
+            $customer = \App\Support\RiderActivityProject::customerForActivity($r);
+            if (! $customer) {
+              $customer = ($rider && isset($rider->customer)) ? $rider->customer : null;
+            }
             if (! $customer && $rider && ! empty($rider->customer_id)) {
               $customer = \App\Models\Customers::query()->find($rider->customer_id);
             }

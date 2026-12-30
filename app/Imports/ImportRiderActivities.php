@@ -2,8 +2,10 @@
 
 namespace App\Imports;
 
+use App\Models\Customers;
 use App\Models\Riders;
 use App\Models\RiderActivities;
+use App\Support\RiderActivityProject;
 use App\Services\Attendance\RiderAttendanceActivitySync;
 use App\Services\Rider\RiderHistoricalIdResolver;
 use App\Services\RiderActivities\ActivityClockTime;
@@ -394,9 +396,13 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
 
     // Prefer project duty rules (Orders / Hours / Both|Either) over sheet Valid Day.
     if ($this->isMapped('login_hr') || $this->isMapped('delivered_orders')) {
-      $rider->loadMissing('customer');
-      $data['delivery_rating'] = \App\Models\Customers::deliveryRatingValue(
-        $rider->customer,
+      $importProject = RiderActivityProject::customerById($this->customerId);
+      if (! $importProject) {
+        $rider->loadMissing('customer');
+        $importProject = $rider->customer;
+      }
+      $data['delivery_rating'] = Customers::deliveryRatingValue(
+        $importProject,
         (float) ($loginHours ?? ($data['login_hr'] ?? 0)),
         (float) ($data['delivered_orders'] ?? 0)
       );
@@ -416,10 +422,13 @@ class ImportRiderActivities implements ToCollection, WithCalculatedFormulas
       }
     }
 
+    $projectId = $this->customerId > 0 ? $this->customerId : null;
+    $data['customer_id'] = $projectId;
     $result = RiderActivities::updateOrCreate(
       [
         'rider_id' => $rider->id,
-        'date'     => $date
+        'date'     => $date,
+        'customer_id' => $projectId,
       ],
       $data
     );

@@ -281,7 +281,7 @@ $toggleFavoriteBase = preg_replace('#/0$#', '', route('riders.toggleFavorite', [
 
     @if($isAllTab && $isConsolidated)
     <div class="alert alert-info mb-0 mt-3 py-2">
-      Showing one consolidated row per rider
+      Showing one consolidated row per rider and project
       @if(request('rider_id')) for the selected rider @endif
       @if(request('from_date') && request('to_date'))
       between <strong>{{ \Carbon\Carbon::parse(request('from_date'))->format('d M Y') }}</strong>

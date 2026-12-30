@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\LogsActivity;
+use App\Models\Customers;
 
 class RiderActivities extends BaseModel
 {
@@ -14,6 +15,7 @@ class RiderActivities extends BaseModel
   public $fillable = [
     'company_id',
     'rider_id',
+    'customer_id',
     'd_rider_id',
     'payout_type',
     'delivered_orders',
@@ -41,6 +43,7 @@ class RiderActivities extends BaseModel
 
   public static array $rules = [
     'rider_id' => 'nullable',
+    'customer_id' => 'nullable|integer',
     'd_rider_id' => 'nullable',
     'payout_type' => 'nullable|string|max:20',
     'delivered_orders' => 'nullable',
@@ -61,5 +64,10 @@ class RiderActivities extends BaseModel
   {
     //return $this->belongsTo(Riders::class);
     return $this->hasOne(Riders::class, 'id', 'rider_id');
+  }
+
+  public function project()
+  {
+    return $this->belongsTo(Customers::class, 'customer_id');
   }
 }

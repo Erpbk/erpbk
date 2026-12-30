@@ -254,7 +254,10 @@ class UpcomingDutyEvaluator implements ScheduledEvaluator
             ->whereDate('date', '>=', $fromDate)
             ->whereDate('date', '<=', $toDate)
             ->whereHas('rider', function ($q) use ($companyId) {
-                $q->where('company_id', $companyId);
+                $q->where('company_id', $companyId)
+                    ->whereNotNull('customer_id')
+                    ->where('customer_id', '>', 0)
+                    ->whereColumn('riders.customer_id', 'roster.project_id');
             })
             ->with(['rider' => function ($q) {
                 $q->select([
@@ -264,6 +267,7 @@ class UpcomingDutyEvaluator implements ScheduledEvaluator
                     'name',
                     'rider_id',
                     'status',
+                    'display_status',
                     'rider_status',
                     'fleet_supervisor',
                     'customer_id',
@@ -317,6 +321,9 @@ class UpcomingDutyEvaluator implements ScheduledEvaluator
                 continue;
             }
             if (strtolower(Riders::historyStatusLabel($rider)) !== 'active') {
+                continue;
+            }
+            if ((int) ($rider->customer_id ?? 0) !== (int) $row->project_id) {
                 continue;
             }
 
@@ -461,6 +468,14 @@ class UpcomingDutyEvaluator implements ScheduledEvaluator
             return collect();
         }
 
+        $currentProjectByRider = [];
+        foreach ($rows as $row) {
+            $rider = $row->rider;
+            if ($rider instanceof Riders) {
+                $currentProjectByRider[(int) $rider->id] = (int) ($rider->customer_id ?? 0);
+            }
+        }
+
         return RosterShift::query()
             ->where('company_id', $companyId)
             ->whereIn('rider_id', $riderIds)
@@ -470,6 +485,11 @@ class UpcomingDutyEvaluator implements ScheduledEvaluator
             ->whereNotNull('start_time')
             ->orderBy('start_time')
             ->get()
+            ->filter(function (RosterShift $shift) use ($currentProjectByRider) {
+                $currentProjectId = $currentProjectByRider[(int) $shift->rider_id] ?? 0;
+
+                return $currentProjectId > 0 && (int) $shift->project_id === $currentProjectId;
+            })
             ->groupBy(function (RosterShift $shift) {
                 $date = $shift->roster_date instanceof Carbon
                     ? $shift->roster_date->toDateString()

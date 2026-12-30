@@ -6,6 +6,7 @@ use App\Models\Attendance;
 use App\Models\Customers;
 use App\Models\RiderActivities;
 use App\Models\Riders;
+use App\Support\RiderActivityProject;
 use Carbon\Carbon;
 
 class RiderAttendanceActivitySync
@@ -102,7 +103,8 @@ class RiderAttendanceActivitySync
     public static function syncActivityFromAttendance(
         int $riderId,
         string $date,
-        array $syncData = []
+        array $syncData = [],
+        mixed $projectId = null
     ): ?RiderActivities {
         $rider = Riders::find($riderId);
         if (!$rider) {
@@ -120,6 +122,12 @@ class RiderAttendanceActivitySync
         if (!empty($rider->company_id)) {
             $activityPayload['company_id'] = $rider->company_id;
         }
+
+        $projectId = RiderActivityProject::resolveWriteId(
+            $projectId ?? ($syncData['customer_id'] ?? null),
+            $rider
+        );
+        $activityPayload['customer_id'] = $projectId;
 
         $deliveredOrders = null;
         $loginHr = null;
@@ -142,29 +150,37 @@ class RiderAttendanceActivitySync
         }
 
         if ($deliveredOrders !== null || $loginHr !== null) {
-            $rider->loadMissing('customer');
+            $projectCustomer = RiderActivityProject::customerById($projectId);
+            if (! $projectCustomer) {
+                $rider->loadMissing('customer');
+                $projectCustomer = $rider->customer;
+            }
             $activityPayload['delivery_rating'] = self::resolveDeliveryRating(
                 (float) ($loginHr ?? 0),
                 (int) ($deliveredOrders ?? 0),
-                $rider->customer
+                $projectCustomer
             );
         }
 
         // Match by whereDate (DATE/DATETIME quirks). Also reclaim orphan rows
         // (null company_id) so we update the hollow shell the roster already shows
         // instead of inserting a second row with orders that the grid never reads.
-        $matches = RiderActivities::query()
-            ->where('rider_id', $rider->id)
-            ->whereDate('date', $normalizedDate)
-            ->orderByDesc('id')
-            ->get();
+        $matchQuery = function ($query) use ($rider, $normalizedDate, $projectId) {
+            $query->where('rider_id', $rider->id)
+                ->whereDate('date', $normalizedDate);
+            if ($projectId) {
+                $query->where(function ($inner) use ($projectId) {
+                    $inner->where('customer_id', $projectId)->orWhereNull('customer_id');
+                });
+            }
+
+            return $query->orderByDesc('id');
+        };
+
+        $matches = $matchQuery(RiderActivities::query())->get();
 
         if ($matches->isEmpty()) {
-            $matches = RiderActivities::withoutGlobalScopes()
-                ->where('rider_id', $rider->id)
-                ->whereDate('date', $normalizedDate)
-                ->orderByDesc('id')
-                ->get();
+            $matches = $matchQuery(RiderActivities::withoutGlobalScopes())->get();
         }
 
         if ($matches->isNotEmpty()) {
@@ -192,6 +208,7 @@ class RiderAttendanceActivitySync
             [
                 'rider_id' => $rider->id,
                 'date' => $normalizedDate,
+                'customer_id' => $projectId,
             ],
             $activityPayload
         ));

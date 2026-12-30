@@ -119,11 +119,13 @@ $canEditManual = $canEditManual ?? auth()->user()?->can('riders_live_activities_
          </td>
          <td>{{ $rider->fleet_supervisor ?? '-' }}</td>
          <td>
-            @if($rider)
-            {{ optional($rider->customer)->name ?? '-' }}
-            @else
-            -
-            @endif
+            @php
+              $liveProjectName = \App\Support\RiderActivityProject::nameForActivity($r);
+              if ($liveProjectName === '-' && $rider) {
+                $liveProjectName = optional($rider->customer)->name ?? '-';
+              }
+            @endphp
+            {{ $liveProjectName }}
          </td>
          @php
          $statusDisplay = $rider

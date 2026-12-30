@@ -61,7 +61,8 @@ class ImportRiderAttendance implements ToCollection
               RiderAttendanceActivitySync::syncActivityFromAttendance(
                   $rider->id,
                   $attendance_date,
-                  RiderAttendanceActivitySync::syncDataFromAttendance($attendance)
+                  RiderAttendanceActivitySync::syncDataFromAttendance($attendance),
+                  $rider->customer_id
               );
             }
           }

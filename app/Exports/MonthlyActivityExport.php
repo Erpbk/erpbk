@@ -35,6 +35,7 @@ class MonthlyActivityExport extends DefaultValueBinder implements FromCollection
           'id',
           'date',
           'rider_id',
+          'customer_id',
           'payout_type',
           'delivered_orders',
           'ontime_orders_percentage',
@@ -50,6 +51,7 @@ class MonthlyActivityExport extends DefaultValueBinder implements FromCollection
       $activity->date,
       $activity->rider->rider_id ?? '', // prevent null error if rider missing
       $activity->rider->name ?? '',
+      \App\Support\RiderActivityProject::nameForActivity($activity),
       $activity->payout_type,
       $activity->delivered_orders,
       $activity->ontime_orders_percentage,
@@ -65,6 +67,7 @@ class MonthlyActivityExport extends DefaultValueBinder implements FromCollection
       'Date',
       'Rider ID',
       'Rider Name',
+      'Project',
       'Payout',
       'Delivered',
       'Ontime%',

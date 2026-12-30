@@ -20,6 +20,8 @@ use App\Services\RiderActivities\RiderActivityInsightCardsService;
 use App\Repositories\RiderActivitiesRepository;
 use App\Support\AppTimezone;
 use App\Support\CompanyContext;
+use App\Support\RiderActivityProject;
+use Illuminate\Support\Facades\DB;
 use App\Traits\GlobalPagination;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -268,7 +270,7 @@ class RiderActivitiesController extends AppBaseController
         $query = RiderActivities::query()
             ->with(['rider' => function ($q) {
                 $q->withTrashed()->with('customer');
-            }])
+            }, 'project'])
             ->orderByDesc('date')
             ->orderByDesc('id');
         $query->whereHas('rider', function ($riderQuery) {
@@ -340,9 +342,7 @@ class RiderActivitiesController extends AppBaseController
         }
 
         if ($request->filled('customer_id')) {
-            $query->whereHas('rider', function ($q) use ($request) {
-                $q->withTrashed()->where('customer_id', $request->customer_id);
-            });
+            $query->where('customer_id', (int) $request->customer_id);
         }
 
         if ($request->filled('payout_type')) {
@@ -430,11 +430,19 @@ class RiderActivitiesController extends AppBaseController
             ->orderBy('payout_type')
             ->pluck('payout_type');
 
-        $customerIds = Riders::withTrashed()
+        $customerIds = RiderActivities::query()
             ->whereNotNull('customer_id')
-            ->where('customer_id', '!=', '')
             ->distinct()
-            ->pluck('customer_id');
+            ->pluck('customer_id')
+            ->merge(
+                Riders::withTrashed()
+                    ->whereNotNull('customer_id')
+                    ->where('customer_id', '!=', '')
+                    ->distinct()
+                    ->pluck('customer_id')
+            )
+            ->unique()
+            ->values();
 
         $projects = Customers::query()
             ->whereIn('id', $customerIds)
@@ -519,7 +527,7 @@ class RiderActivitiesController extends AppBaseController
         $query = RiderActivities::query()
             ->with(['rider' => function ($q) {
                 $q->withTrashed()->with('customer');
-            }])
+            }, 'project'])
             ->orderByDesc('date')
             ->orderByDesc('id')
             ->whereHas('rider', function ($riderQuery) {
@@ -565,9 +573,7 @@ class RiderActivitiesController extends AppBaseController
         }
 
         if ($request->filled('customer_id')) {
-            $query->whereHas('rider', function ($q) use ($request) {
-                $q->withTrashed()->where('customer_id', $request->customer_id);
-            });
+            $query->where('customer_id', (int) $request->customer_id);
         }
 
         if ($request->filled('bike_assignment_status')) {
@@ -658,11 +664,19 @@ class RiderActivitiesController extends AppBaseController
             ->orderBy('fleet_supervisor')
             ->pluck('fleet_supervisor');
 
-        $customerIds = Riders::withTrashed()
+        $customerIds = RiderActivities::query()
             ->whereNotNull('customer_id')
-            ->where('customer_id', '!=', '')
             ->distinct()
-            ->pluck('customer_id');
+            ->pluck('customer_id')
+            ->merge(
+                Riders::withTrashed()
+                    ->whereNotNull('customer_id')
+                    ->where('customer_id', '!=', '')
+                    ->distinct()
+                    ->pluck('customer_id')
+            )
+            ->unique()
+            ->values();
 
         $projects = Customers::query()
             ->whereIn('id', $customerIds)
@@ -784,7 +798,9 @@ class RiderActivitiesController extends AppBaseController
             : null;
 
         $consolidatedRows = $activities
-            ->groupBy('rider_id')
+            ->groupBy(function ($row) {
+                return (int) $row->rider_id.'|'.(int) ($row->customer_id ?? 0);
+            })
             ->map(function ($riderActivities) use ($dateFromFilter, $dateToFilter) {
                 $first = $riderActivities->first();
                 $validDays = 0;
@@ -821,6 +837,8 @@ class RiderActivitiesController extends AppBaseController
                 return (object) [
                     'id' => $first->id,
                     'rider_id' => $first->rider_id,
+                    'customer_id' => $first->customer_id,
+                    'project' => $first->project ?? null,
                     'd_rider_id' => $first->d_rider_id,
                     'date' => $dateFrom ?: $first->date,
                     'date_from' => $dateFrom,
@@ -865,12 +883,9 @@ class RiderActivitiesController extends AppBaseController
     {
         $orders = (float) ($activity->delivered_orders ?? 0);
         $hours = (float) ($activity->login_hr ?? 0);
-        $rider = $activity->rider ?? null;
-        if ($rider && method_exists($rider, 'loadMissing')) {
-            $rider->loadMissing('customer');
-        }
+        $customer = \App\Support\RiderActivityProject::customerForActivity($activity);
 
-        return Customers::validDayLabel($rider->customer ?? null, $hours, $orders);
+        return Customers::validDayLabel($customer, $hours, $orders);
     }
 
     /**
@@ -894,7 +909,7 @@ class RiderActivitiesController extends AppBaseController
         $exists = function ($sub) use ($ridersTable, $customersTable, $activitiesTable, $meetsSql, $companyId) {
             $sub->selectRaw('1')
                 ->from($ridersTable)
-                ->leftJoin($customersTable, "{$customersTable}.id", '=', "{$ridersTable}.customer_id")
+                ->leftJoin($customersTable, "{$customersTable}.id", '=', DB::raw("COALESCE({$activitiesTable}.customer_id, {$ridersTable}.customer_id)"))
                 ->whereColumn("{$ridersTable}.id", "{$activitiesTable}.rider_id")
                 ->whereRaw($meetsSql);
             if ($companyId) {
@@ -1106,6 +1121,7 @@ class RiderActivitiesController extends AppBaseController
     public function store(CreateRiderActivitiesRequest $request)
     {
         $input = $request->all();
+        $input['customer_id'] = $this->customerIdForActivityInput($input);
 
         $this->riderActivitiesRepository->create($input);
 
@@ -1159,7 +1175,13 @@ class RiderActivitiesController extends AppBaseController
             return redirect(route('riderActivities.index'));
         }
 
-        $this->riderActivitiesRepository->update($request->all(), $id);
+        $input = $request->all();
+        if (empty($input['customer_id']) && ! empty($riderActivities->customer_id)) {
+            $input['customer_id'] = $riderActivities->customer_id;
+        } else {
+            $input['customer_id'] = $this->customerIdForActivityInput($input, $riderActivities);
+        }
+        $this->riderActivitiesRepository->update($input, $id);
 
         flash('Rider Activities updated successfully.')->success();
 
@@ -1391,7 +1413,7 @@ class RiderActivitiesController extends AppBaseController
         $query = liveactivities::query()
             ->with(['rider' => function ($q) {
                 $q->with('customer');
-            }])
+            }, 'project'])
             ->orderByDesc('date')
             ->orderByDesc('id');
         // Match insight cards: hide employment Inactive / other non-Active statuses.
@@ -1463,9 +1485,7 @@ class RiderActivitiesController extends AppBaseController
         }
 
         if ($request->filled('customer_id')) {
-            $query->whereHas('rider', function ($q) use ($request) {
-                $q->where('customer_id', $request->customer_id);
-            });
+            $query->where('customer_id', (int) $request->customer_id);
         }
 
         if ($request->filled('payout_type')) {
@@ -1542,11 +1562,19 @@ class RiderActivitiesController extends AppBaseController
             ->orderBy('payout_type')
             ->pluck('payout_type');
 
-        $customerIds = Riders::query()
+        $customerIds = liveactivities::query()
             ->whereNotNull('customer_id')
-            ->where('customer_id', '!=', '')
             ->distinct()
-            ->pluck('customer_id');
+            ->pluck('customer_id')
+            ->merge(
+                Riders::query()
+                    ->whereNotNull('customer_id')
+                    ->where('customer_id', '!=', '')
+                    ->distinct()
+                    ->pluck('customer_id')
+            )
+            ->unique()
+            ->values();
 
         $projects = Customers::query()
             ->whereIn('id', $customerIds)
@@ -1758,10 +1786,16 @@ class RiderActivitiesController extends AppBaseController
             ?? ['value' => null, 'has_roster' => false, 'label' => '—'];
         $rosterShifts = $manual->rosterShiftsForRiders([(int) $rider->id], $projectMap, $dubaiNow->copy()->startOfDay())[(int) $rider->id] ?? [];
 
-        $liveRow = liveactivities::query()
+        $liveRowQuery = liveactivities::query()
             ->where('rider_id', (int) $rider->id)
-            ->whereDate('date', $today)
-            ->first();
+            ->whereDate('date', $today);
+        $liveProjectId = RiderActivityProject::forRider($rider);
+        if ($liveProjectId) {
+            $liveRowQuery->where(function ($q) use ($liveProjectId) {
+                $q->where('customer_id', $liveProjectId)->orWhereNull('customer_id');
+            });
+        }
+        $liveRow = $liveRowQuery->orderByDesc('id')->first();
 
         $resolved = $manual->resolve($liveRow, $dutyMeta, $rosterShifts, $dubaiNow, true, $tz);
 
@@ -1896,10 +1930,16 @@ class RiderActivitiesController extends AppBaseController
         ], null, (int) ($rider->company_id ?? 0) ?: null);
         $dutyMeta = $dutyMap[(int) $rider->id] ?? ['value' => null, 'has_roster' => false, 'label' => '—'];
 
-        $liveRow = liveactivities::query()
+        $liveRowQuery = liveactivities::query()
             ->where('rider_id', (int) $rider->id)
-            ->whereDate('date', $today)
-            ->first();
+            ->whereDate('date', $today);
+        $liveProjectId = RiderActivityProject::forRider($rider);
+        if ($liveProjectId) {
+            $liveRowQuery->where(function ($q) use ($liveProjectId) {
+                $q->where('customer_id', $liveProjectId)->orWhereNull('customer_id');
+            });
+        }
+        $liveRow = $liveRowQuery->orderByDesc('id')->first();
 
         $resolved = $resolver->resolve($liveRow, $dutyMeta, $change, $dubaiNow, true, $tz);
 
@@ -2402,6 +2442,27 @@ class RiderActivitiesController extends AppBaseController
         $flat = collect($errors)->flatten()->filter()->values()->all();
 
         return 'Import failed: ' . (! empty($flat) ? implode(' | ', $flat) : 'Import validation failed');
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    protected function customerIdForActivityInput(array $input, $existing = null): ?int
+    {
+        $fromInput = RiderActivityProject::normalizeId($input['customer_id'] ?? null);
+        if ($fromInput) {
+            return $fromInput;
+        }
+        if ($existing && RiderActivityProject::normalizeId($existing->customer_id ?? null)) {
+            return RiderActivityProject::normalizeId($existing->customer_id);
+        }
+        $riderId = (int) ($input['rider_id'] ?? ($existing->rider_id ?? 0));
+        if ($riderId <= 0) {
+            return null;
+        }
+        $rider = Riders::withTrashed()->find($riderId);
+
+        return RiderActivityProject::forRider($rider);
     }
 
     private function companyOpsNow(?int $companyId = null): Carbon

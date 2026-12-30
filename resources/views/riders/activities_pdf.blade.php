@@ -85,11 +85,12 @@
         @foreach($data as $r)
             @php
                 $rowRider = company_table('riders')->where('id', $r->rider_id)->first();
-                $customer = ! empty($rowRider->customer_id)
-                    ? \App\Models\Customers::query()->find($rowRider->customer_id)
-                    : null;
+                $customer = \App\Support\RiderActivityProject::customerForActivity($r);
+                if (! $customer && ! empty($rowRider->customer_id)) {
+                    $customer = \App\Models\Customers::query()->find($rowRider->customer_id);
+                }
                 $projectName = optional($customer)->name
-                    ?? (company_table('customers')->where('id', $rowRider->customer_id ?? 0)->value('name') ?: '—');
+                    ?? (company_table('customers')->where('id', $r->customer_id ?? $rowRider->customer_id ?? 0)->value('name') ?: '—');
                 $orders = (float) ($r->delivered_orders ?? 0);
                 $hours = (float) ($r->login_hr ?? 0);
                 $dayStatus = \App\Models\Customers::validDayLabel($customer, $hours, $orders);

@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 
 class WhatsAppMediaService
 {
-    public const TYPES = ['image', 'audio', 'video', 'document'];
+    public const TYPES = ['image', 'audio', 'video', 'document', 'sticker'];
 
     public function __construct(
         protected WhatsAppCloudApiClient $client
@@ -235,6 +235,10 @@ class WhatsAppMediaService
             return null;
         }
 
+        if ($mime === 'image/webp') {
+            return 'sticker';
+        }
+
         foreach (self::TYPES as $type) {
             $allowed = config("whatsapp.media.{$type}.mimes", []);
             if (is_array($allowed) && in_array($mime, $allowed, true)) {
@@ -259,6 +263,9 @@ class WhatsAppMediaService
     public function typeForExtension(string $ext): ?string
     {
         $ext = strtolower(ltrim($ext, '.'));
+        if ($ext === 'webp') {
+            return 'sticker';
+        }
         foreach (self::TYPES as $type) {
             $allowed = config("whatsapp.media.{$type}.extensions", []);
             if (is_array($allowed) && in_array($ext, $allowed, true)) {

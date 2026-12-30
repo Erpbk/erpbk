@@ -50,10 +50,10 @@ class WhatsAppTemplateCatalogSyncService
 
             $category = strtolower(trim((string) ($row['category'] ?? ''))) ?: null;
             $components = is_array($row['components'] ?? null) ? $row['components'] : [];
-            [$bodyPreview, $variables, $paramStyle] = $this->parseComponents($components);
+            [$bodyPreview, $variables, $paramStyle, $buttons] = $this->parseComponents($components);
 
             try {
-                DB::transaction(function () use ($name, $language, $status, $category, $bodyPreview, $variables, $paramStyle, &$synced) {
+                DB::transaction(function () use ($name, $language, $status, $category, $bodyPreview, $variables, $paramStyle, $buttons, &$synced) {
                     /** @var WhatsAppTemplate $template */
                     $template = WhatsAppTemplate::query()->firstOrNew([
                         'name' => $name,
@@ -66,6 +66,7 @@ class WhatsAppTemplateCatalogSyncService
                         'param_style' => $paramStyle,
                         'status' => $status,
                         'body_preview' => $bodyPreview !== '' ? $bodyPreview : $template->body_preview,
+                        'buttons' => $buttons,
                     ]);
                     $template->save();
 
@@ -147,12 +148,13 @@ class WhatsAppTemplateCatalogSyncService
 
     /**
      * @param  list<array<string, mixed>>  $components
-     * @return array{0: string, 1: list<array<string, mixed>>, 2: string}
+     * @return array{0: string, 1: list<array<string, mixed>>, 2: string, 3: list<array<string, mixed>>}
      */
-    private function parseComponents(array $components): array
+    public function parseComponents(array $components): array
     {
         $bodyPreview = '';
         $variables = [];
+        $buttons = [];
         $paramStyle = WhatsAppTemplate::PARAM_POSITIONAL;
         $namedDetected = false;
 
@@ -161,6 +163,22 @@ class WhatsAppTemplateCatalogSyncService
                 continue;
             }
             $type = strtolower(trim((string) ($component['type'] ?? '')));
+            if ($type === 'buttons') {
+                foreach (array_values(is_array($component['buttons'] ?? null) ? $component['buttons'] : []) as $index => $button) {
+                    if (! is_array($button)) {
+                        continue;
+                    }
+                    $parsed = $this->parseButton($button, (int) $index);
+                    $buttons[] = $parsed['button'];
+                    foreach ($parsed['variables'] as $variable) {
+                        $variables[] = $variable;
+                        if (! empty($variable['parameter_name'])) {
+                            $namedDetected = true;
+                        }
+                    }
+                }
+                continue;
+            }
             if (! in_array($type, ['body', 'header', 'button'], true)) {
                 continue;
             }
@@ -189,7 +207,7 @@ class WhatsAppTemplateCatalogSyncService
                         $namedDetected = true;
                     }
                     $variables[] = [
-                        'component' => $type,
+                        'component' => $type === 'button' ? 'button' : $type,
                         'position' => $i + 1,
                         'parameter_name' => ctype_digit($paramName) ? null : $paramName,
                         'sample_value' => isset($examples[$i]) ? (string) $examples[$i] : null,
@@ -198,7 +216,7 @@ class WhatsAppTemplateCatalogSyncService
             } elseif ($examples !== []) {
                 foreach (array_values($examples) as $i => $sample) {
                     $variables[] = [
-                        'component' => $type,
+                        'component' => $type === 'button' ? 'button' : $type,
                         'position' => $i + 1,
                         'parameter_name' => null,
                         'sample_value' => (string) $sample,
@@ -211,6 +229,43 @@ class WhatsAppTemplateCatalogSyncService
             $paramStyle = WhatsAppTemplate::PARAM_NAMED;
         }
 
-        return [$bodyPreview, $variables, $paramStyle];
+        return [$bodyPreview, $variables, $paramStyle, $buttons];
+    }
+
+    /**
+     * @param  array<string, mixed>  $button
+     * @return array{button: array<string, mixed>, variables: list<array<string, mixed>>}
+     */
+    private function parseButton(array $button, int $index): array
+    {
+        $buttonType = strtoupper(trim((string) ($button['type'] ?? '')));
+        $stored = [
+            'index' => (string) $index,
+            'type' => $buttonType !== '' ? $buttonType : 'QUICK_REPLY',
+            'text' => trim((string) ($button['text'] ?? '')),
+            'url' => isset($button['url']) ? (string) $button['url'] : null,
+            'phone_number' => isset($button['phone_number']) ? (string) $button['phone_number'] : null,
+            'flow_id' => isset($button['flow_id']) ? (string) $button['flow_id'] : null,
+            'flow_action' => isset($button['flow_action']) ? (string) $button['flow_action'] : null,
+            'navigate_screen' => isset($button['navigate_screen']) ? (string) $button['navigate_screen'] : null,
+            'example' => $button['example'] ?? null,
+        ];
+
+        $variables = [];
+        $url = (string) ($stored['url'] ?? '');
+        if ($buttonType === 'URL' && preg_match_all('/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/', $url, $matches)) {
+            $examples = is_array($button['example'] ?? null) ? array_values($button['example']) : [];
+            foreach (($matches[1] ?? []) as $i => $paramName) {
+                $paramName = trim((string) $paramName);
+                $variables[] = [
+                    'component' => 'button',
+                    'position' => $index + 1,
+                    'parameter_name' => $paramName !== '' && ! ctype_digit($paramName) ? $paramName : null,
+                    'sample_value' => isset($examples[$i]) ? (string) $examples[$i] : (isset($examples[0]) ? (string) $examples[0] : null),
+                ];
+            }
+        }
+
+        return ['button' => $stored, 'variables' => $variables];
     }
 }

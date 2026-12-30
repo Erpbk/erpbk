@@ -10,8 +10,8 @@ return [
 
     'media' => [
         'image' => [
-            'mimes' => ['image/jpeg', 'image/png', 'image/webp'],
-            'extensions' => ['jpg', 'jpeg', 'png', 'webp'],
+            'mimes' => ['image/jpeg', 'image/png'],
+            'extensions' => ['jpg', 'jpeg', 'png'],
             'max_kb' => 5 * 1024,
         ],
         'audio' => [
@@ -44,6 +44,11 @@ return [
             ],
             'extensions' => ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt'],
             'max_kb' => 100 * 1024,
+        ],
+        'sticker' => [
+            'mimes' => ['image/webp'],
+            'extensions' => ['webp'],
+            'max_kb' => 500,
         ],
     ],
 ];

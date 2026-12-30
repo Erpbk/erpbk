@@ -60,6 +60,9 @@
                     <div class="col-md-2 d-flex align-items-end">
                         <button type="submit" class="btn btn-outline-primary w-100">{{ __('Send test') }}</button>
                     </div>
+                    <div class="col-12">
+                        <div class="form-text">{{ __('Body values come from the synced template samples. Flow buttons are attached automatically.') }}</div>
+                    </div>
                 </div>
             </form>
         </div>

@@ -124,6 +124,14 @@ class WhatsAppCloudApiClient
     }
 
     /**
+     * @return array{ok: bool, message_id?: string|null, response?: array<string, mixed>, error?: string, status?: int}
+     */
+    public function sendSticker(WhatsAppConnection $connection, string $toE164, string $mediaId): array
+    {
+        return $this->sendMediaMessage($connection, $toE164, 'sticker', $mediaId, null, null);
+    }
+
+    /**
      * Upload a local file to Meta media API.
      *
      * @return array{ok: bool, media_id?: string|null, response?: array<string, mixed>, error?: string, status?: int}

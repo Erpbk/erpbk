@@ -31,6 +31,17 @@ class WhatsAppTemplateInjector
         $variables = $this->variablesFor($template);
 
         if ($variables->isEmpty()) {
+            $buttonComponents = $this->buttonSendComponents($template);
+            if ($buttonComponents !== []) {
+                return [
+                    'ok' => true,
+                    'components' => $buttonComponents,
+                    'missing_injects' => [],
+                    'template_name' => $name,
+                    'language' => $language,
+                ];
+            }
+
             return [
                 'ok' => false,
                 'error' => "No injection variables for template [{$name}/{$language}].",
@@ -47,6 +58,17 @@ class WhatsAppTemplateInjector
         $missingInjects = [];
         $mappedVariables = $variables->filter(fn (WhatsAppTemplateVariable $row) => trim((string) ($row->placeholder_key ?? '')) !== '');
         if ($mappedVariables->isEmpty()) {
+            $buttonComponents = $this->buttonSendComponents($template);
+            if ($buttonComponents !== []) {
+                return [
+                    'ok' => true,
+                    'components' => $buttonComponents,
+                    'missing_injects' => [],
+                    'template_name' => $name,
+                    'language' => $language,
+                ];
+            }
+
             return [
                 'ok' => false,
                 'error' => "No mapped inject keys for template [{$name}/{$language}].",
@@ -86,7 +108,7 @@ class WhatsAppTemplateInjector
                 'type' => 'text',
                 'text' => mb_substr($value, 0, 1024),
             ];
-            if ($paramStyle === 'named') {
+            if ($paramStyle === 'named' && $component !== 'button') {
                 $parameterName = trim((string) ($row->parameter_name ?? ''));
                 if ($parameterName === '') {
                     return [
@@ -100,7 +122,12 @@ class WhatsAppTemplateInjector
                 $param['parameter_name'] = $parameterName;
             }
 
-            $byComponent[$component][] = $param;
+            if ($component === 'button') {
+                $position = max(1, (int) ($row->position ?? 1));
+                $byComponent['button'][$position - 1] = $param;
+            } else {
+                $byComponent[$component][] = $param;
+            }
         }
 
         $missingInjects = array_values(array_unique($missingInjects));
@@ -123,19 +150,17 @@ class WhatsAppTemplateInjector
         }
 
         $components = [];
-        foreach (['header', 'body', 'button'] as $component) {
+        foreach (['header', 'body'] as $component) {
             if (empty($byComponent[$component])) {
                 continue;
             }
-            $entry = [
+            $components[] = [
                 'type' => $component,
                 'parameters' => $byComponent[$component],
             ];
-            if ($component === 'button') {
-                $entry['sub_type'] = 'quick_reply';
-                $entry['index'] = '0';
-            }
-            $components[] = $entry;
+        }
+        foreach ($this->buttonSendComponents($template, $byComponent['button'] ?? []) as $buttonComponent) {
+            $components[] = $buttonComponent;
         }
 
         return [
@@ -145,6 +170,196 @@ class WhatsAppTemplateInjector
             'template_name' => $name,
             'language' => $language,
         ];
+    }
+
+    /**
+     * Button components Meta requires at send time (Flow, dynamic URL, copy code).
+     *
+     * @param  list<array<string, mixed>>  $mappedButtonParams
+     * @return list<array<string, mixed>>
+     */
+    public function buttonSendComponents(WhatsAppTemplate $template, array $mappedButtonParams = []): array
+    {
+        $buttons = is_array($template->buttons) ? $template->buttons : [];
+        $out = [];
+
+        if ($buttons === []) {
+            if ($mappedButtonParams === []) {
+                return [];
+            }
+
+            return [[
+                'type' => 'button',
+                'sub_type' => 'quick_reply',
+                'index' => '0',
+                'parameters' => $mappedButtonParams,
+            ]];
+        }
+
+        foreach (array_values($buttons) as $i => $button) {
+            if (! is_array($button)) {
+                continue;
+            }
+            $index = trim((string) ($button['index'] ?? $i));
+            if ($index === '') {
+                $index = (string) $i;
+            }
+            $buttonType = strtoupper(trim((string) ($button['type'] ?? '')));
+            $mapped = $mappedButtonParams[(int) $index] ?? $mappedButtonParams[$i] ?? null;
+
+            if ($buttonType === 'FLOW') {
+                $out[] = [
+                    'type' => 'button',
+                    'sub_type' => 'flow',
+                    'index' => $index,
+                    'parameters' => [[
+                        'type' => 'action',
+                        'action' => [
+                            'flow_token' => 'unused',
+                        ],
+                    ]],
+                ];
+                continue;
+            }
+
+            if ($buttonType === 'URL' && (is_array($mapped) || $this->urlHasVariable((string) ($button['url'] ?? '')))) {
+                $text = is_array($mapped) ? trim((string) ($mapped['text'] ?? '')) : '';
+                if ($text === '') {
+                    continue;
+                }
+                $out[] = [
+                    'type' => 'button',
+                    'sub_type' => 'url',
+                    'index' => $index,
+                    'parameters' => [[
+                        'type' => 'text',
+                        'text' => $text,
+                    ]],
+                ];
+                continue;
+            }
+
+            if ($buttonType === 'COPY_CODE') {
+                $code = is_array($mapped) ? trim((string) ($mapped['text'] ?? '')) : '';
+                if ($code === '' && is_array($button['example'] ?? null)) {
+                    $code = trim((string) (($button['example'][0] ?? '') ?: ''));
+                } elseif ($code === '' && is_string($button['example'] ?? null)) {
+                    $code = trim((string) $button['example']);
+                }
+                if ($code === '') {
+                    continue;
+                }
+                $out[] = [
+                    'type' => 'button',
+                    'sub_type' => 'copy_code',
+                    'index' => $index,
+                    'parameters' => [[
+                        'type' => 'coupon_code',
+                        'coupon_code' => $code,
+                    ]],
+                ];
+                continue;
+            }
+
+            if ($buttonType === 'QUICK_REPLY' && is_array($mapped)) {
+                $payload = trim((string) ($mapped['text'] ?? ''));
+                if ($payload === '') {
+                    continue;
+                }
+                $out[] = [
+                    'type' => 'button',
+                    'sub_type' => 'quick_reply',
+                    'index' => $index,
+                    'parameters' => [[
+                        'type' => 'payload',
+                        'payload' => $payload,
+                    ]],
+                ];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Build Meta components from ordered compose/test values plus catalog buttons.
+     *
+     * @param  list<string>  $values
+     * @return list<array<string, mixed>>
+     */
+    public function componentsFromOrderedValues(WhatsAppTemplate $template, array $values): array
+    {
+        $values = array_values(array_map(fn ($value) => (string) $value, $values));
+        $bodyVariables = $this->variablesFor($template)
+            ->filter(fn (WhatsAppTemplateVariable $row) => strtolower(trim((string) ($row->component ?? 'body'))) === 'body')
+            ->sortBy('position')
+            ->values();
+
+        $parameters = [];
+        if ($bodyVariables->isEmpty()) {
+            foreach ($values as $value) {
+                $parameters[] = [
+                    'type' => 'text',
+                    'text' => mb_substr($value, 0, 1024),
+                ];
+            }
+        } else {
+            $paramStyle = (string) ($template->param_style ?? 'positional');
+            foreach ($bodyVariables as $index => $row) {
+                if (! array_key_exists($index, $values)) {
+                    break;
+                }
+                $param = [
+                    'type' => 'text',
+                    'text' => mb_substr($values[$index], 0, 1024),
+                ];
+                if ($paramStyle === 'named') {
+                    $parameterName = trim((string) ($row->parameter_name ?? ''));
+                    if ($parameterName !== '') {
+                        $param['parameter_name'] = $parameterName;
+                    }
+                }
+                $parameters[] = $param;
+            }
+        }
+
+        $components = [];
+        if ($parameters !== []) {
+            $components[] = [
+                'type' => 'body',
+                'parameters' => $parameters,
+            ];
+        }
+        foreach ($this->buttonSendComponents($template) as $buttonComponent) {
+            $components[] = $buttonComponent;
+        }
+
+        return $components;
+    }
+
+    /**
+     * Sample/fallback components for admin test sends.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function componentsFromSamples(WhatsAppTemplate $template, string $fallback = '-'): array
+    {
+        $values = [];
+        $bodyVariables = $this->variablesFor($template)
+            ->filter(fn (WhatsAppTemplateVariable $row) => strtolower(trim((string) ($row->component ?? 'body'))) === 'body')
+            ->sortBy('position')
+            ->values();
+        foreach ($bodyVariables as $row) {
+            $sample = trim((string) ($row->sample_value ?? ''));
+            $values[] = $sample !== '' ? $sample : $fallback;
+        }
+
+        return $this->componentsFromOrderedValues($template, $values);
+    }
+
+    private function urlHasVariable(string $url): bool
+    {
+        return preg_match('/\{\{\s*[a-zA-Z0-9_]+\s*\}\}/', $url) === 1;
     }
 
     /**

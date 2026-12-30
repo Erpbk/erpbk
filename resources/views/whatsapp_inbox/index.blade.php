@@ -772,8 +772,8 @@
     }
 
     // Media: server body is caption (or filename fallback), not "caption · filename".
-    const isMediaType = ['image', 'audio', 'video', 'document'].includes(serverType)
-      || ['image', 'audio', 'video', 'document'].includes(mediaType);
+    const isMediaType = ['image', 'audio', 'video', 'document', 'sticker'].includes(serverType)
+      || ['image', 'audio', 'video', 'document', 'sticker'].includes(mediaType);
     if (!isMediaType) return false;
     if (mediaType && serverType && mediaType !== serverType) return false;
 
@@ -894,7 +894,7 @@
       return '<div class="txt">' + escapeHtml(it.body || '') + '</div>';
     }
     if (media.ready && media.url) {
-      if (mtype === 'image') {
+      if (mtype === 'image' || mtype === 'sticker') {
         return '<div class="wa-media wa-media-image"><a href="' + escapeHtml(media.url) + '" target="_blank" rel="noopener"><img src="' + escapeHtml(media.url) + '" alt=""></a>'
           + (caption ? ('<div class="txt">' + escapeHtml(caption) + '</div>') : '') + '</div>';
       }

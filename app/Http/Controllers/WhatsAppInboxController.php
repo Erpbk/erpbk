@@ -322,7 +322,7 @@ class WhatsAppInboxController extends Controller
 
         // Free-form / media / stored template body — require open window for non-templates.
         $mode = 'text';
-        if (in_array($type, ['image', 'audio', 'video', 'document'], true)) {
+        if (in_array($type, ['image', 'audio', 'video', 'document', 'sticker'], true)) {
             $mode = 'media';
             abort_unless($message->media_path, 422, 'Media file is no longer available to resend.');
         } elseif ($type === 'template' || ($message->template_name && $source !== 'compose' && $source !== 'admin_compose')) {

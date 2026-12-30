@@ -121,7 +121,7 @@ class WhatsAppInboxService
             ->with(['participant'])
             ->get([
                 'id', 'peer_phone', 'participant_type', 'participant_id', 'participant_conflict',
-                'body', 'message_type', 'is_system', 'occurred_at',
+                'body', 'message_type', 'payload', 'is_system', 'occurred_at',
             ])
             ->keyBy('id');
 
@@ -634,8 +634,13 @@ class WhatsAppInboxService
      */
     private function previewBody(WhatsAppMessage $message): string
     {
-        if ($message->body) {
-            return (string) $message->body;
+        $derived = WhatsAppInboundContent::displayBody(
+            $message->body,
+            $message->message_type,
+            is_array($message->payload) ? $message->payload : null
+        );
+        if ($derived) {
+            return $derived;
         }
 
         $type = (string) ($message->message_type ?: '');
@@ -732,14 +737,16 @@ class WhatsAppInboxService
     private function serializeBubble(WhatsAppMessage $message, bool $showOwner, array $replyParents = []): array
     {
         $type = (string) ($message->message_type ?: 'message');
-        $body = $message->body;
+        $body = WhatsAppInboundContent::displayBody(
+            $message->body,
+            $message->message_type,
+            is_array($message->payload) ? $message->payload : null
+        );
         if ($body === null || $body === '') {
             // Media bubbles use message_type + media payload; keep body as caption only
             // so the UI does not show leftover "Image"/"Audio" labels after download.
             if (in_array($type, WhatsAppMediaService::TYPES, true)) {
-                $body = $type === 'document' ? ($message->media_filename ?: null) : null;
-            } elseif ($type === 'sticker') {
-                $body = 'Sticker';
+                $body = $type === 'document' ? ($message->media_filename ?: null) : ($type === 'sticker' ? 'Sticker' : null);
             } else {
                 $body = $message->template_name ?: $type;
             }

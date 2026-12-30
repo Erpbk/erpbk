@@ -7,6 +7,7 @@ use App\Models\NotificationDelivery;
 use App\Models\WhatsAppConnection;
 use App\Models\WhatsAppUnknownInboxSetting;
 use App\Services\Notifications\CompanyNotificationChannels;
+use App\Services\WhatsApp\WhatsAppInboundContent;
 use App\Services\WhatsApp\WhatsAppMediaService;
 use App\Services\WhatsApp\WhatsAppMessageStore;
 use App\Services\WhatsApp\WhatsAppParticipantResolver;
@@ -156,7 +157,6 @@ class MetaWhatsAppWebhookController extends Controller
             }
 
             $type = (string) ($message['type'] ?? 'unknown');
-            $body = null;
             $mediaMeta = [
                 'media_id' => null,
                 'media_mime' => null,
@@ -164,21 +164,10 @@ class MetaWhatsAppWebhookController extends Controller
                 'media_sha256' => null,
                 'caption' => null,
             ];
-            if ($type === 'text') {
-                $body = (string) data_get($message, 'text.body', '');
-            } elseif ($type === 'button') {
-                $body = (string) data_get($message, 'button.text', '');
-            } elseif ($type === 'interactive') {
-                $body = (string) (
-                    data_get($message, 'interactive.button_reply.title')
-                    ?? data_get($message, 'interactive.list_reply.title')
-                    ?? ''
-                );
-            } elseif (in_array($type, WhatsAppMediaService::TYPES, true)) {
+            if (in_array($type, WhatsAppMediaService::TYPES, true)) {
                 $mediaMeta = $media->extractInboundMeta($type, $message);
-                $caption = trim((string) ($mediaMeta['caption'] ?? ''));
-                $body = $caption !== '' ? $caption : null;
             }
+            $body = WhatsAppInboundContent::bodyFromMessage($message);
 
             $timestamp = isset($message['timestamp']) ? (int) $message['timestamp'] : null;
             $companyId = $connection?->company_id ? (int) $connection->company_id : null;

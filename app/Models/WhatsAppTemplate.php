@@ -25,6 +25,11 @@ class WhatsAppTemplate extends Model
         'param_style',
         'status',
         'body_preview',
+        'buttons',
+    ];
+
+    protected $casts = [
+        'buttons' => 'array',
     ];
 
     public function variables(): HasMany

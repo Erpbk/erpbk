@@ -7,10 +7,12 @@ use App\Models\User;
 use App\Models\WhatsAppConnection;
 use App\Models\WhatsAppMessage;
 use App\Services\Notifications\CompanyNotificationChannels;
+use App\Models\WhatsAppTemplate;
 use App\Services\WhatsApp\WhatsAppCloudApiClient;
 use App\Services\WhatsApp\WhatsAppConnectionService;
 use App\Services\WhatsApp\WhatsAppMediaService;
 use App\Services\WhatsApp\WhatsAppMessageStore;
+use App\Services\WhatsApp\WhatsAppTemplateInjector;
 use App\Support\PhoneNumber;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -117,7 +119,15 @@ class SendWhatsAppComposeJob implements ShouldQueue
 
         if ($this->mode === 'template') {
             $messageType = 'template';
-            if ($this->templateParams !== []) {
+            $catalog = WhatsAppTemplate::query()
+                ->with('variables')
+                ->where('name', (string) $this->templateName)
+                ->where('language', $this->templateLanguage ?: 'en')
+                ->first();
+            if ($catalog) {
+                $components = app(WhatsAppTemplateInjector::class)
+                    ->componentsFromOrderedValues($catalog, $this->templateParams);
+            } elseif ($this->templateParams !== []) {
                 $components[] = [
                     'type' => 'body',
                     'parameters' => array_map(
@@ -161,6 +171,7 @@ class SendWhatsAppComposeJob implements ShouldQueue
                         'image' => $client->sendImage($connection, $to, $metaMediaId, $caption),
                         'audio' => $client->sendAudio($connection, $to, $metaMediaId),
                         'video' => $client->sendVideo($connection, $to, $metaMediaId, $caption),
+                        'sticker' => $client->sendSticker($connection, $to, $metaMediaId),
                         'document' => $client->sendDocument(
                             $connection,
                             $to,

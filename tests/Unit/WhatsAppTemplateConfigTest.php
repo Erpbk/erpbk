@@ -156,12 +156,19 @@ class WhatsAppTemplateConfigTest extends TestCase
             'company_name' => 'FleetValue',
         ]);
 
+        $template->buttons = [[
+            'index' => '0',
+            'type' => 'FLOW',
+            'text' => 'Respond',
+        ]];
+
         $built = $this->app->make(WhatsAppTemplateInjector::class)->build($template, $context);
         $this->assertTrue($built['ok'] ?? false, $built['error'] ?? 'build failed');
         $byName = collect($built['components'][0]['parameters'] ?? [])->keyBy('parameter_name');
         $this->assertSame('10 AM', $byName['time']['text']);
         $this->assertSame('1.5', $byName['hours']['text']);
         $this->assertSame('30 Dec 2026', $byName['date']['text']);
+        $this->assertSame('flow', $built['components'][1]['sub_type'] ?? null);
     }
 
     public function test_injector_builds_upcoming_duty_template(): void

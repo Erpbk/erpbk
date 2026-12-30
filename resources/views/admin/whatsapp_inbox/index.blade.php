@@ -39,6 +39,7 @@
   .wa-inbox .wa-reply-who { font-size: 12px; font-weight: 600; color: #027eb5; }
   .wa-inbox .ra-wa-msg.out .wa-reply-who { color: #1fa855; }
   .wa-inbox .wa-reply-text { font-size: 12.5px; color: #667781; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wa-inbox .ra-wa-msg .txt { white-space: pre-wrap; word-break: break-word; }
   .wa-inbox .ra-wa-msg.wa-flash { outline: 2px solid #53bdeb; outline-offset: 2px; }
   .wa-inbox .wa-media-dl {
     margin-top: 6px;
@@ -145,7 +146,7 @@
     const caption = mediaCaption(it);
     if (!media) return '<div class="txt">'+esc(it.body||'')+'</div>';
     if (media.ready && media.url) {
-      if (mtype === 'image') return '<div class="wa-media wa-media-image"><a href="'+esc(media.url)+'" target="_blank" rel="noopener"><img src="'+esc(media.url)+'" alt=""></a>'+(caption?('<div class="txt">'+esc(caption)+'</div>'):'')+'</div>';
+      if (mtype === 'image' || mtype === 'sticker') return '<div class="wa-media wa-media-image"><a href="'+esc(media.url)+'" target="_blank" rel="noopener"><img src="'+esc(media.url)+'" alt=""></a>'+(caption?('<div class="txt">'+esc(caption)+'</div>'):'')+'</div>';
       if (mtype === 'audio') return '<div class="wa-media wa-media-audio"><audio controls preload="metadata" src="'+esc(media.url)+'"></audio>'+(caption?('<div class="txt">'+esc(caption)+'</div>'):'')+'</div>';
       if (mtype === 'video') return '<div class="wa-media wa-media-video"><video controls preload="metadata" src="'+esc(media.url)+'"></video>'+(caption?('<div class="txt">'+esc(caption)+'</div>'):'')+'</div>';
       if (mtype === 'document') return '<div class="wa-media"><a href="'+esc(media.url)+'" target="_blank" rel="noopener">'+esc(media.filename||caption||'Document')+'</a></div>';

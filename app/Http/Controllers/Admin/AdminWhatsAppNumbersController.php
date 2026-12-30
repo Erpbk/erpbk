@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\WhatsAppConnection;
+use App\Models\WhatsAppTemplate;
 use App\Services\WhatsApp\WhatsAppCloudApiClient;
 use App\Services\WhatsApp\WhatsAppConnectionService;
+use App\Services\WhatsApp\WhatsAppTemplateInjector;
 use App\Support\PhoneNumber;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -145,11 +147,24 @@ class AdminWhatsAppNumbersController extends Controller
             return back()->with('error', __('Number must be active to send a test.'));
         }
 
+        $language = $validated['template_language'] ?: 'en';
+        $components = [];
+        $catalog = WhatsAppTemplate::query()
+            ->with('variables')
+            ->where('name', $validated['template_name'])
+            ->where('language', $language)
+            ->first();
+        if ($catalog) {
+            $components = app(WhatsAppTemplateInjector::class)
+                ->componentsFromSamples($catalog);
+        }
+
         $result = $client->sendTemplate(
             $whatsapp_number,
             $to,
             $validated['template_name'],
-            $validated['template_language'] ?: 'en'
+            $language,
+            $components
         );
 
         if ($result['ok'] ?? false) {

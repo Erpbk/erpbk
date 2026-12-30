@@ -61,6 +61,44 @@ $variables = old('variables', $template?->relationLoaded('variables')
         <div class="form-text">{{ __('Used for free-text sends when the 24h window is open. Keep Meta placeholders like') }} <code>@{{name}}</code>.</div>
     </div>
 
+    @php $templateButtons = ($template && is_array($template->buttons)) ? $template->buttons : []; @endphp
+    @if($template && $templateButtons !== [])
+        <div class="col-12">
+            <div class="fw-semibold mb-2">{{ __('Template buttons') }}</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th>{{ __('Index') }}</th>
+                            <th>{{ __('Type') }}</th>
+                            <th>{{ __('Label') }}</th>
+                            <th>{{ __('Details') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($templateButtons as $button)
+                            @php
+                                $btn = is_array($button) ? $button : [];
+                                $details = [];
+                                if (! empty($btn['url'])) $details[] = $btn['url'];
+                                if (! empty($btn['phone_number'])) $details[] = $btn['phone_number'];
+                                if (! empty($btn['flow_id'])) $details[] = 'Flow '.$btn['flow_id'];
+                                if (! empty($btn['navigate_screen'])) $details[] = $btn['navigate_screen'];
+                            @endphp
+                            <tr>
+                                <td>{{ $btn['index'] ?? '' }}</td>
+                                <td>{{ $btn['type'] ?? '' }}</td>
+                                <td>{{ $btn['text'] ?? '' }}</td>
+                                <td class="text-muted">{{ $details !== [] ? implode(' · ', $details) : '—' }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            <div class="form-text">{{ __('Synced from Meta. Flow buttons are attached automatically when this template is sent.') }}</div>
+        </div>
+    @endif
+
     @if($template)
         <div class="col-12">
             <div class="d-flex align-items-center justify-content-between mb-2">
